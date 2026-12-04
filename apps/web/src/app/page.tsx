@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { BRAND_CONFIG } from "@reevizit/shared";
+import { SiteFooter, SiteHeader } from "../components/site-chrome";
 
 const divisions = [
   {
@@ -21,26 +23,7 @@ export default function HomePage() {
   return (
     <main className="site-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <header className="site-header">
-        <a className="brand" href="/" aria-label={BRAND_CONFIG.name + " home"}>
-          <span className="brand-mark" aria-hidden="true">R.</span>
-          <span>{BRAND_CONFIG.name}</span>
-        </a>
-        <nav className="primary-nav" aria-label="Main navigation">
-          <a href="#divisions">What we do</a>
-          <a href="#approach">Our approach</a>
-          <a href="#contact">Contact</a>
-        </nav>
-        <details className="mobile-menu">
-          <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">＋</span></summary>
-          <nav aria-label="Mobile navigation">
-            <a href="#divisions">What we do</a>
-            <a href="#approach">Our approach</a>
-            <a href="#contact">Contact</a>
-          </nav>
-        </details>
-        <a className="header-cta" href="#contact">Start a project <span aria-hidden="true">↗</span></a>
-      </header>
+      <SiteHeader />
 
       <section className="hero" id="main-content" aria-labelledby="hero-title">
         <div className="hero-copy">
@@ -51,7 +34,7 @@ export default function HomePage() {
             build, improve and move forward.
           </p>
           <div className="hero-actions">
-            <a className="button button-dark" href="#divisions">Explore our work <span aria-hidden="true">↗</span></a>
+            <a className="button button-dark" href="#divisions">Explore our capabilities <span aria-hidden="true">↗</span></a>
             <a className="text-link" href="#approach">How we work <span aria-hidden="true">↓</span></a>
           </div>
         </div>
@@ -77,6 +60,7 @@ export default function HomePage() {
               <h3>{division.name}</h3>
               <p>{division.description}</p>
               <div className="card-services">{division.services}</div>
+              <Link className="division-link" href={division.number === "01" ? "/design" : "/technology"}>Explore {division.name.toLowerCase()} <span aria-hidden="true">↗</span></Link>
             </article>
           ))}
         </div>
@@ -95,14 +79,10 @@ export default function HomePage() {
 
       <section className="contact-band" id="contact">
         <div><p className="eyebrow">HAVE SOMETHING IN MIND?</p><h2>Let's make it <em>happen.</em></h2></div>
-        <p className="contact-note">Contact details and the project inquiry experience are coming in a later build stage.</p>
+        <p className="contact-note">Tell us what you have in mind. We review project inquiries before agreeing on the next step.</p>
       </section>
 
-      <footer className="site-footer">
-        <a className="brand footer-brand" href="/"><span className="brand-mark" aria-hidden="true">R.</span><span>{BRAND_CONFIG.name}</span></a>
-        <p>Creative thinking. Technology that works.</p>
-        <span>© {new Date().getFullYear()} {BRAND_CONFIG.name}</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
