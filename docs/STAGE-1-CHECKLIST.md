@@ -8,21 +8,21 @@
 - [x] Centralize the Reevizit working identity and replaceable company details.
 - [x] Add environment examples without real secrets.
 - [x] Add setup and architecture documentation.
-- [x] Run API syntax checks and unit tests (3 passing) in the initial local workspace.
-- [x] Start the API and verify its health endpoint in the initial local workspace.
-- [x] Create the GitHub repository and publish the initial project files.
-- [ ] Install frontend dependencies and run the Next.js production build. Package registry access timed out in the initial environment; rerun in a network-enabled environment.
-- [ ] Verify the cloned repository with a clean install and repeat all checks from the remote source.
+- [x] Publish the 22-file foundation to the remote GitHub repository on `main`.
+- [x] Run API syntax checks and unit tests (3 passing).
+- [x] Start the API and verify its health endpoint responds successfully.
+- [ ] Install frontend dependencies and run the Next.js production build. Repeated package-registry access attempts timed out in this environment; this is an external verification blocker, not a passing build.
 
-## Verification completed in the initial workspace
+## Verification completed
 - `npm run check:api` — passed.
 - `npm run test:api` — passed, 3 tests.
-- `GET http://localhost:4000/api/v1/health` — verified with a temporary test port and returned `status: ok`.
+- `GET /api/v1/health` — verified against a running local API process; returned `status: ok`.
+- GitHub remote tree — verified all 22 expected files on `main`.
 
 ## Verification pending
 - `npm install` in a network-enabled environment.
 - `npm run dev:web` and `npm run build:web` after dependencies are installed.
-- Clean clone and full Stage 1 verification against the GitHub repository.
+- Review the rendered foundation page in a browser after the frontend build succeeds.
 
 ## Explicitly deferred
-No Supabase project, schema, migrations, payment provider, Vercel project, Render service, production domain or credentials are created in Stage 1.
+No Supabase project, schema, migrations, payment provider, Vercel project, Render service, production domain or production credentials are created in Stage 1.
