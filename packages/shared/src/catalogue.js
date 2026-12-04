@@ -3,13 +3,39 @@ export const CATALOGUE_STATUSES = Object.freeze(["draft", "published", "archived
 export const INQUIRY_INITIAL_STATUS = "pending_review";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PUBLIC_SERVICE_FIELDS = [
-  "id", "division", "name", "slug", "summary", "description",
-  "deliverables", "process", "packages", "indicativePrice", "publishedAt",
-];
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isPublishedAtOrBeforeNow(value) {
+  if (typeof value !== "string") return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && timestamp <= Date.now();
+}
+
+function publicPriceRange(value) {
+  if (!isRecord(value)) return undefined;
+  const { min, max, currency, note } = value;
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) return undefined;
+  if (currency !== "NGN" && currency !== "USD") return undefined;
+  const result = { min, max, currency };
+  if (typeof note === "string") result.note = note;
+  return result;
+}
+
+function publicPackage(value) {
+  if (!isRecord(value) || value.status !== "published" || !isPublishedAtOrBeforeNow(value.publishedAt)) return null;
+  if (typeof value.name !== "string" || !value.name.trim()) return null;
+  if (typeof value.summary !== "string" || !value.summary.trim()) return null;
+  const result = { name: value.name, summary: value.summary };
+  if (typeof value.id === "string") result.id = value.id;
+  if (Array.isArray(value.scope)) result.scope = value.scope.filter((item) => typeof item === "string");
+  if (Array.isArray(value.deliverables)) result.deliverables = value.deliverables.filter((item) => typeof item === "string");
+  const price = publicPriceRange(value.indicativePrice);
+  if (price) result.indicativePrice = price;
+  if (Number.isFinite(value.displayOrder)) result.displayOrder = value.displayOrder;
+  return result;
 }
 
 /**
@@ -62,23 +88,34 @@ export function validateInquirySubmission(input) {
   };
 }
 
-/** Public reads must use this same publication predicate. */
 export function isPubliclyPublishedService(service) {
   if (!isRecord(service) || service.status !== "published") return false;
   if (typeof service.slug !== "string" || !service.slug.trim()) return false;
-  if (typeof service.publishedAt !== "string") return false;
-  const publishedTime = Date.parse(service.publishedAt);
-  return Number.isFinite(publishedTime) && publishedTime <= Date.now();
+  if (typeof service.id !== "string" || !service.id) return false;
+  if (service.division !== "design" && service.division !== "technology") return false;
+  if (typeof service.name !== "string" || !service.name.trim()) return false;
+  if (typeof service.summary !== "string" || !service.summary.trim()) return false;
+  return isPublishedAtOrBeforeNow(service.publishedAt);
 }
 
 /** Return only fields intentionally approved for public exposure. */
 export function toPublicServiceRecord(service) {
   if (!isPubliclyPublishedService(service)) return null;
-  const publicRecord = {};
-  for (const field of PUBLIC_SERVICE_FIELDS) {
-    if (service[field] !== undefined) publicRecord[field] = service[field];
-  }
-  return publicRecord;
+  const result = {
+    id: service.id,
+    division: service.division,
+    name: service.name,
+    slug: service.slug,
+    summary: service.summary,
+    publishedAt: service.publishedAt,
+  };
+  if (typeof service.description === "string") result.description = service.description;
+  if (Array.isArray(service.deliverables)) result.deliverables = service.deliverables.filter((item) => typeof item === "string");
+  if (Array.isArray(service.process)) result.process = service.process.filter((item) => typeof item === "string");
+  if (Array.isArray(service.packages)) result.packages = service.packages.map(publicPackage).filter(Boolean);
+  const price = publicPriceRange(service.indicativePrice);
+  if (price) result.indicativePrice = price;
+  return result;
 }
 
 export function listPublicServices(services) {
