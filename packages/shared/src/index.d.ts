@@ -13,4 +13,4 @@ export declare const BRAND_CONFIG: Readonly<{
 }>;
 
 export type { ReevizitDivision, CatalogueStatus, PublicServiceRecord, PublicServicePackage, IndicativePriceRange, InquirySubmissionInput, InquiryValidationResult } from "./catalogue.js";
-export { DIVISIONS, CATALOGUE_STATUSES, INQUIRY_INITIAL_STATUS, validateInquirySubmission, isPubliclyPublishedService, listPublicServices, findPublicServiceBySlug, toPublicServiceRecord } from "./catalogue.js";
+export { DIVISIONS, CATALOGUE_STATUSES, INQUIRY_INITIAL_STATUS, validateInquirySubmission, isPubliclyPublishedService, toPublicServiceRecord, listPublicServices, findPublicServiceBySlug } from "./catalogue.js";
