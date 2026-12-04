@@ -13,11 +13,11 @@ Turn the Stage 2 homepage structure into a coherent, navigable public company we
 
 ## Implementation checkpoints
 - [x] Establish this stage's route and content scope without inventing company facts, contact details, service names, packages or prices.
-- [ ] Build reusable public-site navigation and footer across routes.
-- [ ] Develop the Design and Technology division pages.
-- [ ] Develop contact and inquiry entry pages without fake contact data or a nonfunctional form.
-- [ ] Add service-detail routing that does not expose unpublished or fabricated service records.
-- [ ] Improve homepage company introduction, value proposition and final call to action.
+- [x] Build reusable public-site navigation and footer across routes.
+- [x] Develop the Design and Technology division pages.
+- [x] Develop contact and inquiry entry pages without fake contact data or a nonfunctional form.
+- [x] Add service-detail routing that does not expose unpublished or fabricated service records.
+- [x] Improve homepage company introduction, value proposition and final call to action.
 - [ ] Connect featured services and packages only when the approved published catalogue/API is available.
 - [ ] Verify all public routes, responsive states, accessibility and production build.
 - [ ] Owner review of the navigable public website.
