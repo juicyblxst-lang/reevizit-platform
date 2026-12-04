@@ -5,7 +5,8 @@ import {
   INQUIRY_INITIAL_STATUS,
   validateInquirySubmission,
   listPublicServices,
-  findPublicServiceBySlug,\n  toPublicServiceRecord,
+  findPublicServiceBySlug,
+  toPublicServiceRecord,
 } from "../../../packages/shared/src/index.js";
 
 test("catalogue divisions and initial inquiry status are fixed domain values", () => {
@@ -40,11 +41,7 @@ test("invalid inquiry input returns field errors and no normalized payload", () 
     serviceIds: ["same", "same"],
   });
   assert.equal(result.valid, false);
-  assert.ok(result.errors.name);
-  assert.ok(result.errors.email);
-  assert.ok(result.errors.phone);
-  assert.ok(result.errors.brief);
-  assert.ok(result.errors.serviceIds);
+  for (const field of ["name", "email", "phone", "brief", "serviceIds"]) assert.ok(result.errors[field]);
   assert.equal("value" in result, false);
 });
 
@@ -53,13 +50,13 @@ test("non-object inquiry input is rejected", () => {
   assert.equal(validateInquirySubmission([]).valid, false);
 });
 
-test("public catalogue excludes draft, archived and unpublished records", () => {
+test("public catalogue excludes draft, archived, malformed and future records", () => {
   const services = [
-    { id: "1", slug: "published", status: "published", publishedAt: "2026-01-01T00:00:00.000Z" },
-    { id: "2", slug: "draft", status: "draft", publishedAt: null },
-    { id: "3", slug: "archived", status: "archived", publishedAt: "2026-01-01T00:00:00.000Z" },
-    { id: "4", slug: "missing-date", status: "published", publishedAt: null },
-    { id: "5", slug: "bad-date", status: "published", publishedAt: "not-a-date" },
+    { id: "1", division: "design", name: "Design", summary: "Public service", slug: "published", status: "published", publishedAt: "2026-01-01T00:00:00.000Z" },
+    { id: "2", division: "design", name: "Draft", summary: "Draft", slug: "draft", status: "draft", publishedAt: null },
+    { id: "3", division: "technology", name: "Archived", summary: "Archived", slug: "archived", status: "archived", publishedAt: "2026-01-01T00:00:00.000Z" },
+    { id: "4", division: "technology", name: "Missing date", summary: "No date", slug: "missing-date", status: "published", publishedAt: null },
+    { id: "5", division: "technology", name: "Future", summary: "Future", slug: "future", status: "published", publishedAt: "2999-01-01T00:00:00.000Z" },
   ];
   assert.deepEqual(listPublicServices(services).map((service) => service.slug), ["published"]);
   assert.equal(findPublicServiceBySlug(services, "published").id, "1");
