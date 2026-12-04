@@ -34,3 +34,6 @@ These items are deliberately not marked passed. Stage 2's planned implementation
 
 ## Scope boundary
 This stage established the visual system and homepage structure only. Detailed service catalogue data, packages, functional inquiry workflow, database, admin dashboard, payments and operational business workflows remain in their later approved stages.
+
+
+The latest local production-build attempt stopped before compilation because the Next.js executable was not installed (`next: not found`). The earlier dependency installation attempt timed out against the package registry. This is an environment/dependency blocker, not a passing build.
