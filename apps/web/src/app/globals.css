@@ -23,6 +23,13 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -.07em; }
 .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 50%; background: var(--accent); font-size: 15px; letter-spacing: -.08em; }
 .primary-nav { display: flex; align-items: center; gap: clamp(20px, 3.2vw, 48px); color: #55574f; font-size: 12px; font-weight: 600; }
+.mobile-menu { display: none; position: relative; }
+.mobile-menu summary { cursor: pointer; list-style: none; font-size: 11px; font-weight: 700; }
+.mobile-menu summary::-webkit-details-marker { display: none; }
+.mobile-menu summary span { margin-left: 5px; }
+.mobile-menu nav { position: absolute; z-index: 10; top: calc(100% + 18px); right: 0; min-width: 190px; padding: 10px; display: grid; gap: 2px; background: var(--ink); color: white; box-shadow: 0 12px 30px rgba(0,0,0,.14); }
+.mobile-menu nav a { padding: 13px 12px; font-size: 12px; }
+.mobile-menu nav a:hover { background: rgba(255,255,255,.1); }
 .primary-nav a:hover, .text-link:hover { color: #718d37; }
 .header-cta { padding: 13px 17px; border: 1px solid var(--ink); border-radius: 2px; font-size: 11px; font-weight: 700; }
 .header-cta span, .button span { margin-left: 18px; }
@@ -73,6 +80,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 .contact-band .eyebrow { color: #5c6d3d; }
 .contact-band h2 { font-size: clamp(40px, 5vw, 66px); }
 .button-light { background: var(--ink); color: white; white-space: nowrap; }
+.contact-note { max-width: 300px; margin: 0; color: #4d5c35; font-size: 12px; line-height: 1.7; }
 .site-footer { min-height: 110px; padding: 25px var(--page-gutter); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .footer-brand { font-size: 16px; }
 .footer-brand .brand-mark { width: 26px; height: 26px; font-size: 12px; }
@@ -91,6 +99,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
   .site-header { height: 72px; }
   .brand { font-size: 17px; }
   .primary-nav { display: none; }
+  .mobile-menu { display: block; }
   .header-cta { padding: 11px 12px; font-size: 10px; }
   .header-cta span { margin-left: 8px; }
   .hero { padding-top: 72px; padding-bottom: 82px; display: flex; flex-direction: column; align-items: stretch; gap: 48px; }
