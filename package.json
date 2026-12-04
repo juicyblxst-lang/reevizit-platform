@@ -1,0 +1,16 @@
+{
+  "name": "reevizit-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reevizit company platform monorepo",
+  "engines": { "node": ">=22.0.0" },
+  "workspaces": ["apps/web", "apps/api", "packages/shared"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @reevizit/web",
+    "dev:api": "npm run dev --workspace @reevizit/api",
+    "build:web": "npm run build --workspace @reevizit/web",
+    "start:api": "npm run start --workspace @reevizit/api",
+    "test:api": "npm run test --workspace @reevizit/api",
+    "check:api": "npm run check --workspace @reevizit/api"
+  }
+}
