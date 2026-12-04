@@ -31,6 +31,14 @@ export default function HomePage() {
           <a href="#approach">Our approach</a>
           <a href="#contact">Contact</a>
         </nav>
+        <details className="mobile-menu">
+          <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">＋</span></summary>
+          <nav aria-label="Mobile navigation">
+            <a href="#divisions">What we do</a>
+            <a href="#approach">Our approach</a>
+            <a href="#contact">Contact</a>
+          </nav>
+        </details>
         <a className="header-cta" href="#contact">Start a project <span aria-hidden="true">↗</span></a>
       </header>
 
@@ -87,7 +95,7 @@ export default function HomePage() {
 
       <section className="contact-band" id="contact">
         <div><p className="eyebrow">HAVE SOMETHING IN MIND?</p><h2>Let's make it <em>happen.</em></h2></div>
-        <a className="button button-light" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
+        <p className="contact-note">Contact details and the project inquiry experience are coming in a later build stage.</p>
       </section>
 
       <footer className="site-footer">
