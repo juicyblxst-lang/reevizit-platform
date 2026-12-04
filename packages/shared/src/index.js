@@ -35,3 +35,5 @@ export const BRAND_CONFIG = Object.freeze({
 });
 
 export const API_PREFIX = "/api/v1";
+
+export { DIVISIONS, CATALOGUE_STATUSES, INQUIRY_INITIAL_STATUS, validateInquirySubmission, isPubliclyPublishedService, listPublicServices, findPublicServiceBySlug } from "./catalogue.js";
