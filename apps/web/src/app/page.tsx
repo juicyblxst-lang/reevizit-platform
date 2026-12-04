@@ -87,7 +87,7 @@ export default function HomePage() {
 
       <section className="contact-band" id="contact">
         <div><p className="eyebrow">HAVE SOMETHING IN MIND?</p><h2>Let's make it <em>happen.</em></h2></div>
-        <a className="button button-light" href="mailto:[PUBLIC_COMPANY_EMAIL_PENDING]">Start a conversation <span aria-hidden="true">↗</span></a>
+        <a className="button button-light" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
       </section>
 
       <footer className="site-footer">
