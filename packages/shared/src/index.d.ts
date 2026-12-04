@@ -11,3 +11,6 @@ export declare const BRAND_CONFIG: Readonly<{
   typography: { display: string; body: string };
   contact: { email: string; phone: string; whatsapp: string; address: string };
 }>;
+
+export type { ReevizitDivision, CatalogueStatus, PublicServiceRecord, InquirySubmissionInput, InquiryValidationResult } from "./catalogue.js";
+export { DIVISIONS, CATALOGUE_STATUSES, INQUIRY_INITIAL_STATUS, validateInquirySubmission, isPubliclyPublishedService, listPublicServices, findPublicServiceBySlug } from "./catalogue.js";
