@@ -1,7 +1,7 @@
 # Stage 2 — Visual Foundation and Website Structure
 
-## Purpose
-Establish the first coherent visual direction and the structural framework for Reevizit's public-facing company website. This is a working visual foundation, not a final brand identity or a complete public website.
+## Status
+**Implementation scope complete; visual acceptance and browser/build verification remain open carry-forward items.** Stage 3 is authorized to proceed without misrepresenting these checks as passed.
 
 ## Implemented
 - [x] Replace the Stage 1 status screen with a structured company-homepage composition.
@@ -14,6 +14,7 @@ Establish the first coherent visual direction and the structural framework for R
 - [x] Add application metadata, social preview defaults and a provisional SVG favicon.
 - [x] Add keyboard skip navigation, visible focus treatment and reduced-motion handling.
 - [x] Keep the implementation dependency-free beyond the existing Next.js/React stack.
+- [x] Review source structure and confirm the placeholder mail link was removed.
 
 ## Provisional design decisions
 - Dark ink, warm off-white, muted neutral surfaces and a lime accent are temporary working colors.
@@ -22,13 +23,14 @@ Establish the first coherent visual direction and the structural framework for R
 - Copy and service labels are starter content to be reviewed before the public website is finalized.
 - The Abuja/global line is positioning copy, not a verified office address or service-area promise.
 
-## Review items before Stage 2 can be signed off
-- [ ] Review the visual direction and page hierarchy.
-- [ ] Confirm or revise the color palette and typography direction.
-- [ ] Confirm the header navigation labels and division presentation.
-- [ ] Replace the placeholder wordmark/artwork direction with approved brand assets when available.
+## Carry-forward review items
+- [ ] Owner acceptance of visual direction and page hierarchy.
+- [ ] Owner confirmation or revision of palette, typography, navigation labels and division presentation.
+- [ ] Replace placeholder wordmark/artwork with approved brand assets when available.
 - [ ] Browser-check desktop, tablet and mobile layouts after frontend dependencies can be installed.
 - [ ] Run the frontend production build when package registry access is available.
 
+These items are deliberately not marked passed. Stage 2's planned implementation is complete; Stage 3 can proceed while these design and environment-dependent checks remain visible.
+
 ## Scope boundary
-This stage establishes the visual system and page structure only. The complete service catalogue, detailed public-page content, inquiry workflow, database, admin dashboard, payments and operational business workflows remain in their later approved stages.
+This stage established the visual system and homepage structure only. Detailed service catalogue data, packages, functional inquiry workflow, database, admin dashboard, payments and operational business workflows remain in their later approved stages.
