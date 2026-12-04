@@ -5,7 +5,7 @@ import {
   INQUIRY_INITIAL_STATUS,
   validateInquirySubmission,
   listPublicServices,
-  findPublicServiceBySlug,
+  findPublicServiceBySlug,\n  toPublicServiceRecord,
 } from "../../../packages/shared/src/index.js";
 
 test("catalogue divisions and initial inquiry status are fixed domain values", () => {
@@ -69,4 +69,38 @@ test("public catalogue excludes draft, archived and unpublished records", () => 
 
 test("malformed catalogue input produces an empty public list", () => {
   assert.deepEqual(listPublicServices(null), []);
+});
+
+test("service selection IDs are compared after trimming", () => {
+  const result = validateInquirySubmission({
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    brief: "We need a new website for our growing business.",
+    serviceIds: ["service-a", " service-a "],
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.serviceIds);
+});
+
+test("public service projection excludes private fields and unpublished packages", () => {
+  const service = {
+    id: "service-1",
+    division: "design",
+    name: "Brand identity",
+    slug: "brand-identity",
+    summary: "A visual identity project.",
+    status: "published",
+    publishedAt: "2026-01-01T00:00:00.000Z",
+    adminNotes: "Private internal note",
+    internalCost: 900,
+    packages: [
+      { id: "pkg-public", name: "Core", summary: "Core scope", status: "published", publishedAt: "2026-01-01T00:00:00.000Z", adminMargin: 80 },
+      { id: "pkg-draft", name: "Draft", summary: "Not public", status: "draft", publishedAt: null },
+    ],
+  };
+  const result = toPublicServiceRecord(service);
+  assert.equal(result.adminNotes, undefined);
+  assert.equal(result.internalCost, undefined);
+  assert.deepEqual(result.packages.map((item) => item.id), ["pkg-public"]);
+  assert.equal(result.packages[0].adminMargin, undefined);
 });
