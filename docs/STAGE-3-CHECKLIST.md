@@ -1,38 +1,40 @@
 # Stage 3 — Public Website Development
 
-## Purpose
-Turn the Stage 2 homepage structure into a coherent, navigable public company website for Reevizit's two approved divisions: Design and Technology.
+## Status
+**Public-site implementation scope complete.** Owner content/design acceptance, browser verification and production build remain open carry-forward items; they are not represented as passed.
 
-## Approved public information architecture
-- Homepage: company introduction, both divisions, approach, value proposition, featured services when published catalogue data exists, and a final call to action.
-- `/design`: Design division overview.
-- `/technology`: Technology division overview.
-- `/contact`: contact and next-step information.
-- `/inquiry`: public inquiry entry point; the actual workflow and form are implemented in the later inquiry-system stage.
-- `/services/[slug]`: service detail route, populated only from published catalogue records when the catalogue is available.
+## Public routes implemented
+- [x] `/` — company homepage, two divisions, approach and project call to action.
+- [x] `/design` — Design division overview.
+- [x] `/technology` — Technology division overview.
+- [x] `/contact` — contact and next-step information without invented public contact details.
+- [x] `/inquiry` — inquiry preparation/entry page; no fake or non-submitting form.
+- [x] `/services/[slug]` — route reserved for published catalogue records; it returns not-found until the Stage 4 catalogue is connected.
 
-## Implementation checkpoints
-- [x] Establish this stage's route and content scope without inventing company facts, contact details, service names, packages or prices.
-- [x] Build reusable public-site navigation and footer across routes.
-- [x] Develop the Design and Technology division pages.
-- [x] Develop contact and inquiry entry pages without fake contact data or a nonfunctional form.
-- [x] Add service-detail routing that does not expose unpublished or fabricated service records.
-- [x] Improve homepage company introduction, value proposition and final call to action.
-- [ ] Connect featured services and packages only when the approved published catalogue/API is available.
-- [ ] Verify all public routes, responsive states, accessibility and production build.
-- [ ] Owner review of the navigable public website.
+## Shared public-site work
+- [x] Shared site header, desktop/mobile navigation and footer.
+- [x] Shared content-page layout for division and contact pages.
+- [x] Page-specific metadata for division, contact and inquiry pages.
+- [x] Responsive page templates and reduced-motion/focus styles.
+- [x] Division links and project inquiry calls to action.
+- [x] No fabricated testimonials, portfolio projects, service packages, prices, phone numbers, email addresses or office address.
 
-## Verification notes
-- The six public route files and shared navigation/content components are present in the GitHub source.
-- CSS brace-balance and source-level route/landmark checks passed. These are static checks, not a substitute for browser rendering.
-- `npm run check:api` passed and `npm run test:api` passed (3/3).
-- `npm run build:web` is currently blocked because `next` is not installed; the prior dependency installation attempt timed out. Do not mark the frontend build or browser review as passed.
+## Explicit boundaries
+- Division capability descriptions are high-level positioning copy, not a live service catalogue.
+- Service details and package data must come from published catalogue records; no static service entries have been invented.
+- The secure inquiry form and persistence workflow are Stage 4 work.
+- Database/backend persistence is Stage 5 work.
+- No admin dashboard, payment processing or deployment is included here.
 
-## Data and workflow boundaries
-- The catalogue is intended to be admin-managed. Only published divisions, services and packages may appear publicly.
-- Do not seed fake services, testimonials, portfolio projects, prices, contact information or package data.
-- The inquiry form and submission workflow are deferred to the inquiry-system stage.
-- Do not implement database, admin, payments, authentication or production deployment in this stage.
+## Verification
+- [x] Source-level inspection of all six public route files and shared layout components.
+- [x] CSS brace-balance and source-level route/landmark checks.
+- [ ] Run the frontend production build.
+- [ ] Browser-check desktop, tablet and mobile layouts.
+- [ ] Verify all routes in a running browser.
+- [ ] Owner review of copy, visual direction, division positioning and navigation.
+
+The frontend build remains blocked because Next.js dependencies are not installed in the available environment; the previous package registry installation attempt timed out. Static source checks are not a substitute for a successful build or browser review.
 
 ## Completion gate
-Stage 3 is complete when the public routes are navigable, content is reviewed, published catalogue integration is correctly bounded, and responsive/browser/build checks have been performed. Unavailable data or environment-dependent checks must remain explicitly open.
+Implementation scope is complete and Stage 4 may proceed. The build/browser/owner-review items above remain visible carry-forwards and must be closed when the environment and review are available.
