@@ -42,7 +42,7 @@ Define and implement the public service catalogue and the customer inquiry exper
 - The shared domain package now defines the two approved divisions, catalogue status values, the initial pending-review inquiry state, inquiry input validation and publication-gated public catalogue projection.
 - Public service projection uses an explicit field allowlist; internal notes/cost fields are excluded, and package records are included only when published.
 - Inquiry validation normalizes name/email/phone/brief and service IDs; name, email and brief are required, phone is optional, and duplicate/invalid service IDs are rejected. This helper is not yet wired to an HTTP endpoint.
-- `npm run test:api` passed: 11 tests. `npm run check:api` passed. These checks were run in the local working copy with the latest shared module and test files synchronized from the repository.
+- `npm run test:api` passed: 11 tests. `npm run check:api` passed. These checks were run in the local working copy after mirroring the current shared module and equivalent Stage 4 test cases from the repository; the GitHub-hosted files are present, but a remote CI run has not been observed.
 - The frontend build/browser checks remain open from Stage 3. No database persistence or live inquiry submission is claimed.
 
 ## Dependency boundaries
