@@ -22,6 +22,12 @@ Turn the Stage 2 homepage structure into a coherent, navigable public company we
 - [ ] Verify all public routes, responsive states, accessibility and production build.
 - [ ] Owner review of the navigable public website.
 
+## Verification notes
+- The six public route files and shared navigation/content components are present in the GitHub source.
+- CSS brace-balance and source-level route/landmark checks passed. These are static checks, not a substitute for browser rendering.
+- `npm run check:api` passed and `npm run test:api` passed (3/3).
+- `npm run build:web` is currently blocked because `next` is not installed; the prior dependency installation attempt timed out. Do not mark the frontend build or browser review as passed.
+
 ## Data and workflow boundaries
 - The catalogue is intended to be admin-managed. Only published divisions, services and packages may appear publicly.
 - Do not seed fake services, testimonials, portfolio projects, prices, contact information or package data.
