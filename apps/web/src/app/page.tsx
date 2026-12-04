@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BRAND_CONFIG } from "@reevizit/shared";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
 
 const divisions = [
