@@ -5,12 +5,13 @@ Establish the first coherent visual direction and the structural framework for R
 
 ## Implemented
 - [x] Replace the Stage 1 status screen with a structured company-homepage composition.
-- [x] Add a responsive site header with primary navigation and a project CTA.
+- [x] Add a responsive site header with desktop navigation, accessible mobile disclosure navigation and a project CTA.
 - [x] Add a hero section and abstract, CSS-built brand artwork.
 - [x] Establish the two approved business divisions: Design and Technology.
 - [x] Add a simple four-step approach section.
-- [x] Add a contact CTA band and a site footer.
+- [x] Add a contact CTA band and a site footer, without presenting unconfigured contact details as live.
 - [x] Define shared color, spacing, typography and layout tokens in global CSS.
+- [x] Add application metadata, social preview defaults and a provisional SVG favicon.
 - [x] Add keyboard skip navigation, visible focus treatment and reduced-motion handling.
 - [x] Keep the implementation dependency-free beyond the existing Next.js/React stack.
 
