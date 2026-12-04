@@ -1,5 +1,5 @@
 export type ReevizitDivision = "design" | "technology";
-export type CatalogueStatus = "draft" | "published" | "archived";
+export type CatalogueStatus = "draft" | "published" | "archived" | "disabled";
 
 export type IndicativePriceRange = {
   min: number;
