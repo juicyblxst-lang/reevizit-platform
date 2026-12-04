@@ -27,18 +27,18 @@ Define and implement the public service catalogue and the customer inquiry exper
 
 ## Stage checkpoints
 - [x] Record approved catalogue and inquiry rules.
-- [ ] Define shared catalogue and inquiry domain contracts.
-- [ ] Implement server-side validation rules for catalogue records and inquiry submissions.
+- [x] Define shared catalogue and inquiry domain contracts (documentation and TypeScript declarations).
+- [x] Implement reusable server-side-ready inquiry validation, publication filtering and public-field projection helpers in the shared domain package.
 - [ ] Build catalogue list and division filtering using published records only.
 - [ ] Connect service detail pages to published catalogue records; unknown/unpublished slugs return not-found.
 - [ ] Build the inquiry form with required name/email/brief, optional phone, multi-service selection and no attachment control.
 - [ ] Define clear success, validation-error and service-unavailable states.
 - [ ] Protect the submission path against spam and abusive request volume.
-- [ ] Add automated tests for validation, publication filtering, slug resolution and inquiry submission rules.
+- [x] Add automated tests for validation, publication filtering, slug resolution, private-field exclusion and inquiry input rules.
 - [ ] Verify accessibility, responsive behavior and successful production build.
 - [ ] Owner review of catalogue content and the end-to-end inquiry experience.
 
-## Dependency boundaries
+## Progress and verification\n- The shared domain package now defines the two approved divisions, catalogue status values, the initial pending-review inquiry state, inquiry input validation and publication-gated public catalogue projection.\n- Public service projection uses an explicit field allowlist; internal notes/cost fields are excluded, and package records are included only when published.\n- Inquiry validation normalizes name/email/phone/brief and service IDs; name, email and brief are required, phone is optional, and duplicate/invalid service IDs are rejected. This helper is not yet wired to an HTTP endpoint.\n- `npm run test:api` passed: 11 tests. `npm run check:api` passed. These checks were run in the local working copy with the latest shared module and test files synchronized from the repository.\n- The frontend build/browser checks remain open from Stage 3. No database persistence or live inquiry submission is claimed.\n\n## Dependency boundaries
 - Stage 5 introduces the database and backend persistence. Do not pretend an inquiry is stored until a real persistence path exists.
 - Until Stage 5 is connected, use a clearly identified local/demo-only state for interface work, or defer submission activation; never show a false “successfully submitted” result.
 - Admin catalogue management is implemented in the admin stage. Until then, do not create an unapproved hard-coded catalogue as if it were authoritative.
