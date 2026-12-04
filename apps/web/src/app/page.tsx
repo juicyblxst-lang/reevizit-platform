@@ -25,7 +25,8 @@ export default function HomePage() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <SiteHeader />
 
-      <main id="main-content">\n      <section className="hero" aria-labelledby="hero-title">
+      <main id="main-content">
+      <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-line" /> INDEPENDENT CREATIVE &amp; TECHNOLOGY COMPANY</p>
           <h1 id="hero-title">Good ideas deserve <em>good execution.</em></h1>
@@ -82,7 +83,8 @@ export default function HomePage() {
         <div className="contact-band-action"><p className="contact-note">Tell us what you have in mind. We review project inquiries before agreeing on the next step.</p><Link className="button button-dark" href="/inquiry">Start a project <span aria-hidden="true">↗</span></Link></div>
       </section>
 
+      </main>
       <SiteFooter />
-    </main>
+    </div>
   );
 }
