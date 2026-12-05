@@ -20,7 +20,7 @@ type Service = {
 };
 
 type Package = {
-  id: string; service_id: string; name: string; summary: string;
+  id: string; service_id: string | null; division?: "design" | "technology" | null; name: string; summary: string;
   scope: string[]; deliverables: string[]; status: "draft" | "published" | "archived" | "disabled";
   indicative_price_min: number | null; indicative_price_max: number | null;
   indicative_price_currency: "NGN" | "USD" | null; display_order: number;
@@ -240,6 +240,18 @@ export default function AdminCataloguePage() {
               <div className={styles.catalogueActions}><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
             </form>
           </section>}
+        {packages.some((item) => item.division) && <section className={styles.catalogueListCard}>
+          <div className={styles.catalogueListHeading}><div><p className={styles.eyebrow}>DIVISION OFFERINGS</p><h2>Packages</h2></div><span>{packages.filter((item) => item.division).length} PACKAGES</span></div>
+          {packages.filter((item) => item.division).map((item) => (
+            <article className={styles.catalogueAdminRow} key={item.id}>
+              <div><span>{item.division?.toUpperCase()} · {item.status.toUpperCase()}</span><h3>{item.name}</h3><p>{item.summary}</p><p>{item.scope.join(" · ")}</p></div>
+              <div className={styles.catalogueActions}>
+                <button type="button" disabled={busy} onClick={() => setEditingPackage(item)}>Edit package</button>
+                <button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button>
+              </div>
+            </article>
+          ))}
+        </section>}
         <div className={styles.catalogueAdminGrid}>
           <section className={styles.catalogueFormCard}>
             <p className={styles.eyebrow}>NEW RECORD</p><h2>Add a service</h2>
