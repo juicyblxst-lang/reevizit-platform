@@ -628,15 +628,16 @@ async function handleAdminRequest(request, response, url) {
     if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
     const input = await readJson(request);
     const refund = await callAdminRpc("reevizit_admin_create_paystack_refund", {
-      p_payment_id: refundMatch[1], p_amount: Number(input.amount), p_reason: input.reason, p_actor_user_id: user.id,
+      p_payment_id: refundMatch[1], p_amount: Number(input.amount), p_reason: input.reason, p_actor_user_id: user.id, p_idempotency_key: request.headers["idempotency-key"] ?? input.idempotency_key,
     });
-    const responseFromProvider = await fetch("https://api.paystack.co/refund", {
+    if (refund.reused) { sendJson(response, 200, { refund: refund.refund, reused: true }); return; }
+    const responseFromProvider = await fetch("https://api.paystack.co/refund",
       method: "POST",
       headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
       body: JSON.stringify({
         transaction: refund.transaction_id || refund.transaction_reference,
         amount: String(Math.round(Number(input.amount)*100)),
-        currency: "NGN", reference: refund.refund.provider_refund_reference,
+        currency: "NGN", merchant_note: "Reevizit refund " + refund.refund.provider_refund_reference,
       }), cache: "no-store",
     });
     const providerPayload = await responseFromProvider.json().catch(() => ({}));
@@ -644,8 +645,8 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 502, { error: { code: "PAYSTACK_REFUND_REQUEST_FAILED", message: "Paystack did not accept the refund request. The reservation remains visible for review; check Paystack before retrying." } }); return;
     }
     const providerStatus = providerPayload.data?.status;
-    const refundStatus = providerStatus === "processing" ? "processing" : providerStatus === "failed" ? "failed" : null;
-    if (refundStatus) {
+    const refundStatus = providerStatus === "failed" ? "failed" : "processing";
+    {
       await callAdminRpc("reevizit_admin_update_paystack_refund", {
         p_refund_id: refund.refund.id, p_provider_refund_id: String(providerPayload.data?.id ?? ""), p_status: refundStatus,
       });
@@ -953,18 +954,21 @@ const server = createServer(async (request, response) => {
       }
       if (event && typeof event.event === "string" && event.event.startsWith("refund.")) {
         const data = event.data && typeof event.data === "object" ? event.data : {};
-        const refundReference = typeof data.refund_reference === "string" ? data.refund_reference : "";
-        if (!refundReference) {
-          sendJson(response, 200, { received: true, pending_reference_unavailable: true }); return;
+        const transactionReference = typeof data.transaction_reference === "string" ? data.transaction_reference : "";
+        const refundReference = data.refund_reference == null ? null : String(data.refund_reference);
+        const refundAmountKobo = Number(data.amount);
+        if (!transactionReference || !Number.isSafeInteger(refundAmountKobo) || refundAmountKobo <= 0) {
+          sendJson(response, 400, { error: { code: "INVALID_REFUND_EVENT", message: "Refund event is missing its transaction reference or amount." } }); return;
         }
-        const refundStatus = event.event === "refund.processed" ? "processed" : event.event === "refund.failed" ? "failed" : "processing";
-        const refundEventId = event.event + ":" + refundReference;
+        const refundStatus = event.event === "refund.processed" ? "processed" : event.event === "refund.failed" ? "failed" : event.event === "refund.pending" ? "pending" : "processing";
+        const refundEventId = event.event + ":" + (refundReference ?? transactionReference + ":" + refundAmountKobo);
         const refundResult = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_refund_event", {
           method: "POST", headers: supabaseHeaders(),
           body: JSON.stringify({
             p_event_id: refundEventId, p_event_type: event.event,
             p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
-            p_refund_reference: refundReference, p_status: refundStatus,
+            p_transaction_reference: transactionReference, p_refund_reference: refundReference,
+            p_amount: refundAmountKobo / 100, p_status: refundStatus,
           }), cache: "no-store",
         });
         if (!refundResult.ok) {
