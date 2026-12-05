@@ -103,6 +103,23 @@ function validPrice(input) {
     ["NGN", "USD"].includes(currency);
 }
 
+function packagePayload(input, creating = false) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const allowedStatuses = ["draft", "published", "archived", "disabled"];
+  if (creating && (!validText(input.name, 1, 160) || !validText(input.summary, 1, 500))) return null;
+  if (input.name !== undefined && !validText(input.name, 1, 160)) return null;
+  if (input.summary !== undefined && !validText(input.summary, 1, 500)) return null;
+  if (input.scope !== undefined && !validStringArray(input.scope)) return null;
+  if (input.deliverables !== undefined && !validStringArray(input.deliverables)) return null;
+  if (input.status !== undefined && !allowedStatuses.includes(input.status)) return null;
+  if (input.display_order !== undefined && (!Number.isInteger(input.display_order) || input.display_order < 0 || input.display_order > 10000)) return null;
+  if (!validPrice(input)) return null;
+  const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order"];
+  const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
+  if (result.status === "published") result.published_at = new Date().toISOString();
+  return result;
+}
+
 function servicePayload(input, creating = false) {
   const allowedDivisions = ["design", "technology"];
   const allowedStatuses = ["draft", "published", "archived", "disabled"];
@@ -203,6 +220,47 @@ async function handleAdminRequest(request, response, url) {
     const service = created[0];
     await writeAudit(user.id, "catalogue.service_created", "catalogue_service", service.id, { slug: service.slug, division: service.division });
     sendJson(response, 201, { service });
+    return;
+  }
+
+  const packageCreateMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/([^/]+)\\/packages$/);
+  if (request.method === "POST" && packageCreateMatch) {
+    const serviceId = packageCreateMatch[1];
+    if (!UUID_PATTERN.test(serviceId)) {
+      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
+      return;
+    }
+    const payload = packagePayload(await readJson(request), true);
+    if (!payload) {
+      sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Check the package name, summary, scope and price range." } });
+      return;
+    }
+    const created = await databaseWrite("reevizit_catalogue_packages", "POST", { ...payload, service_id: serviceId });
+    const item = created[0];
+    await writeAudit(user.id, "catalogue.package_created", "catalogue_package", item.id, { service_id: serviceId });
+    sendJson(response, 201, { package: item });
+    return;
+  }
+
+  const packageUpdateMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/packages\\/([^/]+)$/);
+  if (request.method === "PATCH" && packageUpdateMatch) {
+    const id = packageUpdateMatch[1];
+    if (!UUID_PATTERN.test(id)) {
+      sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
+      return;
+    }
+    const payload = packagePayload(await readJson(request));
+    if (!payload || !Object.keys(payload).length) {
+      sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Provide valid package fields to update." } });
+      return;
+    }
+    const updated = await databaseWrite(`reevizit_catalogue_packages?id=eq.${id}`, "PATCH", { ...payload, updated_at: new Date().toISOString() });
+    if (!updated.length) {
+      sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
+      return;
+    }
+    await writeAudit(user.id, "catalogue.package_updated", "catalogue_package", id, { fields: Object.keys(payload) });
+    sendJson(response, 200, { package: updated[0] });
     return;
   }
 
