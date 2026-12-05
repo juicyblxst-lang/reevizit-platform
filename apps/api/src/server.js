@@ -1,10 +1,68 @@
 import { createServer } from "node:http";
+import { createHmac } from "node:crypto";
+import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const inquiryRateLimit = new Map();
+const INQUIRY_RATE_WINDOW_MS = 15 * 60 * 1000;
+const INQUIRY_RATE_MAX = 5;
+
+function mapCatalogueService(row, packages = []) {
+  return {
+    id: row.id,
+    division: row.division,
+    name: row.name,
+    slug: row.slug,
+    summary: row.summary,
+    description: row.description,
+    deliverables: row.deliverables,
+    process: row.process,
+    status: row.status,
+    publishedAt: row.published_at,
+    indicativePrice: row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
+      min: Number(row.indicative_price_min),
+      max: Number(row.indicative_price_max),
+      currency: row.indicative_price_currency,
+      note: row.indicative_price_note ?? undefined,
+    },
+    packages: packages.filter((item) => item.service_id === row.id).map((item) => ({
+      id: item.id,
+      name: item.name,
+      summary: item.summary,
+      scope: item.scope,
+      deliverables: item.deliverables,
+      status: item.status,
+      publishedAt: item.published_at,
+      displayOrder: item.display_order,
+      indicativePrice: item.indicative_price_min == null || item.indicative_price_max == null ? undefined : {
+        min: Number(item.indicative_price_min),
+        max: Number(item.indicative_price_max),
+        currency: item.indicative_price_currency,
+      },
+    })),
+  };
+}
+
+function allowInquirySubmission(email) {
+  const now = Date.now();
+  for (const [key, attempts] of inquiryRateLimit) {
+    const recent = attempts.filter((timestamp) => now - timestamp < INQUIRY_RATE_WINDOW_MS);
+    if (recent.length) inquiryRateLimit.set(key, recent);
+    else inquiryRateLimit.delete(key);
+  }
+  const key = createHmac("sha256", config.supabaseServiceRoleKey).update(email).digest("hex");
+  const recent = inquiryRateLimit.get(key) ?? [];
+  if (recent.length >= INQUIRY_RATE_MAX) return false;
+  recent.push(now);
+  inquiryRateLimit.set(key, recent);
+  return true;
+}
+
+
 
 function sendJson(response, statusCode, body, headers = {}) {
   response.writeHead(statusCode, {
@@ -139,6 +197,75 @@ function servicePayload(input, creating = false) {
   const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
   if (result.status === "published") result.published_at = new Date().toISOString();
   return result;
+}
+
+
+async function handlePublicRequest(request, response, url) {
+  if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
+    const [services, packages] = await Promise.all([
+      databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+    ]);
+    const mapped = services.data.map((item) => mapCatalogueService(item, packages.data));
+    sendJson(response, 200, { services: listPublicServices(mapped) });
+    return true;
+  }
+
+  const serviceMatch = url.pathname.match(/^\\/api\\/v1\\/catalogue\\/([^/]+)$/);
+  if (request.method === "GET" && serviceMatch) {
+    const slug = decodeURIComponent(serviceMatch[1]);
+    const [services, packages] = await Promise.all([
+      databaseGet(`reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq.${encodeURIComponent(slug)}&limit=1`),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+    ]);
+    const service = services.data[0] ? findPublicServiceBySlug([mapCatalogueService(services.data[0], packages.data)], slug) : null;
+    if (!service) {
+      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
+      return true;
+    }
+    sendJson(response, 200, { service });
+    return true;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/v1/inquiries") {
+    const input = await readJson(request);
+    const validation = validateInquirySubmission(input);
+    if (!validation.valid) {
+      sendJson(response, 422, { errors: validation.errors });
+      return true;
+    }
+    if (!validation.value.serviceIds.every((id) => UUID_PATTERN.test(id))) {
+      sendJson(response, 422, { errors: { serviceIds: "Choose services from the published catalogue." } });
+      return true;
+    }
+    if (!allowInquirySubmission(validation.value.email)) {
+      sendJson(response, 429, { error: { code: "INQUIRY_RATE_LIMITED", message: "Too many inquiries were submitted for this email. Please try again later." } });
+      return true;
+    }
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_submit_inquiry`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_name: validation.value.name,
+        p_email: validation.value.email,
+        p_phone: validation.value.phone,
+        p_brief: validation.value.brief,
+        p_service_ids: validation.value.serviceIds,
+      }),
+      cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      const isValidation = result.status === 400 || result.status === 404;
+      sendJson(response, isValidation ? 422 : 503, isValidation
+        ? { errors: { serviceIds: "One or more selected services are no longer available. Refresh the catalogue and try again." } }
+        : { error: { code: "INQUIRY_PERSISTENCE_FAILED", message: "We could not save your inquiry. Please try again later." } });
+      return true;
+    }
+    sendJson(response, 201, { inquiry: { reference: payload.reference, status: payload.status } });
+    return true;
+  }
+  return false;
 }
 
 async function handleAdminRequest(request, response, url) {
@@ -377,6 +504,8 @@ const server = createServer(async (request, response) => {
 
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   try {
+    if (await handlePublicRequest(request, response, url)) return;
+
     if (url.pathname.startsWith("/api/v1/admin/")) {
       if (["POST", "PATCH", "DELETE"].includes(request.method) && (!origin || !config.allowedOrigins.includes(origin))) {
         sendJson(response, 403, { error: { code: "ORIGIN_NOT_ALLOWED", message: "A trusted request origin is required." } });
