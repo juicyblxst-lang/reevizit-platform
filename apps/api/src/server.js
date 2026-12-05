@@ -63,6 +63,67 @@ function parseCount(contentRange) {
   return total && total !== "*" ? Number(total) : null;
 }
 
+async function databaseWrite(path, method, body) {
+  const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}`, {
+    method,
+    headers: { ...supabaseHeaders(), prefer: "return=representation" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const payload = await result.json().catch(() => []);
+  if (!result.ok) throw new Error("Database write failed.");
+  return payload;
+}
+
+async function writeAudit(actorUserId, action, entityType, entityId, metadata = {}) {
+  await databaseWrite("reevizit_audit_log", "POST", {
+    actor_user_id: actorUserId,
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    metadata,
+  });
+}
+
+function validText(value, min, max) {
+  return typeof value === "string" && value.trim().length >= min && value.trim().length <= max;
+}
+
+function validStringArray(value, maxItems = 30) {
+  return Array.isArray(value) && value.length <= maxItems && value.every((item) => validText(item, 1, 300));
+}
+
+function validPrice(input) {
+  const min = input.indicative_price_min;
+  const max = input.indicative_price_max;
+  const currency = input.indicative_price_currency;
+  if (min == null && max == null && currency == null) return true;
+  return Number.isFinite(Number(min)) && Number(min) >= 0 &&
+    Number.isFinite(Number(max)) && Number(max) >= Number(min) &&
+    ["NGN", "USD"].includes(currency);
+}
+
+function servicePayload(input, creating = false) {
+  const allowedDivisions = ["design", "technology"];
+  const allowedStatuses = ["draft", "published", "archived", "disabled"];
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const fields = ["division", "name", "slug", "summary", "description", "deliverables", "process", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "indicative_price_note"];
+  if (creating && (!allowedDivisions.includes(input.division) || !validText(input.name, 1, 160) ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug ?? "") || !validText(input.summary, 1, 500))) return null;
+  if (input.division !== undefined && !allowedDivisions.includes(input.division)) return null;
+  if (input.name !== undefined && !validText(input.name, 1, 160)) return null;
+  if (input.slug !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug)) return null;
+  if (input.summary !== undefined && !validText(input.summary, 1, 500)) return null;
+  if (input.description !== undefined && input.description !== null && (typeof input.description !== "string" || input.description.length > 10000)) return null;
+  if (input.deliverables !== undefined && !validStringArray(input.deliverables)) return null;
+  if (input.process !== undefined && !validStringArray(input.process)) return null;
+  if (input.status !== undefined && !allowedStatuses.includes(input.status)) return null;
+  if (!validPrice(input)) return null;
+  const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
+  if (result.status === "published") result.published_at = new Date().toISOString();
+  return result;
+}
+
 async function handleAdminRequest(request, response, url) {
   if (!isSupabaseConfigured(config)) {
     sendJson(response, 503, { error: { code: "ADMIN_NOT_CONFIGURED", message: "Admin access is not configured on the API server." } });
@@ -122,6 +183,51 @@ async function handleAdminRequest(request, response, url) {
   }
 
   const detailMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)$/);
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/catalogue") {
+    const [services, packages] = await Promise.all([
+      databaseGet("reevizit_catalogue_services?select=*&order=updated_at.desc"),
+      databaseGet("reevizit_catalogue_packages?select=*&order=display_order.asc"),
+    ]);
+    sendJson(response, 200, { services: services.data, packages: packages.data });
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/catalogue") {
+    const input = await readJson(request);
+    const payload = servicePayload(input, true);
+    if (!payload) {
+      sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Check the service name, division, slug, summary and price range." } });
+      return;
+    }
+    const created = await databaseWrite("reevizit_catalogue_services", "POST", payload);
+    const service = created[0];
+    await writeAudit(user.id, "catalogue.service_created", "catalogue_service", service.id, { slug: service.slug, division: service.division });
+    sendJson(response, 201, { service });
+    return;
+  }
+
+  const serviceMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/([^/]+)$/);
+  if (request.method === "PATCH" && serviceMatch) {
+    const id = serviceMatch[1];
+    if (!UUID_PATTERN.test(id)) {
+      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
+      return;
+    }
+    const payload = servicePayload(await readJson(request));
+    if (!payload || !Object.keys(payload).length) {
+      sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Provide valid service fields to update." } });
+      return;
+    }
+    const updated = await databaseWrite(`reevizit_catalogue_services?id=eq.${id}`, "PATCH", { ...payload, updated_at: new Date().toISOString() });
+    if (!updated.length) {
+      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
+      return;
+    }
+    await writeAudit(user.id, "catalogue.service_updated", "catalogue_service", id, { fields: Object.keys(payload) });
+    sendJson(response, 200, { service: updated[0] });
+    return;
+  }
+
   const actionMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/inquiries\\/([^/]+)\\/(status|notes)$/);
   if (request.method === "POST" && actionMatch) {
     const id = actionMatch[1];
