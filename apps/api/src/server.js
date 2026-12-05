@@ -56,7 +56,7 @@ function mapDivisionPackage(row, packageServices, services) {
     .filter((item) => item.package_id === row.id)
     .map((item) => {
       const service = services.find((candidate) => candidate.id === item.service_id);
-      return service ? { id: service.id, name: service.name, slug: service.slug, service } : null;
+      return service ? { id: service.id, name: service.name, slug: service.slug, service, indicativePrice: service.indicative_price_min == null || service.indicative_price_max == null ? undefined : { min: Number(service.indicative_price_min), max: Number(service.indicative_price_max), currency: service.indicative_price_currency } } : null;
     })
     .filter(Boolean);
   const includedServices = includedRows.map(({ id, name, slug, indicativePrice }) => ({ id, name, slug, indicativePrice }));
