@@ -122,6 +122,40 @@ async function handleAdminRequest(request, response, url) {
   }
 
   const detailMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)$/);
+  const actionMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/inquiries\\/([^/]+)\\/(status|notes)$/);
+  if (request.method === "POST" && actionMatch) {
+    const id = actionMatch[1];
+    const action = actionMatch[2];
+    if (!UUID_PATTERN.test(id)) {
+      sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
+      return;
+    }
+    const input = await readJson(request);
+    const functionName = action === "status" ? "reevizit_admin_update_inquiry_status" : "reevizit_admin_add_inquiry_note";
+    const rpcBody = action === "status"
+      ? { p_inquiry_id: id, p_status: input.status, p_actor_user_id: user.id }
+      : { p_inquiry_id: id, p_note: input.note, p_actor_user_id: user.id };
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${functionName}`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify(rpcBody),
+      cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      const statusCode = result.status === 404 ? 404 : result.status === 400 ? 422 : 500;
+      sendJson(response, statusCode, {
+        error: {
+          code: statusCode === 404 ? "INQUIRY_NOT_FOUND" : statusCode === 422 ? "INVALID_ACTION" : "ADMIN_ACTION_FAILED",
+          message: statusCode === 500 ? "The admin action could not be completed." : payload.message ?? "The requested change is not valid.",
+        },
+      });
+      return;
+    }
+    sendJson(response, 200, { result: payload });
+    return;
+  }
+
   if (request.method === "GET" && detailMatch) {
     const id = detailMatch[1];
     if (!UUID_PATTERN.test(id)) {
