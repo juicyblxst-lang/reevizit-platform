@@ -98,9 +98,9 @@ function validPrice(input) {
   const max = input.indicative_price_max;
   const currency = input.indicative_price_currency;
   if (min == null && max == null && currency == null) return true;
+  if (min == null || max == null || !["NGN", "USD"].includes(currency)) return false;
   return Number.isFinite(Number(min)) && Number(min) >= 0 &&
-    Number.isFinite(Number(max)) && Number(max) >= Number(min) &&
-    ["NGN", "USD"].includes(currency);
+    Number.isFinite(Number(max)) && Number(max) >= Number(min);
 }
 
 function packagePayload(input, creating = false) {
@@ -365,7 +365,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("access-control-allow-origin", origin);
     response.setHeader("vary", "Origin");
     response.setHeader("access-control-allow-credentials", "true");
-    response.setHeader("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+    response.setHeader("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
     response.setHeader("access-control-allow-headers", "content-type");
   }
 
