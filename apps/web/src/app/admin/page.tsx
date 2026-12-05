@@ -222,6 +222,7 @@ export default function AdminPage() {
       <section className={styles.main}>
         <header className={styles.topbar}>
           <span>ADMINISTRATION / INQUIRIES</span>
+          <nav aria-label="Admin workspaces"><a href="/admin/operations">Commercial operations</a><a href="/admin/finance">Finance</a></nav>
           <span className={styles.access}>AUTHORIZED SESSION</span>
         </header>
         <div className={styles.pageIntro}>
