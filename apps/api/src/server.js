@@ -303,8 +303,8 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   try {
     if (url.pathname.startsWith("/api/v1/admin/")) {
-      if (["POST", "DELETE"].includes(request.method) && origin && !config.allowedOrigins.includes(origin)) {
-        sendJson(response, 403, { error: { code: "ORIGIN_NOT_ALLOWED", message: "Request origin is not allowed." } });
+      if (["POST", "PATCH", "DELETE"].includes(request.method) && (!origin || !config.allowedOrigins.includes(origin))) {
+        sendJson(response, 403, { error: { code: "ORIGIN_NOT_ALLOWED", message: "A trusted request origin is required." } });
         return;
       }
       await handleAdminRequest(request, response, url);
