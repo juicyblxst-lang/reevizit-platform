@@ -12,13 +12,13 @@ export default function AdminPage() {
       <aside className={styles.sidebar}>
         <a className={styles.brand} href="/">REEVIZIT<span> / ADMIN</span></a>
         <p className={styles.sideLabel}>WORKSPACE</p>
-        <div className={styles.activeNav}>Overview <span>01</span></div>
+        <div className={styles.activeNav}>Inquiries <span>01</span></div>
         <p className={styles.sideNote}>Private operations workspace</p>
         <a className={styles.backLink} href="/">← View public site</a>
       </aside>
       <section className={styles.main}>
         <header className={styles.topbar}>
-          <span>ADMINISTRATION / OVERVIEW</span>
+          <span>ADMINISTRATION / INQUIRIES</span>
           <span className={styles.access}>ACCESS SETUP REQUIRED</span>
         </header>
         <div className={styles.intro}>
@@ -34,7 +34,7 @@ export default function AdminPage() {
           </div>
         </section>
         <div className={styles.sectionHeading}>
-          <div><p className={styles.eyebrow}>WORK AREAS</p><h2>Workspace overview</h2></div>
+          <div><p className={styles.eyebrow}>WORK AREAS</p><h2>Inquiries inbox</h2></div>
           <span>LIVE DATA NOT CONNECTED</span>
         </div>
         <div className={styles.cards}>
