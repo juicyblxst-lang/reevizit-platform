@@ -60,7 +60,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
   function toggleService(id: string) {
     setServiceIds((current) => current.includes(id)
       ? current.filter((item) => item !== id)
-      : [...current, id]);
+      : current.length < 20 ? [...current, id] : current);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -84,11 +84,11 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
         setNotice("Please review the highlighted fields.");
         return;
       }
-      if (!response.ok) {
+      if (response.status !== 201 || typeof payload.inquiry?.reference !== "string") {
         setNotice("We couldn't submit your inquiry right now. Your details have not been recorded. Please try again later.");
         return;
       }
-      setNotice(`Your inquiry was received. Reference: ${payload.inquiry?.reference ?? payload.inquiry?.id ?? "provided by our team"}.`);
+      setNotice(`Your inquiry was received. Reference: ${payload.inquiry.reference}.`);
       setName("");
       setEmail("");
       setPhone("");
@@ -102,7 +102,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
   }
 
   return (
-    <form className="inquiry-form" onSubmit={handleSubmit} noValidate>
+    <form className="inquiry-form" onSubmit={handleSubmit}>
       <div className="inquiry-form-heading">
         <div><p className="eyebrow">YOUR PROJECT</p><h2>Tell us what you're building.</h2></div>
         <p>Fields marked * are required.</p>
