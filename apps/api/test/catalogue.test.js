@@ -20,6 +20,7 @@ test("valid inquiry input is normalized and phone remains optional", () => {
     email: " ADA@EXAMPLE.COM ",
     brief: "We need a new website for our growing business.",
     serviceIds: ["service-a", "service-b"],
+    packageIds: ["package-a"],
     ignoredBrowserField: "not trusted",
   });
   assert.equal(result.valid, true);
@@ -29,6 +30,7 @@ test("valid inquiry input is normalized and phone remains optional", () => {
     phone: null,
     brief: "We need a new website for our growing business.",
     serviceIds: ["service-a", "service-b"],
+    packageIds: ["package-a"],
   });
 });
 
