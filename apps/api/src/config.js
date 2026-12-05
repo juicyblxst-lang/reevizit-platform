@@ -23,5 +23,6 @@ export function readConfig(env = process.env) {
 }
 
 export function isSupabaseConfigured(config) {
-  return Boolean(config.supabaseUrl && config.supabaseAnonKey && config.supabaseServiceRoleKey);
+  // Server-side database access uses the service-role key; the publishable/anon key is not required here.
+  return Boolean(config.supabaseUrl && config.supabaseServiceRoleKey);
 }
