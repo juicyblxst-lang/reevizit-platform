@@ -596,6 +596,19 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response, 201, { expense }); return;
   }
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/payments") {
+    const result = await databaseGet("reevizit_payments?select=*&order=received_at.desc&limit=100");
+    sendJson(response, 200, { payments: result.data }); return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/receipts") {
+    const result = await databaseGet("reevizit_receipts?select=*&order=issued_at.desc&limit=100");
+    sendJson(response, 200, { receipts: result.data }); return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/refunds") {
+    const result = await databaseGet("reevizit_refunds?select=*&order=created_at.desc&limit=100");
+    sendJson(response, 200, { refunds: result.data }); return;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/exceptions") {
     const result = await databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100");
     sendJson(response, 200, { exceptions: result.data }); return;
