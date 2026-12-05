@@ -1022,13 +1022,13 @@ const server = createServer(async (request, response) => {
       if (event && typeof event.event === "string" && event.event.startsWith("refund.")) {
         const data = event.data && typeof event.data === "object" ? event.data : {};
         const transactionReference = typeof data.transaction_reference === "string" ? data.transaction_reference : "";
-        const refundReference = data.refund_reference == null ? null : String(data.refund_reference);
+        const refundReference = data.id != null ? String(data.id) : data.refund_reference == null ? null : String(data.refund_reference);
         const refundAmountKobo = Number(data.amount);
         if (!transactionReference || !Number.isSafeInteger(refundAmountKobo) || refundAmountKobo <= 0) {
           sendJson(response, 400, { error: { code: "INVALID_REFUND_EVENT", message: "Refund event is missing its transaction reference or amount." } }); return;
         }
         const refundStatus = ["pending","processing","processed","failed","needs-attention"].includes(data.status) ? data.status : (event.event === "refund.processed" ? "processed" : event.event === "refund.failed" ? "failed" : event.event === "refund.pending" ? "pending" : event.event === "refund.needs-attention" ? "needs-attention" : "processing");
-        const refundEventId = event.event + ":" + (refundReference ?? transactionReference + ":" + refundAmountKobo);
+        const refundEventId = event.event + ":" + createHash("sha256").update(rawBody).digest("hex");
         const refundResult = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_refund_event", {
           method: "POST", headers: supabaseHeaders(),
           body: JSON.stringify({
