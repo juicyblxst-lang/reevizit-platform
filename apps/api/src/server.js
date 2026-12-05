@@ -571,6 +571,19 @@ async function handleAdminRequest(request, response, url) {
     }
   }
 
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/fx-rates") {
+    const result = await databaseGet("reevizit_exchange_rates?select=*&order=observed_at.desc,recorded_at.desc&limit=50");
+    sendJson(response, 200, { rates: result.data }); return;
+  }
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/fx-rates") {
+    const input = await readJson(request);
+    const result = await callAdminRpc("reevizit_admin_record_fx_rate", {
+      p_rate: Number(input.rate), p_source: input.source, p_observed_at: input.observed_at,
+      p_is_override: input.is_override === true, p_actor_user_id: user.id,
+    });
+    sendJson(response, 201, { rate: result }); return;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/summary") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     const fromDate = from ? new Date(from) : new Date(new Date().getFullYear(), 0, 1);
