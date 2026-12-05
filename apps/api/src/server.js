@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
+import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
@@ -84,21 +85,6 @@ async function readRawBody(request) {
   return Buffer.concat(chunks);
 }
 
-function verifyPaystackSignature(rawBody, headers) {
-  const modern = headers["paystack-signature"];
-  if (typeof modern === "string" && config.paystackWebhookSecret) {
-    const parts = modern.split(",").map((part) => part.trim());
-    const timestamp = Number(parts.find((part) => part.startsWith("t="))?.slice(2));
-    if (!Number.isInteger(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
-    const signatures = parts.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3).split(":").at(-1));
-    const expected = createHmac("sha512", config.paystackWebhookSecret).update(String(timestamp)).update(".").update(rawBody).digest();
-    return signatures.some((value) => /^[a-f0-9]{128}$/i.test(value) && timingSafeEqual(expected, Buffer.from(value, "hex")));
-  }
-  const legacy = headers["x-paystack-signature"];
-  if (typeof legacy !== "string" || !config.paystackSecretKey || !/^[a-f0-9]{128}$/i.test(legacy)) return false;
-  const expected = createHmac("sha512", config.paystackSecretKey).update(rawBody).digest();
-  return timingSafeEqual(expected, Buffer.from(legacy, "hex"));
-}
 
 async function readJson(request) {
   const chunks = [];
@@ -792,7 +778,7 @@ const server = createServer(async (request, response) => {
         sendJson(response, 503, { error: { code: "PAYSTACK_WEBHOOK_NOT_CONFIGURED", message: "Payment webhook verification is not configured." } }); return;
       }
       const rawBody = await readRawBody(request);
-      if (!verifyPaystackSignature(rawBody, request.headers)) {
+      if (!verifyPaystackSignature(rawBody, request.headers, { webhookSecret: config.paystackWebhookSecret, secretKey: config.paystackSecretKey })) {
         sendJson(response, 401, { error: { code: "INVALID_WEBHOOK_SIGNATURE", message: "Webhook signature verification failed." } }); return;
       }
       let event;
@@ -802,28 +788,25 @@ const server = createServer(async (request, response) => {
       if (!isSupabaseConfigured(config)) {
         sendJson(response, 503, { error: { code: "PAYMENT_DATABASE_NOT_CONFIGURED", message: "Payment processing is temporarily unavailable." } }); return;
       }
-      if (!event || typeof event.event !== "string" || !event.data || typeof event.data !== "object") {
-        sendJson(response, 400, { error: { code: "INVALID_WEBHOOK_EVENT", message: "Webhook event is malformed." } }); return;
+      const parsedEvent = parsePaystackChargeEvent(event);
+      if (!parsedEvent) {
+        if (event && typeof event.event === "string" && !["charge.success", "charge.failed"].includes(event.event)) {
+          sendJson(response, 200, { received: true, ignored: true }); return;
+        }
+        sendJson(response, 400, { error: { code: "INVALID_PAYMENT_EVENT", message: "Payment event is malformed or uses an unsupported currency." } }); return;
       }
-      if (!["charge.success", "charge.failed"].includes(event.event)) {
-        sendJson(response, 200, { received: true, ignored: true }); return;
-      }
-      const data = event.data;
-      const reference = typeof data.reference === "string" ? data.reference : "";
-      const transactionId = data.id == null ? "" : String(data.id);
-      if (!reference || !transactionId || !Number.isSafeInteger(Number(data.amount)) || Number(data.amount) <= 0 || typeof data.currency !== "string") {
-        sendJson(response, 400, { error: { code: "INVALID_PAYMENT_EVENT", message: "Payment event is missing required transaction details." } }); return;
-      }
-      const eventId = event.event + ":" + transactionId;
+      const reference = parsedEvent.reference;
+      const transactionId = parsedEvent.transactionId;
+      const eventId = parsedEvent.eventId;
       const result = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_event", {
         method: "POST", headers: supabaseHeaders(),
         body: JSON.stringify({
-          p_event_id: eventId, p_event_type: event.event,
+          p_event_id: eventId, p_event_type: parsedEvent.eventType,
           p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
           p_reference: reference, p_transaction_id: transactionId,
-          p_amount: Number(data.amount) / 100, p_currency: data.currency,
-          p_received_at: data.paid_at ?? data.paidAt ?? data.transaction_date ?? new Date().toISOString(),
-          p_success: event.event === "charge.success" && data.status === "success",
+          p_amount: parsedEvent.amount, p_currency: parsedEvent.currency,
+          p_received_at: parsedEvent.receivedAt ?? new Date().toISOString(),
+          p_success: parsedEvent.success,
         }), cache: "no-store",
       });
       if (!result.ok) {
