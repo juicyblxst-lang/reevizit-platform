@@ -9,6 +9,7 @@ type Exception = {id:string;exception_type:string;status:string;currency:string|
 type Payment = {id:string;provider:string;provider_reference:string;invoice_id:string;currency:string;amount_received:number;amount_applied:number;status:string;received_at:string};
 type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string;currency:string;amount:number;issued_at:string};
 type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
+type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -26,6 +27,11 @@ export default function AdminFinancePage(){
  const [payments,setPayments]=useState<Payment[]>([]);
  const [receipts,setReceipts]=useState<Receipt[]>([]);
  const [refunds,setRefunds]=useState<Refund[]>([]);
+ const [fxRates,setFxRates]=useState<FxRate[]>([]);
+ const [fxRate,setFxRate]=useState("");
+ const [fxSource,setFxSource]=useState("");
+ const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
+ const [fxOverride,setFxOverride]=useState(false);
  const [refundAmounts,setRefundAmounts]=useState<Record<string,string>>({});
  const [refundReasons,setRefundReasons]=useState<Record<string,string>>({});
  const [from,setFrom]=useState(new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10));
@@ -46,11 +52,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setRefunds(refundData.refunds??[]);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -70,6 +76,10 @@ export default function AdminFinancePage(){
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook."); 
   });
+ }
+ async function recordFx(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{await api("/finance/fx-rates",{method:"POST",body:JSON.stringify({rate:Number(fxRate),source:fxSource,observed_at:new Date(fxObserved).toISOString(),is_override:fxOverride})});setFxRate("");setFxSource("");setFxOverride(false);setNotice("FX rate recorded. New USD quote/invoice issues will snapshot the latest recorded rate.");});
  }
  async function requestRefund(payment:Payment){
   const amount=Number(refundAmounts[payment.id]);
@@ -118,6 +128,14 @@ export default function AdminFinancePage(){
     </section>
    </div>
 
+   <section className={styles.financeCard}><h2>USD / NGN rate history</h2><form className={styles.financeForm} onSubmit={recordFx}>
+    <label>Rate (NGN per USD)<input required type="number" min="0.00000001" step="0.00000001" value={fxRate} onChange={e=>setFxRate(e.target.value)}/></label>
+    <label>Source / reference<input required minLength={2} maxLength={120} value={fxSource} onChange={e=>setFxSource(e.target.value)} placeholder="e.g. NFEM observation / manual source"/></label>
+    <label>Observed at<input required type="datetime-local" value={fxObserved} onChange={e=>setFxObserved(e.target.value)}/></label>
+    <label><input type="checkbox" checked={fxOverride} onChange={e=>setFxOverride(e.target.checked)}/> Administrator override</label>
+    <button className={styles.primaryButton} disabled={busy}>Record FX rate</button>
+   </form>
+   {fxRates.length===0?<p>No FX rates recorded. USD quote/invoice issue is blocked until a rate is recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Rate</th><th>Source</th><th>Observed</th><th>Recorded</th><th>Override</th></tr></thead><tbody>{fxRates.map(rate=><tr key={rate.id}><td>{Number(rate.rate).toFixed(8)}</td><td>{rate.source}</td><td>{new Date(rate.observed_at).toLocaleString()}</td><td>{new Date(rate.recorded_at).toLocaleString()}</td><td>{rate.is_admin_override?"Yes":"No"}</td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Payment ledger</h2>{payments.length===0?<p>No verified payments recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Invoice</th><th>Received</th><th>Applied</th><th>Status</th><th>Refund</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td>{payment.provider_reference}</td><td>{payment.invoice_id}</td><td>{money(Number(payment.amount_received),payment.currency)}</td><td>{money(Number(payment.amount_applied),payment.currency)}</td><td>{payment.status}</td><td>{payment.provider==="paystack"&&["confirmed","refunded_partially"].includes(payment.status)?<div className={styles.financeForm}><input aria-label="Refund amount" type="number" min="0.01" step="0.01" value={refundAmounts[payment.id]??""} onChange={e=>setRefundAmounts({...refundAmounts,[payment.id]:e.target.value})}/><input aria-label="Refund reason" placeholder="Reason" value={refundReasons[payment.id]??""} onChange={e=>setRefundReasons({...refundReasons,[payment.id]:e.target.value})}/><button type="button" disabled={busy} onClick={()=>void requestRefund(payment)}>Request refund</button></div>:"—"}</td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Refund register</h2>{refunds.length===0?<p>No refunds recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody>{refunds.map(refund=><tr key={refund.id}><td>{refund.payment_id}</td><td>{money(Number(refund.amount),refund.currency)}</td><td>{refund.status}</td><td>{refund.reason}</td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Receipts</h2>{receipts.length===0?<p>No receipts issued.</p>:<table className={styles.financeTable}><thead><tr><th>Receipt</th><th>Invoice</th><th>Amount</th><th>Date</th><th>File</th></tr></thead><tbody>{receipts.map(receipt=><tr key={receipt.id}><td>{receipt.receipt_number}</td><td>{receipt.invoice_id}</td><td>{money(Number(receipt.amount),receipt.currency)}</td><td>{new Date(receipt.issued_at).toLocaleDateString()}</td><td><a href={"/api/v1/admin/receipts/"+receipt.id+"/pdf"} target="_blank" rel="noreferrer">PDF ↗</a></td></tr>)}</tbody></table>}</section>
