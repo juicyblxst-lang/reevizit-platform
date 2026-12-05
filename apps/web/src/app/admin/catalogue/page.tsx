@@ -141,6 +141,7 @@ export default function AdminCataloguePage() {
           indicative_price_min: hasPrice ? editingService.indicative_price_min : null,
           indicative_price_max: hasPrice ? editingService.indicative_price_max : null,
           indicative_price_currency: hasPrice ? editingService.indicative_price_currency : null,
+          indicative_price_note: editingService.indicative_price_note,
         }),
       });
       setNotice("Service changes saved.");
@@ -275,8 +276,6 @@ export default function AdminCataloguePage() {
                         <button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button>
                       </div>
                     ))}
-                    {editingPackage?.id === item.id && null}
-                    ))}
                   </div>
                   <button className={styles.inlineLinkButton} type="button" onClick={() => setPackageServiceId((current) => current === service.id ? "" : service.id)}>{packageServiceId === service.id ? "Close package form" : "Add package"}</button>
                   {packageServiceId === service.id && <form className={styles.packageForm} onSubmit={createPackage}>
@@ -299,6 +298,7 @@ export default function AdminCataloguePage() {
                     <label className={styles.authField}>Maximum<input type="number" min="0" step="0.01" value={editingService.indicative_price_max ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_max: event.target.value === "" ? null : Number(event.target.value) })} /></label>
                   </div>
                   <label className={styles.authField}>Currency<select value={editingService.indicative_price_currency ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
+                  <label className={styles.authField}>Price note<input maxLength={300} value={editingService.indicative_price_note ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_note: event.target.value || null })} /></label>
                   <label className={styles.authField}>Status<select value={editingService.status} onChange={(event) => setEditingService({ ...editingService, status: event.target.value as Service["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
                   <div className={styles.catalogueActions}><button className={styles.noteButton} type="submit" disabled={busy}>Save service</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingService(null)}>Cancel</button></div>
                 </form>}
