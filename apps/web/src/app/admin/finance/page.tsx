@@ -1,0 +1,112 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import styles from "../admin.module.css";
+
+type CurrencySummary = {currency:string;received:number;refunded:number;expenses:number;net_recorded_cash:number;outstanding:number};
+type Expense = {id:string;expense_reference:string;description:string;category:string;currency:string;amount:number;incurred_at:string};
+type Exception = {id:string;exception_type:string;status:string;currency:string|null;amount_difference:number|null;note:string|null;created_at:string;invoice_id:string|null};
+
+async function api(path:string,init:RequestInit={}) {
+ const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(body?.error?.message??"The request could not be completed.");
+ return body;
+}
+const money=(amount:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0);
+
+export default function AdminFinancePage(){
+ const [summary,setSummary]=useState<CurrencySummary[]>([]);
+ const [expenses,setExpenses]=useState<Expense[]>([]);
+ const [exceptions,setExceptions]=useState<Exception[]>([]);
+ const [invoices,setInvoices]=useState<any[]>([]);
+ const [from,setFrom]=useState(new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10));
+ const [to,setTo]=useState(new Date().toISOString().slice(0,10));
+ const [description,setDescription]=useState("");
+ const [category,setCategory]=useState("");
+ const [currency,setCurrency]=useState("NGN");
+ const [amount,setAmount]=useState("");
+ const [incurredAt,setIncurredAt]=useState(new Date().toISOString().slice(0,10));
+ const [notes,setNotes]=useState("");
+ const [selectedInvoice,setSelectedInvoice]=useState("");
+ const [paymentAmount,setPaymentAmount]=useState("");
+ const [checkoutUrl,setCheckoutUrl]=useState("");
+ const [exceptionNotes,setExceptionNotes]=useState<Record<string,string>>({});
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+
+ const load=useCallback(async()=>{
+  const [finance,expenseData,exceptionData,invoiceData]=await Promise.all([
+   api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50")
+  ]);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);
+ },[from,to]);
+ useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
+ async function run(action:()=>Promise<void>){
+  setBusy(true);setError("");setNotice("");
+  try{await action();await load();}
+  catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
+  finally{setBusy(false);}
+ }
+ async function addExpense(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{await api("/finance/expenses",{method:"POST",body:JSON.stringify({description,category,currency,amount:Number(amount),incurred_at:incurredAt,notes:notes||null})});setDescription("");setCategory("");setAmount("");setNotes("");setNotice("Expense recorded.");});
+ }
+ async function createPaymentAttempt(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{
+   const key=crypto.randomUUID();
+   const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
+   setCheckoutUrl(result.checkout_url);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook."); 
+  });
+ }
+ async function resolveException(id:string,status:"resolved"|"dismissed"){
+  await run(async()=>{await api("/finance/exceptions/"+id,{method:"POST",body:JSON.stringify({status,note:exceptionNotes[id]??""})});setNotice("Exception updated.");});
+ }
+
+ return <main className={styles.dashboard}><section className={styles.main}>
+  <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
+  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, refunds, expenses, outstanding invoices and payment exceptions. NGN and USD remain separate.</p></div></div>
+  {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  <section className={styles.financeCard}>
+   <h2>Reporting period</h2><div className={styles.financeActions}><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setNotice("Finance summary refreshed.");})}>Refresh</button></div>
+  </section>
+  {loading?<p className={styles.emptyState}>Loading financial records…</p>:<>
+   <div className={styles.financeGrid}>{summary.map(item=><section className={styles.financeCard} key={item.currency}>
+    <h2>{item.currency} position</h2>
+    <div className={styles.financeMetric}><span>Received</span><strong>{money(item.received,item.currency)}</strong></div>
+    <div className={styles.financeMetric}><span>Refunds</span><strong>{money(item.refunded,item.currency)}</strong></div>
+    <div className={styles.financeMetric}><span>Expenses</span><strong>{money(item.expenses,item.currency)}</strong></div>
+    <div className={styles.financeMetric}><span>Net recorded cash</span><strong>{money(item.net_recorded_cash,item.currency)}</strong></div>
+    <div className={styles.financeMetric}><span>Outstanding invoices</span><strong>{money(item.outstanding,item.currency)}</strong></div>
+   </section>)}</div>
+
+   <div className={styles.financeGrid}>
+    <section className={styles.financeCard}><h2>Record expense</h2><form className={styles.financeForm} onSubmit={addExpense}>
+     <label>Description<input required minLength={2} maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+     <label>Category<input required minLength={2} maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>
+     <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
+     <label>Amount<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+     <label>Date incurred<input required type="date" value={incurredAt} onChange={e=>setIncurredAt(e.target.value)}/></label>
+     <label>Notes<textarea maxLength={3000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+     <button className={styles.primaryButton} disabled={busy}>Record expense</button>
+    </form></section>
+    <section className={styles.financeCard}><h2>Create NGN Paystack checkout</h2><form className={styles.financeForm} onSubmit={createPaymentAttempt}>
+     <label>Issued invoice<select required value={selectedInvoice} onChange={e=>setSelectedInvoice(e.target.value)}><option value="">Choose invoice</option>{invoices.filter(i=>["issued","partially_paid","overdue"].includes(i.status)&&i.currency==="NGN").map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {i.status} · {money(Number(i.total)-Number(i.amount_paid),i.currency)}</option>)}</select></label>
+     <label>Amount in NGN<input required type="number" min="50" step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></label>
+     <button className={styles.primaryButton} disabled={busy||!selectedInvoice}>Initialize checkout</button>
+    </form>
+    {checkoutUrl&&<p className={styles.financeCheckout}><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout ↗</a></p>}
+    <p className={styles.authFoot}>Payment attempts require server-side Paystack credentials. Checkout redirects do not confirm payment; verified webhook processing updates the ledger.</p>
+    </section>
+   </div>
+
+   <section className={styles.financeCard}><h2>Payment exceptions</h2>{exceptions.length===0?<p>No payment exceptions recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Type</th><th>Difference</th><th>Status</th><th>Created</th><th>Review</th></tr></thead><tbody>{exceptions.map(item=><tr key={item.id}><td>{item.exception_type.replaceAll("_"," ")}</td><td>{item.amount_difference==null?"—":money(Number(item.amount_difference),item.currency??"NGN")}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.status==="open"||item.status==="reviewing"?<div className={styles.financeForm}><input aria-label="Resolution note" placeholder="Required resolution note" value={exceptionNotes[item.id]??""} onChange={e=>setExceptionNotes({...exceptionNotes,[item.id]:e.target.value})}/><div className={styles.financeActions}><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"resolved")}>Resolve</button><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"dismissed")}>Dismiss</button></div></div>:"—"}</td></tr>)}</tbody></table>}</section>
+
+   <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td></tr>)}</tbody></table>}</section>
+  </>}
+ </section></main>;
+}
