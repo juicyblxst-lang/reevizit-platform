@@ -197,3 +197,20 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
  .inquiry-form-heading, .inquiry-form-bottom { align-items: flex-start; flex-direction: column; }
  .form-grid, .service-options { grid-template-columns: 1fr; }
 }
+
+/* Stage 4 — published catalogue */
+.catalogue-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 58px; }
+.catalogue-filters a { padding: 11px 16px; border: 1px solid var(--line); color: #55574f; font-size: 10px; font-weight: 700; }
+.catalogue-filters a[aria-current="page"] { background: var(--ink); color: white; border-color: var(--ink); }
+.catalogue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.catalogue-card { min-width: 0; padding: 28px; background: var(--surface); }
+.catalogue-card .eyebrow { margin-bottom: 30px; }
+.catalogue-card h2 { margin-bottom: 14px; font-size: clamp(25px, 3vw, 36px); }
+.catalogue-card > p:not(.eyebrow) { color: #66685f; font-size: 12px; line-height: 1.8; }
+.catalogue-card > small { display: block; margin-top: 18px; color: var(--muted); font-size: 10px; }
+.catalogue-card .division-link { display: inline-block; margin-top: 24px; }
+.service-description { max-width: 760px; margin-top: 42px; color: #66685f; font-size: 14px; line-height: 1.9; }
+.service-detail-section { max-width: 760px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+.service-detail-section ul, .service-detail-section ol, .catalogue-card ul { padding-left: 20px; color: #55574f; font-size: 12px; line-height: 2; }
+.service-price-note { margin-top: 36px; padding: 18px; background: var(--surface); color: #55574f; font-size: 11px; line-height: 1.7; }
+@media (max-width: 640px) { .catalogue-grid { grid-template-columns: 1fr; } .catalogue-card { padding: 23px; } }
