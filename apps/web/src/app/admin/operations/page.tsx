@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import styles from "../admin/admin.module.css";
+import styles from "../admin.module.css";
 
 type Quote = { id:string; quote_number:string; inquiry_id:string|null; client_name:string; client_email:string; currency:"NGN"|"USD"; current_version:number; status:string; valid_until:string|null };
 type Project = { id:string; project_number:string; title:string; client_name:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
