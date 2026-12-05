@@ -325,7 +325,7 @@ async function handleAdminRequest(request, response, url) {
     await writeAudit(user.id, action, type, id, metadata);
   }
 
-  const quoteMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/quotes(?:\\/([^/]+)(?:\\/(versions|issue|decision))?)?$/);
+  const quoteMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes(?:\/([^/]+)(?:\/(versions|issue|decision))?)?$/);
   if (quoteMatch) {
     const id = quoteMatch[1];
     const action = quoteMatch[2];
