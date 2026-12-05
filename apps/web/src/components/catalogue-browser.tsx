@@ -95,6 +95,8 @@ export function CatalogueBrowser({
   const rateDate = exchangeRate ? new Date(exchangeRate.observedAt).toLocaleDateString("en-NG", {
     day: "numeric", month: "short", year: "numeric",
   }) : null;
+  const packageIncludedIds = new Set(selectedPackageIds.flatMap((id) => packages.find((item) => item.id === id)?.includedServices.map((service) => service.id) ?? []));
+  const standaloneSelectedCount = selectedIds.filter((id) => !packageIncludedIds.has(id)).length;
 
   return (
     <div className="catalogue-browser">
@@ -179,7 +181,7 @@ export function CatalogueBrowser({
       )}
 
       <div className="catalogue-selection-bar">
-        <p>{selectedIds.length} {selectedIds.length === 1 ? "service" : "services"} · {selectedPackageIds.length} {selectedPackageIds.length === 1 ? "package" : "packages"}</p>
+        <p>{standaloneSelectedCount} individual {standaloneSelectedCount === 1 ? "service" : "services"} · {selectedPackageIds.length} {selectedPackageIds.length === 1 ? "package" : "packages"}</p>
         <Link className="button button-dark" aria-disabled={!selectedIds.length && !selectedPackageIds.length} tabIndex={selectedIds.length || selectedPackageIds.length ? 0 : -1} href={checkoutHref}>
           Continue with selection <span aria-hidden="true">↗</span>
         </Link>
