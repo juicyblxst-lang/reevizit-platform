@@ -113,7 +113,7 @@ on conflict do nothing;
 -- Daily ingestion remains responsible for replacing this with each new published fixing.
 insert into public.reevizit_exchange_rates
   (base_currency, quote_currency, rate, source, observed_at, recorded_at, is_admin_override)
-select 'USD', 'NGN', 1391.00, 'CBN NFEM closing rate (reported 2026-12-04)',
+select 'USD', 'NGN', 1385.57, 'CBN NFEM volume-weighted rate (reported 2026-12-04)',
        '2026-12-04T00:00:00Z'::timestamptz, now(), false
 where not exists (
   select 1 from public.reevizit_exchange_rates
