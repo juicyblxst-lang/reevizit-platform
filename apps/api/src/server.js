@@ -16,6 +16,9 @@ function mapCatalogueService(row, packages = []) {
   return {
     id: row.id,
     division: row.division,
+    category: row.service_category ?? "Other",
+    displayOrder: Number(row.display_order ?? 100),
+    exclusions: Array.isArray(row.exclusions) ? row.exclusions : [],
     name: row.name,
     slug: row.slug,
     summary: row.summary,
@@ -329,7 +332,7 @@ async function handlePublicRequest(request, response, url) {
   }
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
     const [services, packages, packageServices, rates] = await Promise.all([
-      databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
+      databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,display_order.asc,name.asc"),
       databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
       databaseGet("reevizit_catalogue_package_services?select=package_id,service_id"),
       databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
@@ -357,7 +360,7 @@ async function handlePublicRequest(request, response, url) {
   if (request.method === "GET" && serviceMatch) {
     const slug = decodeURIComponent(serviceMatch[1]);
     const [services, packages, rates] = await Promise.all([
-      databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq." + encodeURIComponent(slug) + "&limit=1"),
+      databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq." + encodeURIComponent(slug) + "&limit=1"),
       databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
       databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
