@@ -163,7 +163,7 @@ export default function AdminOperationsPage(){
   </div>}
   {tab==="invoices"&&<div className={styles.catalogueAdminGrid}>
    <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create invoice</h2><form onSubmit={createInvoice}>
-    <label className={styles.authField}>Project<select required value={invoiceProject} onChange={e=>setInvoiceProject(e.target.value)}><option value="">Choose project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_number} · {p.title}</option>)}</select></label>
+    <label className={styles.authField}>Project<select required value={invoiceProject} onChange={e=>{setInvoiceProject(e.target.value);const project=projects.find(p=>p.id===e.target.value);const quote=quotes.find(q=>q.id===project?.quote_id);if(quote)setInvoiceCurrency(quote.currency);}}><option value="">Choose project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_number} · {p.title}</option>)}</select></label>
     <label className={styles.authField}>Currency<select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
     <label className={styles.authField}>Due date<input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></label>
     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>setInvoiceDiscount(e.target.value)}/></label>
