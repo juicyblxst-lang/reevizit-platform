@@ -37,7 +37,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
     const packageServiceIds = new Set(packages.flatMap((item) => item.includedServices.map((service) => service.id)));
     const services = catalogue.services.filter((item) => initialServiceIds.includes(item.id) && !packageServiceIds.has(item.id));
     const includedServices = catalogue.services.filter((item) => packageServiceIds.has(item.id));
-    const allSelected = [...services, ...includedServices];
     const selectedPackages = packages;
     const allItems = [...services, ...packages];
     const valid = allItems.length > 0 && allItems.every((item) => item.indicativePrice && item.indicativePrice.currency === "USD");
