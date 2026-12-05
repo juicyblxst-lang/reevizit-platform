@@ -10,6 +10,7 @@ type Payment = {id:string;provider:string;provider_reference:string;invoice_id:s
 type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string;currency:string;amount:number;issued_at:string};
 type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
 type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
+type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -28,6 +29,7 @@ export default function AdminFinancePage(){
  const [receipts,setReceipts]=useState<Receipt[]>([]);
  const [refunds,setRefunds]=useState<Refund[]>([]);
  const [fxRates,setFxRates]=useState<FxRate[]>([]);
+ const [reconciliation,setReconciliation]=useState<Reconciliation|null>(null);
  const [fxRate,setFxRate]=useState("");
  const [fxSource,setFxSource]=useState("");
  const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
@@ -54,11 +56,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -104,7 +106,15 @@ export default function AdminFinancePage(){
    <div className={styles.financeActions}><a href={"/api/v1/admin/finance/export?type=payments&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export payments CSV</a><a href={"/api/v1/admin/finance/export?type=refunds&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export refunds CSV</a><a href={"/api/v1/admin/finance/export?type=expenses&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString().slice(0,10))}>Export expenses CSV</a></div>
   </section>
   {loading?<p className={styles.emptyState}>Loading financial records…</p>:<>
-   <div className={styles.financeGrid}>{summary.map(item=><section className={styles.financeCard} key={item.currency}>
+   {reconciliation&&<section className={styles.financeCard} aria-live="polite">
+   <h2>Financial reconciliation</h2>
+   <p><strong>{reconciliation.status==="reconciled"?"Ledger checks passed":reconciliation.status==="no_activity"?"No financial activity yet":"Review required"}</strong> · Generated {new Date(reconciliation.generated_at).toLocaleString()}</p>
+   <div className={styles.financeGrid}>
+    {Object.entries(reconciliation.summary).map(([key,value])=><div className={styles.financeMetric} key={key}><span>{key.replaceAll("_"," ")}</span><strong>{value}</strong></div>)}
+   </div>
+   {reconciliation.discrepancies.length>0&&<table className={styles.financeTable}><thead><tr><th>Check</th><th>Reference</th><th>Recorded</th><th>Expected</th><th>Details</th></tr></thead><tbody>{reconciliation.discrepancies.map((item,index)=><tr key={item.type+item.reference+index}><td>{item.type.replaceAll("_"," ")}</td><td>{item.reference}</td><td>{money(Number(item.recorded_amount),item.currency)}</td><td>{money(Number(item.expected_amount),item.currency)}</td><td>{item.detail}</td></tr>)}</tbody></table>}
+   </section>}
+  <div className={styles.financeGrid}>{summary.map(item=><section className={styles.financeCard} key={item.currency}>
     <h2>{item.currency} position</h2>
     <div className={styles.financeMetric}><span>Received</span><strong>{money(item.received,item.currency)}</strong></div>
     <div className={styles.financeMetric}><span>Refunds</span><strong>{money(item.refunded,item.currency)}</strong></div>
