@@ -11,5 +11,14 @@ export function readConfig(env = process.env) {
     port,
     allowedOrigins: (env.CORS_ALLOWED_ORIGINS ?? "http://localhost:3000")
       .split(",").map((origin) => origin.trim()).filter(Boolean),
+    supabaseUrl: (env.SUPABASE_URL ?? "").replace(/\\/$/, ""),
+    supabaseAnonKey: env.SUPABASE_ANON_KEY ?? "",
+    supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+    adminAccessCookie: "reevizit_admin_access",
+    adminRefreshCookie: "reevizit_admin_refresh",
   });
+}
+
+export function isSupabaseConfigured(config) {
+  return Boolean(config.supabaseUrl && config.supabaseAnonKey && config.supabaseServiceRoleKey);
 }
