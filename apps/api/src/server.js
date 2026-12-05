@@ -49,13 +49,30 @@ function mapCatalogueService(row, packages = []) {
 }
 
 function mapDivisionPackage(row, packageServices, services) {
-  const includedServices = packageServices
+  const includedRows = packageServices
     .filter((item) => item.package_id === row.id)
     .map((item) => {
       const service = services.find((candidate) => candidate.id === item.service_id);
-      return service ? { id: service.id, name: service.name, slug: service.slug } : null;
+      return service ? { id: service.id, name: service.name, slug: service.slug, service } : null;
     })
     .filter(Boolean);
+  const includedServices = includedRows.map(({ id, name, slug }) => ({ id, name, slug }));
+  const discountPercent = Number(row.discount_percent ?? 0);
+  const oneCurrency = new Set(includedRows.map((item) => item.service.indicative_price_currency)).size === 1;
+  const canCalculate = includedRows.length > 0 && oneCurrency && includedRows.every((item) =>
+    item.service.indicative_price_min != null && item.service.indicative_price_max != null
+  );
+  const multiplier = 1 - discountPercent / 100;
+  const calculatedPrice = discountPercent > 0 && canCalculate ? {
+    min: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_min), 0) * multiplier * 100) / 100,
+    max: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_max), 0) * multiplier * 100) / 100,
+    currency: includedRows[0].service.indicative_price_currency,
+  } : null;
+  const storedPrice = row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
+    min: Number(row.indicative_price_min),
+    max: Number(row.indicative_price_max),
+    currency: row.indicative_price_currency,
+  };
   return {
     id: row.id,
     division: row.division,
@@ -64,13 +81,10 @@ function mapDivisionPackage(row, packageServices, services) {
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
+    discountPercent,
     publishedAt: row.published_at,
     displayOrder: row.display_order,
-    indicativePrice: row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
-      min: Number(row.indicative_price_min),
-      max: Number(row.indicative_price_max),
-      currency: row.indicative_price_currency,
-    },
+    indicativePrice: calculatedPrice ?? storedPrice,
   };
 }
 
@@ -316,7 +330,7 @@ async function handlePublicRequest(request, response, url) {
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
     const [services, packages, packageServices, rates] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
-      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
       databaseGet("reevizit_catalogue_package_services?select=package_id,service_id"),
       databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
