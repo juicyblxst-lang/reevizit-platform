@@ -377,7 +377,7 @@ async function handleAdminRequest(request, response, url) {
     }
   }
 
-  const projectMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/projects(?:\\/([^/]+)(?:\\/(status|milestones|acceptance|revisions|deliverables))?)?$/);
+  const projectMatch=url.pathname.match(/^\/api\/v1\/admin\/projects(?:\/([^/]+)(?:\/(status|milestones|acceptance|revisions|deliverables))?)?$/);
   if(projectMatch){
     const id=projectMatch[1],action=projectMatch[2];
     if(request.method==="GET"&&!id){
@@ -438,7 +438,7 @@ async function handleAdminRequest(request, response, url) {
     }
   }
 
-  const invoiceMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/invoices(?:\\/([^/]+)(?:\\/(issue))?)?$/);
+  const invoiceMatch=url.pathname.match(/^\/api\/v1\/admin\/invoices(?:\/([^/]+)(?:\/(issue))?)?$/);
   if(invoiceMatch){
     const id=invoiceMatch[1],action=invoiceMatch[2];
     if(request.method==="GET"&&!id){
