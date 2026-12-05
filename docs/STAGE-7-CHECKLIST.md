@@ -29,7 +29,7 @@
 ## Asterisked — not safely verifiable or not yet implemented
 - [*] Dedicated Reevizit Render API service and Vercel production environment variables are not configured; no production end-to-end workflow can be run yet.
 - [*] A real administrator account with trusted `app_metadata.role=admin` has not been created/verified, so admin workflows have not been exercised with a real session.
-- [*] Quote and invoice PDF generation/downloads are not implemented. Current workflow stores structured commercial documents only.
+- [x] Admin quote, invoice and receipt PDF endpoints are implemented; [*] PDF rendering and document contents still need visual review against real records.
 - [*] Quote issue/acceptance, project lifecycle, and invoice flows have not been end-to-end exercised against a live admin session and populated business records.
 - [*] No concurrency/load tests have yet exercised document numbering or simultaneous quote revisions.
 - [*] Expiry RPC exists, but no scheduled job is configured to run it; expired quotes are also checked when a decision is recorded.
@@ -41,4 +41,4 @@
 Stage 7 does not create payment links, provider transactions, webhook handlers, refunds, FX locks or receipts. Stage 8 owns the payment ledger and financial truth. Invoice `amount_paid` must not be treated as authoritative until Stage 8 reconciliation is implemented.
 
 ## Stage 7 status
-**Implementation groundwork and primary admin workflows are present, but Stage 7 is not production-complete.** The asterisked items remain explicit release blockers. Do not remove these markers until their work is actually completed and verified.
+**Core implementation is present and CI-checked, but Stage 7 is not production-complete.** The asterisked items remain explicit release blockers. Do not remove these markers until their work is actually completed and verified.
