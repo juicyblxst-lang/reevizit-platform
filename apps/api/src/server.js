@@ -201,6 +201,10 @@ function servicePayload(input, creating = false) {
 
 
 async function handlePublicRequest(request, response, url) {
+  if (!isSupabaseConfigured(config)) {
+    sendJson(response, 503, { error: { code: "API_NOT_CONFIGURED", message: "The Reevizit data service is not configured yet." } });
+    return true;
+  }
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
     const [services, packages] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
