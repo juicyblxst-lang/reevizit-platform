@@ -30,7 +30,7 @@ declare
 begin
   if length(btrim(coalesce(p_name,''))) not between 2 and 120
     or length(btrim(coalesce(p_email,''))) not between 3 and 254
-    or p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+    or position('@' in p_email)<=1 or position('.' in split_part(p_email,'@',2))<=1
     or length(coalesce(p_phone,'')) > 32
     or length(coalesce(p_idempotency_key,'')) not between 16 and 128
     or p_idempotency_key !~ '^[A-Za-z0-9._:-]+$'
