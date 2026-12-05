@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
@@ -116,6 +116,23 @@ function sendPdf(response, filename, lines) {
     "x-content-type-options": "nosniff",
   });
   response.end(pdf);
+}
+
+function csvCell(value) {
+  let text = value == null ? "" : String(value);
+  if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function sendCsv(response, filename, headers, rows) {
+  const body = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\\r\\n") + "\\r\\n";
+  response.writeHead(200, {
+    "content-type": "text/csv; charset=utf-8",
+    "content-disposition": 'attachment; filename="' + filename + '"',
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+  });
+  response.end("\\uFEFF" + body);
 }
 
 function sendJson(response, statusCode, body, headers = {}) {
@@ -569,6 +586,41 @@ async function handleAdminRequest(request, response, url) {
       const project=await callAdminRpc("reevizit_admin_set_deliverable_links",{p_project_id:id,p_links:input.links,p_actor_user_id:user.id});
       sendJson(response,200,{project});return;
     }
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/export") {
+    const type = url.searchParams.get("type");
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    const fromDate = from ? new Date(from) : null;
+    const toDate = to ? new Date(to) : null;
+    if (!["payments","refunds","expenses"].includes(type) || !fromDate || !toDate ||
+        !Number.isFinite(fromDate.getTime()) || !Number.isFinite(toDate.getTime()) || fromDate >= toDate) {
+      sendJson(response, 422, { error: { code: "INVALID_EXPORT_REQUEST", message: "Choose a supported financial export and a valid date range." } }); return;
+    }
+    const configs = {
+      payments: { table: "reevizit_payments", date: "received_at", columns: ["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"], headers: ["Reference","Provider","Currency","Received","Applied","Status","Received at"] },
+      refunds: { table: "reevizit_refunds", date: "created_at", columns: ["provider_refund_reference","payment_id","currency","amount","status","reason","created_at","resolved_at"], headers: ["Refund reference","Payment ID","Currency","Amount","Status","Reason","Created at","Resolved at"] },
+      expenses: { table: "reevizit_expenses", date: "incurred_at", columns: ["expense_reference","description","category","currency","amount","incurred_at"], headers: ["Expense reference","Description","Category","Currency","Amount","Incurred at"] },
+    };
+    const cfg = configs[type];
+    const rows = [];
+    for (let offset = 0; offset < 10000; offset += 1000) {
+      const query = new URLSearchParams({
+        select: cfg.columns.join(","),
+        [cfg.date]: "gte." + fromDate.toISOString(),
+        order: cfg.date + ".asc",
+        limit: "1000",
+        offset: String(offset),
+      });
+      query.append(cfg.date, "lt." + toDate.toISOString());
+      const result = await databaseGet(cfg.table + "?" + query.toString());
+      rows.push(...result.data.map((item) => cfg.columns.map((column) => item[column] ?? "")));
+      if (result.data.length < 1000) break;
+    }
+    await auditDocument("finance.exported", "finance_export", null, { type, from: fromDate.toISOString(), to: toDate.toISOString(), rows: rows.length });
+    sendCsv(response, "reevizit-" + type + "-" + fromDate.toISOString().slice(0,10) + "-to-" + toDate.toISOString().slice(0,10) + ".csv", cfg.headers, rows);
+    return;
   }
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/fx-rates") {
