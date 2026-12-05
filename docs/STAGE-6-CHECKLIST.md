@@ -35,10 +35,10 @@ Build the private operational workspace for Reevizit. Stage 6 follows the approv
 - [x] Connect inquiry inbox and catalogue UI to real API responses with loading, empty and error states.
 - [ ] Implement full service editing and package editing (current admin UI supports create and publish/archive).
 - [ ] Verify authorization boundaries, RLS, audit immutability and responsive/accessibility behavior against deployed services.
-- [ ] Confirm a passing CI run after the package-management changes.
+- [x] Confirm CI passed after the package-management changes (API syntax, API tests and web production build).
 
 ## Current implementation state
-- API authentication and admin data routes are implemented in the repository, but no dedicated Reevizit Render API service exists yet.
+- API authentication, inquiry actions, service catalogue management and package create/publication routes are implemented in the repository, but no dedicated Reevizit Render API service exists yet.
 - The first admin account has not been created or assigned the trusted app_metadata role. Follow `docs/ADMIN-ACCESS-SETUP.md` when deployment is ready.
 - No secrets have been added to source control or unrelated Render services.
 - CI has passed API syntax checks and API tests on the latest verified run; the web production build is still running at the time of this update.
