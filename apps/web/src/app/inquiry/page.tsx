@@ -10,13 +10,14 @@ export const metadata = {
 export default async function InquiryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string; services?: string }>;
+  searchParams: Promise<{ service?: string; services?: string; packages?: string }>;
 }) {
-  const { service, services } = await searchParams;
+  const { service, services, packages } = await searchParams;
   const initialServiceIds = Array.from(new Set([
     ...(service ? [service] : []),
     ...(services ? services.split(",").filter(Boolean) : []),
   ]));
+  const initialPackageIds = Array.from(new Set(packages ? packages.split(",").filter(Boolean) : []));
 
   return (
     <ContentPage
@@ -24,7 +25,7 @@ export default async function InquiryPage({
       title={<>Let's understand<br /><em>what you need.</em></>}
       intro="A useful first conversation starts with a clear picture of the work, the outcome you want and the constraints we should understand."
     >
-      <InquiryForm initialServiceIds={initialServiceIds} />
+      <InquiryForm initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} />
       <section className="inquiry-steps" aria-label="What happens next">
         <article><span>01</span><div><h2>We review your brief</h2><p>Your inquiry enters a review process. It is not automatically approved or converted into a project.</p></div></article>
         <article><span>02</span><div><h2>We clarify the work</h2><p>If a conversation is needed, consultation coordination happens through WhatsApp after review. There is no calendar booking step.</p></div></article>
