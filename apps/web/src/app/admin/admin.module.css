@@ -6,3 +6,16 @@
 .packageRows{margin-top:14px;border-top:1px solid #e7e7e0}.packageRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee}.packageRow>span{font-size:9px;color:#777;letter-spacing:.04em}.packageRow button,.inlineLinkButton{border:0;background:transparent;padding:5px;color:#667b46;font-size:9px;text-decoration:underline;cursor:pointer}.inlineLinkButton{padding:10px 0}.packageForm{padding:14px;background:#f2f2ed;border:1px solid #e1e1da}.packageForm .authField{margin-top:12px}.packageForm .noteButton{margin-top:12px}
 .activityList{background:#fbfbf8;border:1px solid #deded7}.activityRow{padding:20px 23px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid #e7e7e0}.activityRow:last-child{border-bottom:0}.activityRow>div{min-width:0}.activityRow span{font-size:8px;letter-spacing:.12em;color:#888}.activityRow h2{font-size:16px;letter-spacing:-.03em;margin:7px 0}.activityRow p{font-size:10px;line-height:1.6;color:#888;margin:0;overflow-wrap:anywhere}.activityRow time{flex:0 0 auto;font-size:9px;color:#888}
 @media(max-width:620px){.activityRow{flex-direction:column;gap:10px;padding:17px}}
+
+.adminFinanceNav{display:flex;gap:16px;align-items:center}.adminFinanceNav a{font-size:10px;color:#667b46;text-decoration:underline}
+.financeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.financeCard{background:#fbfbf8;border:1px solid #deded7;padding:22px;min-width:0}
+.financeCard h2{font-size:18px;margin:0 0 14px}
+.financeMetric{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e0;font-size:11px}
+.financeMetric strong{font-variant-numeric:tabular-nums}
+.financeForm{display:grid;gap:12px}.financeForm label{display:grid;gap:6px;font-size:11px;color:#666}
+.financeForm input,.financeForm select,.financeForm textarea{width:100%;padding:11px;border:1px solid #d8d8d0;background:white;font:inherit;color:#222;min-width:0}
+.financeTable{width:100%;border-collapse:collapse;font-size:10px}.financeTable th,.financeTable td{text-align:left;padding:10px 7px;border-bottom:1px solid #e7e7e0;vertical-align:top;overflow-wrap:anywhere}
+.financeActions{display:flex;flex-wrap:wrap;gap:8px}.financeActions button{border:1px solid #ccc;background:transparent;padding:8px 10px;font-size:10px;cursor:pointer}
+.financeCheckout{display:block;padding:12px;background:#edf2e5;color:#536b32;overflow-wrap:anywhere;font-size:11px}
+@media(max-width:760px){.financeGrid{grid-template-columns:1fr}.adminFinanceNav{flex-wrap:wrap;justify-content:flex-end}.financeCard{padding:16px}.financeTable{display:block;overflow-x:auto;white-space:nowrap}}
