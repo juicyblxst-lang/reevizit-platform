@@ -44,7 +44,10 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
             (item.division === "design" || item.division === "technology") &&
             typeof item.name === "string" && typeof item.summary === "string"
           ));
-          setCatalogueState("ready");\n          if (initialServiceId && nextServices.some((item: PublicService) => item.id === initialServiceId)) {\n            setServiceIds([initialServiceId]);\n          }
+          setCatalogueState("ready");
+          if (initialServiceId && nextServices.some((item: PublicService) => item.id === initialServiceId)) {
+            setServiceIds([initialServiceId]);
+          }
         }
       } catch {
         if (active) setCatalogueState("unavailable");
