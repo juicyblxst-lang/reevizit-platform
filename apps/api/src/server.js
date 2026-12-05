@@ -374,6 +374,10 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 422, { errors: { serviceIds: "Choose services from the published catalogue." } });
       return true;
     }
+    if (!validation.value.packageIds.every((id) => UUID_PATTERN.test(id))) {
+      sendJson(response, 422, { errors: { packageIds: "Choose packages from the published catalogue." } });
+      return true;
+    }
     if (!allowInquirySubmission(validation.value.email)) {
       sendJson(response, 429, { error: { code: "INQUIRY_RATE_LIMITED", message: "Too many inquiries were submitted for this email. Please try again later." } });
       return true;
@@ -387,6 +391,7 @@ async function handlePublicRequest(request, response, url) {
         p_phone: validation.value.phone,
         p_brief: validation.value.brief,
         p_service_ids: validation.value.serviceIds,
+        p_package_ids: validation.value.packageIds,
       }),
       cache: "no-store",
     });
@@ -1035,16 +1040,17 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
       return;
     }
-    const [inquiry, services, activity] = await Promise.all([
+    const [inquiry, services, packages, activity] = await Promise.all([
       databaseGet(`reevizit_inquiries?id=eq.${id}&select=id,reference,name,email,phone,brief,status,submitted_at,created_at,updated_at`),
       databaseGet(`reevizit_inquiry_services?inquiry_id=eq.${id}&select=service_id,service_name_snapshot,service_slug_snapshot`),
+      databaseGet(`reevizit_inquiry_packages?inquiry_id=eq.${id}&select=package_id,package_name_snapshot,package_summary_snapshot,package_price_snapshot,package_currency_snapshot`),
       databaseGet(`reevizit_inquiry_activity?inquiry_id=eq.${id}&select=id,event_type,from_status,to_status,note,actor_user_id,created_at&order=created_at.desc`),
     ]);
     if (!inquiry.data.length) {
       sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
       return;
     }
-    sendJson(response, 200, { inquiry: inquiry.data[0], services: services.data, activity: activity.data });
+    sendJson(response, 200, { inquiry: inquiry.data[0], services: services.data, packages: packages.data, activity: activity.data });
     return;
   }
 
