@@ -12,7 +12,7 @@ type PublicService = {
 
 type FormErrors = Record<string, string>;
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+const API_BASE_URL = "";
 
 export function InquiryForm({ initialServiceId }: { initialServiceId?: string }) {
   const [services, setServices] = useState<PublicService[]>([]);
@@ -29,12 +29,8 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
   useEffect(() => {
     let active = true;
     async function loadCatalogue() {
-      if (!API_BASE_URL) {
-        if (active) setCatalogueState("unavailable");
-        return;
-      }
       try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/catalogue`, { cache: "no-store" });
+        const response = await fetch(`/api/v1/catalogue`, { cache: "no-store" });
         if (!response.ok) throw new Error("Catalogue unavailable");
         const payload = await response.json();
         const nextServices = Array.isArray(payload.services) ? payload.services : [];
@@ -67,13 +63,9 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
     event.preventDefault();
     setNotice("");
     setErrors({});
-    if (!API_BASE_URL) {
-      setNotice("Online submission is not available yet. Please try again after the inquiry service is connected.");
-      return;
-    }
     setSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/inquiries`, {
+      const response = await fetch(`/api/v1/inquiries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, email, phone, brief, serviceIds }),
