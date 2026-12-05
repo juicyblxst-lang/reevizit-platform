@@ -490,6 +490,37 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response, 200, { exception: result }); return;
   }
+  const refundMatch = url.pathname.match(/^\/api\/v1\/admin\/payments\/([^/]+)\/refunds$/);
+  if (request.method === "POST" && refundMatch) {
+    if (!UUID_PATTERN.test(refundMatch[1])) { sendJson(response, 404, { error: { code: "PAYMENT_NOT_FOUND", message: "Payment not found." } }); return; }
+    if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
+    const input = await readJson(request);
+    const refund = await callAdminRpc("reevizit_admin_create_paystack_refund", {
+      p_payment_id: refundMatch[1], p_amount: Number(input.amount), p_reason: input.reason, p_actor_user_id: user.id,
+    });
+    const responseFromProvider = await fetch("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
+      body: JSON.stringify({
+        transaction: refund.transaction_id || refund.transaction_reference,
+        amount: String(Math.round(Number(input.amount)*100)),
+        currency: "NGN", reference: refund.refund.provider_refund_reference,
+      }), cache: "no-store",
+    });
+    const providerPayload = await responseFromProvider.json().catch(() => ({}));
+    if (!responseFromProvider.ok || providerPayload.status !== true) {
+      sendJson(response, 502, { error: { code: "PAYSTACK_REFUND_REQUEST_FAILED", message: "Paystack did not accept the refund request. The reservation remains visible for review; check Paystack before retrying." } }); return;
+    }
+    const providerStatus = providerPayload.data?.status;
+    const refundStatus = providerStatus === "processing" ? "processing" : providerStatus === "failed" ? "failed" : null;
+    if (refundStatus) {
+      await callAdminRpc("reevizit_admin_update_paystack_refund", {
+        p_refund_id: refund.refund.id, p_provider_refund_id: String(providerPayload.data?.id ?? ""), p_status: refundStatus,
+      });
+    }
+    sendJson(response, 201, { refund: refund.refund, provider_status: providerStatus ?? "pending" }); return;
+  }
+
   const paymentAttemptMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-attempts$/);
   if (request.method === "POST" && paymentAttemptMatch) {
     if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
@@ -787,6 +818,28 @@ const server = createServer(async (request, response) => {
       }
       if (!isSupabaseConfigured(config)) {
         sendJson(response, 503, { error: { code: "PAYMENT_DATABASE_NOT_CONFIGURED", message: "Payment processing is temporarily unavailable." } }); return;
+      }
+      if (event && typeof event.event === "string" && event.event.startsWith("refund.")) {
+        const data = event.data && typeof event.data === "object" ? event.data : {};
+        const refundReference = typeof data.refund_reference === "string" ? data.refund_reference : "";
+        if (!refundReference) {
+          sendJson(response, 200, { received: true, pending_reference_unavailable: true }); return;
+        }
+        const refundStatus = event.event === "refund.processed" ? "processed" : event.event === "refund.failed" ? "failed" : "processing";
+        const refundEventId = event.event + ":" + refundReference;
+        const refundResult = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_refund_event", {
+          method: "POST", headers: supabaseHeaders(),
+          body: JSON.stringify({
+            p_event_id: refundEventId, p_event_type: event.event,
+            p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
+            p_refund_reference: refundReference, p_status: refundStatus,
+          }), cache: "no-store",
+        });
+        if (!refundResult.ok) {
+          console.error("Paystack refund webhook processing failed.", refundResult.status);
+          sendJson(response, 503, { error: { code: "REFUND_PROCESSING_FAILED", message: "The refund event could not be processed yet." } }); return;
+        }
+        sendJson(response, 200, { received: true, result: await refundResult.json() }); return;
       }
       const parsedEvent = parsePaystackChargeEvent(event);
       if (!parsedEvent) {
