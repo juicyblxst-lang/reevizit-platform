@@ -212,7 +212,7 @@ export default function AdminPage() {
         <a className={styles.brand} href="/">REEVIZIT<span> / ADMIN</span></a>
         <p className={styles.sideLabel}>WORKSPACE</p>
         <div className={styles.activeNav}>Inquiries <span>01</span></div>
-        <div className={styles.sideLinks}><a href="/admin/catalogue">Catalogue</a><a href="/admin/activity">Activity</a></div>
+        <div className={styles.sideLinks}><a href="/admin/catalogue">Catalogue</a><a href="/admin/operations">Quotes / Projects / Invoices</a><a href="/admin/activity">Activity</a></div>
         <div className={styles.sideAccount}>
           <span>{user.email}</span>
           <button type="button" onClick={signOut} disabled={busy}>Sign out</button>
