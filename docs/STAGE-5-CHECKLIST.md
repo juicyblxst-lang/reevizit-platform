@@ -5,10 +5,11 @@ Introduce Reevizit's dedicated durable data layer and connect the public catalog
 
 ## Current infrastructure discovery
 - GitHub source of truth: `juicyblxst-lang/reevizit-platform`, default branch `main`.
-- Supabase account currently exposes an active project named `Known` and an inactive project named `juicyblxst-lang's Project`.
-- Neither project is confirmed as Reevizit's database. Do not use the Known project for Reevizit data.
-- Do not restore or modify the generically named inactive project until the owner confirms it belongs to Reevizit. Restoring a paused project may incur usage.
-- Dedicated Reevizit project selection/creation is an explicit gate before any hosted schema mutation.
+- Owner explicitly confirmed that the existing `juicyblxst-lang's Project` is the intended Reevizit database and authorized restoring/using it.
+- Project ref: `dddrsrplpvkncndpvxsn`; organization: `gvqmapgctpnojtfwsnmv`; region: `eu-west-1` (Ireland); Postgres 17.6.1.155.
+- Restore action was accepted by Supabase. Latest observed project state remains `COMING_UP`; direct database connections were refused during startup. No schema inspection or migration has succeeded yet.
+- The separate active `Known` project remains untouched.
+- Do not apply schema changes until the confirmed project reaches `ACTIVE_HEALTHY` and its existing schema/migration history has been inspected.
 
 ## Data model scope
 ### Stage 5 persistence
@@ -48,8 +49,8 @@ Introduce Reevizit's dedicated durable data layer and connect the public catalog
 ## Stage checkpoints
 - [x] Inspect existing repository and Supabase project inventory.
 - [x] Record data model, API, security and migration boundaries.
-- [ ] Owner confirms which Supabase project is Reevizit's, or authorizes a new dedicated project.
-- [ ] Confirm project is active and region/cost are acceptable before schema changes.
+- [x] Owner confirms the existing Supabase project is Reevizit's and authorizes restore/use.
+- [ ] Wait for project status `ACTIVE_HEALTHY`, inspect existing schema/migrations and confirm current data will be preserved.
 - [ ] Add reviewed migration files to the repository and apply them to the confirmed Reevizit project.
 - [ ] Verify tables, constraints, indexes, RLS, grants and project advisors.
 - [ ] Implement server-only database connection/configuration without committing secrets.
