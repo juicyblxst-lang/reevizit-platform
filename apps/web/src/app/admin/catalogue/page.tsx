@@ -98,7 +98,7 @@ export default function AdminCataloguePage() {
         body: JSON.stringify({
           name: packageName,
           summary: packageSummary,
-          scope: packageScope.split("\\n").map((item) => item.trim()).filter(Boolean),
+          scope: packageScope.split("\n").map((item) => item.trim()).filter(Boolean),
           deliverables: [],
         }),
       });
