@@ -25,6 +25,7 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "")
 const API_PATH = `${API_BASE}/api/v1/admin`;
 
 async function apiRequest(path: string, init: RequestInit = {}) {
+  if (!API_BASE) throw new Error("The admin API URL is not configured for this website.");
   const response = await fetch(`${API_PATH}${path}`, {
     ...init,
     credentials: "include",
@@ -71,8 +72,9 @@ export default function AdminPage() {
       const result = await apiRequest("/session");
       setUser(result.user);
       setError("");
-    } catch {
+    } catch (cause) {
       setUser(null);
+      setError(cause instanceof Error ? cause.message : "Admin API is unavailable.");
     } finally {
       setLoading(false);
     }
