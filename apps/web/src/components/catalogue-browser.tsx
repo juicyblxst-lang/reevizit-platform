@@ -48,6 +48,14 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate)
   return primary;
 }
 
+function separatePriceLabel(item: PublicPackage) {
+  const prices = item.includedServices.map((service) => service.indicativePrice);
+  if (!prices.length || prices.some((price) => !price || price.currency !== "USD")) return null;
+  const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
+  const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
+  return min === max ? currency(min, "USD") : currency(min, "USD") + " – " + currency(max, "USD");
+}
+
 function savingsLabel(item: PublicPackage) {
   if (!item.indicativePrice || !item.includedServices.length) return null;
   const prices = item.includedServices.map((service) => service.indicativePrice);
@@ -204,7 +212,7 @@ export function CatalogueBrowser({
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><strong>{formatPrice(item.indicativePrice, exchangeRate)}</strong><small>Bundle price · {savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
+                    {item.indicativePrice ? <><small>Bought separately: {separatePriceLabel(item)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate)}</strong><small>Bundle price · {savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
                   </div>
                   {waitlist ? (
                     <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>
