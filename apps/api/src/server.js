@@ -650,7 +650,8 @@ async function handleAdminRequest(request, response, url) {
       body: JSON.stringify({
         transaction: refund.transaction_id || refund.transaction_reference,
         amount: String(Math.round(Number(input.amount)*100)),
-        currency: "NGN", merchant_note: "Reevizit refund " + refund.refund.provider_refund_reference,
+        currency: "NGN", reference: refund.refund.provider_refund_reference,
+        merchant_note: "Reevizit refund " + refund.refund.provider_refund_reference,
       }), cache: "no-store",
     });
     const providerPayload = await responseFromProvider.json().catch(() => ({}));
@@ -661,7 +662,7 @@ async function handleAdminRequest(request, response, url) {
     const refundStatus = providerStatus === "failed" ? "failed" : "processing";
     {
       await callAdminRpc("reevizit_admin_update_paystack_refund", {
-        p_refund_id: refund.refund.id, p_provider_refund_id: String(providerPayload.data?.id ?? ""), p_status: refundStatus,
+        p_refund_id: refund.refund.id, p_provider_refund_id: refund.refund.provider_refund_reference, p_status: refundStatus,
       });
     }
     sendJson(response, 201, { refund: refund.refund, provider_status: providerStatus ?? "pending" }); return;
