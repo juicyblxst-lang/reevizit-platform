@@ -99,6 +99,7 @@ export default function AdminFinancePage(){
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   <section className={styles.financeCard}>
    <h2>Reporting period</h2><div className={styles.financeActions}><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setNotice("Finance summary refreshed.");})}>Refresh</button></div>
+   <div className={styles.financeActions}><a href={"/api/v1/admin/finance/export?type=payments&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export payments CSV</a><a href={"/api/v1/admin/finance/export?type=refunds&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export refunds CSV</a><a href={"/api/v1/admin/finance/export?type=expenses&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString().slice(0,10))}>Export expenses CSV</a></div>
   </section>
   {loading?<p className={styles.emptyState}>Loading financial records…</p>:<>
    <div className={styles.financeGrid}>{summary.map(item=><section className={styles.financeCard} key={item.currency}>
