@@ -60,27 +60,35 @@ export function CatalogueBrowser({
   selectedDivision: "all" | "design" | "technology";
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
   const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
-  const inquiryHref = selectedIds.length
-    ? "/inquiry?services=" + encodeURIComponent(selectedIds.join(","))
-    : "/inquiry";
+  const inquiryParams = new URLSearchParams();
+  if (selectedIds.length) inquiryParams.set("services", selectedIds.join(","));
+  if (selectedPackageIds.length) inquiryParams.set("packages", selectedPackageIds.join(","));
+  const inquiryHref = inquiryParams.size ? "/inquiry?" + inquiryParams.toString() : "/inquiry";
 
   function toggleService(id: string) {
-    setSelectedIds((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : current.length < 20 ? [...current, id] : current);
+    const nextIds = selectedIds.includes(id)
+      ? selectedIds.filter((item) => item !== id)
+      : selectedIds.length < 20 ? [...selectedIds, id] : selectedIds;
+    setSelectedIds(nextIds);
+    setSelectedPackageIds((current) => current.filter((packageId) => {
+      const selectedPackage = packages.find((item) => item.id === packageId);
+      return selectedPackage && selectedPackage.includedServices.every((service) => nextIds.includes(service.id));
+    }));
   }
 
   function togglePackage(item: PublicPackage) {
     const ids = item.includedServices.map((service) => service.id);
     if (!ids.length) return;
-    setSelectedIds((current) => {
-      const alreadySelected = ids.every((id) => current.includes(id));
-      return alreadySelected
-        ? current.filter((id) => !ids.includes(id))
-        : [...current, ...ids.filter((id) => !current.includes(id))].slice(0, 20);
-    });
+    if (selectedPackageIds.includes(item.id)) {
+      setSelectedPackageIds((current) => current.filter((id) => id !== item.id));
+      setSelectedIds((current) => current.filter((id) => !ids.includes(id)));
+    } else {
+      setSelectedPackageIds((current) => [...current, item.id]);
+      setSelectedIds((current) => [...new Set([...current, ...ids])].slice(0, 20));
+    }
   }
 
   const rateDate = exchangeRate ? new Date(exchangeRate.observedAt).toLocaleDateString("en-NG", {
@@ -135,7 +143,7 @@ export function CatalogueBrowser({
           <div className="catalogue-grid">
             {visiblePackages.map((item) => {
               const includedIds = item.includedServices.map((service) => service.id);
-              const isSelected = includedIds.length > 0 && includedIds.every((id) => selectedIds.includes(id));
+              const isSelected = selectedPackageIds.includes(item.id);
               return (
                 <article className="catalogue-card catalogue-package-card" key={item.id}>
                   <p className="eyebrow">{item.division === "design" ? "DESIGN PACKAGE" : "TECHNOLOGY PACKAGE"}</p>
