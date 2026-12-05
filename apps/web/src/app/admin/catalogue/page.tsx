@@ -14,9 +14,17 @@ type Service = {
   indicative_price_min: number | null;
   indicative_price_max: number | null;
   indicative_price_currency: "NGN" | "USD" | null;
+  indicative_price_note: string | null;
+  deliverables: string[];
+  process: string[];
 };
 
-type Package = { id: string; service_id: string; name: string; status: string };
+type Package = {
+  id: string; service_id: string; name: string; summary: string;
+  scope: string[]; deliverables: string[]; status: "draft" | "published" | "archived" | "disabled";
+  indicative_price_min: number | null; indicative_price_max: number | null;
+  indicative_price_currency: "NGN" | "USD" | null; display_order: number;
+};
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 const API_PATH = `${API_BASE}/api/v1/admin`;
@@ -51,6 +59,8 @@ export default function AdminCataloguePage() {
   const [packageName, setPackageName] = useState("");
   const [packageSummary, setPackageSummary] = useState("");
   const [packageScope, setPackageScope] = useState("");
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [editingPackage, setEditingPackage] = useState<Package | null>(null);
 
   async function load() {
     const result = await request("/catalogue");
@@ -110,6 +120,67 @@ export default function AdminCataloguePage() {
     } finally { setBusy(false); }
   }
 
+  async function saveServiceEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingService) return;
+    setBusy(true); setError(""); setNotice("");
+    const hasPrice = editingService.indicative_price_min != null || editingService.indicative_price_max != null;
+    if (hasPrice && (editingService.indicative_price_min == null || editingService.indicative_price_max == null || !editingService.indicative_price_currency)) {
+      setError("A price range needs both minimum and maximum values and a currency.");
+      setBusy(false);
+      return;
+    }
+    try {
+      await request(`/catalogue/${encodeURIComponent(editingService.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          division: editingService.division, name: editingService.name, slug: editingService.slug,
+          summary: editingService.summary, description: editingService.description,
+          deliverables: editingService.deliverables, process: editingService.process,
+          status: editingService.status,
+          indicative_price_min: hasPrice ? editingService.indicative_price_min : null,
+          indicative_price_max: hasPrice ? editingService.indicative_price_max : null,
+          indicative_price_currency: hasPrice ? editingService.indicative_price_currency : null,
+        }),
+      });
+      setNotice("Service changes saved.");
+      setEditingService(null);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save service changes.");
+    } finally { setBusy(false); }
+  }
+
+  async function savePackageEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingPackage) return;
+    setBusy(true); setError(""); setNotice("");
+    const hasPrice = editingPackage.indicative_price_min != null || editingPackage.indicative_price_max != null;
+    if (hasPrice && (editingPackage.indicative_price_min == null || editingPackage.indicative_price_max == null || !editingPackage.indicative_price_currency)) {
+      setError("A package price range needs both minimum and maximum values and a currency.");
+      setBusy(false);
+      return;
+    }
+    try {
+      await request(`/catalogue/packages/${encodeURIComponent(editingPackage.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: editingPackage.name, summary: editingPackage.summary,
+          scope: editingPackage.scope, deliverables: editingPackage.deliverables,
+          status: editingPackage.status, display_order: editingPackage.display_order,
+          indicative_price_min: hasPrice ? editingPackage.indicative_price_min : null,
+          indicative_price_max: hasPrice ? editingPackage.indicative_price_max : null,
+          indicative_price_currency: hasPrice ? editingPackage.indicative_price_currency : null,
+        }),
+      });
+      setNotice("Package changes saved.");
+      setEditingPackage(null);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save package changes.");
+    } finally { setBusy(false); }
+  }
+
   async function changePackageStatus(item: Package) {
     const next = item.status === "published" ? "archived" : "published";
     setBusy(true); setError(""); setNotice("");
@@ -153,6 +224,23 @@ export default function AdminCataloguePage() {
         <div className={styles.pageIntro}><div><p className={styles.eyebrow}>SERVICE MANAGEMENT</p><h1>Catalogue <em>control.</em></h1><p>Manage service records and what is visible on the public website.</p></div><span className={styles.totalCount}>{services.length} SERVICES</span></div>
         {error && <p className={styles.errorNotice} role="alert">{error}</p>}
         {notice && <p className={styles.successNotice} role="status">{notice}</p>}
+          {editingPackage && <section className={styles.catalogueFormCard}>
+            <p className={styles.eyebrow}>EDIT PACKAGE</p><h2>{editingPackage.name}</h2>
+            <form onSubmit={savePackageEdit}>
+              <label className={styles.authField}>Name<input required maxLength={160} value={editingPackage.name} onChange={(event) => setEditingPackage({ ...editingPackage, name: event.target.value })} /></label>
+              <label className={styles.authField}>Summary<textarea required maxLength={500} value={editingPackage.summary} onChange={(event) => setEditingPackage({ ...editingPackage, summary: event.target.value })} /></label>
+              <label className={styles.authField}>Scope · one per line<textarea rows={3} value={(editingPackage.scope ?? []).join("\n")} onChange={(event) => setEditingPackage({ ...editingPackage, scope: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) })} /></label>
+              <label className={styles.authField}>Deliverables · one per line<textarea rows={3} value={(editingPackage.deliverables ?? []).join("\n")} onChange={(event) => setEditingPackage({ ...editingPackage, deliverables: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) })} /></label>
+              <div className={styles.priceFields}>
+                <label className={styles.authField}>Minimum<input type="number" min="0" step="0.01" value={editingPackage.indicative_price_min ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_min: event.target.value === "" ? null : Number(event.target.value) })} /></label>
+                <label className={styles.authField}>Maximum<input type="number" min="0" step="0.01" value={editingPackage.indicative_price_max ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_max: event.target.value === "" ? null : Number(event.target.value) })} /></label>
+              </div>
+              <label className={styles.authField}>Currency<select value={editingPackage.indicative_price_currency ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
+              <label className={styles.authField}>Display order<input type="number" min="0" max="10000" value={editingPackage.display_order} onChange={(event) => setEditingPackage({ ...editingPackage, display_order: Number(event.target.value) })} /></label>
+              <label className={styles.authField}>Status<select value={editingPackage.status} onChange={(event) => setEditingPackage({ ...editingPackage, status: event.target.value as Package["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
+              <div className={styles.catalogueActions}><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
+            </form>
+          </section>}
         <div className={styles.catalogueAdminGrid}>
           <section className={styles.catalogueFormCard}>
             <p className={styles.eyebrow}>NEW RECORD</p><h2>Add a service</h2>
@@ -181,7 +269,13 @@ export default function AdminCataloguePage() {
                 <div><span>{service.division.toUpperCase()} · {service.status.toUpperCase()}</span><h3>{service.name}</h3><p>/{service.slug} · {service.summary}</p>
                   <div className={styles.packageRows}>
                     {packages.filter((item) => item.service_id === service.id).map((item) => (
-                      <div className={styles.packageRow} key={item.id}><span>{item.name} · {item.status}</span><button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button></div>
+                      <div className={styles.packageRow} key={item.id}>
+                        <span>{item.name} · {item.status}</span>
+                        <button type="button" disabled={busy} onClick={() => setEditingPackage(item)}>Edit</button>
+                        <button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button>
+                      </div>
+                    ))}
+                    {editingPackage?.id === item.id && null}
                     ))}
                   </div>
                   <button className={styles.inlineLinkButton} type="button" onClick={() => setPackageServiceId((current) => current === service.id ? "" : service.id)}>{packageServiceId === service.id ? "Close package form" : "Add package"}</button>
@@ -191,8 +285,28 @@ export default function AdminCataloguePage() {
                     <label className={styles.authField}>Scope · one item per line<textarea rows={3} value={packageScope} onChange={(event) => setPackageScope(event.target.value)} /></label>
                     <button className={styles.noteButton} type="submit" disabled={busy}>{busy ? "Saving…" : "Save package draft"}</button>
                   </form>}
+                {editingService?.id === service.id && <form className={styles.packageForm} onSubmit={saveServiceEdit}>
+                  <p className={styles.eyebrow}>EDIT SERVICE</p>
+                  <label className={styles.authField}>Division<select value={editingService.division} onChange={(event) => setEditingService({ ...editingService, division: event.target.value as "design" | "technology" })}><option value="design">Design</option><option value="technology">Technology</option></select></label>
+                  <label className={styles.authField}>Name<input required maxLength={160} value={editingService.name} onChange={(event) => setEditingService({ ...editingService, name: event.target.value })} /></label>
+                  <label className={styles.authField}>Slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={160} value={editingService.slug} onChange={(event) => setEditingService({ ...editingService, slug: event.target.value })} /></label>
+                  <label className={styles.authField}>Summary<textarea required maxLength={500} value={editingService.summary} onChange={(event) => setEditingService({ ...editingService, summary: event.target.value })} /></label>
+                  <label className={styles.authField}>Description<textarea maxLength={10000} rows={4} value={editingService.description ?? ""} onChange={(event) => setEditingService({ ...editingService, description: event.target.value || null })} /></label>
+                  <label className={styles.authField}>Deliverables · one per line<textarea rows={3} value={(editingService.deliverables ?? []).join("\n")} onChange={(event) => setEditingService({ ...editingService, deliverables: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) })} /></label>
+                  <label className={styles.authField}>Process · one per line<textarea rows={3} value={(editingService.process ?? []).join("\n")} onChange={(event) => setEditingService({ ...editingService, process: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) })} /></label>
+                  <div className={styles.priceFields}>
+                    <label className={styles.authField}>Minimum<input type="number" min="0" step="0.01" value={editingService.indicative_price_min ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_min: event.target.value === "" ? null : Number(event.target.value) })} /></label>
+                    <label className={styles.authField}>Maximum<input type="number" min="0" step="0.01" value={editingService.indicative_price_max ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_max: event.target.value === "" ? null : Number(event.target.value) })} /></label>
+                  </div>
+                  <label className={styles.authField}>Currency<select value={editingService.indicative_price_currency ?? ""} onChange={(event) => setEditingService({ ...editingService, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
+                  <label className={styles.authField}>Status<select value={editingService.status} onChange={(event) => setEditingService({ ...editingService, status: event.target.value as Service["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
+                  <div className={styles.catalogueActions}><button className={styles.noteButton} type="submit" disabled={busy}>Save service</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingService(null)}>Cancel</button></div>
+                </form>}
                 </div>
-                <button type="button" disabled={busy} onClick={() => void changeStatus(service)}>{service.status === "published" ? "Archive" : "Publish"}</button>
+                <div className={styles.catalogueActions}>
+                  <button type="button" disabled={busy} onClick={() => setEditingService(service)}>Edit service</button>
+                  <button type="button" disabled={busy} onClick={() => void changeStatus(service)}>{service.status === "published" ? "Archive" : "Publish"}</button>
+                </div>
               </article>
             ))}
           </section>
