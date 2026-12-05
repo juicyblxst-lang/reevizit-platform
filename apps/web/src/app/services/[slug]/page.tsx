@@ -20,7 +20,7 @@ const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLI
 async function getPublishedService(slug: string): Promise<PublicService | null | "unavailable"> {
   if (!API_BASE_URL) return "unavailable";
   try {
-    const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/catalogue/${encodeURIComponent(slug)}`, { cache: "no-store" });
+    const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/v1/catalogue/${encodeURIComponent(slug)}`, { cache: "no-store" });
     if (response.status === 404) return null;
     if (!response.ok) return "unavailable";
     const payload = await response.json();
