@@ -339,10 +339,12 @@ async function handleAdminRequest(request, response, url) {
     if (request.method === "POST" && !id) {
       const input = await readJson(request);
       const items = input.items;
-      const payload = await callAdminRpc("reevizit_admin_create_quote", {
+      const payload = await callAdminRpc("reevizit_admin_create_quote_full", {
         p_inquiry_id: input.inquiry_id ?? null, p_client_name: input.client_name,
         p_client_email: input.client_email, p_currency: input.currency, p_title: input.title,
-        p_scope: input.scope, p_items: items, p_actor_user_id: user.id,
+        p_scope: input.scope, p_assumptions: input.assumptions ?? null, p_exclusions: input.exclusions ?? null,
+        p_estimated_duration: input.estimated_duration ?? null, p_terms: input.terms ?? null,
+        p_items: items, p_actor_user_id: user.id,
         p_valid_until: input.valid_until ?? null, p_discount: input.discount ?? 0,
       });
       await auditDocument("quote.created", "quote", payload.quote.id, { quote_number: payload.quote.quote_number });
@@ -360,7 +362,7 @@ async function handleAdminRequest(request, response, url) {
     }
     if (request.method === "POST" && id && action === "versions") {
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_create_quote_version",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
+      const result=await callAdminRpc("reevizit_admin_create_quote_version",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
       await auditDocument("quote.version_created","quote",id,{version:result.version.version_number});
       sendJson(response,201,result);return;
     }
