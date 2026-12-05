@@ -306,6 +306,174 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
+
+  async function callAdminRpc(name, body) {
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: "POST", headers: supabaseHeaders(), body: JSON.stringify(body), cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      const code = result.status === 404 ? 404 : result.status === 400 ? 422 : 409;
+      const error = new Error(payload.message ?? "The requested operation could not be completed.");
+      error.statusCode = code;
+      throw error;
+    }
+    return payload;
+  }
+
+  async function auditDocument(action, type, id, metadata = {}) {
+    await writeAudit(user.id, action, type, id, metadata);
+  }
+
+  const quoteMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/quotes(?:\\/([^/]+)(?:\\/(versions|issue|decision))?)?$/);
+  if (quoteMatch) {
+    const id = quoteMatch[1];
+    const action = quoteMatch[2];
+    if (request.method === "GET" && !id) {
+      const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
+      const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "20") || 20));
+      const query = new URLSearchParams({ select: "*", order: "created_at.desc", limit: String(limit), offset: String((page-1)*limit) });
+      const result = await databaseGet(`reevizit_quotes?${query}`, { prefer: "count=exact" });
+      sendJson(response, 200, { quotes: result.data, pagination: { page, limit, total: parseCount(result.contentRange) } }); return;
+    }
+    if (request.method === "POST" && !id) {
+      const input = await readJson(request);
+      const items = input.items;
+      const payload = await callAdminRpc("reevizit_admin_create_quote", {
+        p_inquiry_id: input.inquiry_id ?? null, p_client_name: input.client_name,
+        p_client_email: input.client_email, p_currency: input.currency, p_title: input.title,
+        p_scope: input.scope, p_items: items, p_actor_user_id: user.id,
+        p_valid_until: input.valid_until ?? null, p_discount: input.discount ?? 0,
+      });
+      await auditDocument("quote.created", "quote", payload.quote.id, { quote_number: payload.quote.quote_number });
+      sendJson(response, 201, payload); return;
+    }
+    if (id && !UUID_PATTERN.test(id)) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}}); return; }
+    if (request.method === "GET" && id && !action) {
+      const [quotes, versions] = await Promise.all([
+        databaseGet(`reevizit_quotes?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_quote_versions?quote_id=eq.${id}&select=*&order=version_number.desc`),
+      ]);
+      if (!quotes.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}}); return; }
+      const items = versions.data.length ? await databaseGet(`reevizit_quote_version_items?quote_version_id=in.(${versions.data.map(v=>v.id).join(",")})&select=*&order=display_order.asc`) : {data:[]};
+      sendJson(response,200,{quote:quotes.data[0],versions:versions.data.map(v=>({...v,items:items.data.filter(i=>i.quote_version_id===v.id)}))}); return;
+    }
+    if (request.method === "POST" && id && action === "versions") {
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_create_quote_version",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
+      await auditDocument("quote.version_created","quote",id,{version:result.version.version_number});
+      sendJson(response,201,result);return;
+    }
+    if (request.method === "POST" && id && action === "issue") {
+      const result=await callAdminRpc("reevizit_admin_issue_quote",{p_quote_id:id,p_actor_user_id:user.id});
+      await auditDocument("quote.issued","quote",id,{quote_number:result.quote_number});
+      sendJson(response,200,{quote:result});return;
+    }
+    if (request.method === "POST" && id && action === "decision") {
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_record_quote_decision",{p_quote_id:id,p_decision:input.decision,p_channel:input.channel,p_note:input.note??null,p_actor_user_id:user.id});
+      await auditDocument("quote.decision_recorded","quote",id,{decision:input.decision,channel:input.channel});
+      sendJson(response,200,{quote:result});return;
+    }
+  }
+
+  const projectMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/projects(?:\\/([^/]+)(?:\\/(status|milestones|acceptance|revisions|deliverables))?)?$/);
+  if(projectMatch){
+    const id=projectMatch[1],action=projectMatch[2];
+    if(request.method==="GET"&&!id){
+      const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
+      const query=new URLSearchParams({select:"*",order:"updated_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const result=await databaseGet(`reevizit_projects?${query}`,{prefer:"count=exact"});
+      sendJson(response,200,{projects:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
+    }
+    if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"PROJECT_NOT_FOUND",message:"Project not found."}});return;}
+    if(request.method==="POST"&&!id){
+      const input=await readJson(request);
+      const project=await callAdminRpc("reevizit_admin_create_project_from_quote",{p_quote_id:input.quote_id,p_title:input.title,p_target_date:input.target_date??null,p_actor_user_id:user.id});
+      await auditDocument("project.created","project",project.id,{project_number:project.project_number});
+      sendJson(response,201,{project});return;
+    }
+    if(request.method==="GET"&&id&&!action){
+      const [projects,milestones,activity]=await Promise.all([
+        databaseGet(`reevizit_projects?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_project_milestones?project_id=eq.${id}&select=*&order=display_order.asc`),
+        databaseGet(`reevizit_project_activity?project_id=eq.${id}&select=*&order=created_at.desc`),
+      ]);
+      if(!projects.data.length){sendJson(response,404,{error:{code:"PROJECT_NOT_FOUND",message:"Project not found."}});return;}
+      sendJson(response,200,{project:projects.data[0],milestones:milestones.data,activity:activity.data});return;
+    }
+    if(request.method==="POST"&&id&&action==="status"){
+      const input=await readJson(request);
+      const project=await callAdminRpc("reevizit_admin_update_project_status",{p_project_id:id,p_status:input.status,p_note:input.note??null,p_actor_user_id:user.id});
+      await auditDocument("project.status_changed","project",id,{status:input.status});
+      sendJson(response,200,{project});return;
+    }
+    if(request.method==="POST"&&id&&action==="milestones"){
+      const input=await readJson(request);
+      const milestone=await callAdminRpc("reevizit_admin_create_milestone",{p_project_id:id,p_title:input.title,p_description:input.description??null,p_target_date:input.target_date??null,p_display_order:input.display_order??0,p_actor_user_id:user.id});
+      await auditDocument("project.milestone_created","project",id,{milestone_id:milestone.id});
+      sendJson(response,201,{milestone});return;
+    }
+    if(request.method==="PATCH"&&id&&action==="milestones"){
+      const input=await readJson(request);
+      const milestone=await callAdminRpc("reevizit_admin_update_milestone",{p_milestone_id:input.milestone_id,p_status:input.status,p_target_date:input.target_date??null,p_actor_user_id:user.id});
+      await auditDocument("project.milestone_updated","project",id,{milestone_id:input.milestone_id});
+      sendJson(response,200,{milestone});return;
+    }
+    if(request.method==="POST"&&id&&action==="acceptance"){
+      const input=await readJson(request);
+      const project=await callAdminRpc("reevizit_admin_record_client_acceptance",{p_project_id:id,p_note:input.note??null,p_actor_user_id:user.id});
+      await auditDocument("project.acceptance_recorded","project",id,{});
+      sendJson(response,200,{project});return;
+    }
+    if(request.method==="POST"&&id&&action==="revisions"){
+      const input=await readJson(request);
+      const project=await callAdminRpc("reevizit_admin_add_project_revision",{p_project_id:id,p_note:input.note,p_actor_user_id:user.id});
+      sendJson(response,201,{project});return;
+    }
+    if(request.method==="PUT"&&id&&action==="deliverables"){
+      const input=await readJson(request);
+      const project=await callAdminRpc("reevizit_admin_set_deliverable_links",{p_project_id:id,p_links:input.links,p_actor_user_id:user.id});
+      sendJson(response,200,{project});return;
+    }
+  }
+
+  const invoiceMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/invoices(?:\\/([^/]+)(?:\\/(issue))?)?$/);
+  if(invoiceMatch){
+    const id=invoiceMatch[1],action=invoiceMatch[2];
+    if(request.method==="GET"&&!id){
+      const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
+      const query=new URLSearchParams({select:"*",order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const result=await databaseGet(`reevizit_invoices?${query}`,{prefer:"count=exact"});
+      sendJson(response,200,{invoices:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
+    }
+    if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
+    if(request.method==="POST"&&!id){
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_create_invoice",{p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0});
+      await auditDocument("invoice.created","invoice",result.invoice.id,{invoice_number:result.invoice.invoice_number});
+      sendJson(response,201,result);return;
+    }
+    if(request.method==="GET"&&id&&!action){
+      const [invoices,items]=await Promise.all([
+        databaseGet(`reevizit_invoices?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_invoice_items?invoice_id=eq.${id}&select=*&order=display_order.asc`),
+      ]);
+      if(!invoices.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
+      sendJson(response,200,{invoice:invoices.data[0],items:items.data});return;
+    }
+    if(request.method==="PATCH"&&id&&!action){
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_update_draft_invoice",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:input.discount??0,p_actor_user_id:user.id});
+      sendJson(response,200,result);return;
+    }
+    if(request.method==="POST"&&id&&action==="issue"){
+      const invoice=await callAdminRpc("reevizit_admin_issue_invoice",{p_invoice_id:id,p_actor_user_id:user.id});
+      await auditDocument("invoice.issued","invoice",id,{invoice_number:invoice.invoice_number});
+      sendJson(response,200,{invoice});return;
+    }
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/inquiries") {
     const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") ?? "1") || 1));
     const pageSize = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "20") || 20));
