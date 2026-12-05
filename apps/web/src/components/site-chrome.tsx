@@ -8,14 +8,16 @@ export function SiteHeader() {
         <span>{BRAND_CONFIG.name}</span>
       </a>
       <nav className="primary-nav" aria-label="Main navigation">
-        <a href="/#divisions">What we do</a>\n        <a href="/services">Services</a>
+        <a href="/#divisions">What we do</a>
+        <a href="/services">Services</a>
         <a href="/#approach">Our approach</a>
         <a href="/contact">Contact</a>
       </nav>
       <details className="mobile-menu">
         <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">＋</span></summary>
         <nav aria-label="Mobile navigation">
-          <a href="/#divisions">What we do</a>\n          <a href="/services">Services</a>
+          <a href="/#divisions">What we do</a>
+          <a href="/services">Services</a>
           <a href="/#approach">Our approach</a>
           <a href="/contact">Contact</a>
         </nav>
