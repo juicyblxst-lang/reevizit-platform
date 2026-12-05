@@ -215,7 +215,7 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
 
-  const serviceMatch = url.pathname.match(/^\\/api\\/v1\\/catalogue\\/([^/]+)$/);
+  const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
   if (request.method === "GET" && serviceMatch) {
     const slug = decodeURIComponent(serviceMatch[1]);
     const [services, packages] = await Promise.all([
