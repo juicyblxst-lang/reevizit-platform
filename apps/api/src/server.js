@@ -65,6 +65,59 @@ function allowInquirySubmission(email) {
 
 
 
+
+function pdfEscape(value) {
+  return String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function createSimplePdf(lines) {
+  const wrapped = [];
+  for (const line of lines) {
+    const value = String(line ?? "");
+    if (!value) { wrapped.push(""); continue; }
+    for (let i=0;i<value.length;i+=92) wrapped.push(value.slice(i,i+92));
+  }
+  const pages = [];
+  for (let i=0;i<wrapped.length;i+=48) pages.push(wrapped.slice(i,i+48));
+  if (!pages.length) pages.push([""]);
+  const objects = [];
+  const pageRefs = [];
+  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objects.push("");
+  for (const page of pages) {
+    const pageNumber = objects.length + 1;
+    const contentNumber = pageNumber + 1;
+    pageRefs.push(pageNumber + " 0 R");
+    const commands = ["BT","/F1 10 Tf","48 790 Td","14 TL"];
+    for (const line of page) commands.push("(" + pdfEscape(line) + ") Tj","T*");
+    commands.push("ET");
+    const stream = commands.join("\n");
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents " + contentNumber + " 0 R >>");
+    objects.push("<< /Length " + Buffer.byteLength(stream,"ascii") + " >>\nstream\n" + stream + "\nendstream");
+  }
+  objects[1] = "<< /Type /Pages /Kids [" + pageRefs.join(" ") + "] /Count " + pages.length + " >>";
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((object,index) => { offsets.push(Buffer.byteLength(pdf,"ascii")); pdf += (index+1) + " 0 obj\n" + object + "\nendobj\n"; });
+  const xref = Buffer.byteLength(pdf,"ascii");
+  pdf += "xref\n0 " + (objects.length+1) + "\n0000000000 65535 f \n";
+  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10,"0") + " 00000 n \n";
+  pdf += "trailer\n<< /Size " + (objects.length+1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  return Buffer.from(pdf,"ascii");
+}
+
+function sendPdf(response, filename, lines) {
+  const pdf = createSimplePdf(lines);
+  response.writeHead(200, {
+    "content-type": "application/pdf",
+    "content-length": String(pdf.length),
+    "content-disposition": 'attachment; filename="' + filename + '"',
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+  });
+  response.end(pdf);
+}
+
 function sendJson(response, statusCode, body, headers = {}) {
   response.writeHead(statusCode, {
     "content-type": "application/json; charset=utf-8",
@@ -335,6 +388,72 @@ async function handleAdminRequest(request, response, url) {
 
   async function auditDocument(action, type, id, metadata = {}) {
     await writeAudit(user.id, action, type, id, metadata);
+  }
+
+  const quotePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes\/([^/]+)\/pdf$/);
+  if (request.method === "GET" && quotePdfMatch) {
+    if (!UUID_PATTERN.test(quotePdfMatch[1])) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
+    const [quotes,versions] = await Promise.all([
+      databaseGet("reevizit_quotes?id=eq."+quotePdfMatch[1]+"&select=*&limit=1"),
+      databaseGet("reevizit_quote_versions?quote_id=eq."+quotePdfMatch[1]+"&select=*&order=version_number.desc"),
+    ]);
+    if (!quotes.data.length || !versions.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
+    const quote=quotes.data[0],version=versions.data.find(v=>v.version_number===quote.current_version)??versions.data[0];
+    const items=await databaseGet("reevizit_quote_version_items?quote_version_id=eq."+version.id+"&select=*&order=display_order.asc");
+    const lines=["REEVIZIT","QUOTATION","",quote.quote_number+" · Version "+version.version_number,
+      "Client: "+quote.client_name,"Email: "+quote.client_email,"Currency: "+quote.currency,
+      "Status: "+quote.status,"Valid until: "+(quote.valid_until??"Not specified"),"",
+      "Title: "+version.title,"Scope:",version.scope,"","Assumptions:",version.assumptions??"None specified",
+      "Exclusions:",version.exclusions??"None specified","Estimated duration:",version.estimated_duration??"Not specified",
+      "Terms:",version.terms??"Not specified","","LINE ITEMS"];
+    for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+version.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
+    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,"Total: "+version.total+" "+version.currency,"",
+      "This document reflects the current stored quote version. Acceptance is recorded separately by Reevizit administration.");
+    sendPdf(response,quote.quote_number+".pdf",lines);return;
+  }
+
+  const invoicePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/pdf$/);
+  if (request.method === "GET" && invoicePdfMatch) {
+    if (!UUID_PATTERN.test(invoicePdfMatch[1])) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
+    const [invoices,items] = await Promise.all([
+      databaseGet("reevizit_invoices?id=eq."+invoicePdfMatch[1]+"&select=*&limit=1"),
+      databaseGet("reevizit_invoice_items?invoice_id=eq."+invoicePdfMatch[1]+"&select=*&order=display_order.asc"),
+    ]);
+    if (!invoices.data.length) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
+    const invoice=invoices.data[0];
+    const projects=await databaseGet("reevizit_projects?id=eq."+invoice.project_id+"&select=client_name,client_email,title,project_number&limit=1");
+    const project=projects.data[0]??{};
+    const lines=["REEVIZIT","INVOICE","",invoice.invoice_number,"Client: "+project.client_name,"Email: "+project.client_email,
+      "Project: "+project.project_number+" · "+project.title,"Currency: "+invoice.currency,"Status: "+invoice.status,
+      "Issued: "+(invoice.issued_at??"Draft — not issued"),"Due date: "+(invoice.due_date??"Not specified"),"",
+      "LINE ITEMS"];
+    for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+invoice.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
+    lines.push("","Subtotal: "+invoice.subtotal+" "+invoice.currency,"Discount: "+invoice.discount+" "+invoice.currency,
+      "Total: "+invoice.total+" "+invoice.currency,"Amount recorded paid: "+invoice.amount_paid+" "+invoice.currency,
+      "Balance: "+(Number(invoice.total)-Number(invoice.amount_paid)).toFixed(2)+" "+invoice.currency,"",
+      "Payment is confirmed only after provider verification and ledger reconciliation.");
+    sendPdf(response,invoice.invoice_number+".pdf",lines);return;
+  }
+
+  const receiptPdfMatch = url.pathname.match(/^\/api\/v1\/admin\/receipts\/([^/]+)\/pdf$/);
+  if (request.method === "GET" && receiptPdfMatch) {
+    if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
+    const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&select=*&limit=1");
+    if (!receipts.data.length) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
+    const receipt=receipts.data[0];
+    const [payments,invoices]=await Promise.all([
+      databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&select=*&limit=1"),
+      databaseGet("reevizit_invoices?id=eq."+receipt.invoice_id+"&select=invoice_number,project_id&limit=1"),
+    ]);
+    const project=invoices.data[0]?await databaseGet("reevizit_projects?id=eq."+invoices.data[0].project_id+"&select=client_name,client_email&limit=1"):{data:[]};
+    const payment=payments.data[0]??{};
+    sendPdf(response,receipt.receipt_number+".pdf",["REEVIZIT","PAYMENT RECEIPT","",receipt.receipt_number,
+      "Invoice: "+(invoices.data[0]?.invoice_number??""),"Client: "+(project.data[0]?.client_name??""),
+      "Email: "+(project.data[0]?.client_email??""),"Provider: "+payment.provider,
+      "Provider reference: "+payment.provider_reference,"Date received: "+payment.received_at,
+      "Currency: "+receipt.currency,"Amount applied: "+receipt.amount+" "+receipt.currency,
+      "","This receipt records an amount applied to the invoice ledger after provider verification."]);
+    return;
   }
 
   const quoteMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes(?:\/([^/]+)(?:\/(versions|issue|decision))?)?$/);
