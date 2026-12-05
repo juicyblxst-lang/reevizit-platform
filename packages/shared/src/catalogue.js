@@ -53,7 +53,9 @@ export function validateInquirySubmission(input) {
   const phone = typeof input.phone === "string" ? input.phone.trim() : "";
   const brief = typeof input.brief === "string" ? input.brief.trim() : "";
   const rawServiceIds = input.serviceIds === undefined ? [] : input.serviceIds;
+  const rawPackageIds = input.packageIds === undefined ? [] : input.packageIds;
   let serviceIds = [];
+  let packageIds = [];
 
   if (name.length < 2 || name.length > 120) {
     errors.name = "Enter a name between 2 and 120 characters.";
@@ -77,6 +79,16 @@ export function validateInquirySubmission(input) {
     }
   }
 
+  if (!Array.isArray(rawPackageIds) || rawPackageIds.length > 10) {
+    errors.packageIds = "Choose up to 10 packages.";
+  } else {
+    packageIds = rawPackageIds.map((id) => typeof id === "string" ? id.trim() : id);
+    const validIds = packageIds.every((id) => typeof id === "string" && id.length > 0 && id.length <= 64);
+    if (!validIds || new Set(packageIds).size !== packageIds.length) {
+      errors.packageIds = "Selected packages must be valid, unique identifiers.";
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return { valid: false, errors };
   }
@@ -84,7 +96,7 @@ export function validateInquirySubmission(input) {
   return {
     valid: true,
     errors: {},
-    value: { name, email, phone: phone || null, brief, serviceIds },
+    value: { name, email, phone: phone || null, brief, serviceIds, packageIds },
   };
 }
 
