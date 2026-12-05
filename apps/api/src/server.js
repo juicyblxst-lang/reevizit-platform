@@ -30,7 +30,7 @@ function mapCatalogueService(row, packages = []) {
       currency: row.indicative_price_currency,
       note: row.indicative_price_note ?? undefined,
     },
-    packages: packages.filter((item) => item.service_id === row.id).map((item) => ({
+    packages: packages.filter((item) => item.service_id === row.id && item.division == null).map((item) => ({
       id: item.id,
       name: item.name,
       summary: item.summary,
@@ -45,6 +45,32 @@ function mapCatalogueService(row, packages = []) {
         currency: item.indicative_price_currency,
       },
     })),
+  };
+}
+
+function mapDivisionPackage(row, packageServices, services) {
+  const includedServices = packageServices
+    .filter((item) => item.package_id === row.id)
+    .map((item) => {
+      const service = services.find((candidate) => candidate.id === item.service_id);
+      return service ? { id: service.id, name: service.name, slug: service.slug } : null;
+    })
+    .filter(Boolean);
+  return {
+    id: row.id,
+    division: row.division,
+    name: row.name,
+    summary: row.summary,
+    scope: Array.isArray(row.scope) ? row.scope : [],
+    deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
+    includedServices,
+    publishedAt: row.published_at,
+    displayOrder: row.display_order,
+    indicativePrice: row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
+      min: Number(row.indicative_price_min),
+      max: Number(row.indicative_price_max),
+      currency: row.indicative_price_currency,
+    },
   };
 }
 
@@ -288,28 +314,52 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
-    const [services, packages] = await Promise.all([
+    const [services, packages, packageServices, rates] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
-      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_catalogue_package_services?select=package_id,service_id"),
+      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
     const mapped = services.data.map((item) => mapCatalogueService(item, packages.data));
-    sendJson(response, 200, { services: listPublicServices(mapped) });
+    const divisionPackages = packages.data
+      .filter((item) => item.division === "design" || item.division === "technology")
+      .map((item) => mapDivisionPackage(item, packageServices.data, services.data));
+    const latestRate = rates.data[0] ? {
+      baseCurrency: rates.data[0].base_currency,
+      quoteCurrency: rates.data[0].quote_currency,
+      rate: Number(rates.data[0].rate),
+      source: rates.data[0].source,
+      observedAt: rates.data[0].observed_at,
+    } : null;
+    sendJson(response, 200, {
+      services: listPublicServices(mapped),
+      packages: divisionPackages,
+      exchangeRate: latestRate,
+    });
     return true;
   }
 
   const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
   if (request.method === "GET" && serviceMatch) {
     const slug = decodeURIComponent(serviceMatch[1]);
-    const [services, packages] = await Promise.all([
-      databaseGet(`reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq.${encodeURIComponent(slug)}&limit=1`),
-      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+    const [services, packages, rates] = await Promise.all([
+      databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq." + encodeURIComponent(slug) + "&limit=1"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
     const service = services.data[0] ? findPublicServiceBySlug([mapCatalogueService(services.data[0], packages.data)], slug) : null;
     if (!service) {
       sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
       return true;
     }
-    sendJson(response, 200, { service });
+    const latestRate = rates.data[0] ? {
+      baseCurrency: rates.data[0].base_currency,
+      quoteCurrency: rates.data[0].quote_currency,
+      rate: Number(rates.data[0].rate),
+      source: rates.data[0].source,
+      observedAt: rates.data[0].observed_at,
+    } : null;
+    sendJson(response, 200, { service, exchangeRate: latestRate });
     return true;
   }
 

@@ -14,7 +14,7 @@ type FormErrors = Record<string, string>;
 
 const API_BASE_URL = "";
 
-export function InquiryForm({ initialServiceId }: { initialServiceId?: string }) {
+export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { initialServiceId?: string; initialServiceIds?: string[] }) {
   const [services, setServices] = useState<PublicService[]>([]);
   const [catalogueState, setCatalogueState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [name, setName] = useState("");
@@ -25,6 +25,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const initialServiceIdsKey = initialServiceIds.join(",");
 
   useEffect(() => {
     let active = true;
@@ -41,9 +42,8 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
             typeof item.name === "string" && typeof item.summary === "string"
           ));
           setCatalogueState("ready");
-          if (initialServiceId && nextServices.some((item: PublicService) => item.id === initialServiceId)) {
-            setServiceIds([initialServiceId]);
-          }
+          const requestedIds = [...new Set([...(initialServiceId ? [initialServiceId] : []), ...initialServiceIdsKey.split(",").filter(Boolean)])];
+          setServiceIds(requestedIds.filter((id) => nextServices.some((item: PublicService) => item.id === id)));
         }
       } catch {
         if (active) setCatalogueState("unavailable");
@@ -51,7 +51,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
     }
     loadCatalogue();
     return () => { active = false; };
-  }, [initialServiceId]);
+  }, [initialServiceId, initialServiceIdsKey]);
 
   function toggleService(id: string) {
     setServiceIds((current) => current.includes(id)
