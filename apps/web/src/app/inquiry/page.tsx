@@ -7,7 +7,8 @@ export const metadata = {
   description: "Send a project inquiry to Reevizit for review.",
 };
 
-export default async function InquiryPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {\n  const { service } = await searchParams;
+export default async function InquiryPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
+  const { service } = await searchParams;
   return (
     <ContentPage
       eyebrow="PROJECT INQUIRY"
