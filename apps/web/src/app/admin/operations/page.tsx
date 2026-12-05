@@ -1,0 +1,165 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import styles from "../admin/admin.module.css";
+
+type Quote = { id:string; quote_number:string; inquiry_id:string|null; client_name:string; client_email:string; currency:"NGN"|"USD"; current_version:number; status:string; valid_until:string|null };
+type Project = { id:string; project_number:string; title:string; client_name:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
+type Invoice = { id:string; invoice_number:string; project_id:string; currency:string; total:number; status:string; due_date:string|null };
+type Inquiry = { id:string; reference:string; name:string; email:string; status:string };
+type Line = { description:string; quantity:number; unit_price:number };
+
+const api = async (path:string, init:RequestInit={}) => {
+ const response=await fetch(`/api/v1/admin${path}`,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(body?.error?.message??body?.message??"The request could not be completed.");
+ return body;
+};
+const lineTotal=(items:Line[])=>items.reduce((sum,item)=>sum+item.quantity*item.unit_price,0);
+const money=(value:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(value);
+
+export default function AdminOperationsPage(){
+ const [tab,setTab]=useState<"quotes"|"projects"|"invoices">("quotes");
+ const [quotes,setQuotes]=useState<Quote[]>([]);
+ const [projects,setProjects]=useState<Project[]>([]);
+ const [invoices,setInvoices]=useState<Invoice[]>([]);
+ const [inquiries,setInquiries]=useState<Inquiry[]>([]);
+ const [selectedQuote,setSelectedQuote]=useState<any>(null);
+ const [selectedProject,setSelectedProject]=useState<any>(null);
+ const [selectedInvoice,setSelectedInvoice]=useState<any>(null);
+ const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [inquiryId,setInquiryId]=useState("");
+ const [quoteTitle,setQuoteTitle]=useState("");
+ const [quoteScope,setQuoteScope]=useState("");
+ const [quoteCurrency,setQuoteCurrency]=useState<"NGN"|"USD">("NGN");
+ const [quoteExpiry,setQuoteExpiry]=useState("");
+ const [quoteDiscount,setQuoteDiscount]=useState("0");
+ const [quoteLines,setQuoteLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
+ const [decisionNote,setDecisionNote]=useState("");
+ const [versionTitle,setVersionTitle]=useState("");
+ const [versionScope,setVersionScope]=useState("");
+ const [projectTitle,setProjectTitle]=useState("");
+ const [projectDate,setProjectDate]=useState("");
+ const [milestoneTitle,setMilestoneTitle]=useState("");
+ const [milestoneDate,setMilestoneDate]=useState("");
+ const [revisionNote,setRevisionNote]=useState("");
+ const [acceptanceNote,setAcceptanceNote]=useState("");
+ const [linksText,setLinksText]=useState("");
+ const [invoiceProject,setInvoiceProject]=useState("");
+ const [invoiceDue,setInvoiceDue]=useState("");
+ const [invoiceCurrency,setInvoiceCurrency]=useState<"NGN"|"USD">("NGN");
+ const [invoiceDiscount,setInvoiceDiscount]=useState("0");
+ const [invoiceLines,setInvoiceLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
+
+ const load=useCallback(async()=>{
+  const [q,p,i,n]=await Promise.all([
+   api("/quotes?limit=50"),api("/projects?limit=50"),api("/invoices?limit=50"),api("/inquiries?status=approved&limit=50")
+  ]);
+  setQuotes(q.quotes??[]);setProjects(p.projects??[]);setInvoices(i.invoices??[]);setInquiries(n.inquiries??[]);
+ },[]);
+ useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
+ async function run(action:()=>Promise<void>){
+  setBusy(true);setError("");setNotice("");
+  try{await action();await load();}
+  catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
+  finally{setBusy(false);}
+ }
+ async function openQuote(id:string){await run(async()=>setSelectedQuote(await api(`/quotes/${id}`)));}
+ async function openProject(id:string){await run(async()=>setSelectedProject(await api(`/projects/${id}`)));}
+ async function openInvoice(id:string){await run(async()=>setSelectedInvoice(await api(`/invoices/${id}`)));}
+ async function createQuote(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{
+   const inquiry=inquiries.find(x=>x.id===inquiryId);
+   if(!inquiry) throw new Error("Select an approved inquiry.");
+   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:inquiry.id,client_name:inquiry.name,client_email:inquiry.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
+   setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
+  });
+ }
+ async function quoteAction(path:string,body:unknown={}){if(!selectedQuote?.quote?.id)return;await run(async()=>{await api(`/quotes/${selectedQuote.quote.id}/${path}`,{method:"POST",body:JSON.stringify(body)});setSelectedQuote(await api(`/quotes/${selectedQuote.quote.id}`));setNotice("Quote updated.");});}
+ async function createProject(e:FormEvent){
+  e.preventDefault();if(!selectedQuote?.quote?.id)return;
+  await run(async()=>{const r=await api("/projects",{method:"POST",body:JSON.stringify({quote_id:selectedQuote.quote.id,title:projectTitle,target_date:projectDate||null})});setSelectedProject(await api(`/projects/${r.project.id}`));setTab("projects");setNotice("Project created from accepted quote.");});
+ }
+ async function projectAction(path:string,body:unknown={}){if(!selectedProject?.project?.id)return;await run(async()=>{await api(`/projects/${selectedProject.project.id}/${path}`,{method:path==="deliverables"?"PUT":"POST",body:JSON.stringify(body)});setSelectedProject(await api(`/projects/${selectedProject.project.id}`));setNotice("Project updated.");});}
+ async function createInvoice(e:FormEvent){
+  e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),items:invoiceLines})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setTab("invoices");setNotice("Draft invoice created.");});
+ }
+ async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:selectedInvoice.invoice.notes,discount:selectedInvoice.invoice.discount,items:selectedInvoice.items})});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice draft saved.");});}
+
+ const linesEditor=(items:Line[],setItems:(items:Line[])=>void)=> <div>
+  {items.map((line,index)=><div className={styles.packageRow} key={index}>
+   <input aria-label={`Line ${index+1} description`} placeholder="Description" value={line.description} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,description:e.target.value}:x))}/>
+   <input aria-label="Quantity" type="number" min="0.01" step="0.01" value={line.quantity} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,quantity:Number(e.target.value)}:x))}/>
+   <input aria-label="Unit price" type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,unit_price:Number(e.target.value)}:x))}/>
+   <button type="button" disabled={items.length===1} onClick={()=>setItems(items.filter((_,i)=>i!==index))}>Remove</button>
+  </div>)}
+  <button type="button" onClick={()=>setItems([...items,{description:"",quantity:1,unit_price:0}])}>Add line</button>
+ </div>;
+
+ return <main className={styles.dashboard}><section className={styles.main}>
+  <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / OPERATIONS</span></header>
+  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT OPERATIONS</p><h1>Commercial <em>workspace.</em></h1><p>Quotes, projects and invoices. All changes require an authorized administrator.</p></div></div>
+  {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  <nav className={styles.toolbar} aria-label="Operations sections">
+   {(["quotes","projects","invoices"] as const).map(value=><button key={value} type="button" aria-pressed={tab===value} onClick={()=>setTab(value)}>{value[0].toUpperCase()+value.slice(1)} ({value==="quotes"?quotes.length:value==="projects"?projects.length:invoices.length})</button>)}
+  </nav>
+  {loading?<p className={styles.emptyState}>Loading records…</p>:<>
+  {tab==="quotes"&&<div className={styles.catalogueAdminGrid}>
+   <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create quote</h2>
+    <form onSubmit={createQuote}>
+     <label className={styles.authField}>Approved inquiry<select required value={inquiryId} onChange={e=>setInquiryId(e.target.value)}><option value="">Choose inquiry</option>{inquiries.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.name}</option>)}</select></label>
+     <label className={styles.authField}>Quote title<input required minLength={2} maxLength={200} value={quoteTitle} onChange={e=>setQuoteTitle(e.target.value)}/></label>
+     <label className={styles.authField}>Scope<textarea required maxLength={10000} value={quoteScope} onChange={e=>setQuoteScope(e.target.value)}/></label>
+     <label className={styles.authField}>Currency<select value={quoteCurrency} onChange={e=>setQuoteCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
+     <label className={styles.authField}>Valid until<input type="date" value={quoteExpiry} onChange={e=>setQuoteExpiry(e.target.value)}/></label>
+     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={quoteDiscount} onChange={e=>setQuoteDiscount(e.target.value)}/></label>
+     <h3>Line items</h3>{linesEditor(quoteLines,setQuoteLines)}
+     <p>Total before discount: {money(lineTotal(quoteLines)-Number(quoteDiscount),quoteCurrency)}</p>
+     <button className={styles.primaryButton} disabled={busy}>Save draft quote</button>
+    </form>
+   </section>
+   <section className={styles.catalogueListCard}><p className={styles.eyebrow}>QUOTE REGISTER</p>
+    {quotes.map(q=><button className={styles.packageRow} key={q.id} type="button" onClick={()=>void openQuote(q.id)}>{q.quote_number} · {q.client_name} · {q.status} · v{q.current_version}</button>)}
+    {selectedQuote&&<div className={styles.detailSection}><h2>{selectedQuote.quote.quote_number}</h2><p>{selectedQuote.quote.client_name} · {selectedQuote.quote.currency} · {selectedQuote.quote.status}</p>
+     {selectedQuote.versions.map((v:any)=><article key={v.id}><h3>Version {v.version_number} · {v.title}</h3><p>{v.scope}</p>{v.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),v.currency)}</p>)}</article>)}
+     {selectedQuote.quote.status==="draft"&&<button disabled={busy} onClick={()=>void quoteAction("issue")}>Issue quote</button>}
+     {selectedQuote.quote.status==="issued"&&<><label className={styles.authField}>Decision note<input value={decisionNote} onChange={e=>setDecisionNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void quoteAction("decision",{decision:"accepted",channel:"whatsapp",note:decisionNote})}>Record WhatsApp acceptance</button><button disabled={busy} onClick={()=>void quoteAction("decision",{decision:"declined",channel:"whatsapp",note:decisionNote})}>Record decline</button></>}
+     {["draft","issued"].includes(selectedQuote.quote.status)&&<form onSubmit={e=>{e.preventDefault();void quoteAction("versions",{title:versionTitle,scope:versionScope,items:quoteLines,discount:Number(quoteDiscount)});}}><h3>Create new version</h3><label className={styles.authField}>Version title<input required value={versionTitle} onChange={e=>setVersionTitle(e.target.value)}/></label><label className={styles.authField}>Scope<textarea required value={versionScope} onChange={e=>setVersionScope(e.target.value)}/></label>{linesEditor(quoteLines,setQuoteLines)}<button disabled={busy}>Save new version</button></form>}
+     {selectedQuote.quote.status==="accepted"&&<form onSubmit={createProject}><h3>Start project</h3><label className={styles.authField}>Project title<input required value={projectTitle} onChange={e=>setProjectTitle(e.target.value)}/></label><label className={styles.authField}>Target date<input type="date" value={projectDate} onChange={e=>setProjectDate(e.target.value)}/></label><button disabled={busy}>Create project</button></form>}
+    </div>}
+   </section>
+  </div>}
+  {tab==="projects"&&<div className={stylescatalogueFix()}>
+   <section className={styles.catalogueListCard}><p className={styles.eyebrow}>PROJECT REGISTER</p>{projects.map(p=><button className={styles.packageRow} key={p.id} onClick={()=>void openProject(p.id)}>{p.project_number} · {p.title} · {p.status}</button>)}
+   {selectedProject&&<div className={styles.detailSection}><h2>{selectedProject.project.title}</h2><p>{selectedProject.project.project_number} · {selectedProject.project.status}</p>
+    <label className={styles.authField}>Move to status<select id="project-status"><option value="">Choose status</option>{["awaiting_payment","in_progress","awaiting_client_review","final_payment","deliverables_released","completed","cancelled_pending_review"].map(x=><option key={x}>{x}</option>)}</select></label><button disabled={busy} onClick={()=>{const el=document.getElementById("project-status") as HTMLSelectElement;void projectAction("status",{status:el.value,note:"Admin status update"});}}>Save status</button>
+    <p>Client accepted: {selectedProject.project.client_accepted_at??"Not recorded"} · Revisions: {selectedProject.project.revision_rounds}</p>
+    <label className={styles.authField}>Acceptance note<input value={acceptanceNote} onChange={e=>setAcceptanceNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void projectAction("acceptance",{note:acceptanceNote})}>Record client acceptance</button>
+    <label className={styles.authField}>Revision note<input value={revisionNote} onChange={e=>setRevisionNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void projectAction("revisions",{note:revisionNote})}>Record revision round</button>
+    <h3>Milestones</h3>{selectedProject.milestones.map((m:any)=><p key={m.id}>{m.title} · {m.status} · {m.target_date??"No date"}</p>)}
+    <form onSubmit={e=>{e.preventDefault();void projectAction("milestones",{title:milestoneTitle,target_date:milestoneDate||null,display_order:selectedProject.milestones.length});}}><label className={styles.authField}>New milestone<input required value={milestoneTitle} onChange={e=>setMilestoneTitle(e.target.value)}/></label><label className={styles.authField}>Target date<input type="date" value={milestoneDate} onChange={e=>setMilestoneDate(e.target.value)}/></label><button disabled={busy}>Add milestone</button></form>
+    <label className={styles.authField}>Deliverable links · one label|https:// URL per line<textarea rows={3} value={linksText} onChange={e=>setLinksText(e.target.value)}/></label><button disabled={busy} onClick={()=>void projectAction("deliverables",{links:linksText.split("\n").filter(Boolean).map(line=>{const [label,url]=line.split("|");return {label:label?.trim(),url:url?.trim()};})})}>Save deliverable links</button>
+    <h3>Activity</h3>{selectedProject.activity.map((a:any)=><p key={a.id}>{a.event_type} · {a.note??""}</p>)}
+   </div>}</section>
+  </div>}
+  {tab==="invoices"&&<div className={styles.catalogueAdminGrid}>
+   <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create invoice</h2><form onSubmit={createInvoice}>
+    <label className={styles.authField}>Project<select required value={invoiceProject} onChange={e=>setInvoiceProject(e.target.value)}><option value="">Choose project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_number} · {p.title}</option>)}</select></label>
+    <label className={styles.authField}>Currency<select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
+    <label className={styles.authField}>Due date<input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></label>
+    <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>setInvoiceDiscount(e.target.value)}/></label>
+    <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
+   </form></section>
+   <section className={styles.catalogueListCard}><p className={styles.eyebrow}>INVOICE REGISTER</p>{invoices.map(i=><button className={styles.packageRow} key={i.id} onClick={()=>void openInvoice(i.id)}>{i.invoice_number} · {i.status} · {money(Number(i.total),i.currency)}</button>)}
+   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
+    {selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
+   </div>}</section>
+  </div>}
+  </>}
+ </section></main>;
+}
+function stylescatalogueFix(){return styles.catalogueAdminGrid;}
