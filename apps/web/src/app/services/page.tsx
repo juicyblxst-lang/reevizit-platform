@@ -6,6 +6,9 @@ type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: s
 type PublicService = {
   id: string;
   division: "design" | "technology";
+  category: string;
+  displayOrder: number;
+  exclusions?: string[];
   name: string;
   slug: string;
   summary: string;
@@ -17,7 +20,7 @@ type PublicPackage = {
   name: string;
   summary: string;
   scope: string[];
-  includedServices: Array<{ id: string; name: string; slug: string }>;
+  includedServices: Array<{ id: string; name: string; slug: string; indicativePrice?: PublicPrice }>;
   indicativePrice?: PublicPrice;
 };
 type ExchangeRate = {
