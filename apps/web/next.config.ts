@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const apiOrigin = process.env.REEVIZIT_API_BASE_URL?.replace(/\\/$/, "");
+const apiOrigin = process.env.REEVIZIT_API_BASE_URL?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@reevizit/shared"],
