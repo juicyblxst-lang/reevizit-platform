@@ -1,7 +1,7 @@
 # Stage 4 — Service Catalogue and Inquiry System
 
 ## Purpose
-Define and implement the public service catalogue and the customer inquiry experience. The catalogue is admin-managed; the public site must display only records explicitly published for public viewing.
+Deliver the public catalogue experience and inquiry interface on top of the approved shared domain contract. Stage 5 supplies durable database persistence and the production-backed API.
 
 ## Approved business rules
 ### Catalogue
@@ -28,29 +28,30 @@ Define and implement the public service catalogue and the customer inquiry exper
 ## Stage checkpoints
 - [x] Record approved catalogue and inquiry rules.
 - [x] Define shared catalogue and inquiry domain contracts (documentation and TypeScript declarations).
-- [x] Implement reusable server-side-ready inquiry validation, publication filtering and public-field projection helpers in the shared domain package.
-- [ ] Build catalogue list and division filtering using published records only.
-- [ ] Connect service detail pages to published catalogue records; unknown/unpublished slugs return not-found.
-- [ ] Build the inquiry form with required name/email/brief, optional phone, multi-service selection and no attachment control.
-- [ ] Define clear success, validation-error and service-unavailable states.
-- [ ] Protect the submission path against spam and abusive request volume.
+- [x] Implement reusable inquiry validation, publication filtering and public-field projection helpers.
+- [x] Build the inquiry form UI with required name/email/brief, optional phone, multi-service selection and no attachment control.
+- [x] Build clear loading, unavailable, validation-error and success UI states; success is shown only after a successful API response.
+- [x] Keep the public catalogue interface data-driven and prohibit invented service records.
 - [x] Add automated tests for validation, publication filtering, slug resolution, private-field exclusion and inquiry input rules.
+- [ ] Connect the public catalogue and inquiry form to the durable API/database (Stage 5 dependency).
 - [ ] Verify accessibility, responsive behavior and successful production build.
 - [ ] Owner review of catalogue content and the end-to-end inquiry experience.
 
 ## Progress and verification
-- The shared domain package now defines the two approved divisions, catalogue status values, the initial pending-review inquiry state, inquiry input validation and publication-gated public catalogue projection.
-- Public service projection uses an explicit field allowlist; internal notes/cost fields are excluded, and package records are included only when published.
-- Inquiry validation normalizes name/email/phone/brief and service IDs; name, email and brief are required, phone is optional, and duplicate/invalid service IDs are rejected. This helper is not yet wired to an HTTP endpoint.
-- `npm run test:api` passed: 11 tests. `npm run check:api` passed. These checks were run in the local working copy after mirroring the current shared module and equivalent Stage 4 test cases from the repository; the GitHub-hosted files are present, but a remote CI run has not been observed.
-- The frontend build/browser checks remain open from Stage 3. No database persistence or live inquiry submission is claimed.
+- Shared domain helpers define the two approved divisions, catalogue status values, initial pending-review state, inquiry normalization/validation and publication-gated public projection.
+- Public service projection uses an explicit field allowlist; internal notes/cost fields are excluded, and packages are included only when published.
+- The inquiry form now contains name, email, optional phone, brief and multiple published-service selections. It has loading/unavailable/error states, does not offer attachments, and does not claim submission succeeded unless the API returns success.
+- The frontend expects `GET /api/v1/catalogue` to return `{ services: [...] }` and `POST /api/v1/inquiries` to return a persisted inquiry reference. The durable implementation is Stage 5; until configured, the UI reports that submission is unavailable and does not claim success.
+- No service records have been invented or seeded. Catalogue UI must show only records supplied by the published API.
+- Prior API tests (11) and `npm run check:api` passed in a local working copy after mirroring current shared files; remote CI and frontend production build have not been observed.
+- Stage 3 browser review and production build remain carry-forward items. No deployment is claimed.
 
 ## Dependency boundaries
-- Stage 5 introduces the database and backend persistence. Do not pretend an inquiry is stored until a real persistence path exists.
-- Until Stage 5 is connected, use a clearly identified local/demo-only state for interface work, or defer submission activation; never show a false “successfully submitted” result.
-- Admin catalogue management is implemented in the admin stage. Until then, do not create an unapproved hard-coded catalogue as if it were authoritative.
+- Stage 5 introduces the database, durable API persistence, request abuse controls and database-backed public catalogue reads. Stage 4's form interface is ready for that integration but is not live until Stage 5 is complete.
+- Do not claim an inquiry is received or stored before the database confirms persistence.
+- Admin catalogue authoring/publication controls are implemented in Stage 6.
 - Quotes, invoices, commitment fees and payment processing belong to later operational and payment stages.
 - No deployment or production service provisioning in this stage.
 
 ## Completion gate
-Stage 4 is complete when the catalogue contract and inquiry form are implemented, server-side validation and publication filtering are tested, submissions have a real approved persistence path, and the full public journey passes browser/accessibility/build checks. Any unavailable backend dependency must remain explicitly open.
+The Stage 4 interface and domain contract are implemented. The end-to-end workflow is not production-functional until Stage 5 supplies durable persistence and connects the API. Owner review and frontend build/browser verification remain open.
