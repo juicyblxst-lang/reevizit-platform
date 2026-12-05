@@ -64,6 +64,10 @@ on conflict (slug) do update set
  indicative_price_currency=excluded.indicative_price_currency,indicative_price_note=excluded.indicative_price_note,
  display_order=excluded.display_order,published_at=excluded.published_at,updated_at=now();
 
+update public.reevizit_catalogue_services
+set status='archived',updated_at=now()
+where slug in ('brand-identity-design','brand-collateral-design','packaging-design');
+
 update public.reevizit_catalogue_packages
 set status='archived',updated_at=now()
 where name='Complete Branding Package';
