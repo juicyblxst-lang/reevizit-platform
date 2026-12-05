@@ -223,7 +223,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  const packageCreateMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/([^/]+)\\/packages$/);
+  const packageCreateMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/([^/]+)\/packages$/);
   if (request.method === "POST" && packageCreateMatch) {
     const serviceId = packageCreateMatch[1];
     if (!UUID_PATTERN.test(serviceId)) {
@@ -242,7 +242,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  const packageUpdateMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/packages\\/([^/]+)$/);
+  const packageUpdateMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/packages\/([^/]+)$/);
   if (request.method === "PATCH" && packageUpdateMatch) {
     const id = packageUpdateMatch[1];
     if (!UUID_PATTERN.test(id)) {
