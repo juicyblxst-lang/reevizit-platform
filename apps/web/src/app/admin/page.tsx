@@ -55,6 +55,8 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [nextStatus, setNextStatus] = useState("");
 
   const loadInquiries = useCallback(async () => {
     const query = new URLSearchParams({ page: String(page), limit: "20" });
@@ -127,6 +129,47 @@ export default function AdminPage() {
       setSelected(result);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load inquiry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateInquiryStatus() {
+    if (!selected || !nextStatus) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(selected.inquiry.id)}/status`, {
+        method: "POST",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setNextStatus("");
+      const [detail] = await Promise.all([
+        apiRequest(`/inquiries/${encodeURIComponent(selected.inquiry.id)}`),
+        loadInquiries(),
+      ]);
+      setSelected(detail);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update inquiry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addInternalNote() {
+    if (!selected || !note.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(selected.inquiry.id)}/notes`, {
+        method: "POST",
+        body: JSON.stringify({ note }),
+      });
+      setNote("");
+      const detail = await apiRequest(`/inquiries/${encodeURIComponent(selected.inquiry.id)}`);
+      setSelected(detail);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save note.");
     } finally {
       setBusy(false);
     }
@@ -227,6 +270,24 @@ export default function AdminPage() {
               <div className={styles.detailContact}><a href={`mailto:${selected.inquiry.email}`}>{selected.inquiry.email}</a>{selected.inquiry.phone && <a href={`tel:${selected.inquiry.phone}`}>{selected.inquiry.phone}</a>}</div>
               <div className={styles.detailSection}><h3>PROJECT BRIEF</h3><p>{selected.inquiry.brief}</p></div>
               <div className={styles.detailSection}><h3>SELECTED SERVICES</h3>{selected.services.length ? <ul>{selected.services.map((service) => <li key={service.service_id}>{service.service_name_snapshot}</li>)}</ul> : <p>No services selected.</p>}</div>
+              <div className={styles.detailSection}>
+                <h3>REVIEW ACTION</h3>
+                <div className={styles.reviewControls}>
+                  <select aria-label="New inquiry status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>
+                    <option value="">Choose next status</option>
+                    {selected.inquiry.status === "pending_review" && <><option value="approved">Approve</option><option value="declined">Decline</option></>}
+                    {selected.inquiry.status === "approved" && <><option value="converted">Converted</option><option value="closed">Close</option></>}
+                    {selected.inquiry.status === "declined" && <option value="closed">Close</option>}
+                    {selected.inquiry.status === "converted" && <option value="closed">Close</option>}
+                  </select>
+                  <button type="button" disabled={busy || !nextStatus} onClick={() => void updateInquiryStatus()}>Save status</button>
+                </div>
+              </div>
+              <div className={styles.detailSection}>
+                <h3>INTERNAL NOTE</h3>
+                <textarea aria-label="Internal note" maxLength={2000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add an internal note for the team" />
+                <button className={styles.noteButton} type="button" disabled={busy || !note.trim()} onClick={() => void addInternalNote()}>Add note</button>
+              </div>
               <div className={styles.detailSection}><h3>ACTIVITY</h3>{selected.activity.map((event) => <p className={styles.activityItem} key={event.id}>{event.event_type.replaceAll("_", " ")} · {new Date(event.created_at).toLocaleString()}{event.to_status ? ` · ${prettyStatus(event.to_status)}` : ""}{event.note ? ` — ${event.note}` : ""}</p>)}</div>
             </div>}
           </section>
