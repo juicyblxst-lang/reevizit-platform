@@ -45,6 +45,7 @@ export default function AdminFinancePage(){
  const [notes,setNotes]=useState("");
  const [selectedInvoice,setSelectedInvoice]=useState("");
  const [paymentAmount,setPaymentAmount]=useState("");
+ const [paymentAttemptKey,setPaymentAttemptKey]=useState<string|null>(null);
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [exceptionNotes,setExceptionNotes]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
@@ -72,10 +73,11 @@ export default function AdminFinancePage(){
  }
  async function createPaymentAttempt(e:FormEvent){
   e.preventDefault();
+  const key=paymentAttemptKey??crypto.randomUUID();
+  setPaymentAttemptKey(key);
   await run(async()=>{
-   const key=crypto.randomUUID();
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
-   setCheckoutUrl(result.checkout_url);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook."); 
+   setCheckoutUrl(result.checkout_url);setPaymentAttemptKey(null);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook.");
   });
  }
  async function recordFx(e:FormEvent){
