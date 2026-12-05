@@ -36,3 +36,20 @@ test("normalizes a valid Paystack charge into trusted internal values", () => {
   assert.equal(parsed.eventId, "charge.success:123");
 });
 
+
+test("verifies current timestamped Paystack signing secret and rotation signatures", () => {
+  const now = 1765000000000;
+  const timestamp = Math.floor(now / 1000);
+  const digest = createHmac("sha512", "whsec_test_secret").update(String(timestamp)+".").update(raw).digest("hex");
+  const header = `t=${timestamp},v1=whk_old:invalid,v1=whk_new:${digest}`;
+  assert.equal(verifyPaystackSignature(raw, { "paystack-signature": header }, { webhookSecret: "whsec_test_secret", now }), true);
+});
+test("rejects stale and duplicate timestamped Paystack signatures", () => {
+  const now = 1765000000000;
+  const timestamp = Math.floor(now / 1000)-301;
+  const digest = createHmac("sha512", "whsec_test_secret").update(String(timestamp)+".").update(raw).digest("hex");
+  assert.equal(verifyPaystackSignature(raw, { "paystack-signature": `t=${timestamp},v1=whk_test:${digest}` }, { webhookSecret: "whsec_test_secret", now }), false);
+  const current = Math.floor(now / 1000);
+  const currentDigest = createHmac("sha512", "whsec_test_secret").update(String(current)+".").update(raw).digest("hex");
+  assert.equal(verifyPaystackSignature(raw, { "paystack-signature": `t=${current},t=${current},v1=whk_test:${currentDigest}` }, { webhookSecret: "whsec_test_secret", now }), false);
+});
