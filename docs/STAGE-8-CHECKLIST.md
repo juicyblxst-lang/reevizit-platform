@@ -43,7 +43,7 @@ Implement the payment ledger and finance operations without treating browser red
 - [x] Implement sequential receipt records and protected PDF download endpoint.
 - [x] Implement audited manual FX observations/overrides and USD quote/invoice rate snapshots at issue time. [*] Automatic NFEM source ingestion is not configured.
 - [x] Implement expense recording and separate-currency finance dashboard.
-- [ ] Implement financial exports with access controls and audit.
+- [x] Implement financial CSV exports for payments, refunds and expenses with admin authentication, bounded date ranges, formula-injection protection and audit events.
 - [x] Add unit tests for webhook signature verification and event parsing. [*] Database concurrency, refund lifecycle and end-to-end reconciliation tests remain outstanding.
 - [x] Connect admin finance UI for checkout initialization, ledger, exceptions, refunds, receipts, FX and expenses. [*] Provider sandbox end-to-end run requires merchant credentials and deployed API.
 - [ ] Verify production secrets and webhook URLs without committing secrets.
@@ -51,8 +51,14 @@ Implement the payment ledger and finance operations without treating browser red
 ## Asterisked constraints / gates
 - [*] No Paystack credentials or verified merchant configuration have been supplied in this task; live provider setup cannot be completed or tested.
 - [*] USDT processor/network/token and destination remain undecided; no crypto payment route may be activated until these are confirmed.
-- [*] No dedicated Reevizit Render API service or production secret configuration exists yet; end-to-end payment tests are blocked until deployment setup.
+- [x] Dedicated Reevizit Render API service and Vercel web project have been created and linked to the repository. [*] Render still needs the Supabase service-role key and Paystack merchant credentials; Vercel and Render production workflows are not yet end-to-end verified.
 - [*] Stage 7 invoice creation/issue is implemented. Invoice balances become authoritative only through verified Stage 8 payment/refund ledger events; this still requires real provider sandbox reconciliation.
+
+## Stage 8 operational hardening added during deployment
+- [x] Add a read-only financial reconciliation report comparing invoice balances to applied payments less successful refunds, original receipts to applied payments, overpayments, successful refunds against payment application, open exceptions, pending refunds and webhook events needing review.
+- [x] Restrict reconciliation RPC execution to `service_role` and expose it only through the authenticated admin API.
+- [x] Add the reconciliation panel to the admin finance page. It reports `no_activity` for an empty ledger; this is not represented as proof of payment processing.
+- [x] Revoke public execution on Reevizit-only helper functions and add indexes covering the remaining Reevizit foreign keys.
 
 ## Security invariants
 - Service-role key remains server-side only.
