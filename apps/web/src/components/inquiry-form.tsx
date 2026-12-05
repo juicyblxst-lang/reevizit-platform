@@ -14,8 +14,10 @@ type FormErrors = Record<string, string>;
 
 const API_BASE_URL = "";
 
-export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { initialServiceId?: string; initialServiceIds?: string[] }) {
+export function InquiryForm({ initialServiceId, initialServiceIds = [], initialPackageIds = [] }: { initialServiceId?: string; initialServiceIds?: string[]; initialPackageIds?: string[] }) {
   const [services, setServices] = useState<PublicService[]>([]);
+  const [packages, setPackages] = useState<Array<{ id: string; name: string; includedServices: Array<{ id: string }> }>>([]);
+  const [packageIds, setPackageIds] = useState<string[]>([]);
   const [catalogueState, setCatalogueState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,6 +28,7 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const initialServiceIdsKey = initialServiceIds.join(",");
+  const initialPackageIdsKey = initialPackageIds.join(",");
 
   useEffect(() => {
     let active = true;
@@ -35,7 +38,11 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
         if (!response.ok) throw new Error("Catalogue unavailable");
         const payload = await response.json();
         const nextServices = Array.isArray(payload.services) ? payload.services : [];
+        const nextPackages = Array.isArray(payload.packages) ? payload.packages : [];
         if (active) {
+          setPackages(nextPackages);
+          const requestedPackageIds = initialPackageIdsKey.split(",").filter(Boolean);
+          setPackageIds(requestedPackageIds.filter((id) => nextPackages.some((item: { id: string }) => item.id === id)));
           setServices(nextServices.filter((item: PublicService) =>
             item && typeof item.id === "string" &&
             (item.division === "design" || item.division === "technology") &&
@@ -51,12 +58,17 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
     }
     loadCatalogue();
     return () => { active = false; };
-  }, [initialServiceId, initialServiceIdsKey]);
+  }, [initialServiceId, initialServiceIdsKey, initialPackageIdsKey]);
 
   function toggleService(id: string) {
-    setServiceIds((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : current.length < 20 ? [...current, id] : current);
+    const nextIds = serviceIds.includes(id)
+      ? serviceIds.filter((item) => item !== id)
+      : serviceIds.length < 20 ? [...serviceIds, id] : serviceIds;
+    setServiceIds(nextIds);
+    setPackageIds((current) => current.filter((packageId) => {
+      const selectedPackage = packages.find((item) => item.id === packageId);
+      return selectedPackage && selectedPackage.includedServices.every((service) => nextIds.includes(service.id));
+    }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -68,7 +80,7 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
       const response = await fetch(`/api/v1/inquiries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, phone, brief, serviceIds }),
+        body: JSON.stringify({ name, email, phone, brief, serviceIds, packageIds }),
       });
       const payload = await response.json().catch(() => ({}));
       if (response.status === 422 && payload.errors) {
@@ -86,6 +98,7 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
       setPhone("");
       setBrief("");
       setServiceIds([]);
+      setPackageIds([]);
     } catch {
       setNotice("We couldn't reach the inquiry service. Your details have not been recorded. Please try again later.");
     } finally {
@@ -129,7 +142,9 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [] }: { init
             </label>
           ))}
         </div>}
+        {packageIds.length > 0 && <p className="form-help">Selected package: {packages.filter((item) => packageIds.includes(item.id)).map((item) => item.name).join(", ")}</p>}
         {errors.serviceIds && <small>{errors.serviceIds}</small>}
+        {errors.packageIds && <small>{errors.packageIds}</small>}
       </fieldset>
       <label className="form-field">
         <span>Project brief *</span>
