@@ -644,7 +644,7 @@ async function handleAdminRequest(request, response, url) {
       p_payment_id: refundMatch[1], p_amount: Number(input.amount), p_reason: input.reason, p_actor_user_id: user.id, p_idempotency_key: request.headers["idempotency-key"] ?? input.idempotency_key,
     });
     if (refund.reused) { sendJson(response, 200, { refund: refund.refund, reused: true }); return; }
-    const responseFromProvider = await fetch("https://api.paystack.co/refund",
+    const responseFromProvider = await fetch("https://api.paystack.co/refund", {
       method: "POST",
       headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
       body: JSON.stringify({
