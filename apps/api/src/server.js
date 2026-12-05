@@ -59,7 +59,7 @@ function mapDivisionPackage(row, packageServices, services) {
       return service ? { id: service.id, name: service.name, slug: service.slug, service } : null;
     })
     .filter(Boolean);
-  const includedServices = includedRows.map(({ id, name, slug }) => ({ id, name, slug }));
+  const includedServices = includedRows.map(({ id, name, slug, indicativePrice }) => ({ id, name, slug, indicativePrice }));
   const discountPercent = Number(row.discount_percent ?? 0);
   const oneCurrency = new Set(includedRows.map((item) => item.service.indicative_price_currency)).size === 1;
   const canCalculate = includedRows.length > 0 && oneCurrency && includedRows.every((item) =>
