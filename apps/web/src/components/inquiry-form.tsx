@@ -34,7 +34,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
         return;
       }
       try {
-        const response = await fetch(`${API_BASE_URL}/catalogue`, { cache: "no-store" });
+        const response = await fetch(`${API_BASE_URL}/api/v1/catalogue`, { cache: "no-store" });
         if (!response.ok) throw new Error("Catalogue unavailable");
         const payload = await response.json();
         const nextServices = Array.isArray(payload.services) ? payload.services : [];
@@ -73,7 +73,7 @@ export function InquiryForm({ initialServiceId }: { initialServiceId?: string })
     }
     setSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/inquiries`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/inquiries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, email, phone, brief, serviceIds }),
