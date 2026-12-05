@@ -43,7 +43,7 @@ const currency = (value: number, code: "USD" | "NGN") => new Intl.NumberFormat(c
 function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate) {
   if (!price) return null;
   if (price.min !== price.max) return currency(price.min, price.currency) + " – " + currency(price.max, price.currency);
-  const primary = "From " + currency(price.min, price.currency);
+  const primary = currency(price.min, price.currency);
   if (price.currency === "USD" && exchangeRate) return primary + "  ·  " + currency(Math.round(price.min * exchangeRate.rate / 100) * 100, "NGN");
   return primary;
 }
@@ -159,7 +159,7 @@ export function CatalogueBrowser({
                   <h3>{service.name}</h3>
                   <p className="catalogue-best-for">{service.summary}</p>
                   <div className="catalogue-service-price">
-                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate)}</strong><small>{service.indicativePrice.min === service.indicativePrice.max ? "Starting price" : "Indicative project range"}</small></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
+                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate)}</strong><small>{service.indicativePrice.min === service.indicativePrice.max ? "Listed price" : "Indicative project range"}</small></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
                   </div>
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
                     {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
@@ -223,7 +223,7 @@ export function CatalogueBrowser({
       )}
 
       <div className="catalogue-pricing-footnote">
-        <p>All prices are indicative and shown in USD. NGN equivalents are estimates using the latest available {exchangeRate?.source ?? "reference"} rate{rateDate ? " observed " + rateDate : ""}. Your final project scope and quotation are confirmed during consultation.</p>
+        <p>Prices are shown in USD; project ranges are indicative. NGN equivalents are estimates using the latest available {exchangeRate?.source ?? "reference"} rate{rateDate ? " observed " + rateDate : ""}. Your final project scope and quotation are confirmed during consultation.</p>
         <p>The 10% consultation commitment is calculated from the selected services’ starting value and is not the full project cost.</p>
       </div>
 
