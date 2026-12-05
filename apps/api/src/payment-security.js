@@ -2,37 +2,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export function verifyPaystackSignature(rawBody, headers, options = {}) {
   if (!Buffer.isBuffer(rawBody)) return false;
-  const webhookSecret = options.webhookSecret ?? "";
+  const signature = headers?.["x-paystack-signature"];
   const secretKey = options.secretKey ?? "";
-  const modern = headers?.["paystack-signature"];
-  if (typeof modern === "string" && webhookSecret) {
-    let timestamp = null;
-    const signatures = [];
-    for (const part of modern.split(",")) {
-      const separator = part.indexOf("=");
-      if (separator < 0) continue;
-      const key = part.slice(0, separator).trim();
-      const value = part.slice(separator + 1).trim();
-      if (key === "t") {
-        if (timestamp !== null || !/^[0-9]+$/.test(value)) return false;
-        timestamp = Number(value);
-      } else if (key === "v1") {
-        const colon = value.indexOf(":");
-        if (colon >= 0) signatures.push(value.slice(colon + 1));
-      }
-    }
-    const nowSeconds = Math.floor((options.now ?? Date.now()) / 1000);
-    if (timestamp === null || !Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > 300) return false;
-    const expected = createHmac("sha512", webhookSecret).update(String(timestamp) + ".").update(rawBody).digest();
-    return signatures.some((value) => {
-      if (!/^[a-f0-9]{128}$/.test(value)) return false;
-      return timingSafeEqual(expected, Buffer.from(value, "hex"));
-    });
-  }
-  const legacy = headers?.["x-paystack-signature"];
-  if (typeof legacy !== "string" || !secretKey || !/^[a-f0-9]{128}$/.test(legacy)) return false;
+  if (typeof signature !== "string" || !secretKey || !/^[a-f0-9]{128}$/.test(signature)) return false;
   const expected = createHmac("sha512", secretKey).update(rawBody).digest();
-  return timingSafeEqual(expected, Buffer.from(legacy, "hex"));
+  return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 }
 
 export function parsePaystackChargeEvent(event) {
