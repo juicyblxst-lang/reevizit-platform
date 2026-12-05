@@ -149,6 +149,7 @@ export function CatalogueBrowser({
                   <p className="eyebrow">{item.division === "design" ? "DESIGN PACKAGE" : "TECHNOLOGY PACKAGE"}</p>
                   <h3>{item.name}</h3>
                   <p>{item.summary}</p>
+                  <span className="catalogue-discount">10% PACKAGE DISCOUNT</span>
                   {item.indicativePrice && <strong className="catalogue-price">{formatPrice(item.indicativePrice, exchangeRate)}</strong>}
                   <div className="catalogue-package-includes">
                     <span>INCLUDES</span>
@@ -185,3 +186,4 @@ export function CatalogueBrowser({
     </div>
   );
 }
+
