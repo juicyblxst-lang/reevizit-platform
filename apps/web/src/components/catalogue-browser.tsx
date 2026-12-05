@@ -67,7 +67,7 @@ export function CatalogueBrowser({
   const inquiryParams = new URLSearchParams();
   if (selectedIds.length) inquiryParams.set("services", selectedIds.join(","));
   if (selectedPackageIds.length) inquiryParams.set("packages", selectedPackageIds.join(","));
-  const inquiryHref = inquiryParams.size ? "/inquiry?" + inquiryParams.toString() : "/inquiry";
+  const checkoutHref = inquiryParams.size ? "/checkout?" + inquiryParams.toString() : "/checkout";
 
   function toggleService(id: string) {
     const nextIds = selectedIds.includes(id)
@@ -179,8 +179,8 @@ export function CatalogueBrowser({
       )}
 
       <div className="catalogue-selection-bar">
-        <p>{selectedIds.length} {selectedIds.length === 1 ? "service" : "services"} selected</p>
-        <Link className="button button-dark" aria-disabled={!selectedIds.length} tabIndex={selectedIds.length ? 0 : -1} href={inquiryHref}>
+        <p>{selectedIds.length} {selectedIds.length === 1 ? "service" : "services"} · {selectedPackageIds.length} {selectedPackageIds.length === 1 ? "package" : "packages"}</p>
+        <Link className="button button-dark" aria-disabled={!selectedIds.length && !selectedPackageIds.length} tabIndex={selectedIds.length || selectedPackageIds.length ? 0 : -1} href={checkoutHref}>
           Continue with selection <span aria-hidden="true">↗</span>
         </Link>
       </div>
