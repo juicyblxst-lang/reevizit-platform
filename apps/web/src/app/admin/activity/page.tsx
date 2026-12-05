@@ -13,7 +13,6 @@ type Event = {
   created_at: string;
 };
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
 export default function AdminActivityPage() {
   const [events, setEvents] = useState<Event[]>([]);
@@ -22,8 +21,7 @@ export default function AdminActivityPage() {
 
   useEffect(() => {
     async function load() {
-      if (!API_BASE) throw new Error("The admin API URL is not configured for this website.");
-      const response = await fetch(`${API_BASE}/api/v1/admin/activity?limit=50`, {
+      const response = await fetch(`/api/v1/admin/activity?limit=50`, {
         credentials: "include", cache: "no-store",
       });
       const payload = await response.json().catch(() => ({}));
