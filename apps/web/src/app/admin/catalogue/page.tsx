@@ -145,7 +145,7 @@ export default function AdminCataloguePage() {
         <p className={styles.sideLabel}>WORKSPACE</p>
         <a className={styles.sideNavLink} href="/admin">Inquiries</a>
         <div className={styles.activeNav}>Catalogue <span>02</span></div>
-        <a className={styles.sideNavLink} href="/admin">Activity</a>
+        <a className={styles.sideNavLink} href="/admin/activity">Activity</a>
         <a className={styles.sideBack} href="/">← Public site</a>
       </aside>
       <section className={styles.main}>
