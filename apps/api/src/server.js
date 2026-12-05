@@ -206,7 +206,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  const serviceMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/catalogue\\/([^/]+)$/);
+  const serviceMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/([^/]+)$/);
   if (request.method === "PATCH" && serviceMatch) {
     const id = serviceMatch[1];
     if (!UUID_PATTERN.test(id)) {
@@ -228,7 +228,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  const actionMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/inquiries\\/([^/]+)\\/(status|notes)$/);
+  const actionMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)\/(status|notes)$/);
   if (request.method === "POST" && actionMatch) {
     const id = actionMatch[1];
     const action = actionMatch[2];
