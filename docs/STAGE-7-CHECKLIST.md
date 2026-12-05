@@ -1,50 +1,44 @@
 # Stage 7 — Quotations, Invoices and Project Operations
 
-## Purpose
-Turn approved inquiries into controlled project work and commercial documents. Stage 7 does not process payments, reconcile providers, or generate payment receipts; those belong to Stage 8.
-
 ## Approved operating rules
-- Quotes are created on demand by an administrator, not automatically when an inquiry is approved.
-- Quote numbering is sequential: `QT-YYYY-####`; revisions are immutable versions attached to the same quote, with a visible version number.
-- Every quote version snapshots its line items, scope, assumptions, exclusions, currency, total, duration and terms.
-- Quote expiry is configurable per quote. Expired quotes remain in history.
-- Client acceptance communicated through WhatsApp is recorded by an administrator, including the channel and note; there is no client portal acceptance flow.
-- An invoice is created manually by an administrator. It has sequential `INV-YYYY-####` numbering, line items, currency and a configurable due date.
-- Project records are operational records, not a client-facing tracking portal.
-- Core project stages: Awaiting Payment → In Progress → Awaiting Client Review → Final Payment → Deliverables Released → Completed. Cancellation pauses work in a review-pending state.
-- Milestones are optional. Administrators set deadlines and record revision rounds/activity.
-- Deliverable locations are external links recorded by an administrator; the app does not host client deliverables in this stage.
-- Client acceptance is explicitly recorded. Support-period start is tied to acceptance.
-- Cancellation is paused pending administrator review; no automatic cancellation, refund or financial decision is inferred.
-- No contractor module, calendar, client portal, auto reminders or automatic invoice generation.
+- Quotes are created on demand from approved inquiries; no automatic quote creation.
+- Sequential quote IDs: `QT-YYYY-####`; immutable numbered versions with scope, assumptions, exclusions, duration, terms, line items and totals.
+- Expiry is set per quote; expired records remain in history.
+- WhatsApp acceptance/decline is recorded by an administrator, including channel and note.
+- Invoices are manually created with sequential `INV-YYYY-####` numbering, line items and due dates.
+- Project lifecycle: Awaiting Payment → In Progress → Awaiting Client Review → Final Payment → Deliverables Released → Completed. Cancellation pauses for admin review.
+- Optional milestones, recorded revision rounds, explicit client acceptance, support start on acceptance, and external deliverable links.
+- No client portal, contractor module, calendar, automatic reminders, or payment processing in Stage 7.
 
-## Data model added
-- `reevizit_document_counters`: atomic year/document counters.
-- `reevizit_quotes` and `reevizit_quote_versions`: quote identity and immutable versions.
-- `reevizit_quote_version_items`: version-specific priced lines.
-- `reevizit_projects`: project lifecycle and client snapshots.
-- `reevizit_project_milestones`: optional project milestones.
-- `reevizit_invoices` and `reevizit_invoice_items`: manually issued invoice records and lines.
-- `reevizit_project_activity` and `reevizit_document_activity`: append-only operational history.
+## Implemented in repository / database
+- [x] Stage 7 schema for quotes, immutable quote versions/items, projects, milestones, invoices/items, and activity.
+- [x] RLS enabled on Stage 7 tables; anonymous/authenticated table grants denied; service-role-only access.
+- [x] Atomic sequential document counters for quotes, invoices and projects.
+- [x] Database RPCs for quote creation and versioning with full quote snapshot fields.
+- [x] Database RPCs for issuing quotes and recording acceptance/decline/expiry.
+- [x] Database RPCs for project creation from accepted quote, controlled status transitions, milestones, client acceptance, revisions and deliverable links.
+- [x] Database RPCs for manual invoice creation, draft editing and issuing.
+- [x] Append-only protection for quote versions and operational activity.
+- [x] Authenticated API routes for quote, project and invoice list/detail/create/update actions.
+- [x] Admin operations workspace for quote register, quote drafts/revisions/issue/decision, projects/milestones/revisions/acceptance/deliverables, and invoice drafts/edit/issue.
+- [x] Admin navigation link to commercial operations.
+- [x] Invoice-item service-role delete grant required for transactional draft replacement.
+- [x] Quote creation validates that the client identity matches the approved inquiry; invoice creation validates project/accepted quote/currency consistency.
+- [x] GitHub CI passed API syntax checks, API tests and Next.js production build after fixing the operations stylesheet import.
 
-## Checkpoints
-- [x] Add additive Stage 7 schema to the confirmed Reevizit Supabase project.
-- [x] Enable RLS on all new Stage 7 tables and deny anon/authenticated table access.
-- [x] Add atomic sequential quote and invoice number allocator.
-- [x] Protect quote versions and project/document activity from update/delete.
-- [ ] Implement authenticated quote create, version, issue, accept/decline and expiry endpoints.
-- [ ] Implement quote and version admin UI with immutable revision history.
-- [ ] Implement project creation from approved quote/inquiry and controlled project-stage transitions.
-- [ ] Implement optional milestone management, revision/activity notes, client acceptance and deliverable-link recording.
-- [ ] Implement manual invoice create/edit-draft/issue and invoice line management.
-- [ ] Add server-side validation, audit events, pagination and state-transition tests.
-- [ ] Connect operational UI to live API and verify persistence.
-- [ ] Verify document numbering concurrency and financial calculations with tests.
-- [ ] Confirm CI passes and review all new authorization paths.
+## Asterisked — not safely verifiable or not yet implemented
+- [*] Dedicated Reevizit Render API service and Vercel production environment variables are not configured; no production end-to-end workflow can be run yet.
+- [*] A real administrator account with trusted `app_metadata.role=admin` has not been created/verified, so admin workflows have not been exercised with a real session.
+- [*] Quote and invoice PDF generation/downloads are not implemented. Current workflow stores structured commercial documents only.
+- [*] Quote issue/acceptance, project lifecycle, and invoice flows have not been end-to-end exercised against a live admin session and populated business records.
+- [*] No concurrency/load tests have yet exercised document numbering or simultaneous quote revisions.
+- [*] Expiry RPC exists, but no scheduled job is configured to run it; expired quotes are also checked when a decision is recorded.
+- [*] The operations UI still needs a full responsive/keyboard/accessibility review and further UX polish.
+- [*] The API's audit writes for some commercial actions occur as a second request after the transactional RPC; database document/project activity is written transactionally, but a separate audit-log write can fail after the main action commits. Review/standardize this before production.
+- [*] Payment settlement, invoice balances, receipt generation and payment reconciliation are deliberately deferred to Stage 8.
 
-## Explicit boundary with Stage 8
-- No payment provider integration, payment links, payment webhooks, reconciliation, payment records, refunds, receipts, FX-rate locking or revenue dashboard in Stage 7.
-- Invoice balances may be stored for future payment integration, but payment confirmation must not be inferred or fabricated. The Stage 8 payment ledger will become the source of truth for amount paid and settlement state.
+## Stage 8 boundary
+Stage 7 does not create payment links, provider transactions, webhook handlers, refunds, FX locks or receipts. Stage 8 owns the payment ledger and financial truth. Invoice `amount_paid` must not be treated as authoritative until Stage 8 reconciliation is implemented.
 
-## Completion gate
-Stage 7 is not complete until the quote/project/invoice workflows are implemented, authorized, tested against the real Reevizit database, and verified end-to-end. Schema creation alone is groundwork, not completion.
+## Stage 7 status
+**Implementation groundwork and primary admin workflows are present, but Stage 7 is not production-complete.** The asterisked items remain explicit release blockers. Do not remove these markers until their work is actually completed and verified.
