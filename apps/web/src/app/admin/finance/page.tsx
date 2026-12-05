@@ -34,6 +34,7 @@ export default function AdminFinancePage(){
  const [fxOverride,setFxOverride]=useState(false);
  const [refundAmounts,setRefundAmounts]=useState<Record<string,string>>({});
  const [refundReasons,setRefundReasons]=useState<Record<string,string>>({});
+ const [refundKeys,setRefundKeys]=useState<Record<string,string>>({});
  const [from,setFrom]=useState(new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10));
  const [to,setTo]=useState(new Date().toISOString().slice(0,10));
  const [description,setDescription]=useState("");
@@ -85,7 +86,8 @@ export default function AdminFinancePage(){
   const amount=Number(refundAmounts[payment.id]);
   const reason=refundReasons[payment.id]??"";
   if(!Number.isFinite(amount)||amount<=0||!reason.trim()) throw new Error("Enter a valid refund amount and reason.");
-  await run(async()=>{await api("/payments/"+payment.id+"/refunds",{method:"POST",headers:{"idempotency-key":crypto.randomUUID()},body:JSON.stringify({amount,reason})});setNotice("Refund request submitted to Paystack.");});
+  const idempotencyKey=refundKeys[payment.id]??crypto.randomUUID();setRefundKeys(current=>({...current,[payment.id]:idempotencyKey}));
+  await run(async()=>{await api("/payments/"+payment.id+"/refunds",{method:"POST",headers:{"idempotency-key":idempotencyKey},body:JSON.stringify({amount,reason})});setRefundKeys(current=>{const next={...current};delete next[payment.id];return next;});setNotice("Refund request submitted to Paystack.");});
  }
  async function resolveException(id:string,status:"resolved"|"dismissed"){
   await run(async()=>{await api("/finance/exceptions/"+id,{method:"POST",body:JSON.stringify({status,note:exceptionNotes[id]??""})});setNotice("Exception updated.");});
