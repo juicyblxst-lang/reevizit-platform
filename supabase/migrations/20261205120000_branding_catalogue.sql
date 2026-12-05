@@ -7,6 +7,13 @@ alter table public.reevizit_catalogue_packages
   add column if not exists division text;
 
 alter table public.reevizit_catalogue_packages
+  add column if not exists discount_percent numeric(5,2);
+
+alter table public.reevizit_catalogue_packages
+  add constraint reevizit_catalogue_packages_discount_percent_check
+  check (discount_percent is null or (discount_percent >= 0 and discount_percent <= 100));
+
+alter table public.reevizit_catalogue_packages
   add constraint reevizit_catalogue_packages_division_check
   check (division is null or division in ('design', 'technology'));
 
@@ -74,10 +81,10 @@ on conflict (slug) do update set
   updated_at = now();
 
 insert into public.reevizit_catalogue_packages
-  (service_id, division, name, summary, scope, deliverables, status,
+  (service_id, division, discount_percent, name, summary, scope, deliverables, status,
    indicative_price_min, indicative_price_max, indicative_price_currency, display_order, published_at)
 values
-  (null, 'design', 'Complete Branding Package',
+  (null, 'design', 10, 'Complete Branding Package',
    'A complete visual branding solution that brings all four Branding services together, with a 10% saving compared with purchasing each service individually.',
    '["Logo Design","Brand Identity Design","Brand Collateral Design","Packaging Design"]'::jsonb,
    '[]'::jsonb, 'published', 513, 513, 'USD', 1, now())
@@ -88,6 +95,7 @@ do update set
   indicative_price_min = excluded.indicative_price_min,
   indicative_price_max = excluded.indicative_price_max,
   indicative_price_currency = excluded.indicative_price_currency,
+  discount_percent = excluded.discount_percent,
   status = 'published',
   published_at = coalesce(public.reevizit_catalogue_packages.published_at, now()),
   updated_at = now();
@@ -206,9 +214,32 @@ begin
 
   insert into public.reevizit_inquiry_packages
     (inquiry_id, package_id, package_name_snapshot, package_summary_snapshot, package_price_snapshot, package_currency_snapshot)
-  select v_inquiry_id, p.id, p.name, p.summary, p.indicative_price_min, p.indicative_price_currency
+  select
+    v_inquiry_id,
+    p.id,
+    p.name,
+    p.summary,
+    case
+      when count(ps.service_id) > 0
+       and count(s.indicative_price_min) = count(ps.service_id)
+       and count(s.indicative_price_max) = count(ps.service_id)
+       and count(distinct s.indicative_price_currency) = 1
+      then round(sum(s.indicative_price_min) * (1 - coalesce(p.discount_percent, 0) / 100), 2)
+      else p.indicative_price_min
+    end,
+    case
+      when count(ps.service_id) > 0
+       and count(s.indicative_price_min) = count(ps.service_id)
+       and count(s.indicative_price_max) = count(ps.service_id)
+       and count(distinct s.indicative_price_currency) = 1
+      then min(s.indicative_price_currency)
+      else p.indicative_price_currency
+    end
   from public.reevizit_catalogue_packages p
-  where p.id = any(coalesce(p_package_ids, '{}'::uuid[]));
+  left join public.reevizit_catalogue_package_services ps on ps.package_id = p.id
+  left join public.reevizit_catalogue_services s on s.id = ps.service_id
+  where p.id = any(coalesce(p_package_ids, '{}'::uuid[]))
+  group by p.id;
 
   insert into public.reevizit_inquiry_activity (inquiry_id, event_type, to_status)
   values (v_inquiry_id, 'submitted', 'pending_review');
