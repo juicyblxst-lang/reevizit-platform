@@ -16,9 +16,9 @@ The API is not yet deployed as a Reevizit service. Do not put these values on un
 ## Vercel web environment
 Set:
 
-- `NEXT_PUBLIC_API_BASE_URL`: the base URL of the dedicated Reevizit API service, with no trailing slash.
+- `REEVIZIT_API_BASE_URL`: the base URL of the dedicated Reevizit API service, with no trailing slash. Next.js uses this server-side value for its same-origin `/api/v1/*` rewrite; it is not exposed to browser JavaScript.
 
-The admin UI intentionally shows an unavailable/configuration error until this is set.
+The public and admin interfaces use the same-origin `/api/v1/*` proxy. Configure this value before building the Vercel deployment.
 
 ## Create the first administrator
 1. In the confirmed Reevizit Supabase project, open Authentication → Users.
