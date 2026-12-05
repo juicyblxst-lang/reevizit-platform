@@ -22,7 +22,7 @@ export function SiteHeader() {
           <a href="/contact">Contact</a>
         </nav>
       </details>
-      <a className="header-cta" href="/inquiry">Start a project <span aria-hidden="true">↗</span></a>
+      <a className="header-cta" href="/services">Start a project <span aria-hidden="true">↗</span></a>
     </header>
   );
 }
