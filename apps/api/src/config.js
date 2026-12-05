@@ -16,6 +16,7 @@ export function readConfig(env = process.env) {
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
     paystackSecretKey: env.PAYSTACK_SECRET_KEY ?? "",
     paystackWebhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? "",
+    paystackCallbackUrl: env.PAYSTACK_CALLBACK_URL ?? "",
     paystackMode: env.PAYSTACK_MODE === "live" ? "live" : "test",
     adminAccessCookie: "reevizit_admin_access",
     adminRefreshCookie: "reevizit_admin_refresh",
@@ -23,5 +24,6 @@ export function readConfig(env = process.env) {
 }
 
 export function isSupabaseConfigured(config) {
-  return Boolean(config.supabaseUrl && config.supabaseAnonKey && config.supabaseServiceRoleKey);
+  // Server-side database access uses the service-role key; the publishable/anon key is not required here.
+  return Boolean(config.supabaseUrl && config.supabaseServiceRoleKey);
 }

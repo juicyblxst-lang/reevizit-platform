@@ -16,6 +16,9 @@ function mapCatalogueService(row, packages = []) {
   return {
     id: row.id,
     division: row.division,
+    category: row.service_category ?? "Other",
+    displayOrder: Number(row.display_order ?? 100),
+    exclusions: Array.isArray(row.exclusions) ? row.exclusions : [],
     name: row.name,
     slug: row.slug,
     summary: row.summary,
@@ -30,7 +33,7 @@ function mapCatalogueService(row, packages = []) {
       currency: row.indicative_price_currency,
       note: row.indicative_price_note ?? undefined,
     },
-    packages: packages.filter((item) => item.service_id === row.id).map((item) => ({
+    packages: packages.filter((item) => item.service_id === row.id && item.division == null).map((item) => ({
       id: item.id,
       name: item.name,
       summary: item.summary,
@@ -45,6 +48,46 @@ function mapCatalogueService(row, packages = []) {
         currency: item.indicative_price_currency,
       },
     })),
+  };
+}
+
+function mapDivisionPackage(row, packageServices, services) {
+  const includedRows = packageServices
+    .filter((item) => item.package_id === row.id)
+    .map((item) => {
+      const service = services.find((candidate) => candidate.id === item.service_id);
+      return service ? { id: service.id, name: service.name, slug: service.slug, service, indicativePrice: service.indicative_price_min == null || service.indicative_price_max == null ? undefined : { min: Number(service.indicative_price_min), max: Number(service.indicative_price_max), currency: service.indicative_price_currency } } : null;
+    })
+    .filter(Boolean);
+  const includedServices = includedRows.map(({ id, name, slug, indicativePrice }) => ({ id, name, slug, indicativePrice }));
+  const discountPercent = Number(row.discount_percent ?? 0);
+  const oneCurrency = new Set(includedRows.map((item) => item.service.indicative_price_currency)).size === 1;
+  const canCalculate = includedRows.length > 0 && oneCurrency && includedRows.every((item) =>
+    item.service.indicative_price_min != null && item.service.indicative_price_max != null
+  );
+  const multiplier = 1 - discountPercent / 100;
+  const calculatedPrice = discountPercent > 0 && canCalculate ? {
+    min: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_min), 0) * multiplier * 100) / 100,
+    max: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_max), 0) * multiplier * 100) / 100,
+    currency: includedRows[0].service.indicative_price_currency,
+  } : null;
+  const storedPrice = row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
+    min: Number(row.indicative_price_min),
+    max: Number(row.indicative_price_max),
+    currency: row.indicative_price_currency,
+  };
+  return {
+    id: row.id,
+    division: row.division,
+    name: row.name,
+    summary: row.summary,
+    scope: Array.isArray(row.scope) ? row.scope : [],
+    deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
+    includedServices,
+    discountPercent,
+    publishedAt: row.published_at,
+    displayOrder: row.display_order,
+    indicativePrice: calculatedPrice ?? storedPrice,
   };
 }
 
@@ -264,10 +307,13 @@ function servicePayload(input, creating = false) {
   const allowedDivisions = ["design", "technology"];
   const allowedStatuses = ["draft", "published", "archived", "disabled"];
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const fields = ["division", "name", "slug", "summary", "description", "deliverables", "process", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "indicative_price_note"];
+  const fields = ["division", "service_category", "display_order", "exclusions", "name", "slug", "summary", "description", "deliverables", "process", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "indicative_price_note"];
   if (creating && (!allowedDivisions.includes(input.division) || !validText(input.name, 1, 160) ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug ?? "") || !validText(input.summary, 1, 500))) return null;
   if (input.division !== undefined && !allowedDivisions.includes(input.division)) return null;
+  if (input.service_category !== undefined && !validText(input.service_category, 1, 80)) return null;
+  if (input.display_order !== undefined && (!Number.isInteger(input.display_order) || input.display_order < 0 || input.display_order > 10000)) return null;
+  if (input.exclusions !== undefined && !validStringArray(input.exclusions)) return null;
   if (input.name !== undefined && !validText(input.name, 1, 160)) return null;
   if (input.slug !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug)) return null;
   if (input.summary !== undefined && !validText(input.summary, 1, 500)) return null;
@@ -288,28 +334,204 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
-    const [services, packages] = await Promise.all([
-      databaseGet("reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,name.asc"),
-      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+    const [services, packages, packageServices, rates] = await Promise.all([
+      databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,display_order.asc,name.asc"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_catalogue_package_services?select=package_id,service_id"),
+      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
     const mapped = services.data.map((item) => mapCatalogueService(item, packages.data));
-    sendJson(response, 200, { services: listPublicServices(mapped) });
+    const divisionPackages = packages.data
+      .filter((item) => item.division === "design" || item.division === "technology")
+      .map((item) => mapDivisionPackage(item, packageServices.data, services.data));
+    const latestRate = rates.data[0] ? {
+      baseCurrency: rates.data[0].base_currency,
+      quoteCurrency: rates.data[0].quote_currency,
+      rate: Number(rates.data[0].rate),
+      source: rates.data[0].source,
+      observedAt: rates.data[0].observed_at,
+    } : null;
+    sendJson(response, 200, {
+      services: listPublicServices(mapped),
+      packages: divisionPackages,
+      exchangeRate: latestRate,
+    });
     return true;
   }
 
   const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
   if (request.method === "GET" && serviceMatch) {
     const slug = decodeURIComponent(serviceMatch[1]);
-    const [services, packages] = await Promise.all([
-      databaseGet(`reevizit_catalogue_services?select=id,division,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq.${encodeURIComponent(slug)}&limit=1`),
-      databaseGet("reevizit_catalogue_packages?select=id,service_id,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+    const [services, packages, rates] = await Promise.all([
+      databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq." + encodeURIComponent(slug) + "&limit=1"),
+      databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
+      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
     ]);
     const service = services.data[0] ? findPublicServiceBySlug([mapCatalogueService(services.data[0], packages.data)], slug) : null;
     if (!service) {
       sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
       return true;
     }
-    sendJson(response, 200, { service });
+    const latestRate = rates.data[0] ? {
+      baseCurrency: rates.data[0].base_currency,
+      quoteCurrency: rates.data[0].quote_currency,
+      rate: Number(rates.data[0].rate),
+      source: rates.data[0].source,
+      observedAt: rates.data[0].observed_at,
+    } : null;
+    sendJson(response, 200, { service, exchangeRate: latestRate });
+    return true;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/v1/consultations/checkout") {
+    if (!config.paystackSecretKey) {
+      sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Secure payment is not available yet. Please contact Reevizit." } });
+      return true;
+    }
+    const input = await readJson(request);
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const serviceIds = input.serviceIds;
+    const packageIds = input.packageIds;
+    const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
+    if (!validText(name, 2, 120) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+      email.length > 254 || phone.length > 32 ||
+      !Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      !Array.isArray(packageIds) || packageIds.length > 10 || !packageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      serviceIds.length + packageIds.length === 0 ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Check your contact details and selected services, then try again." } });
+      return true;
+    }
+    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_name: name, p_email: email, p_phone: phone || null,
+        p_service_ids: serviceIds, p_package_ids: packageIds,
+        p_idempotency_key: idempotencyKey,
+      }), cache: "no-store",
+    });
+    const checkoutData = await checkout.json().catch(() => ({}));
+    if (!checkout.ok) {
+      const validation = checkout.status === 400 || checkout.status === 404;
+      sendJson(response, validation ? 422 : 503, {
+        error: { code: validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
+          message: validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again." },
+      });
+      return true;
+    }
+    const attempt = checkoutData.attempt;
+    if (!attempt?.id || !attempt.provider_reference || !Number.isFinite(Number(attempt.amount))) {
+      sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
+      return true;
+    }
+    if (attempt.checkout_url && checkoutData.reused) {
+      sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, reused: true });
+      return true;
+    }
+    if (attempt.status !== "created") {
+      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Refresh checkout to start again." } });
+      return true;
+    }
+    try {
+      const origin = request.headers.origin;
+      const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
+      if (!callbackUrl) {
+        sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
+        return true;
+      }
+      const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          email: checkoutData.email,
+          amount: String(Math.round(Number(attempt.amount) * 100)),
+          currency: "NGN",
+          reference: attempt.provider_reference,
+          callback_url: callbackUrl,
+          channels: ["card", "bank", "bank_transfer", "ussd"],
+          metadata: {
+            invoice_id: checkoutData.invoice_id,
+            attempt_id: attempt.id,
+            project_number: checkoutData.project_number,
+            inquiry_reference: checkoutData.inquiry_reference,
+            environment: config.paystackMode,
+            custom_fields: [
+              { display_name: "Reevizit project", variable_name: "project_number", value: checkoutData.project_number },
+              { display_name: "Consultation", variable_name: "consultation_reference", value: checkoutData.inquiry_reference },
+            ],
+          },
+        }), cache: "no-store",
+      });
+      const providerPayload = await initialized.json().catch(() => ({}));
+      if (!initialized.ok || providerPayload.status !== true || typeof providerPayload.data?.authorization_url !== "string") {
+        await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
+          method: "POST", headers: supabaseHeaders(),
+          body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Provider initialization failed" }), cache: "no-store",
+        }).catch(() => {});
+        sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again." } });
+        return true;
+      }
+      const finalized = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt`, {
+        method: "POST", headers: supabaseHeaders(),
+        body: JSON.stringify({ p_attempt_id: attempt.id, p_checkout_url: providerPayload.data.authorization_url }), cache: "no-store",
+      });
+      if (!finalized.ok) throw new Error("Payment attempt could not be finalized.");
+      await finalized.json().catch(() => ({}));
+      sendJson(response, 201, { checkoutUrl: providerPayload.data.authorization_url, reference: attempt.provider_reference, reused: false });
+    } catch (error) {
+      console.error("Consultation payment initialization failed.", error);
+      sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: "We could not start your payment. Please try again." } });
+    }
+    return true;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/v1/payments/verify") {
+    const reference = url.searchParams.get("reference") ?? "";
+    if (!config.paystackSecretKey || !/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
+      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
+      return true;
+    }
+    const verified = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { authorization: "Bearer " + config.paystackSecretKey }, cache: "no-store",
+    });
+    const payload = await verified.json().catch(() => ({}));
+    if (!verified.ok || payload.status !== true || !payload.data) {
+      sendJson(response, 502, { error: { code: "PAYMENT_VERIFICATION_UNAVAILABLE", message: "We could not verify this payment yet. Please refresh in a moment." } });
+      return true;
+    }
+    const data = payload.data;
+    const transactionId = String(data.id ?? "");
+    const amountKobo = Number(data.amount);
+    if (!transactionId || !Number.isSafeInteger(amountKobo) || amountKobo <= 0 || data.currency !== "NGN" || data.reference !== reference) {
+      sendJson(response, 422, { error: { code: "PAYMENT_VERIFICATION_INVALID", message: "The payment details did not match this checkout." } });
+      return true;
+    }
+    const success = data.status === "success";
+    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_event_id: (success ? "charge.success:" : "charge.failed:") + transactionId,
+        p_event_type: success ? "charge.success" : "charge.failed",
+        p_payload_hash: createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
+        p_reference: reference, p_transaction_id: transactionId,
+        p_amount: amountKobo / 100, p_currency: data.currency,
+        p_received_at: data.paid_at ?? data.transaction_date ?? new Date().toISOString(),
+        p_success: success,
+      }), cache: "no-store",
+    });
+    const processedPayload = await processed.json().catch(() => ({}));
+    if (!processed.ok) {
+      sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
+      return true;
+    }
+    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&select=status,amount_received,amount_applied&limit=1");
+    const paymentStatus = recorded.data[0]?.status;
+    sendJson(response, 200, {
+      status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
+      reference,
+    });
     return true;
   }
 
@@ -322,6 +544,10 @@ async function handlePublicRequest(request, response, url) {
     }
     if (!validation.value.serviceIds.every((id) => UUID_PATTERN.test(id))) {
       sendJson(response, 422, { errors: { serviceIds: "Choose services from the published catalogue." } });
+      return true;
+    }
+    if (!validation.value.packageIds.every((id) => UUID_PATTERN.test(id))) {
+      sendJson(response, 422, { errors: { packageIds: "Choose packages from the published catalogue." } });
       return true;
     }
     if (!allowInquirySubmission(validation.value.email)) {
@@ -337,6 +563,7 @@ async function handlePublicRequest(request, response, url) {
         p_phone: validation.value.phone,
         p_brief: validation.value.brief,
         p_service_ids: validation.value.serviceIds,
+        p_package_ids: validation.value.packageIds,
       }),
       cache: "no-store",
     });
@@ -985,16 +1212,17 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
       return;
     }
-    const [inquiry, services, activity] = await Promise.all([
+    const [inquiry, services, packages, activity] = await Promise.all([
       databaseGet(`reevizit_inquiries?id=eq.${id}&select=id,reference,name,email,phone,brief,status,submitted_at,created_at,updated_at`),
       databaseGet(`reevizit_inquiry_services?inquiry_id=eq.${id}&select=service_id,service_name_snapshot,service_slug_snapshot`),
+      databaseGet(`reevizit_inquiry_packages?inquiry_id=eq.${id}&select=package_id,package_name_snapshot,package_summary_snapshot,package_price_snapshot,package_currency_snapshot`),
       databaseGet(`reevizit_inquiry_activity?inquiry_id=eq.${id}&select=id,event_type,from_status,to_status,note,actor_user_id,created_at&order=created_at.desc`),
     ]);
     if (!inquiry.data.length) {
       sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
       return;
     }
-    sendJson(response, 200, { inquiry: inquiry.data[0], services: services.data, activity: activity.data });
+    sendJson(response, 200, { inquiry: inquiry.data[0], services: services.data, packages: packages.data, activity: activity.data });
     return;
   }
 
@@ -1008,7 +1236,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("vary", "Origin");
     response.setHeader("access-control-allow-credentials", "true");
     response.setHeader("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
-    response.setHeader("access-control-allow-headers", "content-type");
+    response.setHeader("access-control-allow-headers", "content-type, idempotency-key");
   }
 
   if (request.method === "OPTIONS") {

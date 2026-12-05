@@ -39,6 +39,7 @@ export type InquirySubmissionInput = {
   phone?: string | null;
   brief: string;
   serviceIds?: string[];
+  packageIds?: string[];
 };
 
 export type InquiryValidationResult =
@@ -51,6 +52,7 @@ export type InquiryValidationResult =
         phone: string | null;
         brief: string;
         serviceIds: string[];
+        packageIds: string[];
       };
     }
   | { valid: false; errors: Record<string, string> };
