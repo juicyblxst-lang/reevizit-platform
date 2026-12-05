@@ -43,7 +43,7 @@ function formatPrice(price: PublicService["indicativePrice"], exchangeRate: Exch
   }
   if (price.currency === "USD" && price.min === price.max) {
     const naira = exchangeRate ? " · ₦" + new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(Math.round((price.min * exchangeRate.rate) / 100) * 100) : " · NGN rate unavailable";
-    return "From $" + usd.format(price.min) + naira;
+    return "$" + usd.format(price.min) + naira;
   }
   const symbol = price.currency === "NGN" ? "₦" : "$";
   return symbol + usd.format(price.min) + " – " + symbol + usd.format(price.max);
@@ -77,7 +77,7 @@ export default async function ServicePage({
       {service.exclusions?.length ? <section className="service-detail-section"><p className="eyebrow">NOT INCLUDED</p><ul>{service.exclusions.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
       {service.process?.length ? <section className="service-detail-section"><p className="eyebrow">HOW IT WORKS</p><ol>{service.process.map((item, index) => <li key={index + "-" + item}>{item}</li>)}</ol></section> : null}
       {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>Indicative price: {formatPrice(item.indicativePrice, service.exchangeRate ?? null)}</small>}</article>)}</section> : null}
-      {service.indicativePrice && <p className="service-price-note">Indicative starting price: {formatPrice(service.indicativePrice, service.exchangeRate ?? null)}. {service.indicativePrice.note ?? "Final pricing is confirmed after review."} This is not a binding quote.</p>}
+      {service.indicativePrice && <p className="service-price-note">{service.indicativePrice.min === service.indicativePrice.max ? "Listed price: " : "Indicative project range: "}{formatPrice(service.indicativePrice, service.exchangeRate ?? null)}. {service.indicativePrice.note ?? "Final pricing is confirmed after review."} This is not a binding quote.</p>}
       <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id)}>Continue to consultation checkout <span aria-hidden="true">↗</span></Link> : <Link className="button button-dark" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>}</div>
     </ContentPage>
   );
