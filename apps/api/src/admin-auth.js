@@ -58,17 +58,20 @@ export async function createAdminSession(request, response, config, readJson) {
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   const password = typeof input.password === "string" ? input.password : "";
   if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password || password.length > 256) {
+    clearSessionCookies(response, config);
     return { status: 422, body: { error: { code: "INVALID_CREDENTIALS", message: "Enter a valid email and password." } } };
   }
 
   const result = await authRequest(config, "token?grant_type=password", { method: "POST", body: { email, password } });
   if (!result.ok || !result.payload?.access_token || !result.payload?.refresh_token) {
+    clearSessionCookies(response, config);
     return { status: 401, body: { error: { code: "SIGN_IN_FAILED", message: "Email or password is incorrect." } } };
   }
 
   const user = await verifiedUser(config, result.payload.access_token);
   if (!isAdminUser(user)) {
-    await authRequest(config, "logout?scope=local", { method: "POST", accessToken: result.payload.access_token });
+    await authRequest(config, "logout?scope=local", { method: "POST", accessToken: result.payload.access_token }).catch(() => null);
+    clearSessionCookies(response, config);
     return { status: 403, body: { error: { code: "ADMIN_ACCESS_REQUIRED", message: "This account is not authorized for Reevizit administration." } } };
   }
 
