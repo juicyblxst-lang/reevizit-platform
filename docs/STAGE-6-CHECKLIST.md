@@ -32,6 +32,7 @@ Build the private operational workspace for Reevizit. Stage 6 follows the approv
 - [x] Implement approved inquiry status transitions and internal notes through transactional, audited database functions.
 - [x] Implement authenticated catalogue service list/create/status update endpoints and a live admin catalogue page.
 - [x] Implement package create and publication/archive endpoints with audit records and connect the package form to real records.
+- [x] Implement a protected, paginated audit activity feed and connect the Activity page.
 - [x] Connect inquiry inbox and catalogue UI to real API responses with loading, empty and error states.
 - [ ] Implement full service editing and package editing (current admin UI supports create and publish/archive).
 - [ ] Verify authorization boundaries, RLS, audit immutability and responsive/accessibility behavior against deployed services.
