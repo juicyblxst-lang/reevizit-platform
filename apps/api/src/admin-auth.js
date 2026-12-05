@@ -57,7 +57,7 @@ export async function createAdminSession(request, response, config, readJson) {
   const input = await readJson(request);
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   const password = typeof input.password === "string" ? input.password : "";
-  if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password || password.length > 256) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 256) {
     clearSessionCookies(response, config);
     return { status: 422, body: { error: { code: "INVALID_CREDENTIALS", message: "Enter a valid email and password." } } };
   }
