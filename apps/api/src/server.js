@@ -1230,7 +1230,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("vary", "Origin");
     response.setHeader("access-control-allow-credentials", "true");
     response.setHeader("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
-    response.setHeader("access-control-allow-headers", "content-type");
+    response.setHeader("access-control-allow-headers", "content-type, idempotency-key");
   }
 
   if (request.method === "OPTIONS") {
