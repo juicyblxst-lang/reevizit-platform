@@ -26,11 +26,9 @@ type Package = {
   indicative_price_currency: "NGN" | "USD" | null; display_order: number;
 };
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
-const API_PATH = `${API_BASE}/api/v1/admin`;
+const API_PATH = "/api/v1/admin";
 
 async function request(path: string, init: RequestInit = {}) {
-  if (!API_BASE) throw new Error("The API URL is not configured for this website.");
   const response = await fetch(`${API_PATH}${path}`, {
     ...init, credentials: "include", cache: "no-store",
     headers: { "content-type": "application/json", ...init.headers },
