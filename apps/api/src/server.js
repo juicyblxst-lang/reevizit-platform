@@ -200,6 +200,23 @@ async function handleAdminRequest(request, response, url) {
   }
 
   const detailMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)$/);
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/activity") {
+    const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") ?? "1") || 1));
+    const pageSize = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") ?? "50") || 50));
+    const query = new URLSearchParams({
+      select: "id,actor_user_id,action,entity_type,entity_id,metadata,created_at",
+      order: "created_at.desc",
+      limit: String(pageSize),
+      offset: String((page - 1) * pageSize),
+    });
+    const result = await databaseGet(`reevizit_audit_log?${query.toString()}`, { prefer: "count=exact" });
+    sendJson(response, 200, {
+      events: result.data,
+      pagination: { page, limit: pageSize, total: parseCount(result.contentRange) },
+    });
+    return;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/catalogue") {
     const [services, packages] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=*&order=updated_at.desc"),
