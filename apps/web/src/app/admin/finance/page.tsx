@@ -6,6 +6,9 @@ import styles from "../admin.module.css";
 type CurrencySummary = {currency:string;received:number;refunded:number;expenses:number;net_recorded_cash:number;outstanding:number};
 type Expense = {id:string;expense_reference:string;description:string;category:string;currency:string;amount:number;incurred_at:string};
 type Exception = {id:string;exception_type:string;status:string;currency:string|null;amount_difference:number|null;note:string|null;created_at:string;invoice_id:string|null};
+type Payment = {id:string;provider:string;provider_reference:string;invoice_id:string;currency:string;amount_received:number;amount_applied:number;status:string;received_at:string};
+type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string;currency:string;amount:number;issued_at:string};
+type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -20,6 +23,11 @@ export default function AdminFinancePage(){
  const [expenses,setExpenses]=useState<Expense[]>([]);
  const [exceptions,setExceptions]=useState<Exception[]>([]);
  const [invoices,setInvoices]=useState<any[]>([]);
+ const [payments,setPayments]=useState<Payment[]>([]);
+ const [receipts,setReceipts]=useState<Receipt[]>([]);
+ const [refunds,setRefunds]=useState<Refund[]>([]);
+ const [refundAmounts,setRefundAmounts]=useState<Record<string,string>>({});
+ const [refundReasons,setRefundReasons]=useState<Record<string,string>>({});
  const [from,setFrom]=useState(new Date(new Date().getFullYear(),0,1).toISOString().slice(0,10));
  const [to,setTo]=useState(new Date().toISOString().slice(0,10));
  const [description,setDescription]=useState("");
@@ -38,11 +46,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setRefunds(refundData.refunds??[]);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -62,6 +70,12 @@ export default function AdminFinancePage(){
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook."); 
   });
+ }
+ async function requestRefund(payment:Payment){
+  const amount=Number(refundAmounts[payment.id]);
+  const reason=refundReasons[payment.id]??"";
+  if(!Number.isFinite(amount)||amount<=0||!reason.trim()) throw new Error("Enter a valid refund amount and reason.");
+  await run(async()=>{await api("/payments/"+payment.id+"/refunds",{method:"POST",body:JSON.stringify({amount,reason})});setNotice("Refund request submitted to Paystack.");});
  }
  async function resolveException(id:string,status:"resolved"|"dismissed"){
   await run(async()=>{await api("/finance/exceptions/"+id,{method:"POST",body:JSON.stringify({status,note:exceptionNotes[id]??""})});setNotice("Exception updated.");});
@@ -104,6 +118,9 @@ export default function AdminFinancePage(){
     </section>
    </div>
 
+   <section className={styles.financeCard}><h2>Payment ledger</h2>{payments.length===0?<p>No verified payments recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Invoice</th><th>Received</th><th>Applied</th><th>Status</th><th>Refund</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td>{payment.provider_reference}</td><td>{payment.invoice_id}</td><td>{money(Number(payment.amount_received),payment.currency)}</td><td>{money(Number(payment.amount_applied),payment.currency)}</td><td>{payment.status}</td><td>{payment.provider==="paystack"&&["confirmed","refunded_partially"].includes(payment.status)?<div className={styles.financeForm}><input aria-label="Refund amount" type="number" min="0.01" step="0.01" value={refundAmounts[payment.id]??""} onChange={e=>setRefundAmounts({...refundAmounts,[payment.id]:e.target.value})}/><input aria-label="Refund reason" placeholder="Reason" value={refundReasons[payment.id]??""} onChange={e=>setRefundReasons({...refundReasons,[payment.id]:e.target.value})}/><button type="button" disabled={busy} onClick={()=>void requestRefund(payment)}>Request refund</button></div>:"—"}</td></tr>)}</tbody></table>}</section>
+   <section className={styles.financeCard}><h2>Refund register</h2>{refunds.length===0?<p>No refunds recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody>{refunds.map(refund=><tr key={refund.id}><td>{refund.payment_id}</td><td>{money(Number(refund.amount),refund.currency)}</td><td>{refund.status}</td><td>{refund.reason}</td></tr>)}</tbody></table>}</section>
+   <section className={styles.financeCard}><h2>Receipts</h2>{receipts.length===0?<p>No receipts issued.</p>:<table className={styles.financeTable}><thead><tr><th>Receipt</th><th>Invoice</th><th>Amount</th><th>Date</th><th>File</th></tr></thead><tbody>{receipts.map(receipt=><tr key={receipt.id}><td>{receipt.receipt_number}</td><td>{receipt.invoice_id}</td><td>{money(Number(receipt.amount),receipt.currency)}</td><td>{new Date(receipt.issued_at).toLocaleDateString()}</td><td><a href={"/api/v1/admin/receipts/"+receipt.id+"/pdf"} target="_blank" rel="noreferrer">PDF ↗</a></td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Payment exceptions</h2>{exceptions.length===0?<p>No payment exceptions recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Type</th><th>Difference</th><th>Status</th><th>Created</th><th>Review</th></tr></thead><tbody>{exceptions.map(item=><tr key={item.id}><td>{item.exception_type.replaceAll("_"," ")}</td><td>{item.amount_difference==null?"—":money(Number(item.amount_difference),item.currency??"NGN")}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.status==="open"||item.status==="reviewing"?<div className={styles.financeForm}><input aria-label="Resolution note" placeholder="Required resolution note" value={exceptionNotes[item.id]??""} onChange={e=>setExceptionNotes({...exceptionNotes,[item.id]:e.target.value})}/><div className={styles.financeActions}><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"resolved")}>Resolve</button><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"dismissed")}>Dismiss</button></div></div>:"—"}</td></tr>)}</tbody></table>}</section>
 
    <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td></tr>)}</tbody></table>}</section>
