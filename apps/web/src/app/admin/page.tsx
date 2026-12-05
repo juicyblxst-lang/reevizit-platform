@@ -1,53 +1,236 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import styles from "./admin.module.css";
 
-const sections = [
-  { number: "01", title: "Inquiries", description: "Review new project requests, selected services and client briefs.", status: "Waiting for API" },
-  { number: "02", title: "Catalogue", description: "Manage Design and Technology services, packages and publication.", status: "Not connected" },
-  { number: "03", title: "Activity", description: "Review the immutable record of inquiry and administrative events.", status: "Not connected" },
-];
+type Inquiry = {
+  id: string;
+  reference: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  status: string;
+  submitted_at: string;
+};
+
+type InquiryDetail = {
+  inquiry: Inquiry & { brief: string; created_at: string; updated_at: string };
+  services: Array<{ service_id: string; service_name_snapshot: string; service_slug_snapshot: string }>;
+  activity: Array<{ id: string; event_type: string; from_status: string | null; to_status: string | null; note: string | null; created_at: string }>;
+};
+
+type AdminUser = { id: string; email: string };
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+const API_PATH = `${API_BASE}/api/v1/admin`;
+
+async function apiRequest(path: string, init: RequestInit = {}) {
+  const response = await fetch(`${API_PATH}${path}`, {
+    ...init,
+    credentials: "include",
+    cache: "no-store",
+    headers: { "content-type": "application/json", ...init.headers },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = payload?.error?.message ?? "The request could not be completed.";
+    throw new Error(message);
+  }
+  return payload;
+}
+
+function prettyStatus(status: string) {
+  return status.replaceAll("_", " ");
+}
 
 export default function AdminPage() {
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [selected, setSelected] = useState<InquiryDetail | null>(null);
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadInquiries = useCallback(async () => {
+    const query = new URLSearchParams({ page: String(page), limit: "20" });
+    if (status !== "all") query.set("status", status);
+    const result = await apiRequest(`/inquiries?${query.toString()}`);
+    setInquiries(result.inquiries ?? []);
+    setTotal(result.pagination?.total ?? null);
+  }, [page, status]);
+
+  const checkSession = useCallback(async () => {
+    try {
+      const result = await apiRequest("/session");
+      setUser(result.user);
+      setError("");
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void checkSession(); }, [checkSession]);
+
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+    setError("");
+    void loadInquiries().catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : "Unable to load inquiries.");
+    }).finally(() => setLoading(false));
+  }, [user, loadInquiries]);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest("/session", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      setUser(result.user);
+      setPassword("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      await apiRequest("/session", { method: "DELETE" });
+    } catch {
+      // Local UI is cleared even if the remote sign-out endpoint is unavailable.
+    } finally {
+      setUser(null);
+      setInquiries([]);
+      setSelected(null);
+      setBusy(false);
+    }
+  }
+
+  async function openInquiry(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/inquiries/${encodeURIComponent(id)}`);
+      setSelected(result);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load inquiry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pageCount = total === null ? null : Math.max(1, Math.ceil(total / 20));
+
+  if (loading && !user) {
+    return <main className={styles.authPage}><p>Checking admin session…</p></main>;
+  }
+
+  if (!user) {
+    return (
+      <main className={styles.authPage}>
+        <a className={styles.authBrand} href="/">REEVIZIT<span> / ADMIN</span></a>
+        <section className={styles.authCard}>
+          <p className={styles.eyebrow}>PRIVATE WORKSPACE</p>
+          <h1>Admin sign in.</h1>
+          <p className={styles.authIntro}>Use an authorized Reevizit administrator account.</p>
+          <form onSubmit={signIn}>
+            <label className={styles.authField}>Email
+              <input type="email" autoComplete="username" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+            </label>
+            <label className={styles.authField}>Password
+              <input type="password" autoComplete="current-password" required maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} />
+            </label>
+            {error && <p className={styles.errorNotice} role="alert">{error}</p>}
+            <button className={styles.primaryButton} type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          </form>
+          <p className={styles.authFoot}>Administrator access is verified by the API. Browser-supplied role information is never trusted.</p>
+        </section>
+        <a className={styles.backToSite} href="/">← Return to public site</a>
+      </main>
+    );
+  }
+
   return (
-    <main className={styles.workspace}>
+    <main className={styles.dashboard}>
       <aside className={styles.sidebar}>
         <a className={styles.brand} href="/">REEVIZIT<span> / ADMIN</span></a>
         <p className={styles.sideLabel}>WORKSPACE</p>
         <div className={styles.activeNav}>Inquiries <span>01</span></div>
-        <p className={styles.sideNote}>Private operations workspace</p>
-        <a className={styles.backLink} href="/">← View public site</a>
+        <div className={styles.sideLinks}><span>Catalogue</span><span>Activity</span></div>
+        <div className={styles.sideAccount}>
+          <span>{user.email}</span>
+          <button type="button" onClick={signOut} disabled={busy}>Sign out</button>
+        </div>
       </aside>
+
       <section className={styles.main}>
         <header className={styles.topbar}>
           <span>ADMINISTRATION / INQUIRIES</span>
-          <span className={styles.access}>ACCESS SETUP REQUIRED</span>
+          <span className={styles.access}>AUTHORIZED SESSION</span>
         </header>
-        <div className={styles.intro}>
-          <p className={styles.eyebrow}>REEVIZIT OPERATIONS</p>
-          <h1>Good work starts<br />with <em>good oversight.</em></h1>
-          <p className={styles.lede}>Your private workspace for reviewing inquiries and managing the services catalogue.</p>
+        <div className={styles.pageIntro}>
+          <div><p className={styles.eyebrow}>REEVIZIT OPERATIONS</p><h1>Inquiries <em>inbox.</em></h1><p>Review project requests and follow up with each client.</p></div>
+          <span className={styles.totalCount}>{total === null ? "—" : total} TOTAL REQUESTS</span>
         </div>
-        <section className={styles.connection} aria-labelledby="connection-title">
-          <div className={styles.connectionMark}>i</div>
-          <div>
-            <h2 id="connection-title">Admin access is not connected yet</h2>
-            <p>This workspace is a visual foundation only. Authentication, role checks and live API data must be connected before private records or admin actions appear here.</p>
-          </div>
-        </section>
-        <div className={styles.sectionHeading}>
-          <div><p className={styles.eyebrow}>WORK AREAS</p><h2>Inquiries inbox</h2></div>
-          <span>LIVE DATA NOT CONNECTED</span>
+
+        {error && <p className={styles.errorNotice} role="alert">{error}</p>}
+        <div className={styles.toolbar}>
+          <label>STATUS
+            <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelected(null); }}>
+              <option value="all">All inquiries</option>
+              <option value="pending_review">Pending review</option>
+              <option value="approved">Approved</option>
+              <option value="declined">Declined</option>
+              <option value="converted">Converted</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          <span>{loading ? "UPDATING…" : "LIVE DATABASE RECORDS"}</span>
         </div>
-        <div className={styles.cards}>
-          {sections.map((section) => (
-            <article className={styles.card} key={section.number}>
-              <div className={styles.cardTop}><span>{section.number} / AREA</span><span className={styles.pending}>PENDING</span></div>
-              <h3>{section.title}</h3>
-              <p>{section.description}</p>
-              <div className={styles.cardFoot}>{section.status}<span aria-hidden="true">↗</span></div>
-            </article>
-          ))}
+
+        <div className={styles.inboxLayout}>
+          <section className={styles.inquiryList} aria-label="Inquiry list">
+            {loading && <p className={styles.emptyState}>Loading inquiries…</p>}
+            {!loading && inquiries.length === 0 && <p className={styles.emptyState}>No inquiries found for this filter.</p>}
+            {!loading && inquiries.map((item) => (
+              <button type="button" key={item.id} className={selected?.inquiry.id === item.id ? styles.inquirySelected : styles.inquiryRow} onClick={() => void openInquiry(item.id)}>
+                <span className={styles.inquiryRowTop}><strong>{item.name}</strong><small>{prettyStatus(item.status)}</small></span>
+                <span className={styles.inquiryMeta}>{item.reference} · {new Date(item.submitted_at).toLocaleDateString()}</span>
+                <span className={styles.inquiryEmail}>{item.email}</span>
+              </button>
+            ))}
+            <div className={styles.pagination}>
+              <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</button>
+              <span>Page {page}{pageCount ? ` of ${pageCount}` : ""}</span>
+              <button type="button" disabled={loading || (pageCount !== null && page >= pageCount) || inquiries.length < 20} onClick={() => setPage((value) => value + 1)}>Next</button>
+            </div>
+          </section>
+
+          <section className={styles.detailPanel} aria-live="polite">
+            {!selected && <div className={styles.detailPlaceholder}><span>↖</span><h2>Select an inquiry</h2><p>Client details, project brief and service selections will appear here.</p></div>}
+            {selected && <div>
+              <p className={styles.eyebrow}>{selected.inquiry.reference}</p>
+              <div className={styles.detailTitle}><h2>{selected.inquiry.name}</h2><span>{prettyStatus(selected.inquiry.status)}</span></div>
+              <div className={styles.detailContact}><a href={`mailto:${selected.inquiry.email}`}>{selected.inquiry.email}</a>{selected.inquiry.phone && <a href={`tel:${selected.inquiry.phone}`}>{selected.inquiry.phone}</a>}</div>
+              <div className={styles.detailSection}><h3>PROJECT BRIEF</h3><p>{selected.inquiry.brief}</p></div>
+              <div className={styles.detailSection}><h3>SELECTED SERVICES</h3>{selected.services.length ? <ul>{selected.services.map((service) => <li key={service.service_id}>{service.service_name_snapshot}</li>)}</ul> : <p>No services selected.</p>}</div>
+              <div className={styles.detailSection}><h3>ACTIVITY</h3>{selected.activity.map((event) => <p className={styles.activityItem} key={event.id}>{event.event_type.replaceAll("_", " ")} · {new Date(event.created_at).toLocaleString()}{event.to_status ? ` · ${prettyStatus(event.to_status)}` : ""}{event.note ? ` — ${event.note}` : ""}</p>)}</div>
+            </div>}
+          </section>
         </div>
-        <footer className={styles.footer}>REEVIZIT ADMINISTRATION <span>PRIVATE WORKSPACE · SETUP IN PROGRESS</span></footer>
       </section>
     </main>
   );
