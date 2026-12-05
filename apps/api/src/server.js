@@ -388,6 +388,21 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/reconciliation") {
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_financial_reconciliation`, {
+      method: "POST", headers: supabaseHeaders(), body: "{}", cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      sendJson(response, 503, { error: { code: "RECONCILIATION_UNAVAILABLE", message: "The financial reconciliation report is temporarily unavailable." } });
+      return;
+    }
+    await writeAudit(user.id, "finance.reconciliation_viewed", "finance_reconciliation", null, {
+      status: payload.status, discrepancy_count: payload.summary?.discrepancies ?? 0,
+    });
+    sendJson(response, 200, { reconciliation: payload });
+    return;
+  }
 
   async function callAdminRpc(name, body) {
     const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
