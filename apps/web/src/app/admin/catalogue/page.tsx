@@ -47,6 +47,10 @@ export default function AdminCataloguePage() {
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
   const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
+  const [packageServiceId, setPackageServiceId] = useState("");
+  const [packageName, setPackageName] = useState("");
+  const [packageSummary, setPackageSummary] = useState("");
+  const [packageScope, setPackageScope] = useState("");
 
   async function load() {
     const result = await request("/catalogue");
@@ -81,6 +85,42 @@ export default function AdminCataloguePage() {
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create service.");
+    } finally { setBusy(false); }
+  }
+
+  async function createPackage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!packageServiceId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request(`/catalogue/${encodeURIComponent(packageServiceId)}/packages`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: packageName,
+          summary: packageSummary,
+          scope: packageScope.split("\\n").map((item) => item.trim()).filter(Boolean),
+          deliverables: [],
+        }),
+      });
+      setPackageName(""); setPackageSummary(""); setPackageScope("");
+      setNotice("Package saved as a draft.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create package.");
+    } finally { setBusy(false); }
+  }
+
+  async function changePackageStatus(item: Package) {
+    const next = item.status === "published" ? "archived" : "published";
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request(`/catalogue/packages/${encodeURIComponent(item.id)}`, {
+        method: "PATCH", body: JSON.stringify({ status: next }),
+      });
+      setNotice(`Package ${item.name} is now ${next}.`);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update package.");
     } finally { setBusy(false); }
   }
 
@@ -138,8 +178,21 @@ export default function AdminCataloguePage() {
             {!loading && services.length === 0 && <p className={styles.emptyState}>No services exist yet. Add a service to create the first real record.</p>}
             {services.map((service) => (
               <article className={styles.catalogueAdminRow} key={service.id}>
-                <div><span>{service.division.toUpperCase()} · {service.status.toUpperCase()}</span><h3>{service.name}</h3><p>/{service.slug} · {service.summary}</p></div>
-                <button type="button" disabled={busy || !["published", "draft", "archived", "disabled"].includes(service.status)} onClick={() => void changeStatus(service)}>{service.status === "published" ? "Archive" : "Publish"}</button>
+                <div><span>{service.division.toUpperCase()} · {service.status.toUpperCase()}</span><h3>{service.name}</h3><p>/{service.slug} · {service.summary}</p>
+                  <div className={styles.packageRows}>
+                    {packages.filter((item) => item.service_id === service.id).map((item) => (
+                      <div className={styles.packageRow} key={item.id}><span>{item.name} · {item.status}</span><button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button></div>
+                    ))}
+                  </div>
+                  <button className={styles.inlineLinkButton} type="button" onClick={() => setPackageServiceId((current) => current === service.id ? "" : service.id)}>{packageServiceId === service.id ? "Close package form" : "Add package"}</button>
+                  {packageServiceId === service.id && <form className={styles.packageForm} onSubmit={createPackage}>
+                    <label className={styles.authField}>Package name<input required maxLength={160} value={packageName} onChange={(event) => setPackageName(event.target.value)} /></label>
+                    <label className={styles.authField}>Summary<textarea required maxLength={500} rows={2} value={packageSummary} onChange={(event) => setPackageSummary(event.target.value)} /></label>
+                    <label className={styles.authField}>Scope · one item per line<textarea rows={3} value={packageScope} onChange={(event) => setPackageScope(event.target.value)} /></label>
+                    <button className={styles.noteButton} type="submit" disabled={busy}>{busy ? "Saving…" : "Save package draft"}</button>
+                  </form>}
+                </div>
+                <button type="button" disabled={busy} onClick={() => void changeStatus(service)}>{service.status === "published" ? "Archive" : "Publish"}</button>
               </article>
             ))}
           </section>
