@@ -103,8 +103,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
             <span><strong>Cryptocurrency</strong><small>USDT · provider and network to be confirmed</small></span><span className="checkout-method-status">Setup pending</span>
           </button>
         </div>
-        <button className="button button-dark checkout-pay-button" type="button" disabled={!name.trim() || !email.trim()}>
-          {selectedMethod === "paystack" ? "Continue to Paystack" : "Continue to crypto payment"} <span aria-hidden="true">↗</span>
+        <button className="button button-dark checkout-pay-button" type="button" disabled>
+          Payment setup in progress
         </button>
         <p className="checkout-setup-note">Online payment is not activated yet. We’re connecting the payment providers before enabling checkout, so no payment will be attempted from this preview.</p>
       </section>
