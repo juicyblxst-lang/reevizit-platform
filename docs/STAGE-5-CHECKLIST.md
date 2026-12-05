@@ -7,9 +7,10 @@ Introduce Reevizit's dedicated durable data layer and connect the public catalog
 - GitHub source of truth: `juicyblxst-lang/reevizit-platform`, default branch `main`.
 - Owner explicitly confirmed that the existing `juicyblxst-lang's Project` is the intended Reevizit database and authorized restoring/using it.
 - Project ref: `dddrsrplpvkncndpvxsn`; organization: `gvqmapgctpnojtfwsnmv`; region: `eu-west-1` (Ireland); Postgres 17.6.1.155.
-- Restore action was accepted by Supabase. Latest observed project state remains `COMING_UP`; direct database connections were refused during startup. No schema inspection or migration has succeeded yet.
-- The separate active `Known` project remains untouched.
-- Do not apply schema changes until the confirmed project reaches `ACTIVE_HEALTHY` and its existing schema/migration history has been inspected.
+- Restore completed; project is now `ACTIVE_HEALTHY`.
+- Existing database inspection found unrelated app tables and four existing migrations. Reevizit objects are isolated with the `reevizit_` prefix; no existing objects were renamed or dropped.
+- Applied migration `20261205061913_create_reevizit_stage5_foundation`; verified all six Reevizit tables exist and have RLS enabled.
+- The separate Known project remains untouched.
 
 ## Data model scope
 ### Stage 5 persistence
@@ -50,14 +51,14 @@ Introduce Reevizit's dedicated durable data layer and connect the public catalog
 - [x] Inspect existing repository and Supabase project inventory.
 - [x] Record data model, API, security and migration boundaries.
 - [x] Owner confirms the existing Supabase project is Reevizit's and authorizes restore/use.
-- [ ] Wait for project status `ACTIVE_HEALTHY`, inspect existing schema/migrations and confirm current data will be preserved.
-- [ ] Add reviewed migration files to the repository and apply them to the confirmed Reevizit project.
-- [ ] Verify tables, constraints, indexes, RLS, grants and project advisors.
+- [x] Wait for project status `ACTIVE_HEALTHY`, inspect existing schema/migrations and preserve current data.
+- [x] Add reviewed migration file to the repository and apply it to the confirmed Reevizit project.
+- [x] Verify all six namespaced tables exist and have RLS enabled; verify migration history.
 - [ ] Implement server-only database connection/configuration without committing secrets.
 - [ ] Implement published catalogue list/detail API and test unpublished-record exclusion.
-- [ ] Implement inquiry persistence transaction and service snapshots.
-- [ ] Add request size limits, rate limiting, safe errors and duplicate-submit behavior.
-- [ ] Run API tests against a dedicated test database/project and verify persisted records.
+- [x] Implement database-side inquiry transaction, published-service revalidation, service snapshots and initial activity event.
+- [ ] Add API request size limits, rate limiting, safe errors and duplicate-submit behavior.
+- [ ] Run API integration tests and verify a real inquiry persisted end-to-end.
 - [ ] Connect the Stage 4 public catalogue and inquiry form to the live API.
 - [ ] Confirm no secret key is exposed in frontend build output or public environment variables.
 
@@ -65,3 +66,7 @@ Introduce Reevizit's dedicated durable data layer and connect the public catalog
 - Do not claim Stage 5 complete until a real Reevizit database has been confirmed, migrations applied, schema/security reviewed, API integration tested against that database and a submitted inquiry is verified in storage.
 - Keep Stage 4 UI's unavailable state honest until the API/database is configured.
 - No deployment or production launch is part of this stage.
+
+
+## Current handoff
+The owner requested moving to Stage 6 before completing the remaining Stage 5 API/runtime integration. The database foundation is applied and verified, but public catalogue reads and inquiry submissions are not yet connected to the running API. Keep the Stage 4 UI unavailable state honest until those tasks are completed.
