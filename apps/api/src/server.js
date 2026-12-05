@@ -520,7 +520,12 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
     }
-    sendJson(response, 200, { status: success && ["confirmed", "duplicate_event"].includes(processedPayload.status) ? "confirmed" : processedPayload.status ?? "pending", reference });
+    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&select=status,amount_received,amount_applied&limit=1");
+    const paymentStatus = recorded.data[0]?.status;
+    sendJson(response, 200, {
+      status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
+      reference,
+    });
     return true;
   }
 
