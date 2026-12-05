@@ -111,3 +111,116 @@ where not exists (
   select 1 from public.reevizit_exchange_rates
   where base_currency = 'USD' and quote_currency = 'NGN'
 );
+
+
+-- Preserve package intent on an inquiry, separately from the included service selections.
+create table public.reevizit_inquiry_packages (
+  inquiry_id uuid not null references public.reevizit_inquiries(id) on delete restrict,
+  package_id uuid not null references public.reevizit_catalogue_packages(id) on delete restrict,
+  package_name_snapshot text not null,
+  package_summary_snapshot text not null,
+  package_price_snapshot numeric(14,2),
+  package_currency_snapshot text,
+  created_at timestamptz not null default now(),
+  primary key (inquiry_id, package_id),
+  check (package_price_snapshot is null or package_price_snapshot >= 0),
+  check (package_currency_snapshot is null or package_currency_snapshot in ('USD','NGN'))
+);
+
+create index reevizit_inquiry_packages_package_idx
+  on public.reevizit_inquiry_packages (package_id);
+
+alter table public.reevizit_inquiry_packages enable row level security;
+revoke all on public.reevizit_inquiry_packages from anon, authenticated;
+grant select, insert on public.reevizit_inquiry_packages to service_role;
+
+create or replace function public.reevizit_submit_inquiry(
+  p_name text,
+  p_email text,
+  p_phone text,
+  p_brief text,
+  p_service_ids uuid[] default '{}',
+  p_package_ids uuid[] default '{}'
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_inquiry_id uuid;
+  v_reference text;
+  v_valid_count integer;
+  v_valid_package_count integer;
+  v_requested_count integer := coalesce(cardinality(p_service_ids), 0);
+  v_requested_package_count integer := coalesce(cardinality(p_package_ids), 0);
+begin
+  if v_requested_count > 20 then
+    raise exception 'Too many services selected' using errcode = '22023';
+  end if;
+  if v_requested_package_count > 10 then
+    raise exception 'Too many packages selected' using errcode = '22023';
+  end if;
+
+  if v_requested_count > 0 then
+    select count(*) into v_valid_count
+    from public.reevizit_catalogue_services s
+    where s.id = any(p_service_ids) and s.status = 'published' and s.published_at <= now();
+    if v_valid_count <> v_requested_count then
+      raise exception 'One or more selected services are unavailable' using errcode = '22023';
+    end if;
+  end if;
+
+  if v_requested_package_count > 0 then
+    select count(*) into v_valid_package_count
+    from public.reevizit_catalogue_packages p
+    where p.id = any(p_package_ids)
+      and p.division in ('design','technology')
+      and p.status = 'published'
+      and p.published_at <= now();
+    if v_valid_package_count <> v_requested_package_count then
+      raise exception 'One or more selected packages are unavailable' using errcode = '22023';
+    end if;
+
+    if exists (
+      select 1
+      from public.reevizit_catalogue_package_services ps
+      where ps.package_id = any(p_package_ids)
+        and not (ps.service_id = any(coalesce(p_service_ids, '{}'::uuid[])))
+    ) then
+      raise exception 'A selected package is missing one or more included services' using errcode = '22023';
+    end if;
+  end if;
+
+  v_reference := 'RVQ-' || to_char(current_date, 'YYYY') || '-' ||
+    lpad(nextval('public.reevizit_inquiry_ref_seq')::text, 6, '0');
+
+  insert into public.reevizit_inquiries (reference, name, email, phone, brief)
+  values (v_reference, trim(p_name), lower(trim(p_email)), nullif(trim(coalesce(p_phone, '')), ''), trim(p_brief))
+  returning id into v_inquiry_id;
+
+  insert into public.reevizit_inquiry_services (inquiry_id, service_id, service_name_snapshot, service_slug_snapshot)
+  select v_inquiry_id, s.id, s.name, s.slug
+  from public.reevizit_catalogue_services s
+  where s.id = any(coalesce(p_service_ids, '{}'::uuid[]));
+
+  insert into public.reevizit_inquiry_packages
+    (inquiry_id, package_id, package_name_snapshot, package_summary_snapshot, package_price_snapshot, package_currency_snapshot)
+  select v_inquiry_id, p.id, p.name, p.summary, p.indicative_price_min, p.indicative_price_currency
+  from public.reevizit_catalogue_packages p
+  where p.id = any(coalesce(p_package_ids, '{}'::uuid[]));
+
+  insert into public.reevizit_inquiry_activity (inquiry_id, event_type, to_status)
+  values (v_inquiry_id, 'submitted', 'pending_review');
+
+  return jsonb_build_object(
+    'id', v_inquiry_id,
+    'reference', v_reference,
+    'status', 'pending_review',
+    'selected_package_count', v_requested_package_count
+  );
+end;
+$$;
+
+revoke all on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) from public, anon, authenticated;
+grant execute on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) to service_role;
