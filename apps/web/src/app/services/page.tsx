@@ -15,7 +15,7 @@ const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLI
 async function getPublishedServices(): Promise<PublicService[] | null> {
   if (!API_BASE_URL) return null;
   try {
-    const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/catalogue`, { cache: "no-store" });
+    const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/v1/catalogue`, { cache: "no-store" });
     if (!response.ok) return null;
     const payload = await response.json();
     return Array.isArray(payload.services) ? payload.services : [];
