@@ -35,7 +35,7 @@
 - [*] Expiry RPC exists, but no scheduled job is configured to run it; expired quotes are also checked when a decision is recorded.
 - [*] The operations UI still needs a full responsive/keyboard/accessibility review and further UX polish.
 - [*] The API's audit writes for some commercial actions occur as a second request after the transactional RPC; database document/project activity is written transactionally, but a separate audit-log write can fail after the main action commits. Review/standardize this before production.
-- [*] Payment settlement, invoice balances, receipt generation and payment reconciliation are deliberately deferred to Stage 8.
+- [x] Stage 8 now owns payment settlement, invoice balance reconciliation, receipt generation and payment reconciliation; these are implemented in part and tracked in `docs/STAGE-8-CHECKLIST.md`.
 
 ## Stage 8 boundary
 Stage 7 does not create payment links, provider transactions, webhook handlers, refunds, FX locks or receipts. Stage 8 owns the payment ledger and financial truth. Invoice `amount_paid` must not be treated as authoritative until Stage 8 reconciliation is implemented.
