@@ -14,7 +14,7 @@ type FormErrors = Record<string, string>;
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
 
-export function InquiryForm() {
+export function InquiryForm({ initialServiceId }: { initialServiceId?: string }) {
   const [services, setServices] = useState<PublicService[]>([]);
   const [catalogueState, setCatalogueState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [name, setName] = useState("");
@@ -44,7 +44,7 @@ export function InquiryForm() {
             (item.division === "design" || item.division === "technology") &&
             typeof item.name === "string" && typeof item.summary === "string"
           ));
-          setCatalogueState("ready");
+          setCatalogueState("ready");\n          if (initialServiceId && nextServices.some((item: PublicService) => item.id === initialServiceId)) {\n            setServiceIds([initialServiceId]);\n          }
         }
       } catch {
         if (active) setCatalogueState("unavailable");
@@ -52,7 +52,7 @@ export function InquiryForm() {
     }
     loadCatalogue();
     return () => { active = false; };
-  }, []);
+  }, [initialServiceId]);
 
   function toggleService(id: string) {
     setServiceIds((current) => current.includes(id)
