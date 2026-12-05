@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import styles from "../admin.module.css";
 
 type Quote = { id:string; quote_number:string; inquiry_id:string|null; client_name:string; client_email:string; currency:"NGN"|"USD"; current_version:number; status:string; valid_until:string|null };
@@ -19,10 +20,16 @@ const lineTotal=(items:Line[])=>items.reduce((sum,item)=>sum+item.quantity*item.
 const money=(value:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(value);
 
 export default function AdminOperationsPage(){
+ const router = useRouter();
  const [tab,setTab]=useState<"quotes"|"projects"|"invoices">("quotes");
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [projects,setProjects]=useState<Project[]>([]);
  const [invoices,setInvoices]=useState<Invoice[]>([]);
+ const [invoiceItemsDraft,setInvoiceItemsDraft]=useState<Line[]>([]);
+ const [invoiceDiscountDraft,setInvoiceDiscountDraft]=useState("0");
+ const [invoiceNotesDraft,setInvoiceNotesDraft]=useState("");
+ const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
+ const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
  const [inquiries,setInquiries]=useState<Inquiry[]>([]);
  const [selectedQuote,setSelectedQuote]=useState<any>(null);
  const [selectedProject,setSelectedProject]=useState<any>(null);
@@ -69,7 +76,7 @@ export default function AdminOperationsPage(){
  }
  async function openQuote(id:string){await run(async()=>setSelectedQuote(await api(`/quotes/${id}`)));}
  async function openProject(id:string){await run(async()=>setSelectedProject(await api(`/projects/${id}`)));}
- async function openInvoice(id:string){await run(async()=>setSelectedInvoice(await api(`/invoices/${id}`)));}
+ async function openInvoice(id:string){await run(async()=>{const data=await api(`/invoices/${id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setInvoiceDiscountDraft(String(data.invoice.discount??0));setInvoiceNotesDraft(data.invoice.notes??"");});}
  async function createQuote(e:FormEvent){
   e.preventDefault();
   await run(async()=>{
@@ -88,20 +95,20 @@ export default function AdminOperationsPage(){
  async function createInvoice(e:FormEvent){
   e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),items:invoiceLines})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setTab("invoices");setNotice("Draft invoice created.");});
  }
- async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:selectedInvoice.invoice.notes,discount:selectedInvoice.invoice.discount,items:selectedInvoice.items})});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice draft saved.");});}
+ async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:invoiceNotesDraft,discount:Number(invoiceDiscountDraft),items:invoiceItemsDraft})});const data=await api(`/invoices/${selectedInvoice.invoice.id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setNotice("Invoice draft saved.");});}
 
- const linesEditor=(items:Line[],setItems:(items:Line[])=>void)=> <div>
+ const linesEditor=(items:Line[],setItems:(items:Line[])=>void,disabled=false)=> <div>
   {items.map((line,index)=><div className={styles.packageRow} key={index}>
-   <input aria-label={`Line ${index+1} description`} placeholder="Description" value={line.description} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,description:e.target.value}:x))}/>
-   <input aria-label="Quantity" type="number" min="0.01" step="0.01" value={line.quantity} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,quantity:Number(e.target.value)}:x))}/>
-   <input aria-label="Unit price" type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,unit_price:Number(e.target.value)}:x))}/>
-   <button type="button" disabled={items.length===1} onClick={()=>setItems(items.filter((_,i)=>i!==index))}>Remove</button>
+   <input disabled={disabled} aria-label={`Line ${index+1} description`} placeholder="Description" value={line.description} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,description:e.target.value}:x))}/>
+   <input disabled={disabled} aria-label="Quantity" type="number" min="0.01" step="0.01" value={line.quantity} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,quantity:Number(e.target.value)}:x))}/>
+   <input disabled={disabled} aria-label="Unit price" type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>setItems(items.map((x,i)=>i===index?{...x,unit_price:Number(e.target.value)}:x))}/>
+   <button type="button" disabled={disabled||items.length===1} onClick={()=>setItems(items.filter((_,i)=>i!==index))}>Remove</button>
   </div>)}
-  <button type="button" onClick={()=>setItems([...items,{description:"",quantity:1,unit_price:0}])}>Add line</button>
+  <button type="button" disabled={disabled} onClick={()=>setItems([...items,{description:"",quantity:1,unit_price:0}])}>Add line</button>
  </div>;
 
  return <main className={styles.dashboard}><section className={styles.main}>
-  <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / OPERATIONS</span></header>
+  <header className={styles.topbar}><button type="button" onClick={()=>router.push("/admin")}>← Inquiries</button><span>ADMINISTRATION / OPERATIONS</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT OPERATIONS</p><h1>Commercial <em>workspace.</em></h1><p>Quotes, projects and invoices. All changes require an authorized administrator.</p></div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   <nav className={styles.toolbar} aria-label="Operations sections">
@@ -133,10 +140,10 @@ export default function AdminOperationsPage(){
     </div>}
    </section>
   </div>}
-  {tab==="projects"&&<div className={stylescatalogueFix()}>
+  {tab==="projects"&&<div className={styles.catalogueAdminGrid}>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>PROJECT REGISTER</p>{projects.map(p=><button className={styles.packageRow} key={p.id} onClick={()=>void openProject(p.id)}>{p.project_number} · {p.title} · {p.status}</button>)}
    {selectedProject&&<div className={styles.detailSection}><h2>{selectedProject.project.title}</h2><p>{selectedProject.project.project_number} · {selectedProject.project.status}</p>
-    <label className={styles.authField}>Move to status<select id="project-status"><option value="">Choose status</option>{["awaiting_payment","in_progress","awaiting_client_review","final_payment","deliverables_released","completed","cancelled_pending_review"].map(x=><option key={x}>{x}</option>)}</select></label><button disabled={busy} onClick={()=>{const el=document.getElementById("project-status") as HTMLSelectElement;void projectAction("status",{status:el.value,note:"Admin status update"});}}>Save status</button>
+    <label className={styles.authField}>Move to status<select id="project-status" defaultValue={selectedProject.project.status}><option value="">Choose status</option>{["awaiting_payment","in_progress","awaiting_client_review","final_payment","deliverables_released","completed","cancelled_pending_review"].map(x=><option key={x}>{x}</option>)}</select></label><button disabled={busy} onClick={()=>{const el=document.getElementById("project-status") as HTMLSelectElement;void projectAction("status",{status:el.value,note:"Admin status update"});}}>Save status</button>
     <p>Client accepted: {selectedProject.project.client_accepted_at??"Not recorded"} · Revisions: {selectedProject.project.revision_rounds}</p>
     <label className={styles.authField}>Acceptance note<input value={acceptanceNote} onChange={e=>setAcceptanceNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void projectAction("acceptance",{note:acceptanceNote})}>Record client acceptance</button>
     <label className={styles.authField}>Revision note<input value={revisionNote} onChange={e=>setRevisionNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void projectAction("revisions",{note:revisionNote})}>Record revision round</button>
@@ -155,11 +162,11 @@ export default function AdminOperationsPage(){
     <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
    </form></section>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>INVOICE REGISTER</p>{invoices.map(i=><button className={styles.packageRow} key={i.id} onClick={()=>void openInvoice(i.id)}>{i.invoice_number} · {i.status} · {money(Number(i.total),i.currency)}</button>)}
-   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
+   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>setInvoiceDiscountDraft(e.target.value)}/></label><label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
     {selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
    </div>}</section>
   </div>}
   </>}
  </section></main>;
 }
-function stylescatalogueFix(){return styles.catalogueAdminGrid;}
+
