@@ -120,19 +120,19 @@ function sendPdf(response, filename, lines) {
 
 function csvCell(value) {
   let text = value == null ? "" : String(value);
-  if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+  if (/^[=+\-	\r]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
 function sendCsv(response, filename, headers, rows) {
-  const body = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\\r\\n") + "\\r\\n";
+  const body = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
   response.writeHead(200, {
     "content-type": "text/csv; charset=utf-8",
     "content-disposition": 'attachment; filename="' + filename + '"',
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
   });
-  response.end("\\uFEFF" + body);
+  response.end("\uFEFF" + body);
 }
 
 function sendJson(response, statusCode, body, headers = {}) {
@@ -606,14 +606,15 @@ async function handleAdminRequest(request, response, url) {
     const cfg = configs[type];
     const rows = [];
     for (let offset = 0; offset < 10000; offset += 1000) {
+      const startBound = type === "expenses" ? fromDate.toISOString().slice(0,10) : fromDate.toISOString();
+      const endBound = type === "expenses" ? toDate.toISOString().slice(0,10) : toDate.toISOString();
       const query = new URLSearchParams({
         select: cfg.columns.join(","),
-        [cfg.date]: "gte." + fromDate.toISOString(),
+        and: "(" + cfg.date + ".gte." + startBound + "," + cfg.date + ".lt." + endBound + ")",
         order: cfg.date + ".asc",
         limit: "1000",
         offset: String(offset),
       });
-      query.append(cfg.date, "lt." + toDate.toISOString());
       const result = await databaseGet(cfg.table + "?" + query.toString());
       rows.push(...result.data.map((item) => cfg.columns.map((column) => item[column] ?? "")));
       if (result.data.length < 1000) break;
