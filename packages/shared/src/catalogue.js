@@ -121,6 +121,9 @@ export function toPublicServiceRecord(service) {
     summary: service.summary,
     publishedAt: service.publishedAt,
   };
+  if (typeof service.category === "string") result.category = service.category;
+  if (Number.isFinite(service.displayOrder)) result.displayOrder = service.displayOrder;
+  if (Array.isArray(service.exclusions)) result.exclusions = service.exclusions.filter((item) => typeof item === "string");
   if (typeof service.description === "string") result.description = service.description;
   if (Array.isArray(service.deliverables)) result.deliverables = service.deliverables.filter((item) => typeof item === "string");
   if (Array.isArray(service.process)) result.process = service.process.filter((item) => typeof item === "string");
