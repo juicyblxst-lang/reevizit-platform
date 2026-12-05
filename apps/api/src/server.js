@@ -377,6 +377,153 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
 
+  if (request.method === "POST" && url.pathname === "/api/v1/consultations/checkout") {
+    if (!config.paystackSecretKey) {
+      sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Secure payment is not available yet. Please contact Reevizit." } });
+      return true;
+    }
+    const input = await readJson(request);
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const serviceIds = input.serviceIds;
+    const packageIds = input.packageIds;
+    const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
+    if (!validText(name, 2, 120) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+      email.length > 254 || phone.length > 32 ||
+      !Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      !Array.isArray(packageIds) || packageIds.length > 10 || !packageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      serviceIds.length + packageIds.length === 0 ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Check your contact details and selected services, then try again." } });
+      return true;
+    }
+    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_name: name, p_email: email, p_phone: phone || null,
+        p_service_ids: serviceIds, p_package_ids: packageIds,
+        p_idempotency_key: idempotencyKey,
+      }), cache: "no-store",
+    });
+    const checkoutData = await checkout.json().catch(() => ({}));
+    if (!checkout.ok) {
+      const validation = checkout.status === 400 || checkout.status === 404;
+      sendJson(response, validation ? 422 : 503, {
+        error: { code: validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
+          message: validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again." },
+      });
+      return true;
+    }
+    const attempt = checkoutData.attempt;
+    if (!attempt?.id || !attempt.provider_reference || !Number.isFinite(Number(attempt.amount))) {
+      sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
+      return true;
+    }
+    if (attempt.checkout_url && checkoutData.reused) {
+      sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, reused: true });
+      return true;
+    }
+    if (attempt.status !== "created") {
+      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Refresh checkout to start again." } });
+      return true;
+    }
+    try {
+      const origin = request.headers.origin;
+      const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
+      if (!callbackUrl) {
+        sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
+        return true;
+      }
+      const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          email: checkoutData.email,
+          amount: String(Math.round(Number(attempt.amount) * 100)),
+          currency: "NGN",
+          reference: attempt.provider_reference,
+          callback_url: callbackUrl,
+          channels: ["card", "bank", "bank_transfer", "ussd"],
+          metadata: {
+            invoice_id: checkoutData.invoice_id,
+            attempt_id: attempt.id,
+            project_number: checkoutData.project_number,
+            inquiry_reference: checkoutData.inquiry_reference,
+            environment: config.paystackMode,
+            custom_fields: [
+              { display_name: "Reevizit project", variable_name: "project_number", value: checkoutData.project_number },
+              { display_name: "Consultation", variable_name: "consultation_reference", value: checkoutData.inquiry_reference },
+            ],
+          },
+        }), cache: "no-store",
+      });
+      const providerPayload = await initialized.json().catch(() => ({}));
+      if (!initialized.ok || providerPayload.status !== true || typeof providerPayload.data?.authorization_url !== "string") {
+        await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
+          method: "POST", headers: supabaseHeaders(),
+          body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Provider initialization failed" }), cache: "no-store",
+        }).catch(() => {});
+        sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again." } });
+        return true;
+      }
+      const finalized = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt`, {
+        method: "POST", headers: supabaseHeaders(),
+        body: JSON.stringify({ p_attempt_id: attempt.id, p_checkout_url: providerPayload.data.authorization_url }), cache: "no-store",
+      });
+      if (!finalized.ok) throw new Error("Payment attempt could not be finalized.");
+      await finalized.json().catch(() => ({}));
+      sendJson(response, 201, { checkoutUrl: providerPayload.data.authorization_url, reference: attempt.provider_reference, reused: false });
+    } catch (error) {
+      console.error("Consultation payment initialization failed.", error);
+      sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: "We could not start your payment. Please try again." } });
+    }
+    return true;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/v1/payments/verify") {
+    const reference = url.searchParams.get("reference") ?? "";
+    if (!config.paystackSecretKey || !/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
+      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
+      return true;
+    }
+    const verified = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { authorization: "Bearer " + config.paystackSecretKey }, cache: "no-store",
+    });
+    const payload = await verified.json().catch(() => ({}));
+    if (!verified.ok || payload.status !== true || !payload.data) {
+      sendJson(response, 502, { error: { code: "PAYMENT_VERIFICATION_UNAVAILABLE", message: "We could not verify this payment yet. Please refresh in a moment." } });
+      return true;
+    }
+    const data = payload.data;
+    const transactionId = String(data.id ?? "");
+    const amountKobo = Number(data.amount);
+    if (!transactionId || !Number.isSafeInteger(amountKobo) || amountKobo <= 0 || data.currency !== "NGN" || data.reference !== reference) {
+      sendJson(response, 422, { error: { code: "PAYMENT_VERIFICATION_INVALID", message: "The payment details did not match this checkout." } });
+      return true;
+    }
+    const success = data.status === "success";
+    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_event_id: (success ? "charge.success:" : "charge.failed:") + transactionId,
+        p_event_type: success ? "charge.success" : "charge.failed",
+        p_payload_hash: createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
+        p_reference: reference, p_transaction_id: transactionId,
+        p_amount: amountKobo / 100, p_currency: data.currency,
+        p_received_at: data.paid_at ?? data.transaction_date ?? new Date().toISOString(),
+        p_success: success,
+      }), cache: "no-store",
+    });
+    const processedPayload = await processed.json().catch(() => ({}));
+    if (!processed.ok) {
+      sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
+      return true;
+    }
+    sendJson(response, 200, { status: success && ["confirmed", "duplicate_event"].includes(processedPayload.status) ? "confirmed" : processedPayload.status ?? "pending", reference });
+    return true;
+  }
+
   if (request.method === "POST" && url.pathname === "/api/v1/inquiries") {
     const input = await readJson(request);
     const validation = validateInquirySubmission(input);
