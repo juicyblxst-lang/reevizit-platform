@@ -198,11 +198,11 @@ begin
   values(v_project.id,'consultation_checkout_created','awaiting_payment','Customer started the 10% consultation commitment checkout.');
 
   insert into public.reevizit_invoices(
-    invoice_number,project_id,currency,subtotal,discount,status,issued_at,
+    invoice_number,project_id,currency,subtotal,discount,total,status,issued_at,
     fx_rate_id,fx_rate_value,fx_rate_source,fx_rate_observed_at
   ) values (
     public.reevizit_next_document_number('invoice',v_year),
-    v_project.id,'NGN',v_fee_ngn,0,'issued',now(),
+    v_project.id,'NGN',v_fee_ngn,0,v_fee_ngn,'issued',now(),
     v_rate.id,v_rate.rate,v_rate.source,v_rate.observed_at
   ) returning * into v_invoice;
 
