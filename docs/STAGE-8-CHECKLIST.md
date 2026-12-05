@@ -33,26 +33,26 @@ Implement the payment ledger and finance operations without treating browser red
 ## Implementation checkpoints
 - [ ] Verify Paystack merchant readiness, webhook signing secret, allowed currencies, fees and Nigeria payment methods before enabling.
 - [ ] Select and verify USDT processor/network/token contract/destination and confirmation policy; do not invent or enable unsupported routes.
-- [ ] Implement secure payment-attempt creation with idempotency and invoice amount/currency checks.
-- [ ] Implement Paystack initialization and signed webhook verification; never trust browser redirects.
+- [x] Implement secure payment-attempt creation with idempotency and invoice amount/currency checks.
+- [x] Implement Paystack initialization and HMAC-SHA512 verification of the Paystack `x-paystack-signature` header; never trust browser redirects.
 - [ ] Implement USDT payment instructions and provider/chain verification only after selection.
-- [ ] Implement atomic payment confirmation, invoice balance/status updates and duplicate detection.
-- [ ] Implement exception review workflows for overpayment, underpayment, wrong network, expired/cancelled invoice and unmatched transfers.
-- [ ] Implement refunds and revenue adjustments as compensating ledger records.
-- [ ] Implement payment-link expiry and three-failure policy.
-- [ ] Implement receipt numbering, PDF generation and download.
-- [ ] Implement FX source ingestion/manual override, quote/invoice rate snapshots and locking.
-- [ ] Implement expense recording and separate-currency finance dashboard.
+- [x] Implement atomic payment confirmation, invoice balance/status updates, provider-event replay checks and duplicate-transaction exceptions.
+- [x] Implement administrator exception listing and resolution for overpayment, underpayment, expired/cancelled invoices and unmatched transfers. [*] Crypto-specific exception workflows remain dormant until a provider/network is selected.
+- [x] Implement Paystack refund requests, idempotency keys, amount reservation and verified refund-event ledger adjustments. [*] Provider sandbox lifecycle tests remain outstanding.
+- [x] Implement payment-attempt expiry RPC and three-failure expiration behavior. [*] No scheduler is configured to invoke expiry automatically.
+- [x] Implement sequential receipt records and protected PDF download endpoint.
+- [x] Implement audited manual FX observations/overrides and USD quote/invoice rate snapshots at issue time. [*] Automatic NFEM source ingestion is not configured.
+- [x] Implement expense recording and separate-currency finance dashboard.
 - [ ] Implement financial exports with access controls and audit.
-- [ ] Add tests for webhook signatures, replay/idempotency, race conditions, amounts/currency, partial payments, refunds, FX and reconciliation.
-- [ ] Connect admin UI and verify end-to-end using provider test/sandbox mode before any live funds.
+- [x] Add unit tests for webhook signature verification and event parsing. [*] Database concurrency, refund lifecycle and end-to-end reconciliation tests remain outstanding.
+- [x] Connect admin finance UI for checkout initialization, ledger, exceptions, refunds, receipts, FX and expenses. [*] Provider sandbox end-to-end run requires merchant credentials and deployed API.
 - [ ] Verify production secrets and webhook URLs without committing secrets.
 
 ## Asterisked constraints / gates
 - [*] No Paystack credentials or verified merchant configuration have been supplied in this task; live provider setup cannot be completed or tested.
 - [*] USDT processor/network/token and destination remain undecided; no crypto payment route may be activated until these are confirmed.
 - [*] No dedicated Reevizit Render API service or production secret configuration exists yet; end-to-end payment tests are blocked until deployment setup.
-- [*] The Stage 7 invoice workflow currently supports draft/issue, but its payment balances are not authoritative until payment ledger reconciliation is implemented.
+- [*] Stage 7 invoice creation/issue is implemented. Invoice balances become authoritative only through verified Stage 8 payment/refund ledger events; this still requires real provider sandbox reconciliation.
 
 ## Security invariants
 - Service-role key remains server-side only.
@@ -65,4 +65,4 @@ Implement the payment ledger and finance operations without treating browser red
 - No test-mode event may be mistaken for live settlement.
 
 ## Completion gate
-Stage 8 is complete only after provider-independent ledger invariants, provider test-mode integrations, admin exception/refund/receipt/FX/finance flows and reconciliation tests pass. Database tables alone are groundwork, not payment processing.
+**Stage 8 is implemented in substantial part, but is not production-complete.** It can only be signed off after Paystack sandbox lifecycle tests, database concurrency/reconciliation tests, configured expiry scheduling, selected USDT provider/network if crypto remains in scope, finance exports, deployed API secrets/webhook configuration, and real admin end-to-end verification. Database tables and a passing build alone are not payment processing.
