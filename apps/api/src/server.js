@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
@@ -72,6 +72,32 @@ function sendJson(response, statusCode, body, headers = {}) {
     ...headers,
   });
   response.end(JSON.stringify(body));
+}
+
+async function readRawBody(request) {
+  const chunks = []; let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) { const error = new Error("Request body is too large."); error.statusCode = 413; throw error; }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+function verifyPaystackSignature(rawBody, headers) {
+  const modern = headers["paystack-signature"];
+  if (typeof modern === "string" && config.paystackWebhookSecret) {
+    const parts = modern.split(",").map((part) => part.trim());
+    const timestamp = Number(parts.find((part) => part.startsWith("t="))?.slice(2));
+    if (!Number.isInteger(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+    const signatures = parts.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3).split(":").at(-1));
+    const expected = createHmac("sha512", config.paystackWebhookSecret).update(String(timestamp)).update(".").update(rawBody).digest();
+    return signatures.some((value) => /^[a-f0-9]{128}$/i.test(value) && timingSafeEqual(expected, Buffer.from(value, "hex")));
+  }
+  const legacy = headers["x-paystack-signature"];
+  if (typeof legacy !== "string" || !config.paystackSecretKey || !/^[a-f0-9]{128}$/i.test(legacy)) return false;
+  const expected = createHmac("sha512", config.paystackSecretKey).update(rawBody).digest();
+  return timingSafeEqual(expected, Buffer.from(legacy, "hex"));
 }
 
 async function readJson(request) {
@@ -362,7 +388,7 @@ async function handleAdminRequest(request, response, url) {
     }
     if (request.method === "POST" && id && action === "versions") {
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_create_quote_version",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
+      const result=await callAdminRpc("reevizit_admin_create_quote_version_full",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
       await auditDocument("quote.version_created","quote",id,{version:result.version.version_number});
       sendJson(response,201,result);return;
     }
@@ -438,6 +464,89 @@ async function handleAdminRequest(request, response, url) {
       const project=await callAdminRpc("reevizit_admin_set_deliverable_links",{p_project_id:id,p_links:input.links,p_actor_user_id:user.id});
       sendJson(response,200,{project});return;
     }
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/summary") {
+    const from = url.searchParams.get("from"), to = url.searchParams.get("to");
+    const fromDate = from ? new Date(from) : new Date(new Date().getFullYear(), 0, 1);
+    const toDate = to ? new Date(to) : new Date(Date.now() + 86400000);
+    if (!Number.isFinite(fromDate.getTime()) || !Number.isFinite(toDate.getTime()) || fromDate >= toDate) {
+      sendJson(response, 422, { error: { code: "INVALID_DATE_RANGE", message: "Choose a valid date range." } }); return;
+    }
+    const summary = await callAdminRpc("reevizit_admin_finance_summary", { p_from: fromDate.toISOString(), p_to: toDate.toISOString() });
+    sendJson(response, 200, { summary }); return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/expenses") {
+    const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
+    const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") ?? "50") || 50));
+    const path = "reevizit_expenses?select=*&order=incurred_at.desc,created_at.desc&limit=" + limit + "&offset=" + ((page-1)*limit);
+    const result = await databaseGet(path, { prefer: "count=exact" });
+    sendJson(response, 200, { expenses: result.data, pagination: { page, limit, total: parseCount(result.contentRange) } }); return;
+  }
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/expenses") {
+    const input = await readJson(request);
+    const expense = await callAdminRpc("reevizit_admin_create_expense", {
+      p_description: input.description, p_category: input.category, p_currency: input.currency,
+      p_amount: input.amount, p_incurred_at: input.incurred_at, p_notes: input.notes ?? null, p_actor_user_id: user.id,
+    });
+    sendJson(response, 201, { expense }); return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/exceptions") {
+    const result = await databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100");
+    sendJson(response, 200, { exceptions: result.data }); return;
+  }
+  const exceptionMatch = url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)$/);
+  if (request.method === "POST" && exceptionMatch) {
+    if (!UUID_PATTERN.test(exceptionMatch[1])) { sendJson(response, 404, { error: { code: "EXCEPTION_NOT_FOUND", message: "Payment exception not found." } }); return; }
+    const input = await readJson(request);
+    const result = await callAdminRpc("reevizit_admin_resolve_payment_exception", {
+      p_exception_id: exceptionMatch[1], p_status: input.status, p_note: input.note, p_actor_user_id: user.id,
+    });
+    sendJson(response, 200, { exception: result }); return;
+  }
+  const paymentAttemptMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-attempts$/);
+  if (request.method === "POST" && paymentAttemptMatch) {
+    if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
+    if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
+    const input = await readJson(request);
+    const amount = Number(input.amount);
+    const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotency_key;
+    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 || typeof idempotencyKey !== "string") {
+      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_ATTEMPT", message: "Provide a valid payment amount and idempotency key." } }); return;
+    }
+    const created = await callAdminRpc("reevizit_admin_create_paystack_attempt", {
+      p_invoice_id: paymentAttemptMatch[1], p_amount: amount, p_idempotency_key: idempotencyKey, p_actor_user_id: user.id,
+    });
+    if (created.reused && created.attempt.checkout_url) {
+      sendJson(response, 200, { attempt: created.attempt, checkout_url: created.attempt.checkout_url, reused: true }); return;
+    }
+    if (created.reused && created.attempt.status !== "created") {
+      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Create a new attempt." } }); return;
+    }
+    try {
+      const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          email: created.email, amount: String(Math.round(amount*100)), currency: "NGN",
+          reference: created.attempt.provider_reference,
+          metadata: { invoice_id: paymentAttemptMatch[1], attempt_id: created.attempt.id, environment: config.paystackMode },
+        }), cache: "no-store",
+      });
+      const providerPayload = await initialized.json().catch(() => ({}));
+      if (!initialized.ok || providerPayload.status !== true || typeof providerPayload.data?.authorization_url !== "string") {
+        await callAdminRpc("reevizit_admin_fail_paystack_attempt", { p_attempt_id: created.attempt.id, p_reason: "Provider initialization failed" });
+        sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: "Paystack could not initialize this payment. Try a new attempt." } }); return;
+      }
+      const attempt = await callAdminRpc("reevizit_admin_finalize_paystack_attempt", {
+        p_attempt_id: created.attempt.id, p_checkout_url: providerPayload.data.authorization_url,
+      });
+      sendJson(response, 201, { attempt, checkout_url: providerPayload.data.authorization_url, reused: false });
+    } catch (error) {
+      await callAdminRpc("reevizit_admin_fail_paystack_attempt", { p_attempt_id: created.attempt.id, p_reason: "Provider initialization failed" }).catch(() => {});
+      throw error;
+    }
+    return;
   }
 
   const invoiceMatch=url.pathname.match(/^\/api\/v1\/admin\/invoices(?:\/([^/]+)(?:\/(issue))?)?$/);
@@ -678,6 +787,52 @@ const server = createServer(async (request, response) => {
 
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   try {
+    if (request.method === "POST" && url.pathname === "/api/v1/webhooks/paystack") {
+      if (!config.paystackWebhookSecret && !config.paystackSecretKey) {
+        sendJson(response, 503, { error: { code: "PAYSTACK_WEBHOOK_NOT_CONFIGURED", message: "Payment webhook verification is not configured." } }); return;
+      }
+      const rawBody = await readRawBody(request);
+      if (!verifyPaystackSignature(rawBody, request.headers)) {
+        sendJson(response, 401, { error: { code: "INVALID_WEBHOOK_SIGNATURE", message: "Webhook signature verification failed." } }); return;
+      }
+      let event;
+      try { event = JSON.parse(rawBody.toString("utf8")); } catch {
+        sendJson(response, 400, { error: { code: "INVALID_WEBHOOK_BODY", message: "Webhook body must be valid JSON." } }); return;
+      }
+      if (!isSupabaseConfigured(config)) {
+        sendJson(response, 503, { error: { code: "PAYMENT_DATABASE_NOT_CONFIGURED", message: "Payment processing is temporarily unavailable." } }); return;
+      }
+      if (!event || typeof event.event !== "string" || !event.data || typeof event.data !== "object") {
+        sendJson(response, 400, { error: { code: "INVALID_WEBHOOK_EVENT", message: "Webhook event is malformed." } }); return;
+      }
+      if (!["charge.success", "charge.failed"].includes(event.event)) {
+        sendJson(response, 200, { received: true, ignored: true }); return;
+      }
+      const data = event.data;
+      const reference = typeof data.reference === "string" ? data.reference : "";
+      const transactionId = data.id == null ? "" : String(data.id);
+      if (!reference || !transactionId || !Number.isSafeInteger(Number(data.amount)) || Number(data.amount) <= 0 || typeof data.currency !== "string") {
+        sendJson(response, 400, { error: { code: "INVALID_PAYMENT_EVENT", message: "Payment event is missing required transaction details." } }); return;
+      }
+      const eventId = event.event + ":" + transactionId;
+      const result = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_event", {
+        method: "POST", headers: supabaseHeaders(),
+        body: JSON.stringify({
+          p_event_id: eventId, p_event_type: event.event,
+          p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
+          p_reference: reference, p_transaction_id: transactionId,
+          p_amount: Number(data.amount) / 100, p_currency: data.currency,
+          p_received_at: data.paid_at ?? data.paidAt ?? data.transaction_date ?? new Date().toISOString(),
+          p_success: event.event === "charge.success" && data.status === "success",
+        }), cache: "no-store",
+      });
+      if (!result.ok) {
+        console.error("Paystack webhook processing failed.", result.status);
+        sendJson(response, 503, { error: { code: "PAYMENT_PROCESSING_FAILED", message: "The payment event could not be processed yet." } }); return;
+      }
+      sendJson(response, 200, { received: true, result: await result.json() }); return;
+    }
+
     if (await handlePublicRequest(request, response, url)) return;
 
     if (url.pathname.startsWith("/api/v1/admin/")) {
