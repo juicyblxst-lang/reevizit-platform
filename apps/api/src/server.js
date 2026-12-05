@@ -307,10 +307,13 @@ function servicePayload(input, creating = false) {
   const allowedDivisions = ["design", "technology"];
   const allowedStatuses = ["draft", "published", "archived", "disabled"];
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const fields = ["division", "name", "slug", "summary", "description", "deliverables", "process", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "indicative_price_note"];
+  const fields = ["division", "service_category", "display_order", "exclusions", "name", "slug", "summary", "description", "deliverables", "process", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "indicative_price_note"];
   if (creating && (!allowedDivisions.includes(input.division) || !validText(input.name, 1, 160) ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug ?? "") || !validText(input.summary, 1, 500))) return null;
   if (input.division !== undefined && !allowedDivisions.includes(input.division)) return null;
+  if (input.service_category !== undefined && !validText(input.service_category, 1, 80)) return null;
+  if (input.display_order !== undefined && (!Number.isInteger(input.display_order) || input.display_order < 0 || input.display_order > 10000)) return null;
+  if (input.exclusions !== undefined && !validStringArray(input.exclusions)) return null;
   if (input.name !== undefined && !validText(input.name, 1, 160)) return null;
   if (input.slug !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug)) return null;
   if (input.summary !== undefined && !validText(input.summary, 1, 500)) return null;
