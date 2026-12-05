@@ -237,7 +237,7 @@ export default function AdminCataloguePage() {
               <label className={styles.authField}>Currency<select value={editingPackage.indicative_price_currency ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
               <label className={styles.authField}>Display order<input type="number" min="0" max="10000" value={editingPackage.display_order} onChange={(event) => setEditingPackage({ ...editingPackage, display_order: Number(event.target.value) })} /></label>
               <label className={styles.authField}>Status<select value={editingPackage.status} onChange={(event) => setEditingPackage({ ...editingPackage, status: event.target.value as Package["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
-              <div className={styles.catalogueActions}><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
+              <div><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
             </form>
           </section>}
         {packages.some((item) => item.division) && <section className={styles.catalogueListCard}>
