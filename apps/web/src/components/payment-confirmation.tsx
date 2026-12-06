@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
   receiptNumber: string;
+  invoiceNumber: string;
   projectNumber: string | null;
   consultationReference: string | null;
   amount: number;
@@ -59,14 +60,17 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       "I've completed my consultation commitment payment and would like to schedule my consultation.",
       "",
       "PAYMENT RECEIPT",
-      "Receipt: " + receipt.receiptNumber,
+      "Receipt number: " + receipt.receiptNumber,
+      "Invoice number: " + receipt.invoiceNumber,
       "Payment reference: " + result.reference,
-      "Amount paid: " + formatMoney(receipt.amount, receipt.currency),
-      "Payment status: Successful",
-      receipt.projectNumber ? "Project: " + receipt.projectNumber : "",
+      "Amount received: " + formatMoney(receipt.amount, receipt.currency),
+      "Payment status: PAID",
+      "Payment method: Paystack",
+      receipt.paidAt ? "Date paid: " + new Date(receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "",
+      receipt.projectNumber ? "Project reference: " + receipt.projectNumber : "",
       receipt.consultationReference ? "Consultation reference: " + receipt.consultationReference : "",
       "",
-      "SELECTED " + (selected.length === 1 ? "SERVICE" : "SERVICES"),
+      "SELECTED PACKAGE(S) AND SERVICE(S)",
       ...(selected.length ? selected : ["Details available on request"]),
       "",
       "Please let me know the next steps for scheduling my consultation.",
@@ -93,8 +97,12 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
             <div><h2>Payment receipt</h2><p>Your verified payment details</p></div>
           </div>
           <div className="checkout-summary-math">
-            <div><span>Receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            <div><span>Amount paid</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
+            <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
+            <div><span>Invoice number</span><strong>{result.receipt.invoiceNumber}</strong></div>
+            <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
+            <div><span>Payment method</span><strong>Paystack</strong></div>
+            <div><span>Payment status</span><strong>PAID</strong></div>
+            {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
             {result.receipt.projectNumber && <div><span>Project</span><strong>{result.receipt.projectNumber}</strong></div>}
             {result.receipt.consultationReference && <div><span>Consultation reference</span><strong>{result.receipt.consultationReference}</strong></div>}
             <div><span>Payment reference</span><strong>{result.reference}</strong></div>
@@ -109,6 +117,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       ) : (
         <p>Your payment is verified. Your receipt details are still being prepared; you can still contact the team using your payment reference.</p>
       )}
+      {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download official receipt <span aria-hidden="true">↓</span></a>}
       {whatsappUrl ? (
         <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
           Continue to WhatsApp <span aria-hidden="true">↗</span>
