@@ -1,6 +1,12 @@
 -- Reevizit manual receipt capture and statement/settlement reconciliation foundation.
 -- No existing payment, expense or statement history is backfilled.
 
+alter table public.reevizit_payments
+  drop constraint if exists reevizit_payments_provider_check;
+alter table public.reevizit_payments
+  add constraint reevizit_payments_provider_check
+  check (provider in ('paystack','crypto_manual','manual_bank_transfer','manual_cash','manual_pos','manual_other'));
+
 create table if not exists public.reevizit_bank_statement_imports (
   id uuid primary key default gen_random_uuid(),
   import_reference text not null unique,
