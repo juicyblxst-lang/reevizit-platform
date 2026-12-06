@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import styles from "../admin.module.css";
 
 type Quote = { id:string; quote_number:string; inquiry_id:string|null; client_name:string; client_email:string; currency:"NGN"|"USD"; current_version:number; status:string; valid_until:string|null };
-type Project = { id:string; project_number:string; title:string; client_name:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
+type Project = { id:string; project_number:string; title:string; client_name:string; client_email:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
 type Invoice = { id:string; invoice_number:string; project_id:string; currency:string; total:number; status:string; due_date:string|null };
 type Inquiry = { id:string; reference:string; name:string; email:string; status:string };
 type Consultation = {id:string;reference:string;client_email:string;selected_services:Array<{name:string}>;selected_packages:Array<{name:string}>;starting_value_usd:number;commitment_fee_usd:number;commitment_fee_ngn:number;payment_status:string;credit_status:string;fx_rate_value:number;fx_rate_source:string;amount_credited_project_currency:number;agreed_project_id:string|null};
@@ -169,8 +169,7 @@ export default function AdminOperationsPage(){
     <label className={styles.authField}>Paid consultation commitment (optional)
      <select value={invoiceConsultation} onChange={e=>setInvoiceConsultation(e.target.value)}>
       <option value="">No consultation credit</option>
-      {consultations.filter(c=>projects.find(p=>p.id===invoiceProject)?.client_name && c.client_email.toLowerCase()===(projects.find(p=>p.id===invoiceProject)?.client_name??"").toLowerCase()).map(c=><option key={c.id} value={c.id}>{c.reference} · {money(Number(c.commitment_fee_usd),"USD")} credit · {c.client_email}</option>)}
-      {consultations.filter(c=>!projects.find(p=>p.id===invoiceProject) || c.client_email.toLowerCase()!== (projects.find(p=>p.id===invoiceProject)?.client_name??"").toLowerCase()).map(c=><option key={c.id} value={c.id} disabled>{c.reference} · {money(Number(c.commitment_fee_usd),"USD")} · {c.client_email} (different client)</option>)}
+      {consultations.filter(c=>projects.find(p=>p.id===invoiceProject)?.client_email && c.client_email.toLowerCase()===projects.find(p=>p.id===invoiceProject)!.client_email.toLowerCase()).map(c=><option key={c.id} value={c.id}>{c.reference} · {money(Number(c.commitment_fee_usd),"USD")} credit</option>)}
      </select>
     </label>
     <p>Only paid, unapplied commitments can be credited. The system validates that the consultation email matches the project and converts the USD credit using the agreed quote’s saved FX rate.</p>
