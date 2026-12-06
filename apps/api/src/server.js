@@ -1057,6 +1057,53 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response, 201, { rate: result }); return;
   }
 
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/operations/tasks"){
+    const status=url.searchParams.get("status");
+    const limit=Math.max(1,Math.min(200,Number(url.searchParams.get("limit")??"100")||100));
+    const query=new URLSearchParams({select:"*",order:"priority.desc,due_at.asc,created_at.desc",limit:String(limit)});
+    if(status&&["open","in_progress","waiting","completed","cancelled"].includes(status))query.set("status","eq."+status);
+    const [tasks,activity]=await Promise.all([
+      databaseGet("reevizit_operations_tasks?"+query.toString()),
+      databaseGet("reevizit_operations_task_activity?select=*&order=created_at.desc&limit=200")
+    ]);
+    sendJson(response,200,{tasks:tasks.data,activity:activity.data});return;
+  }
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/operations/tasks"){
+    const input=await readJson(request);
+    if(typeof input.title!=="string"||input.title.trim().length<3||input.title.length>180||
+      !["consultation_followup","payment_followup","refund_review","reconciliation","expense_review","admin","other"].includes(input.task_type)||
+      !["low","normal","high","urgent"].includes(input.priority??"normal")||
+      (input.description!=null&&typeof input.description!=="string")||
+      (input.assigned_to!=null&&!UUID_PATTERN.test(input.assigned_to))||
+      (input.linked_entity_id!=null&&!UUID_PATTERN.test(input.linked_entity_id))){
+      sendJson(response,422,{error:{code:"INVALID_TASK",message:"Check the task title, type, priority, assignee and linked record."}});return;
+    }
+    const task=await callAdminRpc("reevizit_admin_create_operations_task",{
+      p_title:input.title,p_description:input.description??null,p_task_type:input.task_type,
+      p_priority:input.priority??"normal",p_due_at:input.due_at?new Date(input.due_at).toISOString():null,
+      p_assigned_to:input.assigned_to??null,p_linked_entity_type:input.linked_entity_type??null,
+      p_linked_entity_id:input.linked_entity_id??null,p_actor_user_id:user.id
+    });
+    sendJson(response,201,{task});return;
+  }
+  const taskMatch=url.pathname.match(/^\/api\/v1\/admin\/operations\/tasks\/([^/]+)$/);
+  if(request.method==="POST"&&taskMatch){
+    if(!UUID_PATTERN.test(taskMatch[1])){sendJson(response,404,{error:{code:"TASK_NOT_FOUND",message:"Task not found."}});return;}
+    const input=await readJson(request);
+    if((input.status!=null&&!["open","in_progress","waiting","completed","cancelled"].includes(input.status))||
+      (input.priority!=null&&!["low","normal","high","urgent"].includes(input.priority))||
+      (input.assigned_to!=null&&!UUID_PATTERN.test(input.assigned_to))||
+      (input.note!=null&&typeof input.note!=="string")){
+      sendJson(response,422,{error:{code:"INVALID_TASK_UPDATE",message:"Check the task status, priority, assignee and note."}});return;
+    }
+    const task=await callAdminRpc("reevizit_admin_update_operations_task",{
+      p_task_id:taskMatch[1],p_status:input.status??null,p_priority:input.priority??null,
+      p_due_at:input.due_at?new Date(input.due_at).toISOString():null,
+      p_assigned_to:input.assigned_to??null,p_note:input.note??null,p_actor_user_id:user.id
+    });
+    sendJson(response,200,{task});return;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/accounting") {
     const [trialBalance,profitAndLoss,journals]=await Promise.all([
       databaseGet("reevizit_trial_balance?select=*&order=currency.asc,account_code.asc"),
