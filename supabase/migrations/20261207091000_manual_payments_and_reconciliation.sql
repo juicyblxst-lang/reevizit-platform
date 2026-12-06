@@ -68,6 +68,9 @@ create table if not exists public.reevizit_paystack_settlement_payments (
   primary key(settlement_id,payment_id)
 );
 
+create unique index if not exists reevizit_settlement_payment_once_uidx
+  on public.reevizit_paystack_settlement_payments(payment_id);
+
 create or replace function public.reevizit_admin_record_manual_payment(
   p_invoice_id uuid,
   p_amount numeric,
@@ -235,6 +238,7 @@ begin
     if not found then raise exception 'Settlement contains an unknown or ineligible payment' using errcode='23503'; end if;
     if (v_item->>'allocated_gross')::numeric<=0
       or (v_item->>'allocated_gross')::numeric<>round((v_item->>'allocated_gross')::numeric,2)
+      or (v_item->>'allocated_gross')::numeric>v_payment.amount_received
       or exists(select 1 from public.reevizit_paystack_settlement_payments where payment_id=v_payment.id) then
       raise exception 'Invalid or already allocated settlement payment' using errcode='23514';
     end if;
