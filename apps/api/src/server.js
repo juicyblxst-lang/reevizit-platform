@@ -835,24 +835,50 @@ async function handleAdminRequest(request, response, url) {
     sendPdf(response,invoice.invoice_number+".pdf",lines);return;
   }
 
-  const receiptPdfMatch = url.pathname.match(/^\/api\/v1\/admin\/receipts\/([^/]+)\/pdf$/);
+  const receiptPdfMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/receipts\\/([^/]+)\\/pdf$/);
   if (request.method === "GET" && receiptPdfMatch) {
     if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
     const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&select=*&limit=1");
     if (!receipts.data.length) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
     const receipt=receipts.data[0];
-    const [payments,invoices]=await Promise.all([
-      databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&select=*&limit=1"),
-      databaseGet("reevizit_invoices?id=eq."+receipt.invoice_id+"&select=invoice_number,project_id&limit=1"),
-    ]);
-    const project=invoices.data[0]?await databaseGet("reevizit_projects?id=eq."+invoices.data[0].project_id+"&select=client_name,client_email&limit=1"):{data:[]};
+    const payments=await databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&select=*&limit=1");
     const payment=payments.data[0]??{};
+    if (receipt.consultation_id) {
+      const consultations=await databaseGet("reevizit_consultations?id=eq."+receipt.consultation_id+"&select=reference,client_email,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
+      const consultation=consultations.data[0];
+      if (!consultation) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Consultation receipt details not found."}});return; }
+      const packages=(consultation.selected_packages??[]).map((item)=>item.name).filter(Boolean);
+      const services=(consultation.selected_services??[]).map((item)=>item.name).filter(Boolean);
+      sendPdf(response,receipt.receipt_number+".pdf",[
+        "REEVIZIT","OFFICIAL PAYMENT RECEIPT","",receipt.receipt_number,
+        "Consultation: "+consultation.reference,
+        "Client email: "+consultation.client_email,
+        "Description: Non-refundable consultation commitment payment",
+        "Provider: "+payment.provider,
+        "Provider reference: "+payment.provider_reference,
+        "Date received: "+(receipt.issued_at??payment.received_at??""),
+        "Currency: "+receipt.currency,
+        "Amount received: "+receipt.amount+" "+receipt.currency,
+        "Commitment credit if project proceeds: USD "+Number(consultation.commitment_fee_usd).toFixed(2),
+        "Selected work starting value: USD "+Number(consultation.starting_value_usd).toFixed(2),
+        "Credit status: "+consultation.credit_status,
+        "","SELECTED PACKAGES AND SERVICES",
+        ...packages.map((name)=>"Package: "+name),
+        ...services.map((name)=>"Service: "+name),
+        "","This receipt confirms payment of the consultation commitment. The USD commitment value is credited toward the agreed project budget if both parties proceed.",
+      ]);
+      return;
+    }
+    const invoices=receipt.invoice_id
+      ? await databaseGet("reevizit_invoices?id=eq."+receipt.invoice_id+"&select=invoice_number,project_id&limit=1")
+      : {data:[]};
+    const project=invoices.data[0]?await databaseGet("reevizit_projects?id=eq."+invoices.data[0].project_id+"&select=client_name,client_email&limit=1"):{data:[]};
     sendPdf(response,receipt.receipt_number+".pdf",["REEVIZIT","PAYMENT RECEIPT","",receipt.receipt_number,
       "Invoice: "+(invoices.data[0]?.invoice_number??""),"Client: "+(project.data[0]?.client_name??""),
       "Email: "+(project.data[0]?.client_email??""),"Provider: "+payment.provider,
-      "Provider reference: "+payment.provider_reference,"Date received: "+payment.received_at,
+      "Provider reference: "+payment.provider_reference,"Date received: "+(receipt.issued_at??payment.received_at??""),
       "Currency: "+receipt.currency,"Amount applied: "+receipt.amount+" "+receipt.currency,
-      "","This receipt records an amount applied to the invoice ledger after provider verification."]);
+      "","This receipt records a verified payment received by Reevizit."]);
     return;
   }
 
