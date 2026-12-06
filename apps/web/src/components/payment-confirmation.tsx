@@ -10,6 +10,8 @@ type Receipt = {
   consultationReference: string | null;
   amount: number;
   currency: string;
+  commitmentFeeUsd?: number;
+  startingValueUsd?: number;
   paidAt: string | null;
   services: string[];
   packages: string[];
@@ -61,7 +63,6 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       "",
       "PAYMENT RECEIPT",
       "Receipt number: " + receipt.receiptNumber,
-      receipt.consultationReference ? "Consultation reference: " + receipt.consultationReference : "",
       "Payment reference: " + result.reference,
       "Amount received: " + formatMoney(receipt.amount, receipt.currency),
       "Payment status: PAID",
@@ -100,6 +101,8 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
             {result.receipt.invoiceNumber && <div><span>Invoice number</span><strong>{result.receipt.invoiceNumber}</strong></div>}
             <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
+            {result.receipt.commitmentFeeUsd != null && <div><span>Commitment credit if project proceeds</span><strong>{formatMoney(result.receipt.commitmentFeeUsd, "USD")}</strong></div>}
+            {result.receipt.startingValueUsd != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueUsd, "USD")}</strong></div>}
             <div><span>Payment method</span><strong>Paystack</strong></div>
             <div><span>Payment status</span><strong>PAID</strong></div>
             {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
