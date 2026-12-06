@@ -25,14 +25,21 @@ invoice_checks as (
  left join refund_totals r on r.invoice_id=i.id and r.currency=i.currency
  left join receipt_totals rc on rc.invoice_id=i.id and rc.currency=i.currency
 ),
+consultation_payment_totals as (
+ select consultation_id,sum(amount_applied) filter(where status='confirmed')::numeric(18,2) applied_payments
+ from public.reevizit_payments where consultation_id is not null group by consultation_id
+),
+consultation_receipt_totals as (
+ select consultation_id,sum(amount)::numeric(18,2) issued_receipts
+ from public.reevizit_receipts where consultation_id is not null group by consultation_id
+),
 consultation_checks as (
  select c.id,c.reference,c.commitment_fee_ngn,c.payment_status,c.credit_status,
-  coalesce(sum(p.amount_applied) filter(where p.status='confirmed'),0)::numeric(18,2) applied_payments,
-  coalesce(sum(r.amount),0)::numeric(18,2) issued_receipts
+  coalesce(p.applied_payments,0)::numeric(18,2) applied_payments,
+  coalesce(r.issued_receipts,0)::numeric(18,2) issued_receipts
  from public.reevizit_consultations c
- left join public.reevizit_payments p on p.consultation_id=c.id
- left join public.reevizit_receipts r on r.consultation_id=c.id
- group by c.id,c.reference,c.commitment_fee_ngn,c.payment_status,c.credit_status
+ left join consultation_payment_totals p on p.consultation_id=c.id
+ left join consultation_receipt_totals r on r.consultation_id=c.id
 ),
 discrepancies as (
  select 'invoice_balance_mismatch'::text type,id entity_id,invoice_number reference,currency,
