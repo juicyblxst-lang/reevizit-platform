@@ -1160,6 +1160,14 @@ async function handleAdminRequest(request, response, url) {
     ]);
     sendJson(response,200,{imports:imports.data,lines:lines.data,settlements:settlements.data});return;
   }
+  const statementAutoMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/auto-match$/);
+  if(request.method==="POST"&&statementAutoMatch){
+    if(!UUID_PATTERN.test(statementAutoMatch[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
+    const result=await callAdminRpc("reevizit_admin_auto_match_statement_line",{
+      p_statement_line_id:statementAutoMatch[1],p_actor_user_id:user.id
+    });
+    sendJson(response,200,{line:result});return;
+  }
   const statementMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/match$/);
   if(request.method==="POST"&&statementMatch){
     if(!UUID_PATTERN.test(statementMatch[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
