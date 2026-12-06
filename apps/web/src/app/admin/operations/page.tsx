@@ -31,7 +31,9 @@ export default function AdminOperationsPage(){
  const [invoiceNotesDraft,setInvoiceNotesDraft]=useState("");
  const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
  const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
- const [inquiries,setInquiries]=useState<Inquiry[]>([]);\n const [consultations,setConsultations]=useState<Consultation[]>([]);\n const [invoiceConsultation,setInvoiceConsultation]=useState("");
+ const [inquiries,setInquiries]=useState<Inquiry[]>([]);
+ const [consultations,setConsultations]=useState<Consultation[]>([]);
+ const [invoiceConsultation,setInvoiceConsultation]=useState("");
  const [selectedQuote,setSelectedQuote]=useState<any>(null);
  const [selectedProject,setSelectedProject]=useState<any>(null);
  const [selectedInvoice,setSelectedInvoice]=useState<any>(null);
