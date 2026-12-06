@@ -1,0 +1,269 @@
+-- Reevizit manual receipt capture and statement/settlement reconciliation foundation.
+-- No existing payment, expense or statement history is backfilled.
+
+create table if not exists public.reevizit_bank_statement_imports (
+  id uuid primary key default gen_random_uuid(),
+  import_reference text not null unique,
+  account_code text not null references public.reevizit_accounts(account_code),
+  currency text not null check (currency in ('NGN','USD')),
+  statement_from date,
+  statement_to date,
+  source_filename text,
+  imported_by uuid,
+  imported_at timestamptz not null default now(),
+  row_count integer not null default 0 check (row_count>=0),
+  metadata jsonb not null default '{}'::jsonb
+);
+
+create table if not exists public.reevizit_bank_statement_lines (
+  id uuid primary key default gen_random_uuid(),
+  import_id uuid not null references public.reevizit_bank_statement_imports(id) on delete restrict,
+  transaction_date timestamptz not null,
+  currency text not null check (currency in ('NGN','USD')),
+  direction text not null check (direction in ('credit','debit')),
+  amount numeric(20,2) not null check (amount>0),
+  reference text,
+  description text,
+  external_transaction_id text,
+  match_status text not null default 'unmatched' check (match_status in ('unmatched','matched','ignored')),
+  matched_payment_id uuid references public.reevizit_payments(id),
+  matched_refund_id uuid references public.reevizit_refunds(id),
+  matched_at timestamptz,
+  matched_by uuid,
+  created_at timestamptz not null default now(),
+  constraint reevizit_statement_line_one_match check (
+    not (matched_payment_id is not null and matched_refund_id is not null)
+  )
+);
+
+create unique index if not exists reevizit_statement_external_tx_unique
+ on public.reevizit_bank_statement_lines(import_id,external_transaction_id)
+ where external_transaction_id is not null;
+create index if not exists reevizit_statement_unmatched_idx
+ on public.reevizit_bank_statement_lines(match_status,transaction_date);
+create index if not exists reevizit_statement_reference_idx
+ on public.reevizit_bank_statement_lines(reference);
+
+create table if not exists public.reevizit_paystack_settlements (
+  id uuid primary key default gen_random_uuid(),
+  settlement_reference text not null unique,
+  currency text not null check (currency='NGN'),
+  gross_amount numeric(20,2) not null check (gross_amount>0),
+  fees_amount numeric(20,2) not null default 0 check (fees_amount>=0),
+  net_amount numeric(20,2) not null check (net_amount>=0),
+  settled_at timestamptz not null,
+  bank_reference text,
+  bank_statement_line_id uuid references public.reevizit_bank_statement_lines(id),
+  status text not null default 'recorded' check (status in ('recorded','matched','review_required')),
+  recorded_by uuid,
+  created_at timestamptz not null default now(),
+  notes text,
+  constraint reevizit_settlement_net_check check (gross_amount-fees_amount=net_amount)
+);
+
+create table if not exists public.reevizit_paystack_settlement_payments (
+  settlement_id uuid not null references public.reevizit_paystack_settlements(id) on delete restrict,
+  payment_id uuid not null references public.reevizit_payments(id) on delete restrict,
+  allocated_gross numeric(20,2) not null check (allocated_gross>0),
+  primary key(settlement_id,payment_id)
+);
+
+create or replace function public.reevizit_admin_record_manual_payment(
+  p_invoice_id uuid,
+  p_amount numeric,
+  p_currency text,
+  p_method text,
+  p_reference text,
+  p_received_at timestamptz,
+  p_notes text default null,
+  p_actor_user_id uuid default null
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_invoice public.reevizit_invoices;
+  v_payment public.reevizit_payments;
+  v_receipt public.reevizit_receipts;
+  v_provider text;
+  v_reference text;
+  v_balance numeric(20,2);
+begin
+  if p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
+    or p_currency not in ('NGN','USD')
+    or p_method not in ('bank_transfer','cash','pos','other')
+    or (p_reference is not null and length(btrim(p_reference))>160)
+    or (p_notes is not null and length(p_notes)>2000)
+    or p_received_at is null then
+    raise exception 'Invalid manual payment details' using errcode='22023';
+  end if;
+  select * into v_invoice from public.reevizit_invoices where id=p_invoice_id for update;
+  if not found or v_invoice.status not in ('issued','partially_paid','overdue') then
+    raise exception 'Invoice is not open for payment' using errcode='23514';
+  end if;
+  if v_invoice.currency<>p_currency then
+    raise exception 'Payment currency must match invoice currency' using errcode='23514';
+  end if;
+  v_balance:=v_invoice.total-v_invoice.amount_paid;
+  if p_amount>v_balance then
+    raise exception 'Payment exceeds the outstanding invoice balance' using errcode='23514';
+  end if;
+  v_provider:='manual_'||p_method;
+  v_reference:=coalesce(nullif(btrim(p_reference),''),'MANUAL-'||replace(gen_random_uuid()::text,'-',''));
+  if exists(select 1 from public.reevizit_payments where provider=v_provider and provider_reference=v_reference) then
+    raise exception 'This manual payment reference has already been recorded' using errcode='23505';
+  end if;
+
+  insert into public.reevizit_payments(
+    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,currency,
+    amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id
+  ) values (
+    p_invoice_id,null,v_provider,null,v_reference,p_currency,p_amount,p_amount,
+    'confirmed',p_received_at,p_received_at,null
+  ) returning * into v_payment;
+
+  update public.reevizit_invoices
+    set amount_paid=amount_paid+p_amount,
+      status=case when amount_paid+p_amount>=total then 'paid' else 'partially_paid' end,
+      updated_at=now()
+    where id=p_invoice_id;
+
+  insert into public.reevizit_receipts(
+    receipt_number,payment_id,invoice_id,consultation_id,currency,amount,issued_by
+  ) values (
+    'RCT-'||to_char(p_received_at,'YYYY')||'-'||lpad(nextval('public.reevizit_receipt_ref_seq')::text,6,'0'),
+    v_payment.id,p_invoice_id,null,p_currency,p_amount,p_actor_user_id
+  ) returning * into v_receipt;
+
+  insert into public.reevizit_financial_activity(entity_type,entity_id,event_type,metadata,actor_user_id)
+  values('payment',v_payment.id,'manual_payment_recorded',
+    jsonb_build_object('method',p_method,'reference',v_reference,'notes',p_notes,'amount',p_amount,'currency',p_currency),
+    p_actor_user_id);
+
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('manual_payment_recorded','payment',v_payment.id::text,
+    jsonb_build_object('invoice_id',p_invoice_id,'receipt_number',v_receipt.receipt_number,'amount',p_amount,'currency',p_currency,'method',p_method),
+    p_actor_user_id);
+
+  return jsonb_build_object('payment',to_jsonb(v_payment),'receipt',to_jsonb(v_receipt));
+end $$;
+
+create or replace function public.reevizit_admin_match_statement_line(
+  p_statement_line_id uuid,
+  p_payment_id uuid,
+  p_refund_id uuid,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_line public.reevizit_bank_statement_lines;
+  v_payment public.reevizit_payments;
+  v_refund public.reevizit_refunds;
+begin
+  select * into v_line from public.reevizit_bank_statement_lines where id=p_statement_line_id for update;
+  if not found or v_line.match_status<>'unmatched' then
+    raise exception 'Statement line is not available for matching' using errcode='23514';
+  end if;
+  if (p_payment_id is null)=(p_refund_id is null) then
+    raise exception 'Choose exactly one payment or refund' using errcode='22023';
+  end if;
+  if p_payment_id is not null then
+    select * into v_payment from public.reevizit_payments where id=p_payment_id;
+    if not found or v_line.direction<>'credit' or v_line.currency<>v_payment.currency
+      or v_line.amount<>v_payment.amount_received
+      or (v_line.reference is not null and v_line.reference not in (v_payment.provider_reference, v_payment.provider_transaction_id)) then
+      raise exception 'Statement line does not match the selected payment' using errcode='23514';
+    end if;
+  else
+    select * into v_refund from public.reevizit_refunds where id=p_refund_id;
+    if not found or v_line.direction<>'debit' or v_line.currency<>v_refund.currency
+      or v_line.amount<>v_refund.amount
+      or (v_line.reference is not null and v_line.reference not in (v_refund.provider_refund_reference,v_refund.provider_refund_id)) then
+      raise exception 'Statement line does not match the selected refund' using errcode='23514';
+    end if;
+  end if;
+  update public.reevizit_bank_statement_lines set
+    match_status='matched',matched_payment_id=p_payment_id,matched_refund_id=p_refund_id,
+    matched_at=now(),matched_by=p_actor_user_id
+  where id=p_statement_line_id returning * into v_line;
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('bank_statement_line_matched','bank_statement_line',v_line.id::text,
+    jsonb_build_object('payment_id',p_payment_id,'refund_id',p_refund_id,'amount',v_line.amount,'currency',v_line.currency),
+    p_actor_user_id);
+  return to_jsonb(v_line);
+end $$;
+
+create or replace function public.reevizit_admin_record_paystack_settlement(
+  p_settlement_reference text,
+  p_gross_amount numeric,
+  p_fees_amount numeric,
+  p_settled_at timestamptz,
+  p_bank_reference text,
+  p_payment_allocations jsonb,
+  p_notes text,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_settlement public.reevizit_paystack_settlements;
+  v_item jsonb;
+  v_payment public.reevizit_payments;
+  v_total numeric(20,2):=0;
+begin
+  if length(btrim(coalesce(p_settlement_reference,''))) not between 3 and 160
+    or p_gross_amount is null or p_gross_amount<=0 or p_gross_amount<>round(p_gross_amount,2)
+    or p_fees_amount is null or p_fees_amount<0 or p_fees_amount>p_gross_amount
+    or p_fees_amount<>round(p_fees_amount,2) or p_settled_at is null
+    or jsonb_typeof(p_payment_allocations)<>'array'
+    or jsonb_array_length(p_payment_allocations)=0 or jsonb_array_length(p_payment_allocations)>500
+    or (p_notes is not null and length(p_notes)>2000) then
+    raise exception 'Invalid Paystack settlement details' using errcode='22023';
+  end if;
+  if exists(select 1 from public.reevizit_paystack_settlements where settlement_reference=p_settlement_reference) then
+    raise exception 'Settlement reference already exists' using errcode='23505';
+  end if;
+
+  insert into public.reevizit_paystack_settlements(
+    settlement_reference,currency,gross_amount,fees_amount,net_amount,settled_at,bank_reference,recorded_by,notes
+  ) values (
+    btrim(p_settlement_reference),'NGN',p_gross_amount,p_fees_amount,p_gross_amount-p_fees_amount,
+    p_settled_at,nullif(btrim(p_bank_reference),''),p_actor_user_id,p_notes
+  ) returning * into v_settlement;
+
+  for v_item in select value from jsonb_array_elements(p_payment_allocations) loop
+    select * into v_payment from public.reevizit_payments
+      where id=(v_item->>'payment_id')::uuid and provider='paystack'
+        and currency='NGN' and status in ('confirmed','exception_review');
+    if not found then raise exception 'Settlement contains an unknown or ineligible payment' using errcode='23503'; end if;
+    if (v_item->>'allocated_gross')::numeric<=0
+      or (v_item->>'allocated_gross')::numeric<>round((v_item->>'allocated_gross')::numeric,2)
+      or exists(select 1 from public.reevizit_paystack_settlement_payments where payment_id=v_payment.id) then
+      raise exception 'Invalid or already allocated settlement payment' using errcode='23514';
+    end if;
+    insert into public.reevizit_paystack_settlement_payments(settlement_id,payment_id,allocated_gross)
+      values(v_settlement.id,v_payment.id,(v_item->>'allocated_gross')::numeric);
+    v_total:=v_total+(v_item->>'allocated_gross')::numeric;
+  end loop;
+  if v_total<>p_gross_amount then
+    raise exception 'Settlement payment allocations (%) must equal gross amount (%)',v_total,p_gross_amount using errcode='23514';
+  end if;
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('paystack_settlement_recorded','paystack_settlement',v_settlement.id::text,
+    jsonb_build_object('gross_amount',p_gross_amount,'fees_amount',p_fees_amount,'net_amount',v_settlement.net_amount,'payment_count',jsonb_array_length(p_payment_allocations)),
+    p_actor_user_id);
+  return to_jsonb(v_settlement);
+end $$;
+
+alter table public.reevizit_bank_statement_imports enable row level security;
+alter table public.reevizit_bank_statement_lines enable row level security;
+alter table public.reevizit_paystack_settlements enable row level security;
+alter table public.reevizit_paystack_settlement_payments enable row level security;
+revoke all on public.reevizit_bank_statement_imports,public.reevizit_bank_statement_lines,
+  public.reevizit_paystack_settlements,public.reevizit_paystack_settlement_payments from anon,authenticated;
+grant all on public.reevizit_bank_statement_imports,public.reevizit_bank_statement_lines,
+  public.reevizit_paystack_settlements,public.reevizit_paystack_settlement_payments to service_role;
+
+revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid) to service_role;
+grant execute on function public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid) to service_role;
+grant execute on function public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid) to service_role;
