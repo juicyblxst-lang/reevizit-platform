@@ -526,11 +526,46 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
     }
-    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&select=status,amount_received,amount_applied&limit=1");
-    const paymentStatus = recorded.data[0]?.status;
+    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&select=status,amount_received,amount_applied,currency,confirmed_at,invoice_id&limit=1");
+    const payment = recorded.data[0];
+    const paymentStatus = payment?.status;
+    let receipt = null;
+    if (paymentStatus === "confirmed" && payment.invoice_id) {
+      const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&select=id,invoice_number,project_id,currency,total,amount_paid,status,issued_at&limit=1");
+      const invoice = invoiceResult.data[0];
+      if (invoice) {
+        const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&select=project_number,inquiry_id,title&limit=1");
+        const project = projectResult.data[0];
+        const inquiryId = project?.inquiry_id;
+        let services = [];
+        let packages = [];
+        if (inquiryId) {
+          const [serviceResult, packageResult] = await Promise.all([
+            databaseGet("reevizit_inquiry_services?inquiry_id=eq." + encodeURIComponent(inquiryId) + "&select=service_name_snapshot&order=created_at.asc"),
+            databaseGet("reevizit_inquiry_packages?inquiry_id=eq." + encodeURIComponent(inquiryId) + "&select=package_name_snapshot&order=created_at.asc"),
+          ]);
+          services = serviceResult.data.map((item) => item.service_name_snapshot).filter(Boolean);
+          packages = packageResult.data.map((item) => item.package_name_snapshot).filter(Boolean);
+        }
+        const inquiryResult = inquiryId
+          ? await databaseGet("reevizit_inquiries?id=eq." + encodeURIComponent(inquiryId) + "&select=reference&limit=1")
+          : { data: [] };
+        receipt = {
+          receiptNumber: invoice.invoice_number,
+          projectNumber: project?.project_number ?? null,
+          consultationReference: inquiryResult.data[0]?.reference ?? null,
+          amount: Number(payment.amount_received ?? payment.amount_applied ?? invoice.amount_paid ?? 0),
+          currency: payment.currency ?? invoice.currency ?? "NGN",
+          paidAt: payment.confirmed_at ?? data.paid_at ?? data.transaction_date ?? null,
+          services,
+          packages,
+        };
+      }
+    }
     sendJson(response, 200, {
       status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
       reference,
+      receipt,
     });
     return true;
   }
