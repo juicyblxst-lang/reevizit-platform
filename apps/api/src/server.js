@@ -1057,6 +1057,89 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response, 201, { rate: result }); return;
   }
 
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/accounting") {
+    const [trialBalance,profitAndLoss,journals]=await Promise.all([
+      databaseGet("reevizit_trial_balance?select=*&order=currency.asc,account_code.asc"),
+      databaseGet("reevizit_profit_and_loss?select=*&order=currency.asc"),
+      databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,status,effective_at,posted_at,reversal_of&order=effective_at.desc&limit=100"),
+    ]);
+    sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data});
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/manual-payments") {
+    const input=await readJson(request);
+    if(!UUID_PATTERN.test(input.invoice_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
+      !["NGN","USD"].includes(input.currency)||!["bank_transfer","cash","pos","other"].includes(input.method)||
+      (input.reference!=null&&typeof input.reference!=="string")||
+      (input.notes!=null&&typeof input.notes!=="string")||!input.received_at||!Number.isFinite(Date.parse(input.received_at))){
+      sendJson(response,422,{error:{code:"INVALID_MANUAL_PAYMENT",message:"Check the invoice, amount, currency, method, reference and received date."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_record_manual_payment",{
+      p_invoice_id:input.invoice_id,p_amount:Number(input.amount),p_currency:input.currency,p_method:input.method,
+      p_reference:input.reference??null,p_received_at:new Date(input.received_at).toISOString(),
+      p_notes:input.notes??null,p_actor_user_id:user.id,
+    });
+    sendJson(response,201,result);return;
+  }
+  const expensePaymentMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/expenses\/([^/]+)\/payment-status$/);
+  if(request.method==="POST"&&expensePaymentMatch){
+    if(!UUID_PATTERN.test(expensePaymentMatch[1])){sendJson(response,404,{error:{code:"EXPENSE_NOT_FOUND",message:"Expense not found."}});return;}
+    const input=await readJson(request);
+    const result=await callAdminRpc("reevizit_admin_set_expense_payment_status",{
+      p_expense_id:expensePaymentMatch[1],p_payment_status:input.payment_status,
+      p_payment_method:input.payment_method??null,p_payment_reference:input.payment_reference??null,
+      p_paid_at:input.paid_at?new Date(input.paid_at).toISOString():null,p_actor_user_id:user.id,
+    });
+    sendJson(response,200,{expense:result});return;
+  }
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
+    const input=await readJson(request);
+    if(!["NGN","USD"].includes(input.currency)||typeof input.account_code!=="string"||
+      !Array.isArray(input.lines)||input.lines.length<1||input.lines.length>10000){
+      sendJson(response,422,{error:{code:"INVALID_STATEMENT_IMPORT",message:"Provide a valid account, currency and statement rows."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_import_bank_statement",{
+      p_account_code:input.account_code,p_currency:input.currency,p_statement_from:input.statement_from??null,
+      p_statement_to:input.statement_to??null,p_source_filename:input.source_filename??null,
+      p_lines:input.lines,p_actor_user_id:user.id,
+    });
+    sendJson(response,201,{result});return;
+  }
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
+    const [imports,lines,settlements]=await Promise.all([
+      databaseGet("reevizit_bank_statement_imports?select=*&order=imported_at.desc&limit=50"),
+      databaseGet("reevizit_bank_statement_lines?select=*&order=transaction_date.desc&limit=200"),
+      databaseGet("reevizit_paystack_settlements?select=*&order=settled_at.desc&limit=100"),
+    ]);
+    sendJson(response,200,{imports:imports.data,lines:lines.data,settlements:settlements.data});return;
+  }
+  const statementMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/match$/);
+  if(request.method==="POST"&&statementMatch){
+    if(!UUID_PATTERN.test(statementMatch[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
+    const input=await readJson(request);
+    for(const key of ["payment_id","refund_id","settlement_id"]){if(input[key]!=null&&!UUID_PATTERN.test(input[key])){sendJson(response,422,{error:{code:"INVALID_MATCH_TARGET",message:"The selected matching record is invalid."}});return;}}
+    const result=await callAdminRpc("reevizit_admin_match_statement_line",{
+      p_statement_line_id:statementMatch[1],p_payment_id:input.payment_id??null,
+      p_refund_id:input.refund_id??null,p_settlement_id:input.settlement_id??null,p_actor_user_id:user.id,
+    });
+    sendJson(response,200,{line:result});return;
+  }
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/paystack-settlements"){
+    const input=await readJson(request);
+    if(!Array.isArray(input.payment_allocations)||!input.payment_allocations.length||!Number.isFinite(Number(input.gross_amount))||
+      !Number.isFinite(Number(input.fees_amount))||!input.settlement_reference||!input.settled_at||
+      !Number.isFinite(Date.parse(input.settled_at))){
+      sendJson(response,422,{error:{code:"INVALID_SETTLEMENT",message:"Check the settlement reference, amounts, date and payment allocations."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_record_paystack_settlement",{
+      p_settlement_reference:input.settlement_reference,p_gross_amount:Number(input.gross_amount),
+      p_fees_amount:Number(input.fees_amount),p_settled_at:new Date(input.settled_at).toISOString(),
+      p_bank_reference:input.bank_reference??null,p_payment_allocations:input.payment_allocations,
+      p_notes:input.notes??null,p_actor_user_id:user.id,
+    });
+    sendJson(response,201,{settlement:result});return;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/summary") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     const fromDate = from ? new Date(from) : new Date(new Date().getFullYear(), 0, 1);
