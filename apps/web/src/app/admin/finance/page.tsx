@@ -23,6 +23,41 @@ async function api(path:string,init:RequestInit={}) {
 }
 const money=(amount:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0);
 
+function parseStatementCsv(input:string){
+ const rows:string[][]=[];let row:string[]=[];let field="";let quoted=false;
+ for(let i=0;i<input.length;i++){
+  const ch=input[i];
+  if(quoted){
+   if(ch==='"'&&input[i+1]==='"'){field+='"';i++;}
+   else if(ch==='"')quoted=false;
+   else field+=ch;
+  }else if(ch==='"')quoted=true;
+  else if(ch===","){row.push(field);field="";}
+  else if(ch==="\\n"||ch==="\\r"){
+   if(ch==="\\r"&&input[i+1]==="\\n")i++;
+   row.push(field);field="";if(row.some(x=>x.trim()))rows.push(row);row=[];
+  }else field+=ch;
+ }
+ if(quoted)throw new Error("The CSV contains an unclosed quoted field.");
+ row.push(field);if(row.some(x=>x.trim()))rows.push(row);
+ if(rows.length<2)throw new Error("Add a CSV header and at least one statement row.");
+ const headers=rows[0].map(x=>x.trim().toLowerCase());
+ const dateIndex=headers.indexOf("transaction_date"),directionIndex=headers.indexOf("direction"),amountIndex=headers.indexOf("amount");
+ if(dateIndex<0||directionIndex<0||amountIndex<0)throw new Error("CSV needs transaction_date, direction and amount columns.");
+ const index=(name:string)=>headers.indexOf(name);
+ return rows.slice(1).map((values,i)=>{
+  const get=(key:string)=>{const at=index(key);return at<0?"":(values[at]??"").trim();};
+  const transactionDate=values[dateIndex]?.trim()??"";
+  const direction=values[directionIndex]?.trim().toLowerCase()??"";
+  const amount=Number(values[amountIndex]);
+  if(!Number.isFinite(Date.parse(transactionDate))||!["credit","debit"].includes(direction)||!Number.isFinite(amount)||amount<=0)
+   throw new Error("Invalid transaction date, direction or amount on CSV row "+(i+2)+".");
+  return {transaction_date:new Date(transactionDate).toISOString(),direction,amount,
+   reference:get("reference")||null,description:get("description")||null,
+   external_transaction_id:get("external_transaction_id")||null};
+ });
+}
+
 export default function AdminFinancePage(){
  const [summary,setSummary]=useState<CurrencySummary[]>([]);
  const [expenses,setExpenses]=useState<Expense[]>([]);
@@ -61,6 +96,12 @@ export default function AdminFinancePage(){
  const [manualReference,setManualReference]=useState("");
  const [manualReceivedAt,setManualReceivedAt]=useState(new Date().toISOString().slice(0,16));
  const [manualNotes,setManualNotes]=useState("");
+ const [statementAccount,setStatementAccount]=useState("1010");
+ const [statementCurrency,setStatementCurrency]=useState("NGN");
+ const [statementFrom,setStatementFrom]=useState(new Date().toISOString().slice(0,10));
+ const [statementTo,setStatementTo]=useState(new Date().toISOString().slice(0,10));
+ const [statementFilename,setStatementFilename]=useState("");
+ const [statementCsv,setStatementCsv]=useState("");
  const [expenseMethods,setExpenseMethods]=useState<Record<string,string>>({});
  const [expenseReferences,setExpenseReferences]=useState<Record<string,string>>({});
  const [checkoutUrl,setCheckoutUrl]=useState("");
@@ -95,6 +136,23 @@ export default function AdminFinancePage(){
   await run(async()=>{
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setPaymentAttemptKey(null);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook.");
+  });
+ }
+ async function importStatement(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{
+   const lines=parseStatementCsv(statementCsv);
+   await api("/finance/bank-statements",{method:"POST",body:JSON.stringify({
+    account_code:statementAccount,currency:statementCurrency,statement_from:statementFrom,
+    statement_to:statementTo,source_filename:statementFilename||null,lines
+   })});
+   setStatementCsv("");setStatementFilename("");setNotice("Bank statement imported. Unmatched rows are ready for reconciliation.");
+  });
+ }
+ async function autoMatchStatementLine(id:string){
+  await run(async()=>{
+   await api("/finance/statement-lines/"+id+"/auto-match",{method:"POST",body:"{}"});
+   setNotice("Statement line matched to its exact financial reference.");
   });
  }
  async function recordManualPayment(e:FormEvent){
@@ -159,6 +217,30 @@ export default function AdminFinancePage(){
     <div className={styles.financeMetric}><span>Outstanding invoices</span><strong>{money(item.outstanding,item.currency)}</strong></div>
    </section>)}</div>
 
+   <section className={styles.financeCard}>
+    <h2>Bank statement reconciliation</h2>
+    <p>Import a CSV statement, then match exact amount, currency and reference against receipts, refunds or Paystack settlement deposits.</p>
+    <form className={styles.financeForm} onSubmit={importStatement}>
+     <label>Bank account<select value={statementAccount} onChange={e=>{setStatementAccount(e.target.value);setStatementCurrency(e.target.value==="6010"?"USD":"NGN");}}>
+      <option value="1010">Bank · NGN</option><option value="1000">Cash · NGN</option><option value="6010">Bank · USD</option><option value="6000">Cash · USD</option>
+     </select></label>
+     <label>Currency<select value={statementCurrency} onChange={e=>setStatementCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
+     <label>Statement start<input type="date" value={statementFrom} onChange={e=>setStatementFrom(e.target.value)}/></label>
+     <label>Statement end<input type="date" value={statementTo} onChange={e=>setStatementTo(e.target.value)}/></label>
+     <label>Source filename<input maxLength={255} value={statementFilename} onChange={e=>setStatementFilename(e.target.value)} placeholder="e.g. December statement.csv"/></label>
+     <label>Statement CSV<textarea required rows={7} value={statementCsv} onChange={e=>setStatementCsv(e.target.value)} placeholder={"transaction_date,direction,amount,reference,description,external_transaction_id\\n2026-12-01T10:00:00Z,credit,25000,REF123,Client transfer,TX123"}/></label>
+     <p className={styles.authFoot}>Required columns: transaction_date, direction (credit/debit), amount. Optional: reference, description, external_transaction_id.</p>
+     <button className={styles.primaryButton} disabled={busy||!statementCsv.trim()}>Import statement CSV</button>
+    </form>
+    {bankReconciliation&&<>
+     <h3>Recent statement imports</h3>
+     {bankReconciliation.imports.length===0?<p>No statements imported yet.</p>:<table className={styles.financeTable}><thead><tr><th>Import</th><th>Account</th><th>Period</th><th>Rows</th><th>Imported</th></tr></thead><tbody>{bankReconciliation.imports.map((item:any)=><tr key={item.id}><td>{item.import_reference}</td><td>{item.account_code} · {item.currency}</td><td>{item.statement_from??"—"} to {item.statement_to??"—"}</td><td>{item.row_count}</td><td>{new Date(item.imported_at).toLocaleString()}</td></tr>)}</tbody></table>}
+     <h3>Statement lines</h3>
+     {bankReconciliation.lines.length===0?<p>No statement lines yet.</p>:<table className={styles.financeTable}><thead><tr><th>Date</th><th>Direction</th><th>Amount</th><th>Reference</th><th>Match</th></tr></thead><tbody>{bankReconciliation.lines.map((item:any)=><tr key={item.id}><td>{new Date(item.transaction_date).toLocaleDateString()}</td><td>{item.direction}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.reference??"—"}</td><td>{item.match_status==="unmatched"?<button type="button" disabled={busy||!item.reference} onClick={()=>void autoMatchStatementLine(item.id)}>Auto-match</button>:item.match_status}</td></tr>)}</tbody></table>}
+     <h3>Paystack settlements</h3>
+     {bankReconciliation.settlements.length===0?<p>No settlements recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Gross</th><th>Fees</th><th>Net</th><th>Status</th></tr></thead><tbody>{bankReconciliation.settlements.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}</td><td>{money(Number(item.gross_amount),item.currency)}</td><td>{money(Number(item.fees_amount),item.currency)}</td><td>{money(Number(item.net_amount),item.currency)}</td><td>{item.status}</td></tr>)}</tbody></table>}
+    </>}
+   </section>
    {accounting&&<section className={styles.financeCard}>
     <h2>Double-entry accounting</h2>
     <p>Posted journals only. NGN and USD are reported separately; no automatic currency netting.</p>
