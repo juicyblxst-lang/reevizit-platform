@@ -59,7 +59,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     return [
       "Hi Reevizit,",
       "",
-      "I've paid the non-refundable consultation commitment fee and would like to schedule my consultation.",
+      "I've paid the consultation commitment fee and would like to schedule my consultation.",
       "",
       "PAYMENT RECEIPT",
       "Receipt number: " + receipt.receiptNumber,
@@ -90,7 +90,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       <span className="checkout-confirmation-icon">✓</span>
       <p className="eyebrow">PAYMENT CONFIRMED</p>
       <h2>Your consultation commitment is secured.</h2>
-      <p>We’ve confirmed your non-refundable commitment payment. Send your receipt to our team on WhatsApp so we can arrange your consultation. If we agree to proceed with a project, this payment will be credited toward the agreed project budget.</p>
+      <p>We’ve confirmed your consultation commitment payment. Send your receipt to our team on WhatsApp so we can arrange your consultation. If we agree to proceed with a project, this payment will be credited toward the agreed project budget.</p>
       {result.receipt ? (
         <section className="checkout-card" aria-label="Payment receipt">
           <div className="checkout-card-heading">
