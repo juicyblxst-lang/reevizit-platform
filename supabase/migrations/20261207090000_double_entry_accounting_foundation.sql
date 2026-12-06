@@ -429,3 +429,19 @@ create trigger reevizit_refunds_accounting_post
 after insert or update of status on public.reevizit_refunds
 for each row execute function public.reevizit_account_for_successful_refund();
 
+
+
+-- The API uses the Supabase service role for admin operations. Do not expose journal
+-- posting primitives or financial statements to anonymous/authenticated client sessions.
+alter table public.reevizit_accounts enable row level security;
+alter table public.reevizit_journal_entries enable row level security;
+alter table public.reevizit_journal_lines enable row level security;
+revoke all on public.reevizit_accounts,public.reevizit_journal_entries,public.reevizit_journal_lines from anon,authenticated;
+grant all on public.reevizit_accounts,public.reevizit_journal_entries,public.reevizit_journal_lines to service_role;
+revoke all on public.reevizit_trial_balance,public.reevizit_profit_and_loss from anon,authenticated;
+grant select on public.reevizit_trial_balance,public.reevizit_profit_and_loss to service_role;
+revoke all on function public.reevizit_post_journal(text,uuid,text,text,text,jsonb,timestamptz,uuid,jsonb) from public,anon,authenticated;
+revoke all on function public.reevizit_reverse_journal(uuid,text,uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_post_journal(text,uuid,text,text,text,jsonb,timestamptz,uuid,jsonb) to service_role;
+grant execute on function public.reevizit_reverse_journal(uuid,text,uuid) to service_role;
+grant usage,select on sequence public.reevizit_journal_entry_ref_seq to service_role;
