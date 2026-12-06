@@ -12,7 +12,7 @@ type Consultation = {id:string;reference:string;client_email:string;payment_stat
 type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
 type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
 type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
-type Accounting = {trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
+type Accounting = {integrity?:{status:string;generated_at:string;ledger_enabled_at:string;checks:Record<string,number>;currency_balances:Array<{currency:string;debits:number;credits:number;difference:number;balanced:boolean}>};trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
 type BankReconciliation = {imports:any[];lines:any[];settlements:any[]};
 
 async function api(path:string,init:RequestInit={}) {
@@ -276,6 +276,12 @@ export default function AdminFinancePage(){
    {accounting&&<section className={styles.financeCard}>
     <h2>Double-entry accounting</h2>
     <p>Posted journals only. NGN and USD are reported separately; no automatic currency netting.</p>
+    {accounting.integrity&&<div className={styles.detailSection}>
+     <h3>Accounting integrity · {accounting.integrity.status.replaceAll("_"," ")}</h3>
+     <p>Ledger active since {new Date(accounting.integrity.ledger_enabled_at).toLocaleString()} · Checked {new Date(accounting.integrity.generated_at).toLocaleString()}</p>
+     <div className={styles.financeGrid}>{Object.entries(accounting.integrity.checks).map(([key,value])=><div className={styles.financeMetric} key={key}><span>{key.replaceAll("_"," ")}</span><strong>{value}</strong></div>)}</div>
+     <table className={styles.financeTable}><thead><tr><th>Currency</th><th>Debits</th><th>Credits</th><th>Difference</th><th>Status</th></tr></thead><tbody>{accounting.integrity.currency_balances.map(item=><tr key={item.currency}><td>{item.currency}</td><td>{money(Number(item.debits),item.currency)}</td><td>{money(Number(item.credits),item.currency)}</td><td>{money(Number(item.difference),item.currency)}</td><td>{item.balanced?"Balanced":"Review"}</td></tr>)}</tbody></table>
+    </div>}
     <div className={styles.financeGrid}>{accounting.profit_and_loss.map(item=><div className={styles.financeMetric} key={item.currency}>
      <span>{item.currency} · Revenue / expenses / net income</span>
      <strong>{money(item.revenue,item.currency)} / {money(item.expenses,item.currency)} / {money(item.net_income,item.currency)}</strong>
