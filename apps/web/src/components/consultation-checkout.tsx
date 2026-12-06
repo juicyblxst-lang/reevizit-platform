@@ -15,9 +15,6 @@ const money = (amount: number, currency: "USD" | "NGN") => new Intl.NumberFormat
 export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: { initialServiceIds: string[]; initialPackageIds: string[] }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,7 +56,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ name, email, phone, serviceIds: selected.serviceIds, packageIds: initialPackageIds, idempotencyKey }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, idempotencyKey }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
@@ -102,16 +99,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Contact information</h2><p>Where should we send your consultation confirmation?</p></div></div>
-            <div className="checkout-fields checkout-fields-grid">
-              <label className="form-field"><span>Full name *</span><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" required minLength={2} maxLength={120} /></label>
-              <label className="form-field"><span>Email address *</span><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required maxLength={254} /></label>
-              <label className="form-field checkout-phone-field"><span>Phone number <em>(optional)</em></span><input type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234" maxLength={32} /></label>
-            </div>
-          </section>
-
-          <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Payment method</h2><p>Choose a secure way to complete your consultation payment.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Payment method</h2><p>Choose a secure way to complete your consultation payment.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
               <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small></span>
