@@ -531,9 +531,10 @@ async function handlePublicRequest(request, response, url) {
     const paymentStatus = payment?.status;
     let receipt = null;
     if (paymentStatus === "confirmed" && payment.invoice_id) {
-      const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&select=id,invoice_number,project_id,currency,total,amount_paid,status,issued_at&limit=1");
-      const invoice = invoiceResult.data[0];
-      if (invoice) {
+      try {
+        const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&select=id,invoice_number,project_id,currency,total,amount_paid,status,issued_at&limit=1");
+        const invoice = invoiceResult.data[0];
+        if (invoice) {
         const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&select=project_number,inquiry_id,title&limit=1");
         const project = projectResult.data[0];
         const inquiryId = project?.inquiry_id;
@@ -560,6 +561,9 @@ async function handlePublicRequest(request, response, url) {
           services,
           packages,
         };
+        }
+      } catch (error) {
+        console.error("Verified payment receipt lookup failed.", error);
       }
     }
     sendJson(response, 200, {
