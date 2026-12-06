@@ -397,3 +397,147 @@ for each row execute function public.reevizit_account_for_paystack_settlement();
 revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) to service_role;
 grant all on public.reevizit_expenses to service_role;
+
+
+alter table public.reevizit_paystack_settlements
+  drop constraint if exists reevizit_settlement_net_check;
+alter table public.reevizit_paystack_settlements
+  add constraint reevizit_settlement_net_check
+  check (gross_amount-fees_amount=net_amount and net_amount>0 and fees_amount<gross_amount);
+
+alter table public.reevizit_bank_statement_lines
+  add column if not exists matched_settlement_id uuid references public.reevizit_paystack_settlements(id);
+alter table public.reevizit_bank_statement_lines
+  drop constraint if exists reevizit_statement_line_one_match;
+alter table public.reevizit_bank_statement_lines
+  add constraint reevizit_statement_line_one_match check (
+    num_nonnulls(matched_payment_id,matched_refund_id,matched_settlement_id)<=1
+  );
+
+create or replace function public.reevizit_admin_import_bank_statement(
+  p_account_code text,
+  p_currency text,
+  p_statement_from date,
+  p_statement_to date,
+  p_source_filename text,
+  p_lines jsonb,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_import public.reevizit_bank_statement_imports;
+  v_line jsonb;
+  v_count integer:=0;
+  v_amount numeric(20,2);
+  v_date timestamptz;
+begin
+  if p_currency not in ('NGN','USD') or jsonb_typeof(p_lines)<>'array'
+    or jsonb_array_length(p_lines)<1 or jsonb_array_length(p_lines)>10000
+    or (p_source_filename is not null and length(p_source_filename)>255)
+    or (p_statement_from is not null and p_statement_to is not null and p_statement_to<p_statement_from) then
+    raise exception 'Invalid bank statement import' using errcode='22023';
+  end if;
+  if not exists(select 1 from public.reevizit_accounts where account_code=p_account_code and currency=p_currency and account_type='asset') then
+    raise exception 'Statement account code does not match currency or an asset account' using errcode='22023';
+  end if;
+  insert into public.reevizit_bank_statement_imports(
+    import_reference,account_code,currency,statement_from,statement_to,source_filename,imported_by,row_count
+  ) values (
+    'STMT-'||to_char(now(),'YYYY')||'-'||replace(gen_random_uuid()::text,'-',''),
+    p_account_code,p_currency,p_statement_from,p_statement_to,p_source_filename,p_actor_user_id,jsonb_array_length(p_lines)
+  ) returning * into v_import;
+
+  for v_line in select value from jsonb_array_elements(p_lines) loop
+    v_amount:=(v_line->>'amount')::numeric;
+    v_date:=(v_line->>'transaction_date')::timestamptz;
+    if v_amount is null or v_amount<=0 or v_amount<>round(v_amount,2)
+      or v_date is null or v_line->>'direction' not in ('credit','debit')
+      or (v_line->>'reference' is not null and length(v_line->>'reference')>200)
+      or (v_line->>'description' is not null and length(v_line->>'description')>1000)
+      or (v_line->>'external_transaction_id' is not null and length(v_line->>'external_transaction_id')>200) then
+      raise exception 'Invalid bank statement line at row %',v_count+1 using errcode='22023';
+    end if;
+    insert into public.reevizit_bank_statement_lines(
+      import_id,transaction_date,currency,direction,amount,reference,description,external_transaction_id
+    ) values (
+      v_import.id,v_date,p_currency,v_line->>'direction',v_amount,
+      nullif(btrim(v_line->>'reference'),''),nullif(btrim(v_line->>'description'),''),
+      nullif(btrim(v_line->>'external_transaction_id'),'')
+    );
+    v_count:=v_count+1;
+  end loop;
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('bank_statement_imported','bank_statement_import',v_import.id::text,
+    jsonb_build_object('account_code',p_account_code,'currency',p_currency,'row_count',v_count,'source_filename',p_source_filename),
+    p_actor_user_id);
+  return jsonb_build_object('import',to_jsonb(v_import),'inserted_lines',v_count);
+end $$;
+
+drop function if exists public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid);
+create or replace function public.reevizit_admin_match_statement_line(
+  p_statement_line_id uuid,
+  p_payment_id uuid,
+  p_refund_id uuid,
+  p_settlement_id uuid,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_line public.reevizit_bank_statement_lines;
+  v_payment public.reevizit_payments;
+  v_refund public.reevizit_refunds;
+  v_settlement public.reevizit_paystack_settlements;
+begin
+  select * into v_line from public.reevizit_bank_statement_lines where id=p_statement_line_id for update;
+  if not found or v_line.match_status<>'unmatched' then
+    raise exception 'Statement line is not available for matching' using errcode='23514';
+  end if;
+  if num_nonnulls(p_payment_id,p_refund_id,p_settlement_id)<>1 then
+    raise exception 'Choose exactly one payment, refund or settlement' using errcode='22023';
+  end if;
+
+  if p_payment_id is not null then
+    select * into v_payment from public.reevizit_payments where id=p_payment_id;
+    if not found or v_line.direction<>'credit' or v_line.currency<>v_payment.currency
+      or v_line.amount<>v_payment.amount_received
+      or (v_line.reference is not null and v_line.reference not in (v_payment.provider_reference,v_payment.provider_transaction_id)) then
+      raise exception 'Statement line does not match the selected payment' using errcode='23514';
+    end if;
+  elsif p_refund_id is not null then
+    select * into v_refund from public.reevizit_refunds where id=p_refund_id;
+    if not found or v_line.direction<>'debit' or v_line.currency<>v_refund.currency
+      or v_line.amount<>v_refund.amount
+      or (v_line.reference is not null and v_line.reference not in (v_refund.provider_refund_reference,v_refund.provider_refund_id)) then
+      raise exception 'Statement line does not match the selected refund' using errcode='23514';
+    end if;
+  else
+    select * into v_settlement from public.reevizit_paystack_settlements where id=p_settlement_id;
+    if not found or v_line.direction<>'credit' or v_line.currency<>v_settlement.currency
+      or v_line.amount<>v_settlement.net_amount
+      or (v_line.reference is not null and v_line.reference not in (v_settlement.bank_reference,v_settlement.settlement_reference)) then
+      raise exception 'Statement line does not match the selected settlement' using errcode='23514';
+    end if;
+    if v_settlement.bank_statement_line_id is not null then
+      raise exception 'Settlement is already matched to a bank statement line' using errcode='23505';
+    end if;
+  end if;
+
+  update public.reevizit_bank_statement_lines set
+    match_status='matched',matched_payment_id=p_payment_id,matched_refund_id=p_refund_id,
+    matched_settlement_id=p_settlement_id,matched_at=now(),matched_by=p_actor_user_id
+  where id=p_statement_line_id returning * into v_line;
+  if p_settlement_id is not null then
+    update public.reevizit_paystack_settlements set
+      bank_statement_line_id=v_line.id,status='matched' where id=p_settlement_id;
+  end if;
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('bank_statement_line_matched','bank_statement_line',v_line.id::text,
+    jsonb_build_object('payment_id',p_payment_id,'refund_id',p_refund_id,'settlement_id',p_settlement_id,
+      'amount',v_line.amount,'currency',v_line.currency),p_actor_user_id);
+  return to_jsonb(v_line);
+end $$;
+
+revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid) to service_role;
+grant execute on function public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid,uuid) to service_role;
