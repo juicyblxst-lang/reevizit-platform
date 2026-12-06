@@ -392,11 +392,14 @@ async function handlePublicRequest(request, response, url) {
     const serviceIds = input.serviceIds;
     const packageIds = input.packageIds;
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
-    // Contact collection is temporarily disabled on the public checkout.
-    // Use an internal placeholder identity until post-payment consultation details are collected.
+    // Collect only the email needed by Paystack; project discovery happens during consultation.
     const name = "Checkout Customer";
-    const email = "checkout@reevizit.com";
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const phone = "";
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_EMAIL", message: "Enter a valid email address for your payment receipt." } });
+      return true;
+    }
     if (!Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
       !Array.isArray(packageIds) || packageIds.length > 10 || !packageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
       serviceIds.length + packageIds.length === 0 ||
