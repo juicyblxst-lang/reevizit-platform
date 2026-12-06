@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import styles from "../admin.module.css";
 
 type CurrencySummary = {currency:string;received:number;refunded:number;expenses:number;net_recorded_cash:number;outstanding:number};
-type Expense = {id:string;expense_reference:string;description:string;category:string;currency:string;amount:number;incurred_at:string};
+type Expense = {id:string;expense_reference:string;description:string;category:string;currency:string;amount:number;incurred_at:string;payment_status?:string;payment_method?:string|null};
 type Exception = {id:string;exception_type:string;status:string;currency:string|null;amount_difference:number|null;note:string|null;created_at:string;invoice_id:string|null};
 type Payment = {id:string;provider:string;provider_reference:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount_received:number;amount_applied:number;status:string;received_at:string};
 type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount:number;issued_at:string};
@@ -61,6 +61,8 @@ export default function AdminFinancePage(){
  const [manualReference,setManualReference]=useState("");
  const [manualReceivedAt,setManualReceivedAt]=useState(new Date().toISOString().slice(0,16));
  const [manualNotes,setManualNotes]=useState("");
+ const [expenseMethods,setExpenseMethods]=useState<Record<string,string>>({});
+ const [expenseReferences,setExpenseReferences]=useState<Record<string,string>>({});
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [exceptionNotes,setExceptionNotes]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
@@ -109,7 +111,8 @@ export default function AdminFinancePage(){
  async function updateExpenseStatus(id:string,status:"unpaid"|"paid"){
   await run(async()=>{
    await api("/finance/expenses/"+id+"/payment-status",{method:"POST",body:JSON.stringify({
-    payment_status:status,payment_method:status==="paid"?"bank_transfer":null,
+    payment_status:status,payment_method:status==="paid"?(expenseMethods[id]??"bank_transfer"):null,
+    payment_reference:status==="paid"?(expenseReferences[id]??null):null,
     paid_at:status==="paid"?new Date().toISOString():null
    })});
    setNotice("Expense accounting status updated.");
@@ -218,7 +221,7 @@ export default function AdminFinancePage(){
    <section className={styles.financeCard}><h2>Receipts</h2>{receipts.length===0?<p>No receipts issued.</p>:<table className={styles.financeTable}><thead><tr><th>Receipt</th><th>Invoice / Consultation</th><th>Amount</th><th>Date</th><th>File</th></tr></thead><tbody>{receipts.map(receipt=><tr key={receipt.id}><td>{receipt.receipt_number}</td><td>{receipt.invoice_id??(consultations.find(item=>item.id===receipt.consultation_id)?.reference??'Consultation')}</td><td>{money(Number(receipt.amount),receipt.currency)}</td><td>{new Date(receipt.issued_at).toLocaleDateString()}</td><td><a href={"/api/v1/admin/receipts/"+receipt.id+"/pdf"} target="_blank" rel="noreferrer">PDF ↗</a></td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Payment exceptions</h2>{exceptions.length===0?<p>No payment exceptions recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Type</th><th>Difference</th><th>Status</th><th>Created</th><th>Review</th></tr></thead><tbody>{exceptions.map(item=><tr key={item.id}><td>{item.exception_type.replaceAll("_"," ")}</td><td>{item.amount_difference==null?"—":money(Number(item.amount_difference),item.currency??"NGN")}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.status==="open"||item.status==="reviewing"?<div className={styles.financeForm}><input aria-label="Resolution note" placeholder="Required resolution note" value={exceptionNotes[item.id]??""} onChange={e=>setExceptionNotes({...exceptionNotes,[item.id]:e.target.value})}/><div className={styles.financeActions}><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"resolved")}>Resolve</button><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"dismissed")}>Dismiss</button></div></div>:"—"}</td></tr>)}</tbody></table>}</section>
 
-   <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Accounting status</th><th>Action</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.payment_status??"unrecorded"}</td><td>{item.payment_status==="unrecorded"?<div className={styles.financeActions}><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"unpaid")}>Mark unpaid</button><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Mark paid</button></div>:item.payment_status==="unpaid"?<button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Record payment</button>:"—"}</td></tr>)}</tbody></table>}</section>
+   <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Accounting status</th><th>Action</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.payment_status??"unrecorded"}</td><td>{item.payment_status==="unrecorded"||item.payment_status==="unpaid"?<div className={styles.financeForm}>{item.payment_status==="unrecorded"&&<button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"unpaid")}>Record as unpaid</button>}<select aria-label="Expense payment method" value={expenseMethods[item.id]??"bank_transfer"} onChange={e=>setExpenseMethods({...expenseMethods,[item.id]:e.target.value})}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select><input aria-label="Expense payment reference" placeholder="Payment reference" value={expenseReferences[item.id]??""} onChange={e=>setExpenseReferences({...expenseReferences,[item.id]:e.target.value})}/><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Record as paid</button></div>:"—"}</td></tr>)}</tbody></table>}</section>
   </>}
  </section></main>;
 }
