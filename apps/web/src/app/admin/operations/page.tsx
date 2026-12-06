@@ -34,6 +34,8 @@ export default function AdminOperationsPage(){
  const [inquiries,setInquiries]=useState<Inquiry[]>([]);
  const [consultations,setConsultations]=useState<Consultation[]>([]);
  const [invoiceConsultation,setInvoiceConsultation]=useState("");
+ const [quoteConsultation,setQuoteConsultation]=useState("");
+ const [quoteClientName,setQuoteClientName]=useState("");
  const [selectedQuote,setSelectedQuote]=useState<any>(null);
  const [selectedProject,setSelectedProject]=useState<any>(null);
  const [selectedInvoice,setSelectedInvoice]=useState<any>(null);
@@ -87,9 +89,13 @@ export default function AdminOperationsPage(){
  async function createQuote(e:FormEvent){
   e.preventDefault();
   await run(async()=>{
+   const consultation=consultations.find(x=>x.id===quoteConsultation);
    const inquiry=inquiries.find(x=>x.id===inquiryId);
-   if(!inquiry) throw new Error("Select an approved inquiry.");
-   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:inquiry.id,client_name:inquiry.name,client_email:inquiry.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
+   if(consultation){
+    if(!quoteClientName.trim()) throw new Error("Enter the client name agreed during the consultation.");
+   } else if(!inquiry) throw new Error("Select an approved inquiry or a paid consultation.");
+   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
+   setQuoteConsultation("");setQuoteClientName("");
    setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
   });
  }
@@ -125,7 +131,8 @@ export default function AdminOperationsPage(){
   {tab==="quotes"&&<div className={styles.catalogueAdminGrid}>
    <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create quote</h2>
     <form onSubmit={createQuote}>
-     <label className={styles.authField}>Approved inquiry<select required value={inquiryId} onChange={e=>setInquiryId(e.target.value)}><option value="">Choose inquiry</option>{inquiries.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.name}</option>)}</select></label>
+     <label className={styles.authField}>Paid consultation (new flow)<select value={quoteConsultation} onChange={e=>{setQuoteConsultation(e.target.value);if(e.target.value)setInquiryId("");}}><option value="">Not using a consultation</option>{consultations.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.client_email} · {money(Number(x.commitment_fee_usd),"USD")} credit</option>)}</select></label>
+     {quoteConsultation?<><label className={styles.authField}>Client name<input required minLength={2} maxLength={160} value={quoteClientName} onChange={e=>setQuoteClientName(e.target.value)} placeholder="Name confirmed on WhatsApp"/></label><p>Client email: {consultations.find(x=>x.id===quoteConsultation)?.client_email}</p></>:<label className={styles.authField}>Approved inquiry<select required value={inquiryId} onChange={e=>setInquiryId(e.target.value)}><option value="">Choose inquiry</option>{inquiries.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.name}</option>)}</select></label>}
      <label className={styles.authField}>Quote title<input required minLength={2} maxLength={200} value={quoteTitle} onChange={e=>setQuoteTitle(e.target.value)}/></label>
      <label className={styles.authField}>Scope<textarea required maxLength={10000} value={quoteScope} onChange={e=>setQuoteScope(e.target.value)}/></label>
      <label className={styles.authField}>Assumptions<textarea maxLength={5000} value={quoteAssumptions} onChange={e=>setQuoteAssumptions(e.target.value)}/></label>
