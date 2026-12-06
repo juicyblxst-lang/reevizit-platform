@@ -315,7 +315,7 @@ where a.is_active
 group by a.id,a.account_code,a.account_name,a.account_type,a.currency,a.normal_balance;
 
 create or replace view public.reevizit_profit_and_loss as
-select currency,
+select a.currency,
   sum(case when account_type='revenue' then credit-debit else 0 end)::numeric(20,2) revenue,
   sum(case when account_type='expense' then debit-credit else 0 end)::numeric(20,2) expenses,
   sum(case when account_type='revenue' then credit-debit
@@ -324,7 +324,7 @@ from public.reevizit_journal_lines l
 join public.reevizit_journal_entries j on j.id=l.journal_entry_id and j.status in ('posted','reversed')
 join public.reevizit_accounts a on a.id=l.account_id
 where a.account_type in ('revenue','expense')
-group by currency;
+group by a.currency;
 
 comment on table public.reevizit_journal_entries is
 'Immutable double-entry journal. Posted entries are corrected only through linked reversal entries.';
