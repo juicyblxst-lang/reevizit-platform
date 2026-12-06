@@ -631,7 +631,7 @@ async function handlePublicRequest(request, response, url) {
         "REEVIZIT", "OFFICIAL PAYMENT RECEIPT", "",
         "Receipt number: " + receipt.receipt_number,
         "Consultation reference: " + consultation.reference,
-        "Description: Non-refundable consultation commitment payment",
+        "Description: Consultation commitment payment",
         "", "PAYMENT DETAILS", "Payment status: PAID",
         "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
         "Payment reference: " + payment.provider_reference,
@@ -643,7 +643,7 @@ async function handlePublicRequest(request, response, url) {
         "", "SELECTED SERVICES AND PACKAGES",
         ...(packages.length ? packages.map((name) => "Package: " + name) : []),
         ...(services.length ? services.map((name) => "Service: " + name) : []),
-        "", "This payment is non-refundable. If Reevizit and the client agree to proceed with a project, its USD commitment value is credited toward the agreed project budget.",
+        "", "If Reevizit and the client agree to proceed with a project, its USD commitment value is credited toward the agreed project budget.",
         "Thank you for choosing Reevizit.",
       ];
     } else if (payment.invoice_id) {
@@ -853,7 +853,7 @@ async function handleAdminRequest(request, response, url) {
         "REEVIZIT","OFFICIAL PAYMENT RECEIPT","",receipt.receipt_number,
         "Consultation: "+consultation.reference,
         "Client email: "+consultation.client_email,
-        "Description: Non-refundable consultation commitment payment",
+        "Description: Consultation commitment payment",
         "Provider: "+payment.provider,
         "Provider reference: "+payment.provider_reference,
         "Date received: "+(receipt.issued_at??payment.received_at??""),
