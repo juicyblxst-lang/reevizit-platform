@@ -1105,12 +1105,13 @@ async function handleAdminRequest(request, response, url) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/accounting") {
-    const [trialBalance,profitAndLoss,journals]=await Promise.all([
+    const [trialBalance,profitAndLoss,journals,integrity]=await Promise.all([
       databaseGet("reevizit_trial_balance?select=*&order=currency.asc,account_code.asc"),
       databaseGet("reevizit_profit_and_loss?select=*&order=currency.asc"),
       databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,status,effective_at,posted_at,reversal_of&order=effective_at.desc&limit=100"),
+      callAdminRpc("reevizit_admin_accounting_reconciliation",{}),
     ]);
-    sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data});
+    sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity});
     return;
   }
   if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/manual-payments") {
