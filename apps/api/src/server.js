@@ -389,19 +389,19 @@ async function handlePublicRequest(request, response, url) {
       return true;
     }
     const input = await readJson(request);
-    const name = typeof input.name === "string" ? input.name.trim() : "";
-    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-    const phone = typeof input.phone === "string" ? input.phone.trim() : "";
     const serviceIds = input.serviceIds;
     const packageIds = input.packageIds;
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
-    if (!validText(name, 2, 120) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
-      email.length > 254 || phone.length > 32 ||
-      !Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+    // Contact collection is temporarily disabled on the public checkout.
+    // Use an internal placeholder identity until post-payment consultation details are collected.
+    const name = "Checkout Customer";
+    const email = "checkout@reevizit.com";
+    const phone = "";
+    if (!Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
       !Array.isArray(packageIds) || packageIds.length > 10 || !packageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
       serviceIds.length + packageIds.length === 0 ||
       typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
-      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Check your contact details and selected services, then try again." } });
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Your selected services could not be validated. Return to the catalogue, refresh your selection, and try again." } });
       return true;
     }
     const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
