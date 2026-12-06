@@ -17,7 +17,6 @@ declare v_result jsonb; v_invoice public.reevizit_invoices; v_project public.ree
  v_consultation public.reevizit_consultations; v_credit jsonb; v_credit_amount numeric(18,2):=0;
 begin
  v_result:=public.reevizit_admin_create_invoice(p_project_id,p_quote_id,p_currency,p_items,p_actor_user_id,p_due_date,p_discount);
- v_invoice:=(v_result->'invoice')::text::jsonb;
  select * into v_invoice from public.reevizit_invoices where id=(v_result->'invoice'->>'id')::uuid for update;
  if p_consultation_id is not null then
   v_credit:=public.reevizit_admin_apply_consultation_credit(p_consultation_id,p_project_id,p_actor_user_id);
