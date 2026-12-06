@@ -17,6 +17,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -56,7 +57,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, idempotencyKey }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
@@ -99,7 +100,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Payment method</h2><p>Choose a secure way to complete your consultation payment.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Your payment email</h2><p>Enter the email address you want attached to your Paystack payment and receipt.</p></div></div>
+            <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+          </section>
+          <section className="checkout-card">
+            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Payment method</h2><p>Choose a secure way to complete your consultation payment.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
               <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small></span>
