@@ -78,6 +78,7 @@ values
  ('3010','Retained earnings - NGN','equity','credit','NGN',false),
  ('4000','Service revenue - NGN','revenue','credit','NGN',false),
  ('4010','Other operating income - NGN','revenue','credit','NGN',false),
+ ('4020','Sales returns and allowances - NGN','revenue','debit','NGN',false),
  ('5000','Operating expenses - NGN','expense','debit','NGN',false),
  ('5010','Payment processing fees - NGN','expense','debit','NGN',false),
  ('5020','Foreign exchange loss - NGN','expense','debit','NGN',false),
@@ -94,6 +95,7 @@ values
  ('8010','Retained earnings - USD','equity','credit','USD',false),
  ('9000','Service revenue - USD','revenue','credit','USD',false),
  ('9010','Other operating income - USD','revenue','credit','USD',false),
+ ('9020','Sales returns and allowances - USD','revenue','debit','USD',false),
  ('9100','Operating expenses - USD','expense','debit','USD',false),
  ('9110','Payment processing fees - USD','expense','debit','USD',false),
  ('9120','Foreign exchange loss - USD','expense','debit','USD',false)
@@ -328,3 +330,102 @@ comment on table public.reevizit_journal_entries is
 'Immutable double-entry journal. Posted entries are corrected only through linked reversal entries.';
 comment on table public.reevizit_journal_lines is
 'Immutable debit/credit journal lines. Each entry is balanced within one currency before posting.';
+
+
+-- Automatically recognize verified/applied receipts in the accounting ledger.
+-- Paystack receipts first enter clearing; manual receipts enter the selected cash/bank control
+-- account. Consultation commitments remain liabilities until credited to an invoice.
+create or replace function public.reevizit_account_for_payment()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_currency text:=new.currency;
+  v_cash_account text;
+  v_offset_account text;
+  v_description text;
+begin
+  if new.status not in ('confirmed','exception_review') or new.amount_applied<=0 then
+    return new;
+  end if;
+  if new.provider='paystack' then
+    v_cash_account:=case when v_currency='NGN' then '1020' else '6020' end;
+  elsif new.provider in ('manual_cash','cash') then
+    v_cash_account:=case when v_currency='NGN' then '1000' else '6000' end;
+  else
+    v_cash_account:=case when v_currency='NGN' then '1010' else '6010' end;
+  end if;
+  if new.consultation_id is not null then
+    v_offset_account:=case when v_currency='NGN' then '2000' else '7000' end;
+    v_description:='Client consultation commitment received: '||new.provider_reference;
+  elsif new.invoice_id is not null then
+    v_offset_account:=case when v_currency='NGN' then '1030' else '6030' end;
+    v_description:='Invoice payment received: '||new.provider_reference;
+  else
+    raise exception 'Applied payment must be linked to an invoice or consultation' using errcode='23514';
+  end if;
+
+  perform public.reevizit_post_journal(
+    'payment',new.id,'payment_applied',v_description,v_currency,
+    jsonb_build_array(
+      jsonb_build_object('account_code',v_cash_account,'debit',new.amount_applied,'credit',0,'memo','Funds received'),
+      jsonb_build_object('account_code',v_offset_account,'debit',0,'credit',new.amount_applied,'memo','Payment allocation')
+    ),
+    coalesce(new.confirmed_at,new.received_at,now()),null,
+    jsonb_build_object('payment_id',new.id,'provider',new.provider,'provider_reference',new.provider_reference,
+      'invoice_id',new.invoice_id,'consultation_id',new.consultation_id)
+  );
+  return new;
+end $$;
+
+drop trigger if exists reevizit_payments_accounting_post on public.reevizit_payments;
+create trigger reevizit_payments_accounting_post
+after insert on public.reevizit_payments
+for each row execute function public.reevizit_account_for_payment();
+
+-- Successful refunds reverse the original economic receipt. Consultation refunds reduce
+-- the commitment liability; invoice refunds use a contra-revenue account pending final policy.
+create or replace function public.reevizit_account_for_successful_refund()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_payment public.reevizit_payments;
+  v_cash_account text;
+  v_offset_account text;
+begin
+  if new.status<>'succeeded' or (tg_op='UPDATE' and old.status='succeeded') then
+    return new;
+  end if;
+  select * into v_payment from public.reevizit_payments where id=new.payment_id;
+  if not found then raise exception 'Refund payment record not found' using errcode='23503'; end if;
+  if new.currency<>v_payment.currency then
+    raise exception 'Refund currency must match original payment currency' using errcode='23514';
+  end if;
+  if v_payment.provider='paystack' then
+    v_cash_account:=case when new.currency='NGN' then '1020' else '6020' end;
+  elsif v_payment.provider in ('manual_cash','cash') then
+    v_cash_account:=case when new.currency='NGN' then '1000' else '6000' end;
+  else
+    v_cash_account:=case when new.currency='NGN' then '1010' else '6010' end;
+  end if;
+  if v_payment.consultation_id is not null then
+    v_offset_account:=case when new.currency='NGN' then '2000' else '7000' end;
+  else
+    v_offset_account:=case when new.currency='NGN' then '4020' else '9020' end;
+  end if;
+
+  perform public.reevizit_post_journal(
+    'refund',new.id,'refund_succeeded','Refund completed: '||coalesce(new.reason,'No reason supplied'),
+    new.currency,
+    jsonb_build_array(
+      jsonb_build_object('account_code',v_offset_account,'debit',new.amount,'credit',0,'memo','Refund / commitment liability release'),
+      jsonb_build_object('account_code',v_cash_account,'debit',0,'credit',new.amount,'memo','Funds returned to client')
+    ),
+    coalesce(new.resolved_at,now()),new.resolved_by,
+    jsonb_build_object('refund_id',new.id,'payment_id',new.payment_id,'provider_refund_id',new.provider_refund_id)
+  );
+  return new;
+end $$;
+
+drop trigger if exists reevizit_refunds_accounting_post on public.reevizit_refunds;
+create trigger reevizit_refunds_accounting_post
+after insert or update of status on public.reevizit_refunds
+for each row execute function public.reevizit_account_for_successful_refund();
+
