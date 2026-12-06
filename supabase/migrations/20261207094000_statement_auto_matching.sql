@@ -17,7 +17,7 @@ begin
   end if;
 
   if v_line.direction='credit' then
-    select min(id),count(*) into v_payment,v_candidates from public.reevizit_payments
+    select (array_agg(id order by id))[1],count(*) into v_payment,v_candidates from public.reevizit_payments
     where currency=v_line.currency and amount_received=v_line.amount
       and v_line.reference in (provider_reference,provider_transaction_id)
       and status in ('confirmed','exception_review');
