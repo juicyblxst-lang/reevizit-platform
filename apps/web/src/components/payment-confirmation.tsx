@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
   receiptNumber: string;
-  invoiceNumber: string;
+  invoiceNumber: string | null;
   projectNumber: string | null;
   consultationReference: string | null;
   amount: number;
@@ -57,11 +57,11 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     return [
       "Hi Reevizit,",
       "",
-      "I've completed my consultation commitment payment and would like to schedule my consultation.",
+      "I've paid the non-refundable consultation commitment fee and would like to schedule my consultation.",
       "",
       "PAYMENT RECEIPT",
       "Receipt number: " + receipt.receiptNumber,
-      "Invoice number: " + receipt.invoiceNumber,
+      receipt.consultationReference ? "Consultation reference: " + receipt.consultationReference : "",
       "Payment reference: " + result.reference,
       "Amount received: " + formatMoney(receipt.amount, receipt.currency),
       "Payment status: PAID",
@@ -88,8 +88,8 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">✓</span>
       <p className="eyebrow">PAYMENT CONFIRMED</p>
-      <h2>Your consultation is secured.</h2>
-      <p>We’ve confirmed your payment and recorded your consultation request. Send your payment details to our team on WhatsApp so we can arrange your consultation.</p>
+      <h2>Your consultation commitment is secured.</h2>
+      <p>We’ve confirmed your non-refundable commitment payment. Send your receipt to our team on WhatsApp so we can arrange your consultation. If we agree to proceed with a project, this payment will be credited toward the agreed project budget.</p>
       {result.receipt ? (
         <section className="checkout-card" aria-label="Payment receipt">
           <div className="checkout-card-heading">
@@ -98,7 +98,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           </div>
           <div className="checkout-summary-math">
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            <div><span>Invoice number</span><strong>{result.receipt.invoiceNumber}</strong></div>
+            {result.receipt.invoiceNumber && <div><span>Invoice number</span><strong>{result.receipt.invoiceNumber}</strong></div>}
             <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
             <div><span>Payment method</span><strong>Paystack</strong></div>
             <div><span>Payment status</span><strong>PAID</strong></div>
@@ -127,7 +127,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           Contact Reevizit on WhatsApp <span aria-hidden="true">↗</span>
         </a>
       )}
-      <small>WhatsApp will open with your message ready. Review it and tap Send to reach our team.</small>
+      <small>WhatsApp will open with your receipt and selected services ready. Review the message and tap Send to reach our team.</small>
       <Link className="checkout-confirmation-back" href="/">Back to Reevizit</Link>
     </div>
   );
