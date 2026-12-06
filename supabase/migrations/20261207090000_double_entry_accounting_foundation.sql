@@ -113,6 +113,10 @@ begin
       return old;
     end if;
     if old.status in ('posted','reversed') then
+      if old.status='posted' and new.status='reversed'
+         and (to_jsonb(new)-'status')=(to_jsonb(old)-'status') then
+        return new;
+      end if;
       raise exception 'Posted journal entries are immutable; create a reversal.' using errcode='55000';
     end if;
     return new;
@@ -235,7 +239,10 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_original public.reevizit_journal_entries;
   v_reversal public.reevizit_journal_entries;
-  v_lines jsonb;
+  v_line record;
+  v_no integer:=0;
+  v_debits numeric(20,2):=0;
+  v_credits numeric(20,2):=0;
 begin
   if length(btrim(coalesce(p_reason,''))) not between 5 and 500 then
     raise exception 'A reversal reason between 5 and 500 characters is required' using errcode='22023';
@@ -249,29 +256,45 @@ begin
     raise exception 'Journal entry has already been reversed' using errcode='23505';
   end if;
 
-  select jsonb_agg(jsonb_build_object(
-    'account_code',a.account_code,
-    'debit',l.credit,
-    'credit',l.debit,
-    'memo','Reversal: '||coalesce(l.memo,p_reason)
-  ) order by l.line_number)
-  into v_lines
-  from public.reevizit_journal_lines l
-  join public.reevizit_accounts a on a.id=l.account_id
-  where l.journal_entry_id=v_original.id;
-
-  -- Reversal has a distinct event key and links to the original immutable entry.
-  perform public.reevizit_post_journal(
+  insert into public.reevizit_journal_entries(
+    entry_number,source_type,source_id,source_event,description,currency,status,
+    effective_at,posted_at,posted_by,reversal_of,metadata,created_by
+  ) values (
+    'JE-'||to_char(now(),'YYYY')||'-'||lpad(nextval('public.reevizit_journal_entry_ref_seq')::text,6,'0'),
     'journal_reversal',v_original.id,'reversal',
     'Reversal of '||v_original.entry_number||': '||btrim(p_reason),
-    v_original.currency,v_lines,now(),p_actor_user_id,
-    jsonb_build_object('reversal_of',v_original.id,'reason',btrim(p_reason))
-  );
+    v_original.currency,'draft',now(),null,null,v_original.id,
+    jsonb_build_object('reason',btrim(p_reason),'reversal_of',v_original.id),p_actor_user_id
+  ) returning * into v_reversal;
 
-  select * into v_reversal from public.reevizit_journal_entries
-   where source_type='journal_reversal' and source_id=v_original.id and source_event='reversal';
-  update public.reevizit_journal_entries set reversal_of=v_original.id where id=v_reversal.id;
-  update public.reevizit_journal_entries set status='reversed' where id=v_original.id;
+  for v_line in
+    select l.*,a.account_code from public.reevizit_journal_lines l
+    join public.reevizit_accounts a on a.id=l.account_id
+    where l.journal_entry_id=v_original.id order by l.line_number
+  loop
+    v_no:=v_no+1;
+    insert into public.reevizit_journal_lines(
+      journal_entry_id,line_number,account_id,currency,debit,credit,memo
+    ) values (
+      v_reversal.id,v_no,v_line.account_id,v_original.currency,
+      v_line.credit,v_line.debit,'Reversal: '||coalesce(v_line.memo,p_reason)
+    );
+    v_debits:=v_debits+v_line.credit;
+    v_credits:=v_credits+v_line.debit;
+  end loop;
+
+  if v_debits<=0 or v_debits<>v_credits then
+    raise exception 'Original journal lines are not balanced; reversal stopped' using errcode='23514';
+  end if;
+  update public.reevizit_journal_entries
+    set status='posted',posted_at=now(),posted_by=p_actor_user_id
+    where id=v_reversal.id returning * into v_reversal;
+  update public.reevizit_journal_entries set status='reversed'
+    where id=v_original.id;
+
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('journal_reversed','journal_entry',v_original.id::text,
+    jsonb_build_object('reversal_entry_id',v_reversal.id,'reason',btrim(p_reason)),p_actor_user_id);
   return jsonb_build_object('original_entry_id',v_original.id,'reversal_entry',to_jsonb(v_reversal));
 end $$;
 
@@ -281,8 +304,8 @@ select
   sum(l.debit)::numeric(20,2) as debit_total,
   sum(l.credit)::numeric(20,2) as credit_total,
   case when a.normal_balance='debit'
-    then sum(l.debit-l.credit)::numeric(20,2)
-    else sum(l.credit-l.debit)::numeric(20,2) end as normal_balance_amount
+    then sum(case when j.id is not null then l.debit-l.credit else 0 end)::numeric(20,2)
+    else sum(case when j.id is not null then l.credit-l.debit else 0 end)::numeric(20,2) end as normal_balance_amount
 from public.reevizit_accounts a
 left join public.reevizit_journal_lines l on l.account_id=a.id
 left join public.reevizit_journal_entries j on j.id=l.journal_entry_id and j.status in ('posted','reversed')
