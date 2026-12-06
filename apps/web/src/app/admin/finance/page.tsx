@@ -12,6 +12,8 @@ type Consultation = {id:string;reference:string;client_email:string;payment_stat
 type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
 type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
 type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
+type Accounting = {trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
+type BankReconciliation = {imports:any[];lines:any[];settlements:any[]};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -32,6 +34,8 @@ export default function AdminFinancePage(){
  const [refunds,setRefunds]=useState<Refund[]>([]);
  const [fxRates,setFxRates]=useState<FxRate[]>([]);
  const [reconciliation,setReconciliation]=useState<Reconciliation|null>(null);
+ const [accounting,setAccounting]=useState<Accounting|null>(null);
+ const [bankReconciliation,setBankReconciliation]=useState<BankReconciliation|null>(null);
  const [fxRate,setFxRate]=useState("");
  const [fxSource,setFxSource]=useState("");
  const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
@@ -50,6 +54,13 @@ export default function AdminFinancePage(){
  const [selectedInvoice,setSelectedInvoice]=useState("");
  const [paymentAmount,setPaymentAmount]=useState("");
  const [paymentAttemptKey,setPaymentAttemptKey]=useState<string|null>(null);
+ const [manualInvoice,setManualInvoice]=useState("");
+ const [manualAmount,setManualAmount]=useState("");
+ const [manualCurrency,setManualCurrency]=useState("NGN");
+ const [manualMethod,setManualMethod]=useState("bank_transfer");
+ const [manualReference,setManualReference]=useState("");
+ const [manualReceivedAt,setManualReceivedAt]=useState(new Date().toISOString().slice(0,16));
+ const [manualNotes,setManualNotes]=useState("");
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [exceptionNotes,setExceptionNotes]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
@@ -58,11 +69,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -82,6 +93,26 @@ export default function AdminFinancePage(){
   await run(async()=>{
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setPaymentAttemptKey(null);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook.");
+  });
+ }
+ async function recordManualPayment(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{
+   await api("/finance/manual-payments",{method:"POST",body:JSON.stringify({
+    invoice_id:manualInvoice,amount:Number(manualAmount),currency:manualCurrency,method:manualMethod,
+    reference:manualReference||null,received_at:new Date(manualReceivedAt).toISOString(),notes:manualNotes||null
+   })});
+   setManualAmount("");setManualReference("");setManualNotes("");
+   setNotice("Manual payment recorded and official receipt issued.");
+  });
+ }
+ async function updateExpenseStatus(id:string,status:"unpaid"|"paid"){
+  await run(async()=>{
+   await api("/finance/expenses/"+id+"/payment-status",{method:"POST",body:JSON.stringify({
+    payment_status:status,payment_method:status==="paid"?"bank_transfer":null,
+    paid_at:status==="paid"?new Date().toISOString():null
+   })});
+   setNotice("Expense accounting status updated.");
   });
  }
  async function recordFx(e:FormEvent){
@@ -125,6 +156,22 @@ export default function AdminFinancePage(){
     <div className={styles.financeMetric}><span>Outstanding invoices</span><strong>{money(item.outstanding,item.currency)}</strong></div>
    </section>)}</div>
 
+   {accounting&&<section className={styles.financeCard}>
+    <h2>Double-entry accounting</h2>
+    <p>Posted journals only. NGN and USD are reported separately; no automatic currency netting.</p>
+    <div className={styles.financeGrid}>{accounting.profit_and_loss.map(item=><div className={styles.financeMetric} key={item.currency}>
+     <span>{item.currency} · Revenue / expenses / net income</span>
+     <strong>{money(item.revenue,item.currency)} / {money(item.expenses,item.currency)} / {money(item.net_income,item.currency)}</strong>
+    </div>)}</div>
+    <h3>Trial balance</h3>
+    <table className={styles.financeTable}><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Debits</th><th>Credits</th><th>Balance</th></tr></thead><tbody>
+     {accounting.trial_balance.map(item=><tr key={item.account_code}><td>{item.account_code} · {item.account_name}</td><td>{item.account_type}</td><td>{item.currency}</td><td>{money(Number(item.debit_total),item.currency)}</td><td>{money(Number(item.credit_total),item.currency)}</td><td>{money(Number(item.normal_balance_amount),item.currency)}</td></tr>)}
+    </tbody></table>
+    <h3>Recent journal entries</h3>
+    {accounting.journals.length===0?<p>No journals posted yet.</p>:<table className={styles.financeTable}><thead><tr><th>Entry</th><th>Source</th><th>Description</th><th>Currency</th><th>Status</th><th>Date</th></tr></thead><tbody>
+     {accounting.journals.map(item=><tr key={item.id}><td>{item.entry_number}</td><td>{item.source_type} · {item.source_event}</td><td>{item.description}</td><td>{item.currency}</td><td>{item.status}</td><td>{new Date(item.effective_at).toLocaleString()}</td></tr>)}
+    </tbody></table>}
+   </section>}
    <div className={styles.financeGrid}>
     <section className={styles.financeCard}><h2>Record expense</h2><form className={styles.financeForm} onSubmit={addExpense}>
      <label>Description<input required minLength={2} maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
@@ -135,6 +182,19 @@ export default function AdminFinancePage(){
      <label>Notes<textarea maxLength={3000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
      <button className={styles.primaryButton} disabled={busy}>Record expense</button>
     </form></section>
+    <section className={styles.financeCard}><h2>Record offline payment</h2>
+     <p>Use this for a bank transfer, cash or POS payment already received. It creates a payment record and official receipt, and updates the invoice balance.</p>
+     <form className={styles.financeForm} onSubmit={recordManualPayment}>
+      <label>Open invoice<select required value={manualInvoice} onChange={e=>{setManualInvoice(e.target.value);const selected=invoices.find(i=>i.id===e.target.value);if(selected)setManualCurrency(selected.currency);}}><option value="">Choose invoice</option>{invoices.filter(i=>["issued","partially_paid","overdue"].includes(i.status)).map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {i.status} · {money(Number(i.total)-Number(i.amount_paid),i.currency)}</option>)}</select></label>
+      <label>Amount<input required type="number" min="0.01" step="0.01" value={manualAmount} onChange={e=>setManualAmount(e.target.value)}/></label>
+      <label>Currency<select value={manualCurrency} onChange={e=>setManualCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
+      <label>Method<select value={manualMethod} onChange={e=>setManualMethod(e.target.value)}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select></label>
+      <label>Bank / transaction reference<input maxLength={160} value={manualReference} onChange={e=>setManualReference(e.target.value)} placeholder="Optional reference"/></label>
+      <label>Date received<input required type="datetime-local" value={manualReceivedAt} onChange={e=>setManualReceivedAt(e.target.value)}/></label>
+      <label>Internal note<textarea maxLength={2000} value={manualNotes} onChange={e=>setManualNotes(e.target.value)}/></label>
+      <button className={styles.primaryButton} disabled={busy||!manualInvoice}>Record payment and issue receipt</button>
+     </form>
+    </section>
     <section className={styles.financeCard}><h2>Create NGN Paystack checkout</h2><form className={styles.financeForm} onSubmit={createPaymentAttempt}>
      <label>Issued invoice<select required value={selectedInvoice} onChange={e=>setSelectedInvoice(e.target.value)}><option value="">Choose invoice</option>{invoices.filter(i=>["issued","partially_paid","overdue"].includes(i.status)&&i.currency==="NGN").map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {i.status} · {money(Number(i.total)-Number(i.amount_paid),i.currency)}</option>)}</select></label>
      <label>Amount in NGN<input required type="number" min="50" step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></label>
@@ -158,7 +218,7 @@ export default function AdminFinancePage(){
    <section className={styles.financeCard}><h2>Receipts</h2>{receipts.length===0?<p>No receipts issued.</p>:<table className={styles.financeTable}><thead><tr><th>Receipt</th><th>Invoice / Consultation</th><th>Amount</th><th>Date</th><th>File</th></tr></thead><tbody>{receipts.map(receipt=><tr key={receipt.id}><td>{receipt.receipt_number}</td><td>{receipt.invoice_id??(consultations.find(item=>item.id===receipt.consultation_id)?.reference??'Consultation')}</td><td>{money(Number(receipt.amount),receipt.currency)}</td><td>{new Date(receipt.issued_at).toLocaleDateString()}</td><td><a href={"/api/v1/admin/receipts/"+receipt.id+"/pdf"} target="_blank" rel="noreferrer">PDF ↗</a></td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Payment exceptions</h2>{exceptions.length===0?<p>No payment exceptions recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Type</th><th>Difference</th><th>Status</th><th>Created</th><th>Review</th></tr></thead><tbody>{exceptions.map(item=><tr key={item.id}><td>{item.exception_type.replaceAll("_"," ")}</td><td>{item.amount_difference==null?"—":money(Number(item.amount_difference),item.currency??"NGN")}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.status==="open"||item.status==="reviewing"?<div className={styles.financeForm}><input aria-label="Resolution note" placeholder="Required resolution note" value={exceptionNotes[item.id]??""} onChange={e=>setExceptionNotes({...exceptionNotes,[item.id]:e.target.value})}/><div className={styles.financeActions}><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"resolved")}>Resolve</button><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"dismissed")}>Dismiss</button></div></div>:"—"}</td></tr>)}</tbody></table>}</section>
 
-   <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td></tr>)}</tbody></table>}</section>
+   <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Accounting status</th><th>Action</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.payment_status??"unrecorded"}</td><td>{item.payment_status==="unrecorded"?<div className={styles.financeActions}><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"unpaid")}>Mark unpaid</button><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Mark paid</button></div>:item.payment_status==="unpaid"?<button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Record payment</button>:"—"}</td></tr>)}</tbody></table>}</section>
   </>}
  </section></main>;
 }
