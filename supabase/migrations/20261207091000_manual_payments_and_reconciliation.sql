@@ -267,3 +267,133 @@ revoke all on function public.reevizit_admin_record_paystack_settlement(text,num
 grant execute on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid) to service_role;
 grant execute on function public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid) to service_role;
 grant execute on function public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid) to service_role;
+
+
+-- Expense accounting is explicit: historical/current expenses stay unposted until an admin
+-- identifies whether they are unpaid or already paid. No cash movement is inferred.
+alter table public.reevizit_expenses
+  add column if not exists payment_status text not null default 'unrecorded'
+    check (payment_status in ('unrecorded','unpaid','paid')),
+  add column if not exists payment_method text,
+  add column if not exists payment_reference text,
+  add column if not exists paid_at timestamptz;
+
+create or replace function public.reevizit_admin_set_expense_payment_status(
+  p_expense_id uuid,
+  p_payment_status text,
+  p_payment_method text,
+  p_payment_reference text,
+  p_paid_at timestamptz,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_expense public.reevizit_expenses;
+  v_expense_account text;
+  v_payable_account text;
+  v_cash_account text;
+  v_lines jsonb;
+  v_event text;
+begin
+  if p_payment_status not in ('unpaid','paid')
+    or (p_payment_status='paid' and p_payment_method not in ('bank_transfer','cash','pos','other'))
+    or (p_payment_status='paid' and p_paid_at is null)
+    or (p_payment_reference is not null and length(p_payment_reference)>160) then
+    raise exception 'Invalid expense settlement details' using errcode='22023';
+  end if;
+  select * into v_expense from public.reevizit_expenses where id=p_expense_id for update;
+  if not found then raise exception 'Expense not found' using errcode='P0002'; end if;
+  if v_expense.payment_status='paid' then
+    raise exception 'A paid expense cannot be changed; record a correcting journal entry' using errcode='55000';
+  end if;
+  if v_expense.payment_status=p_payment_status then
+    raise exception 'Expense already has this payment status' using errcode='23505';
+  end if;
+
+  v_expense_account:=case when v_expense.currency='NGN' then '5000' else '9100' end;
+  v_payable_account:=case when v_expense.currency='NGN' then '2020' else '7020' end;
+  v_cash_account:=case
+    when v_expense.currency='NGN' and p_payment_method='cash' then '1000'
+    when v_expense.currency='USD' and p_payment_method='cash' then '6000'
+    when v_expense.currency='NGN' then '1010' else '6010' end;
+
+  if v_expense.payment_status='unrecorded' and p_payment_status='unpaid' then
+    v_lines:=jsonb_build_array(
+      jsonb_build_object('account_code',v_expense_account,'debit',v_expense.amount,'credit',0,'memo',v_expense.description),
+      jsonb_build_object('account_code',v_payable_account,'debit',0,'credit',v_expense.amount,'memo','Expense payable')
+    );
+    v_event:='expense_accrued';
+  elsif v_expense.payment_status='unrecorded' and p_payment_status='paid' then
+    v_lines:=jsonb_build_array(
+      jsonb_build_object('account_code',v_expense_account,'debit',v_expense.amount,'credit',0,'memo',v_expense.description),
+      jsonb_build_object('account_code',v_cash_account,'debit',0,'credit',v_expense.amount,'memo','Expense paid')
+    );
+    v_event:='expense_paid';
+  elsif v_expense.payment_status='unpaid' and p_payment_status='paid' then
+    v_lines:=jsonb_build_array(
+      jsonb_build_object('account_code',v_payable_account,'debit',v_expense.amount,'credit',0,'memo','Settle expense payable'),
+      jsonb_build_object('account_code',v_cash_account,'debit',0,'credit',v_expense.amount,'memo','Expense payment')
+    );
+    v_event:='expense_payable_settled';
+  else
+    raise exception 'Unsupported expense payment transition' using errcode='23514';
+  end if;
+
+  perform public.reevizit_post_journal(
+    'expense',v_expense.id,v_event,'Expense: '||v_expense.description,
+    v_expense.currency,v_lines,
+    case when p_payment_status='paid' then p_paid_at else (v_expense.incurred_at::timestamptz) end,
+    p_actor_user_id,
+    jsonb_build_object('expense_reference',v_expense.expense_reference,'category',v_expense.category,
+      'payment_status',p_payment_status,'payment_method',p_payment_method,'payment_reference',p_payment_reference)
+  );
+
+  update public.reevizit_expenses set payment_status=p_payment_status,
+    payment_method=case when p_payment_status='paid' then p_payment_method else null end,
+    payment_reference=case when p_payment_status='paid' then nullif(btrim(p_payment_reference),'') else null end,
+    paid_at=case when p_payment_status='paid' then p_paid_at else null end
+  where id=p_expense_id returning * into v_expense;
+
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('expense_payment_status_changed','expense',v_expense.id::text,
+    jsonb_build_object('payment_status',p_payment_status,'payment_method',p_payment_method,'payment_reference',p_payment_reference),
+    p_actor_user_id);
+  return to_jsonb(v_expense);
+end $$;
+
+-- A Paystack settlement clears gross processor funds, records fees as an expense,
+-- and recognizes the net deposit in the NGN bank account.
+create or replace function public.reevizit_account_for_paystack_settlement()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_lines jsonb;
+begin
+  v_lines:=jsonb_build_array(
+    jsonb_build_object('account_code','1010','debit',new.net_amount,'credit',0,'memo','Paystack settlement deposited'),
+    jsonb_build_object('account_code','5010','debit',new.fees_amount,'credit',0,'memo','Paystack processing fees'),
+    jsonb_build_object('account_code','1020','debit',0,'credit',new.gross_amount,'memo','Paystack clearing released')
+  );
+  -- A zero-fee settlement needs only the two non-zero lines.
+  if new.fees_amount=0 then
+    v_lines:=jsonb_build_array(
+      jsonb_build_object('account_code','1010','debit',new.net_amount,'credit',0,'memo','Paystack settlement deposited'),
+      jsonb_build_object('account_code','1020','debit',0,'credit',new.gross_amount,'memo','Paystack clearing released')
+    );
+  end if;
+  perform public.reevizit_post_journal(
+    'paystack_settlement',new.id,'settlement_recorded',
+    'Paystack settlement '||new.settlement_reference,'NGN',v_lines,new.settled_at,new.recorded_by,
+    jsonb_build_object('settlement_reference',new.settlement_reference,'gross_amount',new.gross_amount,
+      'fees_amount',new.fees_amount,'net_amount',new.net_amount,'bank_reference',new.bank_reference)
+  );
+  return new;
+end $$;
+
+drop trigger if exists reevizit_paystack_settlement_accounting_post on public.reevizit_paystack_settlements;
+create trigger reevizit_paystack_settlement_accounting_post
+after insert on public.reevizit_paystack_settlements
+for each row execute function public.reevizit_account_for_paystack_settlement();
+
+revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) to service_role;
+grant all on public.reevizit_expenses to service_role;
