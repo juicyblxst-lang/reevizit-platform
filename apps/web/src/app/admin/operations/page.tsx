@@ -69,10 +69,10 @@ export default function AdminOperationsPage(){
  const [invoiceLines,setInvoiceLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
 
  const load=useCallback(async()=>{
-  const [q,p,i,n]=await Promise.all([
-   api("/quotes?limit=50"),api("/projects?limit=50"),api("/invoices?limit=50"),api("/inquiries?status=approved&limit=50")
+  const [q,p,i,n,consultationData]=await Promise.all([
+   api("/quotes?limit=50"),api("/projects?limit=50"),api("/invoices?limit=50"),api("/inquiries?status=approved&limit=50"),api("/consultations?credit_status=available&limit=50")
   ]);
-  setQuotes(q.quotes??[]);setProjects(p.projects??[]);setInvoices(i.invoices??[]);setInquiries(n.inquiries??[]);
+  setQuotes(q.quotes??[]);setProjects(p.projects??[]);setInvoices(i.invoices??[]);setInquiries(n.inquiries??[]);setConsultations(consultationData.consultations??[]);
  },[]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
