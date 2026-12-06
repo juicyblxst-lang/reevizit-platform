@@ -91,8 +91,8 @@ declare
   v_balance numeric(20,2);
 begin
   if p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
-    or p_currency not in ('NGN','USD')
-    or p_method not in ('bank_transfer','cash','pos','other')
+    or p_currency is null or p_currency not in ('NGN','USD')
+    or p_method is null or p_method not in ('bank_transfer','cash','pos','other')
     or (p_reference is not null and length(btrim(p_reference))>160)
     or (p_notes is not null and length(p_notes)>2000)
     or p_received_at is null then
