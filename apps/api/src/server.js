@@ -1161,8 +1161,11 @@ async function handleAdminRequest(request, response, url) {
     if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
     if(request.method==="POST"&&!id){
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_create_invoice",{p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0});
-      await auditDocument("invoice.created","invoice",result.invoice.id,{invoice_number:result.invoice.invoice_number});
+      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
+      const result=input.consultation_id
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation",{...rpcArgs,p_consultation_id:input.consultation_id})
+        : await callAdminRpc("reevizit_admin_create_invoice",rpcArgs);
+      await auditDocument("invoice.created","invoice",result.invoice.id,{invoice_number:result.invoice.invoice_number,consultation_id:input.consultation_id??null,consultation_credit_applied:result.invoice.consultation_credit_applied??0});
       sendJson(response,201,result);return;
     }
     if(request.method==="GET"&&id&&!action){
