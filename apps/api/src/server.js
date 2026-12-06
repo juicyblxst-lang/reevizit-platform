@@ -835,7 +835,7 @@ async function handleAdminRequest(request, response, url) {
     sendPdf(response,invoice.invoice_number+".pdf",lines);return;
   }
 
-  const receiptPdfMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/receipts\\/([^/]+)\\/pdf$/);
+  const receiptPdfMatch = url.pathname.match(/^\/api\/v1\/admin\/receipts\/([^/]+)\/pdf$/);
   if (request.method === "GET" && receiptPdfMatch) {
     if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
     const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&select=*&limit=1");
