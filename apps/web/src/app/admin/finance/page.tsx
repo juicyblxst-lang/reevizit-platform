@@ -102,6 +102,12 @@ export default function AdminFinancePage(){
  const [statementTo,setStatementTo]=useState(new Date().toISOString().slice(0,10));
  const [statementFilename,setStatementFilename]=useState("");
  const [statementCsv,setStatementCsv]=useState("");
+ const [settlementReference,setSettlementReference]=useState("");
+ const [settlementGross,setSettlementGross]=useState("");
+ const [settlementFees,setSettlementFees]=useState("");
+ const [settlementDate,setSettlementDate]=useState(new Date().toISOString().slice(0,16));
+ const [settlementBankReference,setSettlementBankReference]=useState("");
+ const [settlementAllocations,setSettlementAllocations]=useState("");
  const [expenseMethods,setExpenseMethods]=useState<Record<string,string>>({});
  const [expenseReferences,setExpenseReferences]=useState<Record<string,string>>({});
  const [checkoutUrl,setCheckoutUrl]=useState("");
@@ -136,6 +142,21 @@ export default function AdminFinancePage(){
   await run(async()=>{
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setPaymentAttemptKey(null);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook.");
+  });
+ }
+ async function recordSettlement(e:FormEvent){
+  e.preventDefault();
+  await run(async()=>{
+   let allocations:any[];
+   try{allocations=JSON.parse(settlementAllocations);}catch{throw new Error("Payment allocations must be valid JSON.");}
+   if(!Array.isArray(allocations)||!allocations.length)throw new Error("Add at least one payment allocation.");
+   await api("/finance/paystack-settlements",{method:"POST",body:JSON.stringify({
+    settlement_reference:settlementReference,gross_amount:Number(settlementGross),fees_amount:Number(settlementFees),
+    settled_at:new Date(settlementDate).toISOString(),bank_reference:settlementBankReference||null,
+    payment_allocations:allocations
+   })});
+   setSettlementReference("");setSettlementGross("");setSettlementFees("");setSettlementBankReference("");setSettlementAllocations("");
+   setNotice("Paystack settlement recorded and posted to the accounting ledger.");
   });
  }
  async function importStatement(e:FormEvent){
@@ -233,6 +254,17 @@ export default function AdminFinancePage(){
      <button className={styles.primaryButton} disabled={busy||!statementCsv.trim()}>Import statement CSV</button>
     </form>
     {bankReconciliation&&<>
+     <h3>Record Paystack settlement</h3>
+     <form className={styles.financeForm} onSubmit={recordSettlement}>
+      <label>Settlement reference<input required maxLength={160} value={settlementReference} onChange={e=>setSettlementReference(e.target.value)}/></label>
+      <label>Gross amount (NGN)<input required type="number" min="0.01" step="0.01" value={settlementGross} onChange={e=>setSettlementGross(e.target.value)}/></label>
+      <label>Processing fees (NGN)<input required type="number" min="0" step="0.01" value={settlementFees} onChange={e=>setSettlementFees(e.target.value)}/></label>
+      <label>Settlement date<input required type="datetime-local" value={settlementDate} onChange={e=>setSettlementDate(e.target.value)}/></label>
+      <label>Bank statement reference<input maxLength={160} value={settlementBankReference} onChange={e=>setSettlementBankReference(e.target.value)}/></label>
+      <label>Gross payment allocations (JSON)<textarea required rows={4} value={settlementAllocations} onChange={e=>setSettlementAllocations(e.target.value)} placeholder={'[{"payment_id":"PAYMENT-UUID","allocated_gross":25000}]'}/></label>
+      <p className={styles.authFoot}>Each payment ID must refer to a verified Paystack payment. Allocations must add up exactly to the gross settlement amount.</p>
+      <button className={styles.primaryButton} disabled={busy||!settlementAllocations.trim()}>Record settlement</button>
+     </form>
      <h3>Recent statement imports</h3>
      {bankReconciliation.imports.length===0?<p>No statements imported yet.</p>:<table className={styles.financeTable}><thead><tr><th>Import</th><th>Account</th><th>Period</th><th>Rows</th><th>Imported</th></tr></thead><tbody>{bankReconciliation.imports.map((item:any)=><tr key={item.id}><td>{item.import_reference}</td><td>{item.account_code} · {item.currency}</td><td>{item.statement_from??"—"} to {item.statement_to??"—"}</td><td>{item.row_count}</td><td>{new Date(item.imported_at).toLocaleString()}</td></tr>)}</tbody></table>}
      <h3>Statement lines</h3>
