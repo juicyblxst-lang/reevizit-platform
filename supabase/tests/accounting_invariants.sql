@@ -190,7 +190,7 @@ $$;
 
 
 -- Refund and provider-event controls are present after the complete finance migration set.
-do $
+do $$
 declare
   v_manual_refund_definition text;
   v_paystack_definition text;
@@ -234,11 +234,11 @@ begin
     raise exception 'Manual refund providers are not enabled';
   end if;
 end
-$;
+$$;
 
 
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
-do $
+do $$
 declare
   v_cash_flow jsonb;
 begin
@@ -257,10 +257,10 @@ begin
     raise exception 'Cash-flow report is missing required ledger-derived sections';
   end if;
 end
-$;
+$$;
 
 -- Settlement review closure is available and remains separate from accounting posting.
-do $
+do $$
 begin
   if to_regprocedure('public.reevizit_admin_skip_paystack_settlement_ingestion(uuid,text,uuid)') is null then
     raise exception 'Settlement ingestion review closure function is missing';
@@ -277,10 +277,10 @@ begin
     raise exception 'Settlement ingestion review metadata is missing';
   end if;
 end
-$;
+$$;
 
 -- A recorded Paystack settlement must transfer gross clearing into net bank cash plus fees.
-do $
+do $$
 declare
   v_settlement_function text;
 begin
@@ -301,6 +301,6 @@ begin
     raise exception 'Verified refunded payments cannot be assigned to their original settlement';
   end if;
 end
-$;
+$$;
 
 rollback;
