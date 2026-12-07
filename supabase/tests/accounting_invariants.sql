@@ -279,4 +279,28 @@ begin
 end
 $;
 
+-- A recorded Paystack settlement must transfer gross clearing into net bank cash plus fees.
+do $
+declare
+  v_settlement_function text;
+begin
+  select pg_get_functiondef(
+    'public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid)'::regprocedure
+  ) into v_settlement_function;
+
+  if position('reevizit_post_journal' in v_settlement_function)=0
+    or position('paystack_settlement' in v_settlement_function)=0
+    or position('1010' in v_settlement_function)=0
+    or position('5010' in v_settlement_function)=0
+    or position('1020' in v_settlement_function)=0 then
+    raise exception 'Paystack settlement does not post the bank, fee and clearing journal';
+  end if;
+
+  if position('refunded_partially' in v_settlement_function)=0
+    or position('refunded_fully' in v_settlement_function)=0 then
+    raise exception 'Verified refunded payments cannot be assigned to their original settlement';
+  end if;
+end
+$;
+
 rollback;
