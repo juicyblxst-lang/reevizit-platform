@@ -9,11 +9,12 @@ export const metadata = {
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ services?: string; packages?: string }>;
+  searchParams: Promise<{ services?: string; packages?: string; currency?: string }>;
 }) {
-  const { services, packages } = await searchParams;
+  const { services, packages, currency } = await searchParams;
   const initialServiceIds = Array.from(new Set((services ?? "").split(",").filter(Boolean)));
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
+  const initialCurrency = currency === "NGN" ? "NGN" : "USD";
 
   return (
     <ContentPage
@@ -21,7 +22,7 @@ export default async function CheckoutPage({
       title={<>A clear next step.<br /><em>A real conversation.</em></>}
       intro="Review your selection, see the consultation commitment and choose your preferred payment method."
     >
-      <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} />
+      <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} />
     </ContentPage>
   );
 }
