@@ -26,6 +26,13 @@ declare
   v_skipped jsonb;
   v_consultation uuid;
   v_commitment_payment uuid;
+  v_allocation_source_invoice uuid;
+  v_allocation_target_invoice uuid;
+  v_allocation_payment uuid;
+  v_allocation_exception uuid;
+  v_allocation_result jsonb;
+  v_allocation_repeat jsonb;
+  v_allocation_count integer;
   v_rejected boolean:=false;
   v_debits numeric(20,2);
   v_credits numeric(20,2);
@@ -143,6 +150,76 @@ begin
   if not exists(select 1 from public.reevizit_bank_statement_lines
     where id=v_statement_line and match_status='matched' and matched_refund_id=v_refund_id) then
     raise exception 'Bank statement refund matching failed';
+  end if;
+
+  -- Allocate held overpayment funds to another open invoice for the same client.
+  insert into public.reevizit_projects(
+    project_number,client_name,client_email,title,status
+  ) values (
+    'CI-PROJ-'||replace(gen_random_uuid()::text,'-',''),
+    'Reevizit CI Allocation Client','allocation@example.invalid','Held funds allocation test','awaiting_payment'
+  ) returning id into v_project;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status
+  ) values (
+    'CI-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_project,'NGN',300,0,0,'draft'
+  ) returning id into v_allocation_source_invoice;
+  update public.reevizit_invoices set status='issued',issued_at=now()
+  where id=v_allocation_source_invoice;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status
+  ) values (
+    'CI-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_project,'NGN',500,0,0,'draft'
+  ) returning id into v_allocation_target_invoice;
+  update public.reevizit_invoices set status='issued',issued_at=now()
+  where id=v_allocation_target_invoice;
+
+  insert into public.reevizit_payments(
+    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
+    currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
+  ) values (
+    v_allocation_source_invoice,null,'paystack','CI-ALLOC-TXN-1','CI-ALLOC-REF-1',
+    'NGN',500,300,'exception_review',now(),now(),null,null
+  ) returning id into v_allocation_payment;
+
+  update public.reevizit_invoices set amount_paid=300,status='paid',updated_at=now()
+  where id=v_allocation_source_invoice;
+
+  insert into public.reevizit_payment_exceptions(
+    invoice_id,payment_id,attempt_id,exception_type,status,amount_difference,currency,note
+  ) values (
+    v_allocation_source_invoice,v_allocation_payment,null,'overpayment','open',200,'NGN',
+    'Automated held funds allocation test'
+  ) returning id into v_allocation_exception;
+
+  v_allocation_result:=public.reevizit_admin_allocate_payment_exception(
+    v_allocation_exception,v_allocation_target_invoice,200,
+    'Allocate verified excess funds to the same client invoice',v_actor,'ci-payment-allocation-0001'
+  );
+  if coalesce((v_allocation_result->>'reused')::boolean,true)
+    or (v_allocation_result->>'remaining_held')::numeric<>0
+    or v_allocation_result->>'exception_status'<>'resolved' then
+    raise exception 'Held funds allocation did not fully resolve the overpayment';
+  end if;
+
+  v_allocation_repeat:=public.reevizit_admin_allocate_payment_exception(
+    v_allocation_exception,v_allocation_target_invoice,200,
+    'Allocate verified excess funds to the same client invoice',v_actor,'ci-payment-allocation-0001'
+  );
+  if coalesce((v_allocation_repeat->>'reused')::boolean,false) is not true then
+    raise exception 'Held funds allocation retry was not idempotent';
+  end if;
+
+  select amount_paid into v_amount_paid
+  from public.reevizit_invoices where id=v_allocation_target_invoice;
+  select count(*) into v_allocation_count
+  from public.reevizit_payment_allocations where payment_id=v_allocation_payment;
+  if v_amount_paid<>200 or v_allocation_count<>1 then
+    raise exception 'Held funds were not allocated exactly once to the target invoice';
   end if;
 
   -- Create a second invoice and a verified Paystack payment for settlement testing.
