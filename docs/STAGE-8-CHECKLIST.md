@@ -1,74 +1,58 @@
 # Stage 8 — Payments and Financial Systems
 
-## Purpose
-Implement the payment ledger and finance operations without treating browser redirects as proof of payment. Provider callbacks must be signature-verified, matched against invoice/reference/amount/currency, and processed idempotently. Reconciliation—not the checkout page—is the financial source of truth.
+## Approved commercial and accounting rules
+- NGN and USD are separate accounting currencies.
+- USDT is a separate third accounting currency; it must not silently convert into USD or NGN.
+- Paystack is the intended NGN provider; merchant readiness and sandbox/production credentials must be verified before activation.
+- Consultation commitment is non-refundable under the approved arrangement and is credited to the project if it proceeds; forfeiture is explicit and audited.
+- Payment confirmation comes from verified provider events and reconciliation, never a browser redirect.
+- Duplicate, late, partial, overpaid, underpaid, wrong-currency and unmatched receipts remain visible and are not silently allocated.
+- Held client funds remain liabilities until explicitly allocated or otherwise resolved under approved policy.
+- Corrections use compensating entries; posted ledger records are immutable.
 
-## Approved commercial and financial rules
-- NGN is primary; USD is an alternate quote/invoice currency.
-- Paystack is the planned NGN payment provider. Nigeria eligibility, account readiness, current fees and supported payment methods must be verified before live activation.
-- USDT is a separate managed crypto payment route; provider, supported chain/network, token contract and settlement destination are not selected/verified yet.
-- Commitment fee is generally 5–10% and credited to the project; final payment arrangements follow approved quote terms (full payment or 50/50).
-- Payment links expire and cannot be reactivated; issue a new link. Three unsuccessful attempts expire a link.
-- Duplicate payment events are idempotently recognized; captured duplicates are exceptions for review.
-- Crypto underpayment, wrong network, wrong asset, late/expired invoice payments and overpayments require manual exception review.
-- One payment settles one invoice. Partial payments are supported.
-- Overpayment excess is recorded as an exception for refund/review; never silently allocate to another invoice.
-- Refunds are explicit records and reduce revenue only when confirmed.
-- No payment confirmation emails. Provide on-screen/downloadable receipts after verified settlement.
-- FX rate source, observed timestamp, rate snapshot and override history are recorded; rates lock when a payment obligation/link is issued.
-- Finance dashboard: received revenue, outstanding invoices, refunds, expenses and net recorded cash position; NGN/USD remain separate. Financial exports only.
+## Implemented in feature branch
+- [x] Double-entry chart of accounts and currency-specific account namespaces.
+- [x] Immutable posted journals and explicit reversals.
+- [x] Trial balance, profit and loss, balance sheet and accounts-receivable ageing.
+- [x] Verified cash receipts, unapplied/excess client-funds liabilities and controlled allocations.
+- [x] Consultation credit allocation, underpayment top-ups, non-refundable commitment controls and explicit forfeiture accounting.
+- [x] Manual invoice payment capture with idempotency.
+- [x] Manual/offline invoice refund capture with amount limits, actor/reason/reference audit and balanced posting.
+- [x] Consultation commitment refunds blocked through the supported refund paths.
+- [x] Paystack payment initialization and HMAC-SHA512 webhook signature verification.
+- [x] Duplicate webhook idempotency, distinct duplicate transaction handling and late/expired payment exceptions.
+- [x] Paystack refund event handling and refund ledger adjustments.
+- [x] CSV bank statement import with duplicate protection, exact auto-match, manual matching and audited ignore.
+- [x] Paystack settlement ingestion, matching and review register.
+- [x] Balanced settlement journal posting: net to bank, fee to processing expense and gross out of Paystack clearing.
+- [x] Daily reconciliation schedule at 02:00 Africa/Lagos.
+- [x] Journal-derived cash-flow reporting with ledger-derived opening/closing balances clearly distinguished from verified bank balances.
+- [x] Finance export jobs persisted in Supabase, worker processing, retry/backoff, stale-worker recovery, private Storage artifacts and expiring signed downloads.
+- [x] Admin finance and operations interfaces for the implemented workflows.
+- [x] Separate NGN, USD and USDT accounting currency treatment; no silent FX conversion.
 
-## Schema groundwork applied
-- [x] Payment attempts with provider, reference, idempotency key, currency, amount, expiry and status.
-- [x] Payment ledger, unique provider transaction/reference constraints, and immutable payment events.
-- [x] Payment exceptions for duplicates, under/overpayment, wrong network, expired/cancelled invoice, unmatched and currency/provider mismatch.
-- [x] Refund records.
-- [x] FX rate observations and admin overrides.
-- [x] Payment link records with expiry/status.
-- [x] Receipt records.
-- [x] Expense records and financial activity.
-- [x] RLS enabled and anon/authenticated table grants revoked for the Stage 8 tables.
-- [x] Immutable triggers on payment events, confirmed payment ledger entries, receipts and financial activity.
+## Automated verification
+- [x] GitHub Actions run #47819932842 passed API syntax checks, API unit tests and the Next.js production build on feature head `9d64f9a11363978fcab4e5a6148845a2de0009a5`.
+- [x] The same run passed isolated PostgreSQL 17 with pg_cron startup.
+- [x] Schema-only Reevizit baseline fixture restored in disposable CI database.
+- [x] All December 7 accounting migrations applied in order in that isolated database.
+- [x] Accounting invariant SQL passed.
+- [x] Financial lifecycle integration SQL passed.
+- [ ] This is not a clean replay of the missing original Stage 7/8 migration history and is not a managed Supabase production integration test.
 
-## Implementation checkpoints
-- [ ] Verify Paystack merchant readiness, webhook signing secret, allowed currencies, fees and Nigeria payment methods before enabling.
-- [ ] Select and verify USDT processor/network/token contract/destination and confirmation policy; do not invent or enable unsupported routes.
-- [x] Implement secure payment-attempt creation with idempotency and invoice amount/currency checks.
-- [x] Implement Paystack initialization and HMAC-SHA512 verification of the Paystack `x-paystack-signature` header; never trust browser redirects.
-- [ ] Implement USDT payment instructions and provider/chain verification only after selection.
-- [x] Implement atomic payment confirmation, invoice balance/status updates, provider-event replay checks and duplicate-transaction exceptions.
-- [x] Implement administrator exception listing and resolution for overpayment, underpayment, expired/cancelled invoices and unmatched transfers. [*] Crypto-specific exception workflows remain dormant until a provider/network is selected.
-- [x] Implement Paystack refund requests, idempotency keys, amount reservation and verified refund-event ledger adjustments. [*] Provider sandbox lifecycle tests remain outstanding.
-- [x] Implement payment-attempt expiry RPC and three-failure expiration behavior. [*] No scheduler is configured to invoke expiry automatically.
-- [x] Implement sequential receipt records and protected PDF download endpoint.
-- [x] Implement audited manual FX observations/overrides and USD quote/invoice rate snapshots at issue time. [*] Automatic NFEM source ingestion is not configured.
-- [x] Implement expense recording and separate-currency finance dashboard.
-- [x] Implement financial CSV exports for payments, refunds and expenses with admin authentication, bounded date ranges, formula-injection protection and audit events.
-- [x] Add unit tests for webhook signature verification and event parsing. [*] Database concurrency, refund lifecycle and end-to-end reconciliation tests remain outstanding.
-- [x] Connect admin finance UI for checkout initialization, ledger, exceptions, refunds, receipts, FX and expenses. [*] Provider sandbox end-to-end run requires merchant credentials and deployed API.
-- [ ] Verify production secrets and webhook URLs without committing secrets.
+## Still outstanding
+- [ ] Paystack merchant readiness, sandbox credentials, webhook secret, fee schedule, allowed payment methods and Nigeria account capability require owner/provider verification.
+- [ ] Full provider sandbox lifecycle testing against the deployed API.
+- [ ] Production API secret values and webhook URL verification.
+- [ ] First real admin account and authenticated end-to-end finance workflow verification.
+- [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
+- [ ] Automatic NFEM FX source ingestion is not configured; manual observations/overrides and issue-time snapshots exist.
+- [ ] USDT provider, network, token contract, destination and confirmation policy remain undecided.
+- [ ] **USDT precision limitation:** current payment, receipt, journal-line and allocation amount columns/functions still use two decimal places. Token-level sub-cent USDT amounts cannot be represented faithfully. Do not enable production USDT payments until the selected token/network precision is confirmed and amount validation, allocation, reports and exports are upgraded consistently.
+- [ ] Production migration-history reconciliation and a separately approved live migration plan remain required.
 
-## Asterisked constraints / gates
-- [*] No Paystack credentials or verified merchant configuration have been supplied in this task; live provider setup cannot be completed or tested.
-- [*] USDT processor/network/token and destination remain undecided; no crypto payment route may be activated until these are confirmed.
-- [x] Dedicated Reevizit Render API service and Vercel web project have been created and linked to the repository. [*] Render still needs the Supabase service-role key and Paystack merchant credentials; Vercel and Render production workflows are not yet end-to-end verified.
-- [*] Stage 7 invoice creation/issue is implemented. Invoice balances become authoritative only through verified Stage 8 payment/refund ledger events; this still requires real provider sandbox reconciliation.
-
-## Stage 8 operational hardening added during deployment
-- [x] Add a read-only financial reconciliation report comparing invoice balances to applied payments less successful refunds, original receipts to applied payments, overpayments, successful refunds against payment application, open exceptions, pending refunds and webhook events needing review.
-- [x] Restrict reconciliation RPC execution to `service_role` and expose it only through the authenticated admin API.
-- [x] Add the reconciliation panel to the admin finance page. It reports `no_activity` for an empty ledger; this is not represented as proof of payment processing.
-- [x] Revoke public execution on Reevizit-only helper functions and add indexes covering the remaining Reevizit foreign keys.
-
-## Security invariants
-- Service-role key remains server-side only.
-- Webhook signature verification precedes all financial mutation.
-- Provider event ID, provider transaction ID, provider reference and idempotency key are unique and replay-safe.
-- Currency, amount, invoice status, link expiry and payment destination are checked server-side.
-- Browser redirects never confirm payment.
-- Ledger rows and receipts are immutable; corrections use explicit compensating records.
-- Financial data is never exposed through public catalogue endpoints.
-- No test-mode event may be mistaken for live settlement.
+## Live database boundary
+The connected Supabase project currently records 44 migrations total: four belonging to other applications and 40 Reevizit migrations through `20261206180944`. The December 7 accounting migrations are not applied to live Supabase. The isolated CI run is evidence for incremental SQL compatibility against the captured schema-only baseline, not permission or proof to mutate production.
 
 ## Completion gate
-**Stage 8 is implemented in substantial part, but is not production-complete.** It can only be signed off after Paystack sandbox lifecycle tests, database concurrency/reconciliation tests, configured expiry scheduling, selected USDT provider/network if crypto remains in scope, finance exports, deployed API secrets/webhook configuration, and real admin end-to-end verification. Database tables and a passing build alone are not payment processing.
+**Stage 8 implementation and isolated SQL verification have passed; production payment readiness has not.** Sign-off requires provider readiness, deployed API configuration, admin-authenticated end-to-end testing, USDT precision/provider decisions if crypto remains in scope, and an approved safe production migration plan.
