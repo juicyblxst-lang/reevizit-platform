@@ -24,6 +24,7 @@ declare
   v_settlement_id uuid;
   v_ingestion_id uuid;
   v_skipped jsonb;
+  v_forfeit jsonb;
   v_balance_sheet jsonb;
   v_aging jsonb;
   v_cash_flow jsonb;
@@ -396,6 +397,42 @@ begin
       where c->>'currency'='NGN' and (c->>'cash_inflows')::numeric>0
     ) then
     raise exception 'Cash-flow statement did not report journal-derived NGN activity';
+  end if;
+
+  -- A paid, unapplied, non-refundable commitment can be explicitly forfeited with an audit reason.
+  if not exists(
+    select 1 from public.reevizit_consultations
+    where id=v_consultation and payment_status='paid' and credit_status='available'
+  ) then
+    raise exception 'Verified commitment payment did not become an available client credit';
+  end if;
+
+  v_forfeit:=public.reevizit_admin_forfeit_consultation_commitment(
+    v_consultation,'Client decided not to proceed after consultation',v_actor
+  );
+  if v_forfeit->'consultation'->>'credit_status'<>'forfeited' then
+    raise exception 'Commitment forfeiture did not update the consultation credit status';
+  end if;
+
+  select sum(l.debit),sum(l.credit) into v_debits,v_credits
+  from public.reevizit_journal_entries j
+  join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+  where j.source_type='consultation' and j.source_id=v_consultation
+    and j.source_event='commitment_forfeited' and j.status='posted';
+  if v_debits<>15000 or v_credits<>15000 then
+    raise exception 'Commitment forfeiture did not post a balanced liability-to-income journal';
+  end if;
+
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_forfeit_consultation_commitment(
+      v_consultation,'Duplicate forfeiture must be rejected',v_actor
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'A previously forfeited commitment was forfeited a second time';
   end if;
 
   -- The scheduled reconciliation entry point must execute and persist its run.
