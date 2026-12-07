@@ -146,3 +146,12 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Design and test a precision-safe amount representation and all affected payment, receipt, journal, allocation and reconciliation paths before activation.
 - [ ] Obtain owner approval for a specific provider, network, token contract/asset identifier and custody/settlement arrangement before provider implementation or activation.
 - [ ] No USDT provider, network, token contract, custody model or credentials are selected by this decision.
+
+
+## Owner decision 3 — First owner administrator (7 December 2026)
+
+- [x] Owner selected **A — owner supplies the email address to invite**.
+- [x] Recorded the future caveat: owner intends to switch to **B** later, where the owner creates the account directly in Supabase Auth and the implementation verifies/assigns the trusted administrator role.
+- [x] The future switch is not automatic and is not current authorization to change the onboarding flow. Obtain explicit owner confirmation when the owner is ready.
+- [x] No administrator account, invitation, credentials or role assignment has been created or changed.
+- [ ] Await the exact owner-approved email address before initiating the invitation.
