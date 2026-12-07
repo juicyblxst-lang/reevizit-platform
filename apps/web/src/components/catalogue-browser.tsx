@@ -125,9 +125,11 @@ export function CatalogueBrowser({
   params.set("currency", displayCurrency);
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
   const selectionCount = selectedIds.length + selectedPackageIds.length;
+  const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
+  const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.includedServices.map((service) => service.id)));
   const selectedItems = [
-    ...services.filter((service) => selectedIds.includes(service.id)),
-    ...packages.filter((item) => selectedPackageIds.includes(item.id)),
+    ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
+    ...selectedPackages,
   ];
   const selectionStartingUsd = selectedItems.reduce((sum, item) => {
     if (!item.indicativePrice) return sum;
