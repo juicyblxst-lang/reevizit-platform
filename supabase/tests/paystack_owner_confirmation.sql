@@ -82,11 +82,15 @@ begin
     raise exception 'Webhook alone created a posted payment or receipt';
   end if;
 
-  select processing_status into v_event_status
-  from public.reevizit_payment_events
-  where provider='paystack' and provider_event_id='CI-OWNER-CONFIRM-EVENT-1';
-  if v_event_status<>'pending_verification' then
-    raise exception 'Provider event was not retained as pending verification';
+  select status into v_event_status
+  from public.reevizit_paystack_invoice_verifications
+  where id=v_verification;
+  if v_event_status<>'pending' then
+    raise exception 'Provider receipt was not retained as pending owner verification';
+  end if;
+  if exists(select 1 from public.reevizit_payment_events
+    where provider='paystack' and provider_event_id='CI-OWNER-CONFIRM-EVENT-1') then
+    raise exception 'Pending provider receipt was prematurely written to the immutable event ledger';
   end if;
 
   v_duplicate:=public.reevizit_process_paystack_event(
