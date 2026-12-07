@@ -10,7 +10,7 @@ This is an execution record, not a release approval. No production branch, produ
 
 - Working branch: `feature/branding-catalogue`.
 - PR #1 remains open, Draft and unmerged.
-- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest reviewed commit before this report refresh: `797102681eeb64f1964584606760050f1567c8f3`.
+- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest verified full CI code commit: `eb6698652511499e1e83e8374ec904adecb22a4a` (run #561).
 - GitHub Actions Reevizit checks run **#47873675022** (run number 447) completed successfully on that exact head.
 - This is the strongest current automated evidence for the existing code. It does not replace browser acceptance, live database integration, provider sandbox testing or owner sign-off.
 
@@ -68,7 +68,7 @@ This is an execution record, not a release approval. No production branch, produ
 
 ### Stage 8 — Payments and financial systems
 - Manual invoice confirmation mismatch: **implemented in the feature branch**. Successful Paystack invoice webhooks create pending owner-verification records and do not settle invoices, create receipts or post accounting allocations until the owner confirms. The owner-only verification queue/API/RPC and idempotency/audit evidence are implemented.
-- Lifecycle tests: **implemented and isolated CI-verified** for webhook-only pending state, duplicate webhook idempotency, owner confirmation exactly once, duplicate confirmation idempotency, and no premature invoice/payment/receipt/balance changes. Consultation commitment lifecycle remains separately covered.
+- Lifecycle tests: **implemented and isolated CI-verified** for webhook-only pending state, duplicate webhook idempotency, owner confirmation exactly once, duplicate confirmation idempotency, no premature invoice/payment/receipt/balance changes, and partial/overpayment/late-payment exception handling after confirmation. Consultation commitment lifecycle remains separately covered.
 - Admin owner-confirmation action: **implemented** as an authenticated admin verification queue and explicit confirmation action; live owner access still requires dashboard/Auth verification.
 - The three items above are not marked complete in this report; they remain the immediate engineering priority.
 - Isolated PostgreSQL/financial lifecycle suite and Paystack owner-confirmation test passed in full CI run #533. Expanded commercial audit wrapper coverage is undergoing a subsequent CI run.
