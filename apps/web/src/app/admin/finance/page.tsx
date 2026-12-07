@@ -321,7 +321,7 @@ export default function AdminFinancePage(){
       <label>Settlement date<input required type="datetime-local" value={settlementDate} onChange={e=>setSettlementDate(e.target.value)}/></label>
       <label>Bank statement reference<input maxLength={160} value={settlementBankReference} onChange={e=>setSettlementBankReference(e.target.value)}/></label>
       <label>Gross payment allocations (JSON)<textarea required rows={4} value={settlementAllocations} onChange={e=>setSettlementAllocations(e.target.value)} placeholder={'[{"payment_id":"PAYMENT-UUID","allocated_gross":25000}]'}/></label>
-      <p className={styles.authFoot}>Each payment ID must refer to a verified Paystack payment. Allocations must add up exactly to the gross settlement amount.</p>
+      <p className={styles.authFoot}>Each payment ID must refer to a verified Paystack payment and must be allocated for its full gross amount exactly once. All allocations must add up to the gross settlement amount.</p>
       <button className={styles.primaryButton} disabled={busy||!settlementAllocations.trim()}>Record settlement</button>
      </form>
      <h3>Recent statement imports</h3>
