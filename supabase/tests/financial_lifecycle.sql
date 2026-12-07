@@ -23,10 +23,6 @@ declare
   v_refund_event_repeat jsonb;
   v_refund_event_count integer;
   v_refund_id uuid;
-  v_paystack_refund jsonb;
-  v_paystack_refund_id uuid;
-  v_refund_event jsonb;
-  v_refund_event_repeat jsonb;
   v_statement jsonb;
   v_import_id uuid;
   v_statement_line uuid;
@@ -41,6 +37,8 @@ declare
   v_cash_flow jsonb;
   v_consultation uuid;
   v_commitment_payment uuid;
+  v_commitment_attempt uuid;
+  v_commitment_event jsonb;
   v_allocation_source_invoice uuid;
   v_allocation_target_invoice uuid;
   v_allocation_payment uuid;
@@ -425,46 +423,6 @@ begin
     raise exception 'Repeated Paystack refund notifications posted duplicate journals';
   end if;
 
-  -- A verified Paystack refund webhook updates the refund and invoice,
-  -- never the immutable original payment record.
-  v_paystack_refund:=public.reevizit_admin_create_paystack_refund(
-    v_settlement_payment,100,'Automated Paystack refund lifecycle test',
-    v_actor,'ci-paystack-refund-0001'
-  );
-  v_paystack_refund_id:=(v_paystack_refund->'refund'->>'id')::uuid;
-  if v_paystack_refund_id is null or coalesce((v_paystack_refund->>'reused')::boolean,true) then
-    raise exception 'Paystack refund request was not created';
-  end if;
-
-  v_refund_event:=public.reevizit_process_paystack_refund_event(
-    'CI-PS-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1','CI-PS-RFND-1',100,'NGN','processed'
-  );
-  if v_refund_event->>'status'<>'succeeded'
-    or (v_refund_event->>'refund_id')::uuid<>v_paystack_refund_id then
-    raise exception 'Paystack refund webhook was not reconciled to its request';
-  end if;
-  if not exists(select 1 from public.reevizit_refunds
-    where id=v_paystack_refund_id and status='succeeded' and provider_refund_id='CI-PS-RFND-1') then
-    raise exception 'Paystack refund record was not marked succeeded';
-  end if;
-  if not exists(select 1 from public.reevizit_payments
-    where id=v_settlement_payment and status='confirmed') then
-    raise exception 'Paystack refund webhook mutated the immutable original payment';
-  end if;
-  select amount_paid into v_amount_paid from public.reevizit_invoices where id=v_invoice_two;
-  if v_amount_paid<>200 then
-    raise exception 'Paystack refund webhook did not reduce the invoice paid balance';
-  end if;
-
-  v_refund_event_repeat:=public.reevizit_process_paystack_refund_event(
-    'CI-PS-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1','CI-PS-RFND-1',100,'NGN','processed'
-  );
-  if v_refund_event_repeat->>'status'<>'duplicate_event' then
-    raise exception 'Duplicate Paystack refund webhook was not idempotent';
-  end if;
-
   -- An ingestion exception can be closed with an audit reason without posting a journal.
   insert into public.reevizit_paystack_settlement_ingestions(
     provider_settlement_id,settlement_reference,provider_status,currency,settled_at,
@@ -493,13 +451,22 @@ begin
     'commitment@example.invalid',100,10,15000,1500,'ci_test',now()
   ) returning id into v_consultation;
 
-  insert into public.reevizit_payments(
-    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
-    currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
+  insert into public.reevizit_payment_attempts(
+    invoice_id,consultation_id,provider,provider_reference,idempotency_key,
+    currency,amount,status,expires_at,created_by
   ) values (
-    null,null,'paystack','CI-COMMIT-TXN-1','CI-COMMIT-REF-1',
-    'NGN',15000,15000,'confirmed',now(),now(),null,v_consultation
-  ) returning id into v_commitment_payment;
+    null,v_consultation,'paystack','CI-COMMIT-REF-1','ci-commitment-attempt-0001',
+    'NGN',15000,'pending',now()+interval '1 hour',v_actor
+  ) returning id into v_commitment_attempt;
+
+  v_commitment_event:=public.reevizit_process_paystack_event(
+    'CI-COMMIT-EVENT-1','charge.success',repeat('c',64),
+    'CI-COMMIT-REF-1','CI-COMMIT-TXN-1',15000,'NGN',now(),true
+  );
+  v_commitment_payment:=(v_commitment_event->>'payment_id')::uuid;
+  if v_commitment_event->>'status'<>'confirmed' or v_commitment_payment is null then
+    raise exception 'Verified commitment payment webhook did not complete: %',v_commitment_event;
+  end if;
 
   begin
     perform public.reevizit_admin_create_paystack_refund(
