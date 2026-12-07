@@ -49,6 +49,7 @@ begin
   from public.reevizit_journal_lines l
   join public.reevizit_journal_entries j on j.id=l.journal_entry_id
   where j.status in ('posted','reversed') and l.currency='NGN'
+    and j.source_type='accounting_test' and j.source_id=v_source
     and l.account_id=(select id from public.reevizit_accounts where account_code='1000');
   if coalesce(v_balance,0)<>0 then
     raise exception 'Reversal did not net the account to zero: %',v_balance;
