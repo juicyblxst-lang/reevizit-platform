@@ -1135,18 +1135,20 @@ async function handleAdminRequest(request, response, url) {
   }
   if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/manual-payments") {
     const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
     if(!UUID_PATTERN.test(input.invoice_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
       !["NGN","USD"].includes(input.currency)||!["bank_transfer","cash","pos","other"].includes(input.method)||
       (input.reference!=null&&typeof input.reference!=="string")||
-      (input.notes!=null&&typeof input.notes!=="string")||!input.received_at||!Number.isFinite(Date.parse(input.received_at))){
-      sendJson(response,422,{error:{code:"INVALID_MANUAL_PAYMENT",message:"Check the invoice, amount, currency, method, reference and received date."}});return;
+      (input.notes!=null&&typeof input.notes!=="string")||!input.received_at||!Number.isFinite(Date.parse(input.received_at))||
+      typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_MANUAL_PAYMENT",message:"Check the invoice, amount, currency, method, reference, received date and idempotency key."}});return;
     }
     const result=await callAdminRpc("reevizit_admin_record_manual_payment",{
       p_invoice_id:input.invoice_id,p_amount:Number(input.amount),p_currency:input.currency,p_method:input.method,
       p_reference:input.reference??null,p_received_at:new Date(input.received_at).toISOString(),
-      p_notes:input.notes??null,p_actor_user_id:user.id,
+      p_notes:input.notes??null,p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
     });
-    sendJson(response,201,result);return;
+    sendJson(response,result.reused?200:201,result);return;
   }
   const expensePaymentMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/expenses\/([^/]+)\/payment-status$/);
   if(request.method==="POST"&&expensePaymentMatch){
