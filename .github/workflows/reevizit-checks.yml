@@ -87,3 +87,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/inquiry_rate_limits.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run Paystack owner-confirmation lifecycle tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/paystack_owner_confirmation.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
