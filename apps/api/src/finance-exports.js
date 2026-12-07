@@ -32,7 +32,7 @@ function simplePdf(lines){
  objects[1]="<< /Type /Pages /Kids ["+refs.join(" ")+"] /Count "+pages.length+" >>";let pdf="%PDF-1.4\n";const offsets=[0];objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(pdf,"ascii"));pdf+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});const x=Buffer.byteLength(pdf,"ascii");pdf+="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";for(const n of offsets.slice(1))pdf+=String(n).padStart(10,"0")+" 00000 n \n";pdf+="trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF";return Buffer.from(pdf,"ascii");
 }
 function crc32(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1));}return(c^0xffffffff)>>>0;}
-function zip(files){
+export function createFinanceZipArchive(files){
  const local=[],central=[];let offset=0;
  for(const f of files){const name=Buffer.from(f.name);const raw=Buffer.isBuffer(f.content)?f.content:Buffer.from(f.content);const data=deflateRawSync(raw);const crc=crc32(raw);
   const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(0x0800,6);h.writeUInt16LE(8,8);h.writeUInt32LE(crc,14);h.writeUInt32LE(data.length,18);h.writeUInt32LE(raw.length,22);h.writeUInt16LE(name.length,26);local.push(h,name,data);
@@ -55,7 +55,7 @@ async function processJob(config,job){
  const from=new Date(job.date_from),to=new Date(job.date_to),files=[],summary=["REEVIZIT FINANCE EXPORT","","Reference: "+job.export_reference,"Period: "+from.toISOString()+" through "+to.toISOString(),"Generated: "+new Date().toISOString(),"All currencies are reported separately; no FX conversion is performed.",""];
  for(const type of job.export_types){const {cfg,rows}=await rowsFor(config,type,from,to);files.push({name:type+".csv",content:"\uFEFF"+[cfg.headers,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n")+"\r\n"});summary.push(type+": "+rows.length+" rows");}
  files.push({name:"README.txt",content:summary.join("\n")},{name:"summary.pdf",content:simplePdf(summary)});
- const archive=zip(files);if(archive.length>50*1024*1024)throw new Error("EXPORT_FILE_TOO_LARGE");
+ const archive=createFinanceZipArchive(files);if(archive.length>50*1024*1024)throw new Error("EXPORT_FILE_TOO_LARGE");
  const filename="reevizit-finance-"+job.export_reference+".zip",path=job.id+"/"+filename;
  const uploaded=await fetch(config.supabaseUrl+"/storage/v1/object/"+BUCKET+"/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{...headers(config.supabaseServiceRoleKey),"content-type":"application/zip","x-upsert":"true"},body:archive,cache:"no-store"});
  if(!uploaded.ok)throw new Error("EXPORT_STORAGE_UPLOAD_FAILED");
@@ -90,6 +90,6 @@ export function startFinanceExportWorker(config){
   const claimed=await rpc(config,"reevizit_claim_finance_export_job",{});const job=Array.isArray(claimed)?claimed[0]:claimed;
   if(job?.id){try{await processJob(config,job);}catch(error){const code=String(error?.message??"EXPORT_PROCESSING_FAILED").replace(/[^A-Z0-9_]/gi,"_").slice(0,80);await rpc(config,"reevizit_fail_finance_export_job",{p_job_id:job.id,p_error_code:code}).catch(()=>{});console.error("Finance export job failed.",job.id,code);}}
   await cleanExpired(config).catch(error=>console.error("Finance export expiry cleanup failed.",error?.message));
- }catch(error){if(!String(error?.message).includes("reevizit_claim_finance_export_job"))console.error("Finance export worker unavailable.",error?.message);}finally{busy=false;}};
+ }catch(error){if(!String(error?.message).toLowerCase().includes("reevizit_claim_finance_export_job"))console.error("Finance export worker unavailable.",error?.message);}finally{busy=false;}};
  const timer=setInterval(()=>void run(),15000);timer.unref();void run();return()=>clearInterval(timer);
 }
