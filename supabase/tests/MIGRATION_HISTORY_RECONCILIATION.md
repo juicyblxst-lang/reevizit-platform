@@ -1,17 +1,31 @@
 # Reevizit migration-history reconciliation
 
-Status: source-history mismatch identified; production migration history deliberately unchanged.
+Status: the feature branch has been reconciled with the current `main` head. The historical migration-source gap remains documented and must be resolved before a clean reset or any production migration.
 
-## Scope and safety
+## Safety and environment
 
-- Connected Supabase project was inspected read-only. No migrations, rows, settings, or branches were changed.
-- The project is shared with other applications. Its four `202608`/`202609` migrations for Known and AgentForge are not Reevizit migrations and are excluded from the mismatch assessment.
-- The current Supabase migration history contains 44 entries. The feature branch contains 47 SQL migration files.
-- The branch has no `supabase/config.toml`; its migrations are not currently a clean-reset-ready Supabase CLI project.
+- The connected Supabase project `dddrsrplpvkncndpvxsn` was inspected read-only. No production migrations, rows, settings, branches, or secrets were changed.
+- The project is shared with Known and AgentForge. Four migration-history entries dated `202608`/`202609` belong to those other applications and are not treated as Reevizit migrations.
+- Supabase records 44 migrations total, of which 40 are Reevizit migrations through `20261206180944`.
+- The feature branch contains 47 SQL migration files. Only one file has an exact version match with the Reevizit migration history: `20261205061913_create_reevizit_stage5_foundation.sql`.
+- The feature branch has no `supabase/config.toml`, and the historical Stage 7/8 source migrations are not present in the repository or in the retrieved project-history archive.
 
-## Database-recorded Reevizit migrations missing from the feature branch
+## Migration-history mismatch
 
-These versions exist in `supabase_migrations.schema_migrations` but no same-version SQL file exists in `feature/branding-catalogue`:
+Of the 40 Reevizit migrations recorded in Supabase:
+
+- 1 has an exact version-and-file match in the branch.
+- 15 have a likely logical counterpart in the branch under a different timestamp and/or slightly different migration name.
+- 24 have no corresponding source migration file or clear same-name counterpart in the branch.
+
+The most important missing original source groups are:
+
+- Stage 7: quote, project, invoice, quote-version, and commercial-operation migrations.
+- Stage 8: payment processing, Paystack refunds, FX history, refund race/idempotency controls, and payment-ledger migrations.
+- Stage 9: the original security/integrity hardening migration.
+- Earlier Reevizit admin inquiry actions and two checkout/FX corrections.
+
+The database records these migration versions, but their original SQL files are absent from the feature branch:
 
 - `20261205062740` — `reevizit_admin_inquiry_actions`
 - `20261205064626` — `stage_7_quotes_projects_invoices_foundation`
@@ -35,94 +49,50 @@ These versions exist in `supabase_migrations.schema_migrations` but no same-vers
 - `20261205072318` — `stage_8_remove_refund_webhook_rpc_overload`
 - `20261205072343` — `stage_8_unique_provider_refund_ids`
 - `20261205080500` — `stage_9_reevizit_security_and_integrity_hardening`
-- `20261205080930` — `stage_9_financial_reconciliation_report`
-- `20261205120405` — `branding_catalogue`
-- `20261206174331` — `standalone_consultation_commitments`
-- `20261206174620` — `consultation_payment_links_and_credit`
-- `20261206175044` — `connect_consultation_credit_to_project_creation`
-- `20261206175147` — `apply_consultation_credit_to_project_balance`
-- `20261206175421` — `currency_safe_consultation_credit_application`
-- `20261206175919` — `reconcile_consultation_commitments`
-- `20261206180421` — `block_refunds_for_consultation_commitments`
-- `20261206180501` — `include_consultations_in_finance_summary`
-- `20261206180819` — `route_consultation_refund_requests_to_manual_review`
+- `20261206165001` — `allow_weekend_fx_reference_rate_grace`
+- `20261206165223` — `fix_generated_invoice_total_checkout`
 
-## Feature-branch migration files absent from database migration history
+Other database-recorded Reevizit migrations have a same-name or likely logical counterpart under a different branch timestamp. These are not interchangeable migration-history records and must not be silently marked applied or replayed.
 
-These files are present in GitHub but their version is not recorded in the connected database. This is not evidence that they should be applied to production; some may duplicate schema already introduced by other recorded migrations or out-of-band changes:
+## Branch reconciliation and main conflict
 
-- `20261205080900_stage_9_financial_reconciliation_report.sql`
-- `20261205120000_branding_catalogue.sql`
-- `20261205130000_public_consultation_checkout.sql`
-- `20261205150000_professional_services_catalogue.sql`
-- `20261205160000_catalogue_categories_and_exclusions.sql`
-- `20261205170000_catalogue_price_note_cleanup.sql`
-- `20261206000100_standalone_consultation_commitments.sql`
-- `20261206000200_consultation_payment_links_and_credit.sql`
-- `20261206000300_keep_commitment_pending_on_failed_charge.sql`
-- `20261206000400_connect_consultation_credit_to_project_creation.sql`
-- `20261206000500_apply_consultation_credit_to_project_balance.sql`
-- `20261206000600_apply_commitment_credit_to_project_invoice.sql`
-- `20261206000700_currency_safe_consultation_credit_application.sql`
-- `20261206000800_reconcile_consultation_commitments.sql`
-- `20261206000900_enforce_nonrefundable_consultation_commitments.sql`
-- `20261206001100_block_refunds_for_consultation_commitments.sql`
-- `20261206001200_include_consultations_in_finance_summary.sql`
-- `20261206001300_restore_existing_refund_policy_for_commitments.sql`
-- `20261206001400_route_consultation_refund_requests_to_manual_review.sql`
-- `20261206001500_use_currency_aware_credit_in_invoice_creation.sql`
-- `20261207090000_double_entry_accounting_foundation.sql`
-- `20261207091000_manual_payments_and_reconciliation.sql`
-- `20261207092000_internal_operations_task_queue.sql`
-- `20261207093000_invoice_and_consultation_accounting_posting.sql`
-- `20261207094000_statement_auto_matching.sql`
-- `20261207095000_accounting_reconciliation_controls.sql`
-- `20261207096000_cash_summary_paid_expenses_only.sql`
-- `20261207097000_accounting_receipts_and_commitment_forfeiture.sql`
-- `20261207100000_daily_accounting_reconciliation_schedule.sql`
-- `20261207101000_idempotent_manual_payment_capture.sql`
-- `20261207102000_statement_line_ignore_control.sql`
-- `20261207103000_statement_import_deduplication.sql`
-- `20261207104000_verify_statement_match_targets.sql`
-- `20261207105000_invoice_exception_fund_allocation.sql`
-- `20261207106000_require_full_settlement_payment_allocation.sql`
-- `20261207106100_payment_allocation_receipts_and_commitment_credit.sql`
-- `20261207107000_balance_sheet_and_ar_aging_reports.sql`
-- `20261207108000_reconcile_paystack_clearing_balances.sql`
-- `20261207109000_statement_opening_closing_balances.sql`
-- `20261207110000_reconcile_bank_statement_balances.sql`
-- `20261207111000_consultation_underpayment_topups.sql`
-- `20261207112000_add_usdt_as_third_accounting_currency.sql`
-- `20261207113000_async_finance_export_jobs.sql`
-- `20261207114000_manual_refunds_and_duplicate_payment_controls.sql`
-- `20261207115000_paystack_settlement_ingestion_and_cash_flow.sql`
-- `20261207116000_post_paystack_settlement_journals.sql`
+- `main` was at `8613b13a3bcc077c121c83d254ee282225e06ef8`.
+- The main-only refund-policy migration at `20261206001300_restore_existing_refund_policy_for_commitments.sql` was checked on both branches; its Git blob SHA is identical.
+- A merge commit was created on `feature/branding-catalogue` with both the feature and main commits as parents. The feature tree was preserved; no production branch was changed.
+- Current branch comparison: feature is ahead of main and **0 commits behind**. Pull request #1 is still open and draft; it has not been merged.
+- The feature branch retains the later consultation-refund routing protection and the December 7 manual-refund guard. Consultation commitment payments remain non-refundable through the supported invoice refund workflows.
 
-## Timestamp and content collisions
+## Isolated database validation
 
-- Database history records Stage 9 financial reconciliation as `20261205080930`; the branch file is `20261205080900_stage_9_financial_reconciliation_report.sql`.
-- Database history records Branding Catalogue as `20261205120405`; the branch file is `20261205120000_branding_catalogue.sql`.
-- Main added `20261206001300_restore_existing_refund_policy_for_commitments.sql` independently. The feature-branch copy has now been aligned byte-for-byte with the main copy, removing the same-path content conflict. The feature branch must retain the later `20261206001400_route_consultation_refund_requests_to_manual_review.sql` and the December 7 manual-refund guard, which keep consultation commitment refunds outside all supported refund workflows. Do not drop those later protections during any future merge/rebase.
+A schema-only fixture, `supabase/tests/fixtures/reevizit_schema_baseline.sql`, was captured from the connected database at its recorded Reevizit state through `20261206180944`. It contains no production rows, customer data, credentials, or API keys.
 
-## Test strategy established
+The CI database job restores this fixture into a disposable PostgreSQL 17 instance with `pg_cron` and minimal auth/storage test stubs, applies every `20261207*.sql` migration in timestamp order, then runs:
 
-- `supabase/tests/fixtures/reevizit_schema_baseline.sql` is a schema-only fixture captured from the connected database after its recorded Reevizit migration version `20261206180944`. It contains no production rows, credentials, API keys, or customer records.
-- The new CI database job restores that fixture into an isolated disposable PostgreSQL 17 instance with pg_cron and minimal Supabase auth/storage stubs, then applies every `20261207*.sql` migration in lexical timestamp order and runs `supabase/tests/accounting_invariants.sql` plus `supabase/tests/financial_lifecycle.sql`.
-- The lifecycle suite exercises manual payment idempotency, receipt/invoice allocation, offline partial refunds, bank statement duplicate protection and matching, same-client held-funds allocation, Paystack settlement journal posting and bank matching, settlement exception closure, payment-field immutability with refund-backed one-way status transitions, commitment-refund blocking and explicit commitment forfeiture, and the scheduled reconciliation entry point. The API unit suite separately covers Paystack settlement reconciliation/matching rules.
-- This validates the incremental December 7 accounting migrations against the observed pre-accounting Reevizit schema on PostgreSQL 17. It exercises the real pg_cron extension, but the auth/storage objects are minimal test stubs; this is not a full Supabase managed-service integration test.
-- It does **not** prove a clean replay of the missing Stage 7/8 historical migrations.
+- `supabase/tests/accounting_invariants.sql`
+- `supabase/tests/financial_lifecycle.sql`
 
-## Known accounting precision limitation
+This proves the incremental December 7 migrations can be applied to the observed pre-accounting schema when the CI job passes. It is not a clean replay of the missing Stage 7/8 history and is not a full Supabase managed-service integration test.
 
-- NGN and USD use two-decimal precision as expected.
-- USDT is separated into its own chart-of-accounts namespace and trial-balance currency, but the current payment, receipt, journal-line and allocation amount columns/functions still enforce two decimal places. Sub-cent USDT amounts cannot be represented faithfully.
-- Do not treat USDT processing as production-ready for token-level precision until the monetary schema and all amount validation/aggregation functions are upgraded consistently (six decimal places at minimum for the intended networks, with the network/token decimals explicitly defined).
+## Defects found and corrected during validation
 
-## Required reconciliation before any production migration
+- Fixed malformed SQL dollar-quote delimiters in the duplicate-payment migration.
+- Corrected the reversal invariant so it sums the original journal and its linked reversal entry.
+- Kept verified payment rows strictly immutable. Manual and Paystack refund workflows now record refund state, invoice adjustments, audit activity and compensating journals without changing the original payment row.
+- Added integration coverage for manual refund idempotency, Paystack refund webhook idempotency, refund journal posting, and preservation of the original payment record.
 
-1. Recover the original SQL for the missing database-recorded migrations from their original authoring source or a verified schema/migration archive.
-2. Reconcile the two timestamp mismatches and the duplicate `20261206001300` path/version without changing already-applied history.
-3. Compare the recovered historical SQL with the current live schema and the schema-only fixture; document any out-of-band schema changes.
-4. Only after that evidence exists, prepare a non-destructive migration-history repair plan. Do not insert or update `schema_migrations` rows manually and do not run `db push` against production as a shortcut.
+## Known product/accounting limitation
 
-Last inspected: 2026-12-07. This document records findings, not authorization to apply migrations.
+- NGN and USD use two-decimal accounting precision.
+- USDT is a separate currency and chart-of-accounts namespace, but the current payment, receipt, journal-line and allocation amount columns/functions still use two decimal places. Sub-cent USDT amounts cannot be represented faithfully.
+- The USDT network/token precision must be confirmed before safely changing the amount model. Do not treat USDT as production-ready for token-level accounting precision until that dependency is resolved and all amount validation, allocation, reporting and export paths are updated consistently.
+
+## Required before any production migration
+
+1. Recover the original Stage 7/8/9 SQL migration sources from a verified archive or original authoring environment.
+2. Reconcile the timestamp/name mismatches with those original sources; do not create fake replacement history entries.
+3. Compare recovered SQL against the current schema-only fixture and identify any out-of-band schema changes.
+4. Prepare a reviewed, non-destructive migration-history repair plan.
+
+Do not manually insert/update `supabase_migrations.schema_migrations` rows, do not replay the branch's timestamp-renamed files against production, and do not run `db push` against the live project as a shortcut.
+
+Last verified against the connected project and feature branch: 2026-12-07.
