@@ -44,6 +44,7 @@ begin
   if not exists(
     select 1 from public.reevizit_accounts
     where account_code=p_account_code and currency=p_currency and account_type='asset'
+      and account_code in ('1000','1010','1020','6000','6010','6020')
   ) then
     raise exception 'Statement account code does not match currency or an asset account'
       using errcode='22023';
