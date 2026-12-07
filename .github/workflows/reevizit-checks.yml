@@ -41,27 +41,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install PostgreSQL client
+      - name: Install PostgreSQL 17 and pg_cron
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Start isolated Supabase-compatible PostgreSQL
-        run: |
-          docker run -d --name reevizit-postgres \
-            -e POSTGRES_PASSWORD=postgres \
-            -e POSTGRES_DB=postgres \
-            -p 5432:5432 \
-            supabase/postgres:17.6.1.155 \
-            postgres -c shared_preload_libraries=pg_cron -c cron.database_name=postgres
-          for attempt in $(seq 1 60); do
-            if pg_isready -h 127.0.0.1 -p 5432 -U postgres; then exit 0; fi
-            sleep 2
-          done
-          docker logs reevizit-postgres
-          exit 1
-        env:
-          PGPASSWORD: postgres
+          sudo apt-get install -y curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc >/dev/null
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] http://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-17 postgresql-17-cron postgresql-client-17
+          echo "shared_preload_libraries = 'pg_cron'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
+          echo "cron.database_name = 'postgres'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
+          sudo pg_ctlcluster 17 main restart
+          sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';"
+          pg_isready -h 127.0.0.1 -p 5432 -U postgres
 
       - name: Restore schema-only Reevizit baseline
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/reevizit_schema_baseline.sql
