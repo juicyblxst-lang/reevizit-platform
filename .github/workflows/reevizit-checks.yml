@@ -78,6 +78,12 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Test concurrent document numbering
+        run: bash supabase/tests/document_numbering_concurrency.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+          DOCUMENT_NUMBER_CONCURRENCY_WORKERS: "32"
+
       - name: Run financial lifecycle integration tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/financial_lifecycle.sql
         env:
