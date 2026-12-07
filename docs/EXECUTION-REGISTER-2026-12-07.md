@@ -302,3 +302,12 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Added and passed `supabase/tests/scheduling_controls.sql`: confirms the daily accounting reconciliation cron job's schedule/command and verifies repeated same-day execution reuses one history row.
 - [x] Full GitHub Actions run **#583** passed: API syntax/tests, Next.js production build, public-build credential scan, PostgreSQL schema restore and all December 7 migrations, accounting invariants, reconciliation schedule/idempotency, document-number concurrency, quote-revision concurrency, quote expiry, commercial audit wrapper/rollback coverage, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception cases.
 - [x] Project status and acceptance mutations now rely on their existing database-transactional audit records; duplicate API audit writes have been removed and the SQL test asserts exactly one event for each.
+
+
+## Catalogue mutation audit atomicity
+
+- [x] Added forward-only migration `20261207124000_transactional_catalogue_audit_wrappers.sql` for catalogue service/package create and update operations.
+- [x] Updated the four admin catalogue API mutation routes to call the wrappers; removed separate post-write audit requests.
+- [x] Expanded `commercial_audit_atomicity.sql` to exercise catalogue service/package create/update and assert exactly one general audit event for each.
+- [x] Full GitHub Actions run **#601** passed: API syntax/tests, web build, public-build credential scan, isolated migrations, reconciliation schedule, document/quote concurrency, quote expiry, commercial and catalogue audit tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation cases.
+- [ ] Separate operational/read audit events for finance export and settlement ingestion remain outside business mutation transactions; treat them as operational events and review individually before release.
