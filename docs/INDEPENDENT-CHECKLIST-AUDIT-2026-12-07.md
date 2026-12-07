@@ -10,7 +10,7 @@ This is an execution record, not a release approval. No production branch, produ
 
 - Working branch: `feature/branding-catalogue`.
 - PR #1 remains open, Draft and unmerged.
-- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest verified full CI code commit: `66e68cdf09f321687685b3d588641024bc12b7d9` (run #583).
+- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest verified full CI code commit: `78c1089fd2a8fec9e38dced720b168e9317e9c39` (run #618).
 - GitHub Actions Reevizit checks run **#47873675022** (run number 447) completed successfully on that exact head.
 - This is the strongest current automated evidence for the existing code. It does not replace browser acceptance, live database integration, provider sandbox testing or owner sign-off.
 
