@@ -29,7 +29,7 @@ totals as (
     coalesce(sum(balance) filter(where account_type='asset'),0)::numeric(20,2) assets,
     coalesce(sum(balance) filter(where account_type='liability'),0)::numeric(20,2) liabilities,
     coalesce(sum(balance) filter(where account_type='equity'),0)::numeric(20,2) equity,
-    coalesce(sum(balance) filter(where account_type='income'),0)::numeric(20,2) income,
+    coalesce(sum(balance) filter(where account_type='revenue'),0)::numeric(20,2) income,
     coalesce(sum(balance) filter(where account_type='expense'),0)::numeric(20,2) expenses,
     jsonb_agg(jsonb_build_object(
       'account_code',account_code,'account_name',account_name,
