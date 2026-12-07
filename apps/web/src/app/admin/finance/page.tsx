@@ -105,6 +105,8 @@ export default function AdminFinancePage(){
  const [statementFrom,setStatementFrom]=useState(new Date().toISOString().slice(0,10));
  const [statementTo,setStatementTo]=useState(new Date().toISOString().slice(0,10));
  const [statementFilename,setStatementFilename]=useState("");
+ const [statementOpeningBalance,setStatementOpeningBalance]=useState("");
+ const [statementClosingBalance,setStatementClosingBalance]=useState("");
  const [statementCsv,setStatementCsv]=useState("");
  const [statementIgnoreNotes,setStatementIgnoreNotes]=useState<Record<string,string>>({});
  const [statementMatchTargets,setStatementMatchTargets]=useState<Record<string,string>>({});
@@ -176,10 +178,12 @@ export default function AdminFinancePage(){
    const lines=parseStatementCsv(statementCsv);
    const imported=await api("/finance/bank-statements",{method:"POST",body:JSON.stringify({
     account_code:statementAccount,currency:statementCurrency,statement_from:statementFrom,
-    statement_to:statementTo,source_filename:statementFilename||null,lines
+    statement_to:statementTo,source_filename:statementFilename||null,
+    opening_balance:statementOpeningBalance===""?null:Number(statementOpeningBalance),
+    closing_balance:statementClosingBalance===""?null:Number(statementClosingBalance),lines
    })});
    const result=imported.result??{};
-   setStatementCsv("");setStatementFilename("");
+   setStatementCsv("");setStatementFilename("");setStatementOpeningBalance("");setStatementClosingBalance("");
    setNotice("Statement imported: "+Number(result.inserted_lines??0)+" new rows; "+Number(result.skipped_duplicates??0)+" duplicate rows skipped.");
   });
  }
@@ -321,8 +325,10 @@ export default function AdminFinancePage(){
      <label>Statement start<input type="date" value={statementFrom} onChange={e=>setStatementFrom(e.target.value)}/></label>
      <label>Statement end<input type="date" value={statementTo} onChange={e=>setStatementTo(e.target.value)}/></label>
      <label>Source filename<input maxLength={255} value={statementFilename} onChange={e=>setStatementFilename(e.target.value)} placeholder="e.g. December statement.csv"/></label>
+     <label>Opening balance (optional)<input type="number" step="0.01" value={statementOpeningBalance} onChange={e=>setStatementOpeningBalance(e.target.value)} placeholder="Balance at statement start"/></label>
+     <label>Closing balance (optional)<input type="number" step="0.01" value={statementClosingBalance} onChange={e=>setStatementClosingBalance(e.target.value)} placeholder="Balance at statement end"/></label>
      <label>Statement CSV<textarea required rows={7} value={statementCsv} onChange={e=>setStatementCsv(e.target.value)} placeholder={"transaction_date,direction,amount,reference,description,external_transaction_id\\n2026-12-01T10:00:00Z,credit,25000,REF123,Client transfer,TX123"}/></label>
-     <p className={styles.authFoot}>Required columns: transaction_date, direction (credit/debit), amount. Optional: reference, description, external_transaction_id.</p>
+     <p className={styles.authFoot}>Required columns: transaction_date, direction (credit/debit), amount. Optional: reference, description, external_transaction_id. Enter both opening and closing balances to compare the statement closing balance against the ledger.</p>
      <button className={styles.primaryButton} disabled={busy||!statementCsv.trim()}>Import statement CSV</button>
     </form>
     {bankReconciliation&&<>
