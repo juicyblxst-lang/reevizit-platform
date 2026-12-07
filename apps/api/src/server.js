@@ -1277,6 +1277,9 @@ async function handleAdminRequest(request, response, url) {
       if(previous?.status==="recorded"||settlementReferences.has(settlementReference)){
         results.push({provider_settlement_id:providerId,status:"already_recorded"});continue;
       }
+      if(previous?.status==="skipped"){
+        results.push({provider_settlement_id:providerId,settlement_reference:settlementReference,status:"skipped"});continue;
+      }
       const resultBase={
         provider_settlement_id:providerId,settlement_reference:settlementReference,
         provider_status:String(providerSettlement.status??"unknown"),
@@ -1349,7 +1352,31 @@ async function handleAdminRequest(request, response, url) {
           review_reason:ingestion.review_reason,
         });
       }catch(error){
-        results.push({provider_settlement_id:providerId,status:"needs_review",review_reason:error instanceof Error?error.message:"Settlement ingestion failed."});
+        const failureReason=error instanceof Error?error.message:"Settlement ingestion failed.";
+        const safeTransactions=transactions.map(tx=>({
+          reference:String(tx.reference??""),amount_minor:Number.isSafeInteger(Number(tx.amount))?Number(tx.amount):null,
+          fees_minor:tx.fees==null?null:(Number.isSafeInteger(Number(tx.fees))?Number(tx.fees):null),
+          currency:String(tx.currency??""),status:String(tx.status??""),paid_at:tx.paid_at??tx.paidAt??null,
+        }));
+        await databaseUpsert("reevizit_paystack_settlement_ingestions","provider_settlement_id",{
+          provider_settlement_id:providerId,settlement_reference:settlementReference,
+          provider_status:String(providerSettlement.status??"unknown"),
+          currency:String(providerSettlement.currency??"NGN"),
+          settled_at:providerSettlement.settlement_date??providerSettlement.updatedAt??providerSettlement.createdAt??null,
+          gross_amount:Number.isSafeInteger(Number(providerSettlement.total_processed))?Number(providerSettlement.total_processed)/100:null,
+          fees_amount:Number.isSafeInteger(Number(providerSettlement.total_fees))?Number(providerSettlement.total_fees)/100:null,
+          net_amount:Number.isSafeInteger(Number(providerSettlement.effective_amount))?Number(providerSettlement.effective_amount)/100:null,
+          transaction_count:transactions.length,matched_count:0,unmatched_count:transactions.length,
+          status:"needs_review",review_reason:failureReason,
+          provider_payload:{
+            id:providerId,status:providerSettlement.status,currency:providerSettlement.currency,
+            total_processed:providerSettlement.total_processed,total_fees:providerSettlement.total_fees,
+            effective_amount:providerSettlement.effective_amount,settlement_date:providerSettlement.settlement_date,
+            createdAt:providerSettlement.createdAt,updatedAt:providerSettlement.updatedAt,
+          },
+          transaction_summary:safeTransactions,imported_by:user.id,updated_at:new Date().toISOString(),
+        });
+        results.push({provider_settlement_id:providerId,settlement_reference:settlementReference,status:"needs_review",review_reason:failureReason});
       }
     }
     await writeAudit(user.id,"paystack_settlement_sync","paystack_settlement_ingestion",null,{
