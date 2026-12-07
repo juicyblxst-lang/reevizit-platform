@@ -1,0 +1,152 @@
+-- Isolated regression test for owner-confirmed Paystack invoice settlement.
+-- Run after the schema baseline and all 20261207* migrations.
+
+begin;
+
+do $$
+declare
+  v_actor uuid:=gen_random_uuid();
+  v_project uuid;
+  v_invoice uuid;
+  v_attempt uuid;
+  v_event jsonb;
+  v_duplicate jsonb;
+  v_confirmation jsonb;
+  v_confirmation_repeat jsonb;
+  v_verification uuid;
+  v_payment uuid;
+  v_amount_paid numeric(18,2);
+  v_invoice_status text;
+  v_payment_count integer;
+  v_receipt_count integer;
+  v_event_status text;
+begin
+  insert into auth.users(id) values(v_actor);
+
+  insert into public.reevizit_projects(
+    project_number,client_name,client_email,title,status
+  ) values (
+    'CI-PROJ-'||replace(gen_random_uuid()::text,'-',''),
+    'Owner Verification Client','owner-verification@example.invalid',
+    'Owner verification lifecycle test','awaiting_payment'
+  ) returning id into v_project;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status
+  ) values (
+    'CI-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_project,'NGN',1000,0,0,'draft'
+  ) returning id into v_invoice;
+
+  update public.reevizit_invoices
+  set status='issued',issued_at=now()
+  where id=v_invoice;
+
+  insert into public.reevizit_payment_attempts(
+    invoice_id,consultation_id,provider,provider_reference,idempotency_key,
+    currency,amount,status,expires_at,created_by
+  ) values (
+    v_invoice,null,'paystack','CI-OWNER-CONFIRM-REF-1',
+    'ci-owner-confirm-attempt-0001','NGN',1000,'pending',
+    now()+interval '1 hour',v_actor
+  ) returning id into v_attempt;
+
+  v_event:=public.reevizit_process_paystack_event(
+    'CI-OWNER-CONFIRM-EVENT-1','charge.success',repeat('d',64),
+    'CI-OWNER-CONFIRM-REF-1','CI-OWNER-CONFIRM-TXN-1',
+    1000,'NGN',now(),true
+  );
+
+  if v_event->>'status'<>'pending_verification' then
+    raise exception 'Successful invoice webhook did not await owner verification: %',v_event;
+  end if;
+
+  v_verification:=(v_event->>'verification_id')::uuid;
+  if v_verification is null then
+    raise exception 'Pending verification record ID was not returned';
+  end if;
+
+  select amount_paid,status into v_amount_paid,v_invoice_status
+  from public.reevizit_invoices where id=v_invoice;
+  if v_amount_paid<>0 or v_invoice_status<>'issued' then
+    raise exception 'Webhook alone changed invoice settlement state';
+  end if;
+
+  select count(*) into v_payment_count
+  from public.reevizit_payments where attempt_id=v_attempt;
+  select count(*) into v_receipt_count
+  from public.reevizit_receipts r
+  join public.reevizit_payments p on p.id=r.payment_id
+  where p.attempt_id=v_attempt;
+  if v_payment_count<>0 or v_receipt_count<>0 then
+    raise exception 'Webhook alone created a posted payment or receipt';
+  end if;
+
+  select processing_status into v_event_status
+  from public.reevizit_payment_events
+  where provider='paystack' and provider_event_id='CI-OWNER-CONFIRM-EVENT-1';
+  if v_event_status<>'pending_verification' then
+    raise exception 'Provider event was not retained as pending verification';
+  end if;
+
+  v_duplicate:=public.reevizit_process_paystack_event(
+    'CI-OWNER-CONFIRM-EVENT-1','charge.success',repeat('d',64),
+    'CI-OWNER-CONFIRM-REF-1','CI-OWNER-CONFIRM-TXN-1',
+    1000,'NGN',now(),true
+  );
+  if v_duplicate->>'status'<>'duplicate_event' then
+    raise exception 'Repeated pending webhook event was not deduplicated';
+  end if;
+
+  v_confirmation:=public.reevizit_admin_confirm_paystack_invoice_payment(
+    v_verification,v_actor
+  );
+  v_payment:=(v_confirmation->>'payment_id')::uuid;
+  if v_confirmation->>'status'<>'confirmed' or v_payment is null then
+    raise exception 'Owner confirmation did not settle the payment: %',v_confirmation;
+  end if;
+
+  select amount_paid,status into v_amount_paid,v_invoice_status
+  from public.reevizit_invoices where id=v_invoice;
+  if v_amount_paid<>1000 or v_invoice_status<>'paid' then
+    raise exception 'Owner confirmation did not settle the invoice exactly';
+  end if;
+
+  select count(*) into v_payment_count
+  from public.reevizit_payments where attempt_id=v_attempt;
+  select count(*) into v_receipt_count
+  from public.reevizit_receipts where payment_id=v_payment;
+  if v_payment_count<>1 or v_receipt_count<>1 then
+    raise exception 'Owner confirmation created duplicate/missing payment or receipt';
+  end if;
+
+  v_confirmation_repeat:=public.reevizit_admin_confirm_paystack_invoice_payment(
+    v_verification,v_actor
+  );
+  if v_confirmation_repeat->>'status'<>'already_confirmed'
+    or (v_confirmation_repeat->>'payment_id')::uuid<>v_payment then
+    raise exception 'Repeated owner confirmation was not idempotent';
+  end if;
+
+  select amount_paid,status into v_amount_paid,v_invoice_status
+  from public.reevizit_invoices where id=v_invoice;
+  select count(*) into v_payment_count
+  from public.reevizit_payments where attempt_id=v_attempt;
+  select count(*) into v_receipt_count
+  from public.reevizit_receipts where payment_id=v_payment;
+  if v_amount_paid<>1000 or v_invoice_status<>'paid'
+    or v_payment_count<>1 or v_receipt_count<>1 then
+    raise exception 'Repeated owner confirmation changed settled totals or duplicated records';
+  end if;
+
+  if not exists(
+    select 1 from public.reevizit_audit_log
+    where action='paystack_invoice_payment_owner_confirmed'
+      and entity_id=v_payment::text and actor_user_id=v_actor
+  ) then
+    raise exception 'Owner confirmation audit event is missing';
+  end if;
+end
+$$;
+
+rollback;
