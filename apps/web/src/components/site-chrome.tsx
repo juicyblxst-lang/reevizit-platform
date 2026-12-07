@@ -1,28 +1,22 @@
-import { BRAND_CONFIG } from "@reevizit/shared";
-
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label={BRAND_CONFIG.name + " home"}>
-        <span className="brand-mark" aria-hidden="true">R.</span>
-        <span>{BRAND_CONFIG.name}</span>
+      <a className="brand" href="/" aria-label="reevizit home">
+        <span className="brand-mark" aria-hidden="true">R</span>
+        <span>reevizit</span>
       </a>
       <nav className="primary-nav" aria-label="Main navigation">
-        <a href="/#divisions">What we do</a>
+        <a href="/#what-we-do">What we do</a>
         <a href="/services">Services</a>
-        <a href="/#approach">Our approach</a>
-        <a href="/contact">Contact</a>
       </nav>
       <details className="mobile-menu">
         <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">＋</span></summary>
         <nav aria-label="Mobile navigation">
-          <a href="/#divisions">What we do</a>
+          <a href="/#what-we-do">What we do</a>
           <a href="/services">Services</a>
-          <a href="/#approach">Our approach</a>
-          <a href="/contact">Contact</a>
         </nav>
       </details>
-      <a className="header-cta" href="/services">Start a project <span aria-hidden="true">↗</span></a>
+      <a className="header-cta" href="/services">Start a project</a>
     </header>
   );
 }
@@ -31,11 +25,10 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <a className="brand footer-brand" href="/">
-        <span className="brand-mark" aria-hidden="true">R.</span>
-        <span>{BRAND_CONFIG.name}</span>
+        <span className="brand-mark" aria-hidden="true">R</span>
+        <span>reevizit</span>
       </a>
-      <p>Creative thinking. Technology that works.</p>
-      <span>© {new Date().getFullYear()} {BRAND_CONFIG.name}</span>
+      <span>© {new Date().getFullYear()} reevizit</span>
     </footer>
   );
 }
