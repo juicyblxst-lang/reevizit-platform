@@ -13,7 +13,8 @@ type Refund = {id:string;payment_id:string;provider:string;provider_refund_refer
 type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
 type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
 type Accounting = {integrity?:{status:string;generated_at:string;ledger_enabled_at:string;checks:Record<string,number>;currency_balances:Array<{currency:string;debits:number;credits:number;difference:number;balanced:boolean}>};trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
-type BankReconciliation = {imports:any[];lines:any[];settlements:any[]};
+type BankReconciliation = {imports:any[];lines:any[];settlements:any[];settlement_ingestions:any[]};
+type CashFlowReport = {from:string;to:string;opening_balance_note:string;currencies:Array<{currency:string;opening_ledger_balance:number;cash_inflows:number;cash_outflows:number;net_cash_movement:number;closing_ledger_balance:number}>;categories:Array<{currency:string;category:string;inflows:number;outflows:number;net_movement:number}>;monthly:Array<{currency:string;month:string;category:string;inflows:number;outflows:number;net_movement:number}>};
 type ReconciliationRun = {id:string;reconciliation_day:string;run_at:string;status:string;report:Record<string,any>};
 type FinanceExportJob = {id:string;export_reference:string;status:string;attempts:number;file_name?:string|null;file_size_bytes?:number|null;expires_at?:string|null;error_code?:string|null;created_at:string;completed_at?:string|null};
 
@@ -75,6 +76,8 @@ export default function AdminFinancePage(){
  const [accountingReports,setAccountingReports]=useState<any|null>(null);
  const [bankReconciliation,setBankReconciliation]=useState<BankReconciliation|null>(null);
  const [reconciliationRuns,setReconciliationRuns]=useState<ReconciliationRun[]>([]);
+ const [cashFlow,setCashFlow]=useState<CashFlowReport|null>(null);
+ const [settlementSync,setSettlementSync]=useState<{settlements_found:number;results:Array<{provider_settlement_id:string;settlement_reference:string;status:string;transaction_count?:number;matched_count?:number;unmatched_count?:number;review_reason?:string}>}|null>(null);
  const [fxRate,setFxRate]=useState("");
  const [fxSource,setFxSource]=useState("");
  const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
@@ -140,11 +143,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData,reportData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData,reportData,cashFlowData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to))
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to)),api("/finance/cash-flow?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to))
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);setCashFlow(cashFlowData.report??null);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  useEffect(()=>{
@@ -182,6 +185,15 @@ export default function AdminFinancePage(){
   await run(async()=>{
    const result=await api("/invoices/"+selectedInvoice+"/payment-attempts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({amount:Number(paymentAmount)})});
    setCheckoutUrl(result.checkout_url);setPaymentAttemptKey(null);setNotice("Paystack checkout initialized. The invoice will update only after a verified webhook.");
+  });
+ }
+ async function syncPaystackSettlements(){
+  await run(async()=>{
+   const result=await api("/finance/paystack-settlements/sync",{method:"POST",body:JSON.stringify({from,to})});
+   setSettlementSync(result);
+   const recorded=result.results?.filter((item:any)=>item.status==="recorded").length??0;
+   const review=result.results?.filter((item:any)=>item.status==="needs_review").length??0;
+   setNotice("Paystack sync complete: "+recorded+" settlement(s) recorded; "+review+" require review.");
   });
  }
  async function recordSettlement(e:FormEvent){
@@ -389,7 +401,13 @@ export default function AdminFinancePage(){
      <button className={styles.primaryButton} disabled={busy||!statementCsv.trim()}>Import statement CSV</button>
     </form>
     {bankReconciliation&&<>
-     <h3>Record Paystack settlement</h3>
+     <h3>Import settlements from Paystack</h3>
+     <p>Fetches successful NGN settlements and their transaction lists directly from Paystack. A settlement is posted only when every provider transaction maps to one unique Reevizit payment for the exact gross amount. Anything else is retained in the review register.</p>
+     <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void syncPaystackSettlements()}>Sync Paystack settlements for selected date range</button>
+     {settlementSync&&<div className={styles.detailSection}><p>Provider settlements found: {settlementSync.settlements_found}</p>{settlementSync.results.length>0&&<table className={styles.financeTable}><thead><tr><th>Provider settlement</th><th>Status</th><th>Transactions</th><th>Matched</th><th>Review reason</th></tr></thead><tbody>{settlementSync.results.map((item:any)=><tr key={item.provider_settlement_id}><td>{item.settlement_reference}</td><td>{item.status.replaceAll("_"," ")}</td><td>{item.transaction_count??"—"}</td><td>{item.matched_count??"—"}</td><td>{item.review_reason??"—"}</td></tr>)}</tbody></table>}</div>}
+     <h3>Settlement ingestion history</h3>
+     {bankReconciliation.settlement_ingestions.length===0?<p>No Paystack settlement imports have been run yet.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Provider status</th><th>Gross</th><th>Fees</th><th>Net</th><th>Matched / total</th><th>Import status</th><th>Review</th></tr></thead><tbody>{bankReconciliation.settlement_ingestions.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}<br/>{item.settled_at?new Date(item.settled_at).toLocaleDateString():"—"}</td><td>{item.provider_status}</td><td>{item.gross_amount==null?"—":money(Number(item.gross_amount),item.currency)}</td><td>{item.fees_amount==null?"—":money(Number(item.fees_amount),item.currency)}</td><td>{item.net_amount==null?"—":money(Number(item.net_amount),item.currency)}</td><td>{item.matched_count} / {item.transaction_count}</td><td>{item.status.replaceAll("_"," ")}</td><td>{item.review_reason??"—"}</td></tr>)}</tbody></table>}
+     <h3>Manual settlement entry (fallback)</h3>
      <form className={styles.financeForm} onSubmit={recordSettlement}>
       <label>Settlement reference<input required maxLength={160} value={settlementReference} onChange={e=>setSettlementReference(e.target.value)}/></label>
       <label>Gross amount (NGN)<input required type="number" min="0.01" step="0.01" value={settlementGross} onChange={e=>setSettlementGross(e.target.value)}/></label>
@@ -439,6 +457,16 @@ export default function AdminFinancePage(){
     {accounting.journals.length===0?<p>No journals posted yet.</p>:<table className={styles.financeTable}><thead><tr><th>Entry</th><th>Source</th><th>Description</th><th>Currency</th><th>Status</th><th>Date</th></tr></thead><tbody>
      {accounting.journals.map(item=><tr key={item.id}><td>{item.entry_number}</td><td>{item.source_type} · {item.source_event}</td><td>{item.description}</td><td>{item.currency}</td><td>{item.status}</td><td>{new Date(item.effective_at).toLocaleString()}</td></tr>)}
     </tbody></table>}
+   </section>}
+   {cashFlow&&<section className={styles.financeCard}>
+    <h2>Cash-flow statement</h2>
+    <p>Period: {cashFlow.from} to {cashFlow.to}. Based on posted journal movements across cash, bank and Paystack clearing accounts. Each currency is kept separate.</p>
+    <p className={styles.authFoot}>{cashFlow.opening_balance_note}</p>
+    {cashFlow.currencies.length===0?<p>No posted cash movements exist for this period.</p>:<table className={styles.financeTable}><thead><tr><th>Currency</th><th>Opening ledger balance</th><th>Cash inflows</th><th>Cash outflows</th><th>Net movement</th><th>Closing ledger balance</th></tr></thead><tbody>{cashFlow.currencies.map(item=><tr key={item.currency}><td>{item.currency}</td><td>{money(Number(item.opening_ledger_balance),item.currency)}</td><td>{money(Number(item.cash_inflows),item.currency)}</td><td>{money(Number(item.cash_outflows),item.currency)}</td><td>{money(Number(item.net_cash_movement),item.currency)}</td><td>{money(Number(item.closing_ledger_balance),item.currency)}</td></tr>)}</tbody></table>}
+    <h3>Cash-flow categories</h3>
+    {cashFlow.categories.length===0?<p>No categorized cash movements.</p>:<table className={styles.financeTable}><thead><tr><th>Currency</th><th>Category</th><th>Inflows</th><th>Outflows</th><th>Net</th></tr></thead><tbody>{cashFlow.categories.map((item,index)=><tr key={item.currency+item.category+index}><td>{item.currency}</td><td>{item.category.replaceAll("_"," ")}</td><td>{money(Number(item.inflows),item.currency)}</td><td>{money(Number(item.outflows),item.currency)}</td><td>{money(Number(item.net_movement),item.currency)}</td></tr>)}</tbody></table>}
+    <h3>Monthly cash-flow detail</h3>
+    {cashFlow.monthly.length===0?<p>No monthly cash movements.</p>:<table className={styles.financeTable}><thead><tr><th>Month</th><th>Currency</th><th>Category</th><th>Inflows</th><th>Outflows</th><th>Net</th></tr></thead><tbody>{cashFlow.monthly.map((item,index)=><tr key={item.month+item.currency+item.category+index}><td>{item.month}</td><td>{item.currency}</td><td>{item.category.replaceAll("_"," ")}</td><td>{money(Number(item.inflows),item.currency)}</td><td>{money(Number(item.outflows),item.currency)}</td><td>{money(Number(item.net_movement),item.currency)}</td></tr>)}</tbody></table>}
    </section>}
    <section className={styles.financeCard}><h2>Daily reconciliation history</h2><p>Scheduled daily at 02:00 Nigeria time. Each run records the accounting integrity result and its supporting checks.</p>{reconciliationRuns.length===0?<p>No scheduled reconciliation runs have been recorded yet.</p>:<table className={styles.financeTable}><thead><tr><th>Nigeria date</th><th>Run time</th><th>Status</th><th>Report</th></tr></thead><tbody>{reconciliationRuns.map(item=><tr key={item.id}><td>{item.reconciliation_day}</td><td>{new Date(item.run_at).toLocaleString()}</td><td>{item.status.replaceAll("_"," ")}</td><td><details><summary>View checks</summary><pre>{JSON.stringify(item.report.checks??{},null,2)}</pre></details></td></tr>)}</tbody></table>}</section>
    <div className={styles.financeGrid}>
