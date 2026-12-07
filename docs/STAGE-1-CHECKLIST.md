@@ -1,31 +1,29 @@
 # Stage 1 — Foundation and Project Setup
 
-## Scope and current status
-- [x] Establish a single monorepo for the public web app, API and shared package.
+## Status
+**Foundation implementation complete.** The frontend production build is now verified by the current feature-branch CI run. Local browser inspection remains a separate acceptance check.
+
+## Completed
+- [x] Establish the monorepo for the public web app, API and shared package.
 - [x] Set Node.js 22 as the project runtime baseline.
-- [x] Add a Next.js App Router application shell and starter page.
-- [x] Add a dependency-light Node.js API shell and health endpoint.
-- [x] Centralize the Reevizit working identity and replaceable company details.
+- [x] Add the Next.js App Router application shell.
+- [x] Add the Node.js API shell and health endpoint.
+- [x] Centralize working identity and replaceable company details.
 - [x] Add environment examples without real secrets.
 - [x] Add setup and architecture documentation.
-- [x] Publish the 22-file foundation to the remote GitHub repository on `main`.
-- [x] Run API syntax checks and unit tests (3 passing).
-- [x] Start the API and verify its health endpoint responds successfully.
-- [ ] *Install frontend dependencies and run the Next.js production build. This verification is deferred because package-registry access repeatedly timed out in this environment; the frontend build is NOT yet verified.*
+- [x] Publish the foundation to the remote GitHub repository.
+- [x] Run API syntax checks and unit tests.
+- [x] Verify the API health endpoint in the earlier local foundation check.
+- [x] Verify the current feature-branch Next.js production build through GitHub Actions.
 
-## Verification completed
-- `npm run check:api` — passed.
-- `npm run test:api` — passed, 3 tests.
-- `GET /api/v1/health` — verified against a running local API process; returned `status: ok`.
-- GitHub remote tree — verified all 22 expected files on `main`.
+## Verification evidence
+- Current feature head: `9d64f9a11363978fcab4e5a6148845a2de0009a5`.
+- GitHub Actions run #47819932842 — validation job passed, including API syntax, API tests and Next.js production build.
+- GitHub Actions database job also passed; see Stage 8 and the migration reconciliation report.
 
-## Verification pending
-- `npm install` in a network-enabled environment.
-- `npm run dev:web` and `npm run build:web` after dependencies are installed.
-- Review the rendered foundation page in a browser after the frontend build succeeds.
+## Remaining acceptance
+- [ ] Browser review of the rendered foundation page and responsive behavior.
+- [ ] Owner acceptance of the overall foundation.
 
-## Asterisked carry-forward item
-The frontend production build remains an open verification item. It is explicitly carried forward and must be completed in a network-enabled environment; it is not treated as a passing check or a reason to block approved Stage 2 visual work.
-
-## Explicitly deferred
-No Supabase project, schema, migrations, payment provider, Vercel project, Render service, production domain or production credentials are created in Stage 1.
+## Explicit boundaries
+No production merge, production deployment, live database mutation or new paid infrastructure is implied by this stage sign-off.
