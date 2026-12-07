@@ -164,7 +164,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>
 
         <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Order summary</h2><Link href="/services">Edit</Link></div>
+          <div className="checkout-summary-title"><h2>Order summary</h2><Link href={"/services?currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">Your selected services</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
