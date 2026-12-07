@@ -9,15 +9,22 @@ type Package = { id: string; name: string; summary: string; includedServices: Ar
 type Catalogue = { services: Service[]; packages: Package[]; exchangeRate: { rate: number; source: string; observedAt: string } | null };
 
 const money = (amount: number, currency: "USD" | "NGN") => new Intl.NumberFormat(currency === "USD" ? "en-US" : "en-NG", {
-  style: "currency", currency, maximumFractionDigits: 0,
+  style: "currency", currency, maximumFractionDigits: currency === "USD" ? 2 : 0,
 }).format(amount);
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: { initialServiceIds: string[]; initialPackageIds: string[] }) {
+function convertAmount(amount: number, from: "USD" | "NGN", to: "USD" | "NGN", rate: number) {
+  if (from === to) return amount;
+  const converted = from === "USD" ? amount * rate : amount / rate;
+  return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
+}
+
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN" }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
+  const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
 
   useEffect(() => {
     let active = true;
@@ -90,10 +97,23 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
   const totalUsd = selected.totalMin === selected.totalMax ? money(selected.totalMin, "USD") : money(selected.totalMin, "USD") + " – " + money(selected.totalMax, "USD");
   const feeUsd = money(selected.feeUsd, "USD");
   const feeNgn = money(selected.feeNgn, "NGN");
+  const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
+  const displayTotalMin = money(convertAmount(selected.totalMin, "USD", displayCurrency, rate), displayCurrency);
+  const displayTotalMax = money(convertAmount(selected.totalMax, "USD", displayCurrency, rate), displayCurrency);
+  const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
   const rateDate = new Date(catalogue.exchangeRate!.observedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="checkout-standard">
+      <div className="checkout-currency-row">
+        <span>Display currency</span>
+        <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
+          <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}>
+            <option value="USD">USD ($)</option>
+            <option value="NGN">NGN (₦)</option>
+          </select>
+        </label>
+      </div>
       <div className="checkout-steps" aria-label="Checkout progress">
         <span className="is-complete"><i>1</i> Your selection</span><span className="is-current"><i>2</i> Payment</span><span><i>3</i> Confirmation</span>
       </div>
@@ -131,11 +151,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds }: {
           <div className="checkout-summary-title"><h2>Order summary</h2><Link href="/services">Edit</Link></div>
           <p className="checkout-summary-caption">Your selected services</p>
           <div className="checkout-summary-items">
-            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(item.indicativePrice!.min, "USD")}</strong></div>)}
-            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(item.indicativePrice!.min, "USD")}</strong></div>)}
+            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
-          <div className="checkout-summary-math"><div><span>Indicative starting total</span><strong>{money(selected.totalMin, "USD")}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Due today</span><strong>{feeNgn}</strong><small>{feeUsd} · based on {money(selected.totalMin, "USD")} starting value</small></div>
+          <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
+          <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
+          <p className="checkout-summary-note checkout-payment-currency-note">Paystack will process this payment in NGN: <strong>{feeNgn}</strong>. The USD display is an equivalent at the reference rate.</p>
           <div className="checkout-summary-fx"><span>USD / NGN reference</span><strong>{rate.toLocaleString("en-NG", { maximumFractionDigits: 2 })}</strong><small>{catalogue.exchangeRate!.source} · {rateDate}</small></div>
           <p className="checkout-summary-note">The remaining project cost is discussed and quoted after your consultation. This is not a full project payment.</p>
         </aside>
