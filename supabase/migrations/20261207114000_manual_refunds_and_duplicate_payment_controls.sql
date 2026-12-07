@@ -16,6 +16,32 @@ create unique index if not exists reevizit_refunds_idempotency_key_uidx
   on public.reevizit_refunds(idempotency_key)
   where idempotency_key is not null;
 
+-- Payment financial fields remain immutable, but refund workflows must be able to
+-- advance the payment status after a successfully recorded refund.
+create or replace function public.reevizit_guard_payment_status_transition()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if tg_op='UPDATE'
+    and (to_jsonb(new)-'status'-'updated_at')=(to_jsonb(old)-'status'-'updated_at')
+    and old.status in ('confirmed','refunded_partially')
+    and new.status in ('refunded_partially','refunded_fully') then
+    return new;
+  end if;
+
+  raise exception 'Payment financial records are immutable except for valid refund status transitions'
+    using errcode='55000';
+end
+$;
+
+drop trigger if exists reevizit_payments_immutable on public.reevizit_payments;
+create trigger reevizit_payments_immutable
+before update or delete on public.reevizit_payments
+for each row execute function public.reevizit_guard_payment_status_transition();
+
+
 create or replace function public.reevizit_account_for_refund()
 returns trigger
 language plpgsql
