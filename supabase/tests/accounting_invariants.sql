@@ -146,4 +146,46 @@ begin
 end
 $$;
 
+
+-- USDT posts only to its own chart of accounts and remains separate from USD.
+do $
+declare
+  v_source uuid:=gen_random_uuid();
+  v_result jsonb;
+  v_usdt_balance numeric(20,2);
+  v_usd_balance numeric(20,2);
+begin
+  if public.reevizit_account_code_for_currency('1000','USDT')<>'10000'
+    or public.reevizit_account_code_for_currency('1000','USD')<>'6000' then
+    raise exception 'Currency account mapping is incorrect';
+  end if;
+
+  v_result:=public.reevizit_post_journal(
+    'accounting_test',v_source,'usdt_separate_currency_test',
+    'USDT must remain a separate accounting currency','USDT',
+    jsonb_build_array(
+      jsonb_build_object('account_code','10000','debit',12.34,'credit',0,'memo','USDT test debit'),
+      jsonb_build_object('account_code','14000','debit',0,'credit',12.34,'memo','USDT test credit')
+    ),now(),null,'{"test":true}'::jsonb
+  );
+
+  select coalesce(sum(l.debit),0) into v_usdt_balance
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  where j.source_type='accounting_test' and j.source_id=v_source
+    and j.currency='USDT' and l.account_id=(
+      select id from public.reevizit_accounts where account_code='10000' and currency='USDT'
+    );
+
+  select coalesce(sum(l.debit),0) into v_usd_balance
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  where j.source_type='accounting_test' and j.source_id=v_source and j.currency='USD';
+
+  if v_usdt_balance<>12.34 or v_usd_balance<>0 then
+    raise exception 'USDT journal leaked into USD or did not post correctly';
+  end if;
+end
+$;
+
 rollback;
