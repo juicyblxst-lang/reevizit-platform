@@ -14,6 +14,26 @@ Project lifecycle expansion and the separate Stage 9 security scope are deferred
 
 ## Active owner decisions — ask one at a time
 
+### Decision 4 — Production database migration strategy
+**Why owner input is required:** The shared live Supabase project has historical migration-source gaps. Production migration-history repair can affect Reevizit and must not be guessed.
+
+**Options**
+- A — Recover historical source files and reconcile every version before any live change.
+- B — Approve a reviewed forward-only migration baseline/repair strategy after a complete schema and data comparison.
+- C — Defer production release until migration history can be fully reconstructed.
+
+**Important:** GitHub path-history searches for representative missing Stage 7/8/9 migration sources returned no commits. A verified external archive or original authoring environment is needed to recover those files.
+
+### Decision 5 — Production release authorization
+**Why owner input is required:** Merging the feature branch and deploying production are irreversible business release decisions.
+
+**Options**
+- A — Keep feature branch and preview only.
+- B — Approve a staged production release after all launch gates pass.
+- C — Approve a specific production release plan with a named release window and rollback owner.
+
+**Timing:** Do not ask this decision until the required technical and operational launch gates have passed.
+
 ### Decision 1 — Paystack merchant activation
 **Why owner input is required:** Real merchant credentials, account capability, webhook secret, fees and production activation belong to the owner/provider.
 
@@ -26,12 +46,13 @@ Project lifecycle expansion and the separate Stage 9 security scope are deferred
 
 
 ### Decision 3 — First owner administrator
-**Why owner input is required:** A real owner-controlled email address and account invitation are required. No credentials may be fabricated.
+**Status:** Settled on 7 December 2026 — **A, with a future switch to B**.
 
-**Options**
-- A — Owner supplies the email address to invite.
-- B — Owner creates the account in Supabase Auth and the implementation session verifies the trusted admin role.
-- C — Defer admin activation until another authorized operator is appointed.
+**Selected approach:** The owner will supply the email address to invite. Account invitation and initial administrator onboarding will be owner-controlled. The system must not invent an address, create credentials, or grant an unverified account administrator access.
+
+**Future caveat:** The owner intends to switch to **B** later: the owner creates the account directly in Supabase Auth, then the implementation verifies and assigns the trusted administrator role. Treat this as a planned future transition, not current authorization. Do not switch automatically; obtain explicit owner confirmation when the owner is ready.
+
+**Immediate outstanding input:** Owner must provide the exact email address to invite.
 
 ### Decision 4 — Production database migration strategy
 **Why owner input is required:** The shared live Supabase project has historical migration-source gaps. Production migration-history repair can affect Reevizit and must not be guessed.
