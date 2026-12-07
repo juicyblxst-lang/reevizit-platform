@@ -1038,7 +1038,7 @@ async function handleAdminRequest(request, response, url) {
     if(request.method==="POST"&&id&&action==="status"){
       const input=await readJson(request);
       const project=await callAdminRpc("reevizit_admin_update_project_status",{p_project_id:id,p_status:input.status,p_note:input.note??null,p_actor_user_id:user.id});
-      await auditDocument("project.status_changed","project",id,{status:input.status});
+      // The database RPC writes project.status_changed in the same transaction as the status mutation.
       sendJson(response,200,{project});return;
     }
     if(request.method==="POST"&&id&&action==="milestones"){
