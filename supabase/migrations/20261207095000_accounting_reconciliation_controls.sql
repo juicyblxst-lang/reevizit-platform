@@ -22,7 +22,7 @@ unposted as (
 ),
 missing_payments as (
  select count(*)::integer count from public.reevizit_payments p cross join control c
- where p.created_at>=c.ledger_enabled_at and p.status in ('confirmed','exception_review') and p.amount_applied>0
+ where p.created_at>=c.ledger_enabled_at and p.status in ('confirmed','exception_review') and p.amount_received>0
  and not exists(select 1 from public.reevizit_journal_entries j where j.source_type='payment' and j.source_id=p.id and j.source_event='payment_applied' and j.status in ('posted','reversed'))
 ),
 missing_invoices as (
