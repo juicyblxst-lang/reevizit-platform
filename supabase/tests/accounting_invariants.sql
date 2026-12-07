@@ -1,6 +1,6 @@
--- Run after applying 20261207090000_double_entry_accounting_foundation.sql.
--- All fixtures are rolled back. This validates balanced posting, rejection of unbalanced
--- entries, immutable posted lines, and reversal netting without changing business data.
+-- Run after applying the accounting foundation and receipt-allocation correction migrations.
+-- All fixtures are rolled back. This validates balanced posting, immutable posted lines,
+-- reversal netting, and correct accounting for unapplied and excess receipts.
 begin;
 
 do $$
