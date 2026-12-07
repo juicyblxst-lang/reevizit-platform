@@ -1,6 +1,14 @@
+function toMinorUnits(value) {
+ const text=String(value??"");
+ if(!/^\\d+(?:\\.\\d{1,2})?$/.test(text))return null;
+ const [whole,fraction=""]=text.split(".");
+ const minor=Number(whole)*100+Number(fraction.padEnd(2,"0"));
+ return Number.isSafeInteger(minor)?minor:null;
+}
+
 export function reconcilePaystackSettlement({providerSettlement,transactions,payments,allocatedPaymentIds=new Set()}){
  const summaries=(Array.isArray(transactions)?transactions:[]).map(tx=>({
-  transaction_id:String(tx.id??""),reference:String(tx.reference??""),
+  reference:String(tx.reference??"").trim(),
   amount_minor:Number(tx.amount),fees_minor:tx.fees==null?null:Number(tx.fees),
   currency:String(tx.currency??""),status:String(tx.status??""),
   paid_at:tx.paid_at??tx.paidAt??null,
@@ -13,7 +21,8 @@ export function reconcilePaystackSettlement({providerSettlement,transactions,pay
  else if(providerSettlement?.currency!=="NGN")result.reviewReason="This accounting integration currently supports Paystack settlements in NGN only.";
  else if(!summaries.length)result.reviewReason="Paystack returned no transactions for this settlement.";
  const invalid=summaries.find(tx=>tx.status!=="success"||tx.currency!=="NGN"||
-  !/^\d+$/.test(tx.transaction_id)||!tx.reference||!Number.isSafeInteger(tx.amount_minor)||tx.amount_minor<=0);
+  !tx.reference||!Number.isSafeInteger(tx.amount_minor)||tx.amount_minor<=0||
+  (tx.fees_minor!==null&&(!Number.isSafeInteger(tx.fees_minor)||tx.fees_minor<0)));
  if(!result.reviewReason&&invalid)result.reviewReason="One or more provider settlement transactions are incomplete, unsuccessful or not NGN.";
  const grossMinor=summaries.reduce((sum,tx)=>sum+(Number.isSafeInteger(tx.amount_minor)?tx.amount_minor:0),0);
  const providerGrossMinor=Number(providerSettlement?.total_processed);
@@ -41,12 +50,13 @@ export function reconcilePaystackSettlement({providerSettlement,transactions,pay
    const matches=byReference.get(tx.reference)??[];
    if(matches.length!==1){result.unmatched.push({reference:tx.reference,reason:matches.length?"Multiple local payments share this reference":"No matching Reevizit payment"});continue;}
    const payment=matches[0];
-   if(Math.round(Number(payment.amount_received)*100)!==tx.amount_minor){result.unmatched.push({reference:tx.reference,reason:"Provider amount does not match recorded payment"});continue;}
+   const paymentMinor=toMinorUnits(payment.amount_received);
+   if(paymentMinor===null||paymentMinor!==tx.amount_minor){result.unmatched.push({reference:tx.reference,reason:"Provider amount does not match recorded payment"});continue;}
    if(allocatedPaymentIds.has(payment.id)){result.unmatched.push({reference:tx.reference,reason:"Payment has already been allocated to a settlement"});continue;}
-   result.allocations.push({payment_id:payment.id,allocated_gross:Number(payment.amount_received)});
+   result.allocations.push({payment_id:payment.id,allocated_gross:paymentMinor/100});
   }
   if(result.unmatched.length)result.reviewReason="Some settlement transactions could not be matched safely to unique, unsettled Reevizit payments.";
-  if(!result.reviewReason&&Math.round(result.allocations.reduce((sum,item)=>sum+item.allocated_gross,0)*100)!==providerGrossMinor)
+  if(!result.reviewReason&&result.allocations.reduce((sum,item)=>sum+toMinorUnits(item.allocated_gross),0)!==providerGrossMinor)
    result.reviewReason="Matched local payments do not add up to the provider gross amount.";
  }
  return result;
