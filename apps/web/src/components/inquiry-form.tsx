@@ -154,7 +154,7 @@ export function InquiryForm({ initialServiceId, initialServiceIds = [], initialP
       </label>
       <div className="inquiry-form-bottom">
         <p>Submitting an inquiry does not create a project, quote, invoice or payment obligation. Our team reviews each request first.</p>
-        <button className="button button-dark" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Send inquiry"} <span aria-hidden="true">↗</span></button>
+        <button className="button button-dark" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Send inquiry"} <span aria-hidden="true"></span></button>
       </div>
       {notice && <p className="inquiry-form-notice" role="status" aria-live="polite">{notice}</p>}
     </form>
