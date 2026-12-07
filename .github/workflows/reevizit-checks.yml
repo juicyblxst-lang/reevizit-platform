@@ -54,13 +54,13 @@ jobs:
           echo "shared_preload_libraries = 'pg_cron'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
           echo "cron.database_name = 'postgres'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
           sudo pg_ctlcluster 17 main restart
-          sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';"
-          pg_isready -h 127.0.0.1 -p 5432 -U postgres
+          sudo -u postgres psql -p 5433 -c "ALTER USER postgres WITH PASSWORD 'postgres';"
+          pg_isready -h 127.0.0.1 -p 5433 -U postgres
 
       - name: Restore schema-only Reevizit baseline
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/reevizit_schema_baseline.sql
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Apply December 7 accounting migrations in order
         run: |
@@ -71,14 +71,14 @@ jobs:
             echo "::endgroup::"
           done
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Run accounting invariants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accounting_invariants.sql
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Run financial lifecycle integration tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/financial_lifecycle.sql
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
