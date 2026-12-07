@@ -71,3 +71,41 @@
 
 ## Execution policy
 Continue independent repository audits, documentation, code corrections and automated tests on the feature branch. Stop and request a decision before live database mutation, production configuration changes, payment activation, shared-resource security changes, merging or production deployment.
+
+## Latest independent execution — shared inquiry rate limiting
+
+- [x] Replaced the API process-local inquiry rate-limit `Map` with a PostgreSQL-backed atomic sliding-window limiter.
+- [x] Store only a keyed HMAC-SHA256 digest of the normalized email; raw email is not copied into the rate-limit table.
+- [x] Enforced five accepted attempts per rolling 15-minute window, with denied attempts capped at six stored timestamps.
+- [x] Enabled RLS and revoked direct table access from client and service roles; only the service-role RPC can consume a limit.
+- [x] Added a daily `pg_cron` cleanup for stale rate-limit digests.
+- [x] Made inquiry submission fail closed with HTTP 503 if the rate-limit RPC is unavailable; rejected excess attempts return HTTP 429.
+- [x] Added isolated PostgreSQL tests for allowed attempts, the sixth-attempt rejection, bounded storage, rolling-window expiry, malformed digests and role permissions.
+- [x] Added the rate-limit integration test to the database CI workflow.
+- [x] Verified GitHub Actions run **#47836559577 (run #399)** passed on feature commit `41b8d00840290d4b021cd95fcefba70318553749`: API syntax, API tests, Next.js production build, isolated PostgreSQL migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
+
+## Additional findings that remain open
+
+### Inquiry rate-limit deployment dependency
+- The new RPC and table exist only in the feature migration; they have **not** been applied to the connected Supabase project.
+- The feature API now fails closed for inquiry submission until migration `20261207119000_inquiry_rate_limits.sql` is applied to the intended database.
+- Do not deploy this API/database combination as a usable inquiry preview until the migration is authorized and applied. Production API remains on `main` and is unaffected by the feature-branch code change.
+
+### Commercial audit-event atomicity
+- The API performs a number of commercial/admin mutations through database RPCs or direct REST writes and then calls `writeAudit()` as a separate PostgREST request.
+- These are separate database transactions. If the audit insert fails after the business mutation succeeds, the endpoint can report an error even though the mutation committed; a retry may then create a duplicate or confusing outcome.
+- Some database RPCs already write audit records inside their own transaction, while the API also emits supplemental audit events. The current implementation is therefore mixed and requires a function-by-function event-ownership map.
+- This has **not** been changed. Safely correcting it requires preserving the exact behavior of historical Stage 7/8 RPCs whose original migration source files are missing. Do not mass-replace those functions from an incomplete snapshot.
+
+### Historical migration recovery result
+- Queried GitHub commit history for representative missing original Stage 7, Stage 8 and Stage 9 migration paths; all returned no commits.
+- Only `main` and `feature/branding-catalogue` are present as repository branches.
+- The missing source migrations cannot currently be recovered from the repository's visible branch/path history. A verified external archive or original authoring environment is required.
+- The repository's `STAGE-9-CHECKLIST.md` explicitly says Stage 9 is not scoped or approved. The existing file named `stage_9_financial_reconciliation_report` is a financial report migration, not proof that the separate Stage 9 product/security scope has been approved.
+
+## Current feature-head state
+- Feature head after this execution: `41b8d00840290d4b021cd95fcefba70318553749`.
+- Feature branch remains 409 commits ahead of `main`, zero behind at the last comparison before this execution's new commits; re-check the count before release.
+- PR #1 remains Draft and unmerged.
+- GitHub Actions run #399 passed; the Vercel check remains failed with the free deployment/build-rate-limit response.
+- No live Supabase migration, production merge, production deployment, credential change, owner-account creation or billing change was performed.
