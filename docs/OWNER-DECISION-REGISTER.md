@@ -1,104 +1,105 @@
 # Reevizit owner decision register
 
-**Purpose:** Collect only decisions that cannot safely be made by implementation work alone.
+**Purpose:** Preserve owner decisions as implementation requirements. Do not reopen settled decisions or ask the owner to repeat them.
 
 ## Agreed implementation focus
-
-The current execution focus is:
 1. Double-entry accounting.
 2. Complete payment lifecycle.
 3. Internal operational controls.
 4. Reconciliation and financial controls.
 
-Project lifecycle expansion and the separate Stage 9 security scope are deferred. Do not broaden implementation into those areas until the owner reopens them.
+Project lifecycle expansion is intentionally limited to the already-approved manual operating model. Do not invent automated customer portals, revision workflows, project communications or staff operations. Security preferences explicitly answered in the later owner questionnaire are recorded below; unanswered security choices remain open and must not be guessed.
 
-## Active owner decisions — ask one at a time
+## Settled commercial, customer and project rules
 
-### Decision 4 — Production database migration strategy
-**Why owner input is required:** The shared live Supabase project has historical migration-source gaps. Production migration-history repair can affect Reevizit and must not be guessed.
-
-**Options**
-- A — Recover historical source files and reconcile every version before any live change.
-- B — Approve a reviewed forward-only migration baseline/repair strategy after a complete schema and data comparison.
-- C — Defer production release until migration history can be fully reconstructed.
-
-**Important:** GitHub path-history searches for representative missing Stage 7/8/9 migration sources returned no commits. A verified external archive or original authoring environment is needed to recover those files.
-
-### Decision 5 — Production release authorization
-**Why owner input is required:** Merging the feature branch and deploying production are irreversible business release decisions.
-
-**Options**
-- A — Keep feature branch and preview only.
-- B — Approve a staged production release after all launch gates pass.
-- C — Approve a specific production release plan with a named release window and rollback owner.
-
-**Timing:** Do not ask this decision until the required technical and operational launch gates have passed.
-
-### Decision 1 — Paystack merchant activation
-**Why owner input is required:** Real merchant credentials, account capability, webhook secret, fees and production activation belong to the owner/provider.
-
-**Options**
-- A — Keep checkout disabled until merchant sandbox details are supplied.
-- B — Configure and test sandbox first; production remains disabled.
-- C — Prepare for production activation, subject to verified merchant credentials and a separate explicit release approval.
-
-**Implementation boundary:** The code can be prepared, but no real charge or production activation is permitted without verified merchant configuration and explicit release approval.
-
-
-### Decision 3 — First owner administrator
-**Status:** Settled on 7 December 2026 — **A, with a future switch to B**.
-
-**Selected approach:** The owner will supply the email address to invite. Account invitation and initial administrator onboarding will be owner-controlled. The system must not invent an address, create credentials, or grant an unverified account administrator access.
-
-**Future caveat:** The owner intends to switch to **B** later: the owner creates the account directly in Supabase Auth, then the implementation verifies and assigns the trusted administrator role. Treat this as a planned future transition, not current authorization. Do not switch automatically; obtain explicit owner confirmation when the owner is ready.
-
-**Immediate status:** **Account status update (7 December 2026):** The owner supplied Supabase Auth user details showing that the specified email already has an account and is confirmed. A new invitation is therefore unnecessary. Read-only verification against the active Supabase project confirmed the supplied user ID/email pair and a non-null email confirmation timestamp. The account's trusted `app_metadata` currently contains provider/business/other-app metadata but **does not contain** `role: "admin"` or `roles: ["admin"]`. Do not treat account existence or confirmation as admin authorization. The Reevizit API explicitly grants admin access only when trusted `app_metadata.role === "admin"` or `app_metadata.roles` contains `"admin"`. The connected Supabase integration has no Auth Admin update-user action; no metadata or permissions have been changed.
-
-### Decision 4 — Production database migration strategy
-**Why owner input is required:** The shared live Supabase project has historical migration-source gaps. Production migration-history repair can affect Reevizit and must not be guessed.
-
-**Options**
-- A — Recover historical source files and reconcile every version before any live change.
-- B — Approve a reviewed forward-only migration baseline/repair strategy after a complete schema and data comparison.
-- C — Defer production release until migration history can be fully reconstructed.
-
-**Important:** GitHub path-history searches for representative missing Stage 7/8/9 migration sources returned no commits. A verified external archive or original authoring environment is needed to recover those files.
-
-### Decision 5 — Production release authorization
-**Why owner input is required:** Merging the feature branch and deploying production are irreversible business release decisions.
-
-**Options**
-- A — Keep feature branch and preview only.
-- B — Approve a staged production release after all launch gates pass.
-- C — Approve a specific production release plan with a named release window and rollback owner.
-
-**Timing:** Do not ask this decision until the required technical and operational launch gates have passed.
-
-## Deferred decisions — do not ask yet
-
-### Stage 9 scope
-The repository's `docs/STAGE-9-CHECKLIST.md` explicitly says Stage 9 is not scoped or approved. The previous proposal covered security, testing and system integrity, but the owner has deferred project-lifecycle expansion and security work. Reopen this only when requested.
-
-### Service catalogue and commercial content
-Final service names, scope, deliverables, exclusions, indicative prices and package composition remain owner-controlled. Defer until the commercial-content workstream is reopened.
-
-### Final brand identity
-Reevizit name, logo, wordmark, typography and visual assets remain provisional. Defer until the brand workstream is reopened.
-
-## Settled decisions — do not ask the owner to reconfirm
-
-- USDT customer-payment scope: **B — retain customer-facing USDT payment support in scope, but defer activation** until token precision/decimal handling, network and token contract, provider, custody/settlement destination and confirmation policy are resolved and implemented. USDT remains a separate accounting currency; no silent conversion to USD or NGN.
-
-- Consultation commitment is 10%.
-- The consultation commitment is non-refundable under the approved arrangement.
-- If a project proceeds, the commitment is credited toward that agreed project.
+- Consultation commitment is **10%**, non-refundable under the agreed arrangement, and credited toward the project if the client proceeds.
 - USD is the commercial base currency.
-- NGN, USD and USDT remain separate accounting currencies.
-- No silent conversion between USD and USDT or between accounting currencies.
+- NGN, USD and USDT are separate accounting currencies. No silent conversion and no combined cross-currency totals.
+- Paystack: **sandbox first**; production charges remain disabled.
+- USDT customer-payment support remains in scope but activation is deferred until token/network precision, provider, custody/settlement and confirmation policy are resolved.
+- Inquiries and consultations are handled manually by the owner through WhatsApp. No automated customer qualification or AI-led customer conversation.
+- Quotes are manually created and approved after consultation; validity is selected per quote.
+- Quote acceptance/decline is confirmed through WhatsApp and manually recorded by the owner.
+- Projects are manually created after quote acceptance.
+- Project start payment/deposit requirement is configurable per project.
+- Project completion is manually marked by the owner; client delivery confirmation is not mandatory.
+- Revision allowance is set manually per project; extra revisions carry an additional fee determined manually.
+- Cancellation terms and any amount owed are decided case by case by the owner.
+- Deadlines, milestones and deliverables are set manually per project.
+- Project files are managed externally; Reevizit tracks project details and delivery status.
+- Private project notes are owner-only; project activity history is chronological.
+- Refunds, payment confirmation, unpaid follow-up, client notifications, overdue charges and contractor payouts are handled manually.
+- The system calculates and records website financial activity; the owner retains approval and verification control.
+- External bank transfers, cash payments and expenses can be entered manually into the same accounting system while preserving method and currency.
+- One business/location and one owner operator for now; do not create additional staff accounts.
+- Important actions require an audit trail. Posted financial records are immutable; corrections use traceable adjustments/reversals.
+- Important irreversible financial/admin actions require explicit confirmation.
+- Automated database/financial backups: daily for 30 days and monthly for 12 months.
+- Backup restore requires explicit owner approval; never overwrite current data automatically.
+- Backup verification preference was asked as Decision 64, but the answer is not present in the retrievable decision record. Do not claim an answer or invent a recovery-test policy.
+- Unified owner dashboard should show actual revenue, expenses, invoices, active projects, cash position and performance. Currency balances remain separate.
+- Finance exports are not a current priority; accurate in-app accounting and reporting come first.
+- Expenses: category suggestion can be changed or left uncategorized; receipt attachment optional; entered manually; record and post in one step; actual payment method required; vendor/payee not required.
+- Reconciliation: automatically match exact cases, suggest uncertain matches for owner selection, detect duplicates, retain unmatched exceptions; daily matching plus manual on-demand reconciliation; explicit confirmation before finalization; differences investigated and corrected manually; preserve complete history.
+- Financial dashboard date range is owner-selectable and remembers the last selection.
+- External currency conversion records original amount/currency, converted amount/currency, actual rate and transaction date.
+- FX rates are retrieved live, then reviewed or overridden by the owner before use. Preserve source, timestamp and override. Later rate changes never silently rewrite history; revaluation is suggested and requires owner approval.
+- Financial periods can be closed and manually reopened. Closed-period corrections use traceable adjustments/reversals. A period cannot close while reconciliation exceptions remain unresolved.
+- Financial backup retention: daily 30 days and monthly 12 months.
+
+## Known later security/privacy decisions
+
+The following decisions are specifically retrievable from the later owner questionnaire and must be applied where the corresponding feature exists:
+
+- Decision 105: **C** — automatic recovery resume after one hour, with email notification.
+- Decision 106: **A** — detect unusual patterns and notify immediately.
+- Decision 107: **A** — retain approximate location permanently. This is sensitive operational metadata; store only the approved approximation, not precise coordinates.
+- Decision 108: **A** — location information visible only to the owner.
+- Decision 109: **A** — location granularity limited to country/city.
+- Decision 149: **A** — store comparison snapshots in the main security database, not a separate history store.
+- Decision 150: **A** — comparison snapshots immutable.
+- Decision 151: **C** — preserve both original and corrected snapshots.
+- Decision 152: **A** — owner authorizes corrections.
+- Decision 153: **B** — correction reason optional.
+- Decision 154: **B** — record correction timestamp only; do not separately record owner identity for this comparison correction event.
+- Decisions 155–161: recorded option sequence **C, C, B, A, A, C, C** in the prior conversation summary, but their question wording/topics are unavailable in the retrievable record. Do not map these options to features until the original questions are recovered.
+- Decision 162: comparison access question was asked, but no answer is present in the retrievable record.
+- Decision 163: **C** — existing authentication is sufficient.
+- Decision 164: **C** — do not track viewing activity.
+- Decision 165: **C** — no separate unauthorized-attempt tracking.
+- Decision 166: **C** — future-admin access should be configurable, but the owner subsequently said to leave future admins for now.
+- Decision 167–168: exact topics and answers are unavailable in the retrievable record; do not infer.
+- Decision 169: **A** — future admins cannot access incident records.
+- Decision 170: **A** — notifications are owner-only.
+- Decision 171: **A** — only the owner can view or change security settings. Future admins are out of scope for now.
+- Decision 172: **C** — important security-setting changes require password re-entry and an email verification code.
+- Decision 173: **C** — retain security-setting change history for one year.
+- Decision 174: unanswered in the retrievable record; do not infer a notification method.
+- Decision 200: no answer is recorded in the available context. Do not invent one.
+
+**Questionnaire completeness note:** The owner reports having answered 199 questions. This repository register includes the settled requirements available in the current project record, but the full question/answer transcript for decisions 64–104, 110–148, 155–162 topics, 167–168 and 174–199 was not recoverable from the current context. Do not treat those gaps as rejected features or settled defaults. Recover the original conversation transcript before implementing any feature that depends on those missing choices.
+
+## First owner administrator
+- The owner account already exists and is email-confirmed in the intended Supabase Auth context.
+- The implementation must verify the exact Auth project and assign the trusted admin claim through a supported Supabase Auth Admin/dashboard action.
+- Reevizit authorization trusts `app_metadata.role === "admin"` or `app_metadata.roles` containing `"admin"`; never trust editable `user_metadata`.
+- Do not use direct SQL updates to `auth.users`, invent credentials or claim that admin access is verified before a real login/API test.
+
+## Production migration strategy and release authorization
+- Historical Stage 7/8 migration-source gaps exist in a Supabase project shared with other applications.
+- Do not fake migration history, replay timestamp-renamed migrations, reset the database or run a blind `db push`.
+- Recover original migration sources and reconcile schema/history before live changes, or prepare a reviewed forward-only repair plan with complete schema/data comparison and explicit authorization.
+- PR #1 must remain Draft/unmerged and production must remain untouched until all release gates pass and the owner explicitly approves release.
+
+## Owner decisions that remain genuinely unresolved
+- Backup integrity verification question (Decision 64) — answer not recoverable.
+- Comparison access question (Decision 162) — unanswered.
+- Decision 174 security-change notification method — unanswered.
+- Decision 200 — unanswered.
+- Production migration and production release are approval gates; do not infer authorization from the questionnaire.
 
 ## Decision handling
-
-- Ask only one active decision at a time.
-- Present A/B/C choices.
-- Register the selected answer before moving to the next decision.
-- A decision is not permission to perform account-owner KYC, expose secrets, mutate production data, merge or deploy unless that specific action is explicitly authorized.
+- Do not ask settled decisions again.
+- Do not infer answers for missing transcript sections.
+- Apply known decisions to existing implementation only where the relevant feature exists and can be safely implemented.
+- Keep all production, shared database, secret, payment activation, merge and deployment boundaries intact.
