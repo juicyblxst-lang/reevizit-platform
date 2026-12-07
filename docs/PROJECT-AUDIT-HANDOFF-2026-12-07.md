@@ -193,3 +193,39 @@ The repository currently has no complete owner security-settings workspace imple
 ### Final verification after migration cleanup
 - [x] Removed an unnecessary event-ledger status constraint change; pending receipts remain in their separate verification table, while the immutable event ledger is written only after owner confirmation.
 - [x] Re-ran the complete feature workflow on final code head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: GitHub Actions run **#47877322110 (run #482)** completed successfully, including API syntax/tests, web build and all isolated PostgreSQL suites.
+
+
+## Latest progressive execution — supersedes older next-work snapshot
+
+The older next-work items above have since been completed in the feature branch. Read the execution register and current stage checklists for exact commit/test evidence.
+
+### Implemented and isolated-CI verified
+- [x] Paystack invoice webhook owner-confirmation flow; successful invoice events remain pending until explicit owner confirmation.
+- [x] Expanded Paystack lifecycle tests cover no pre-confirmation invoice/payment/receipt changes, duplicate webhook/confirmation idempotency, partial payment, overpayment and late payment exception routing.
+- [x] Transactional commercial audit wrappers cover quote create/version/issue/decision, project create, milestone create/update, invoice create (including consultation-aware) and invoice issue.
+- [x] Project status and client-acceptance audit events are written by their existing database RPCs in the mutation transaction; duplicate API-level audit writes were removed.
+- [x] Audit sink failure regression proves quote revision, quote version and document activity roll back together.
+- [x] Concurrent document numbering (32 sessions) and concurrent quote revision (two sessions) regression tests.
+- [x] Daily quote expiry cron migration at 02:10 Africa/Lagos and deterministic expiry test.
+- [x] Daily accounting reconciliation schedule test verifies cron job configuration and same-day run-history idempotency.
+- [x] Targeted source review and public build credential scan for recognizable Paystack secret keys, Supabase secret keys and service-role JWTs. This is not a full Git-history or deployed-environment scan.
+- [x] Project admin notes are only returned through routes behind the shared admin guard; project activity is newest-first and immutable in the schema fixture.
+
+### Latest full automated evidence
+- GitHub Actions run **#583** passed all checks: API syntax/tests, Next.js production build, public-build credential scan, isolated PostgreSQL 17 schema restore, all December 7 migrations, accounting invariants, reconciliation schedule, document-number concurrency, quote-revision concurrency, quote expiry, commercial audit wrapper/rollback tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception tests.
+- Run #579 also passed after removing the duplicate project-acceptance audit request; run #561 passed the expanded Paystack partial/overpayment/late-payment cases.
+- CI applies migrations only to isolated PostgreSQL. It does not authorize or verify a live Supabase migration.
+
+### Remaining work — requires owner/external access or decisions
+- Verify the intended Supabase Auth project, trusted `app_metadata.role=admin`, fresh owner login and protected operations.
+- Authorize/review migration-history recovery and any live shared Supabase forward migration. The historical Stage 7/8 migration-source gaps remain unresolved.
+- Apply the pending inquiry-rate-limit, owner-confirmation, quote-expiry and other feature migrations to the correct environment only after the source/history reconciliation and owner authorization.
+- Verify Render/Vercel deployed commit SHAs and perform real-browser public/admin journeys, responsive and accessibility acceptance.
+- Supply Paystack sandbox credentials securely and configure provider webhook/callback settings; complete real sandbox checkout and exception/reconciliation testing.
+- Resolve USDT provider, network, token precision, custody and settlement policy before activation.
+- Recover missing Stage 9 requirements and unanswered owner questionnaire decisions; do not invent scope.
+- Complete PDF visual acceptance with approved real business records, opening balances, backup/restore and operational release rehearsal.
+
+### Safety boundary remains unchanged
+- Feature branch only; PR #1 remains Draft and unmerged.
+- No live Supabase migration or data mutation, production deployment, Auth metadata change, provider credential/configuration change, Paystack live activation, USDT activation, billing change or paid infrastructure change was performed.
