@@ -311,3 +311,7 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Expanded `commercial_audit_atomicity.sql` to exercise catalogue service/package create/update and assert exactly one general audit event for each.
 - [x] Full GitHub Actions run **#601** passed: API syntax/tests, web build, public-build credential scan, isolated migrations, reconciliation schedule, document/quote concurrency, quote expiry, commercial and catalogue audit tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation cases.
 - [ ] Separate operational/read audit events for finance export and settlement ingestion remain outside business mutation transactions; treat them as operational events and review individually before release.
+
+- [x] Added transactional catalogue service/package create/update wrappers and routed the admin API through them; migration and expanded audit integration test passed in CI run #601.
+- [x] Added `supabase/tests/project_private_note_access.sql` to assert RLS is enabled on projects/activity, `admin_notes` exists, and anon/authenticated roles have no direct SELECT privilege. The shared admin API guard was separately verified in source.
+- [ ] Private-note SQL regression is awaiting the next full CI run.
