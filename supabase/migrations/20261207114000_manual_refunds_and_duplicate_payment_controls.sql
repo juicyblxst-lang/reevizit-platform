@@ -28,7 +28,9 @@ declare
   v_receivable_code text;
 begin
   if new.status<>'succeeded' then return new; end if;
-  if tg_op='UPDATE' and old.status='succeeded' then return new; end if;
+  if tg_op='UPDATE' then
+    if old.status='succeeded' then return new; end if;
+  end if;
 
   select * into v_payment
   from public.reevizit_payments
@@ -97,7 +99,7 @@ declare
   v_total_refunded numeric(20,2);
 begin
   if p_payment_id is null or p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
-    or p_method not in ('bank_transfer','cash','pos','other','crypto')
+    or p_method is null or p_method not in ('bank_transfer','cash','pos','other','crypto')
     or length(btrim(coalesce(p_reason,''))) not between 3 and 1000
     or (p_external_reference is not null and length(btrim(p_external_reference))>200)
     or p_refunded_at is null or p_actor_user_id is null
