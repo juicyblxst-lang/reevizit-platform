@@ -298,3 +298,7 @@ Continue independent repository audits, documentation, code corrections and auto
 
 - [x] Full CI run **#579** passed after removing the duplicate API-level project-acceptance audit: project status and client acceptance audit events were both exercised and asserted exactly once in the database; API syntax/tests, web build and public-build credential scan also passed.
 - [ ] The new daily accounting reconciliation schedule/history idempotency test is pending full CI run **#583**.
+
+- [x] Added and passed `supabase/tests/scheduling_controls.sql`: confirms the daily accounting reconciliation cron job's schedule/command and verifies repeated same-day execution reuses one history row.
+- [x] Full GitHub Actions run **#583** passed: API syntax/tests, Next.js production build, public-build credential scan, PostgreSQL schema restore and all December 7 migrations, accounting invariants, reconciliation schedule/idempotency, document-number concurrency, quote-revision concurrency, quote expiry, commercial audit wrapper/rollback coverage, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception cases.
+- [x] Project status and acceptance mutations now rely on their existing database-transactional audit records; duplicate API audit writes have been removed and the SQL test asserts exactly one event for each.
