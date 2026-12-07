@@ -32,7 +32,7 @@
 - [x] Source review confirms quote decisions, project creation/status, milestones, deliverables and revisions are explicit authenticated admin API actions; no customer portal or automatic customer workflow was added. Live authenticated workflow acceptance remains owner-dependent.
 - [x] Source-level check: project list/detail (including admin_notes) is served only after the shared requireAdmin guard; public inquiry/checkout handlers do not return project records.
 - [x] Isolated SQL test confirms RLS is enabled on projects/activity, `admin_notes` exists, and anon/authenticated roles have no direct SELECT privilege (CI run #612). [ ] Live owner-session verification remains open.
-- [ ] Added assertion for the immutable project-activity trigger; awaiting CI run #618.
+- [x] Immutable project-activity trigger is asserted in the isolated SQL access test; passed CI run #618.
 - [x] Project activity is returned ordered by created_at descending; schema fixture has a before-update/delete immutable trigger. Live DB schema equivalence remains part of migration-history recovery.
 - [ ] PDF output has not been visually reviewed against real business records.
 - [x] Concurrent document-number allocation regression test: 32 parallel PostgreSQL sessions assert unique, correctly formatted quote numbers (CI-backed).
