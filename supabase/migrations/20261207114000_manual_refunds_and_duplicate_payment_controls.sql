@@ -259,9 +259,9 @@ $old$;
   end if;
   v_updated:=replace(v_definition,v_old,v_new);
 
-  v_old:=$old$elsif v_attempt.status not in ('pending','created') or v_attempt.expires_at<=coalesce(p_received_at,now()) then v_exception:='expired_invoice';$old$;
-  v_new:=$new$elsif v_attempt.status='succeeded' then v_exception:='duplicate';
-  elsif v_attempt.status not in ('pending','created') or v_attempt.expires_at<=coalesce(p_received_at,now()) then v_exception:='expired_invoice';$new$;
+  v_old:=$old$ elsif v_attempt.status not in ('pending','created') or v_attempt.expires_at<=coalesce(p_received_at,now()) then v_exception:='expired_invoice'; $old$;
+  v_new:=$new$ elsif v_attempt.status='succeeded' then v_exception:='duplicate';
+  elsif v_attempt.status not in ('pending','created') or v_attempt.expires_at<=coalesce(p_received_at,now()) then v_exception:='expired_invoice'; $new$;
   if position(v_old in v_updated)=0 then
     raise exception 'Could not locate expected late-payment status branch in Paystack event processor';
   end if;
