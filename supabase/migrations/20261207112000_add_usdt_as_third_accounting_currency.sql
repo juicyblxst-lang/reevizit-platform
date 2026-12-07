@@ -106,6 +106,7 @@ begin
     select p.oid
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.prokind='f'
+      and left(p.proname,9)='reevizit_'
   loop
     v_definition:=pg_get_functiondef(r.oid);
     v_updated:=v_definition;
