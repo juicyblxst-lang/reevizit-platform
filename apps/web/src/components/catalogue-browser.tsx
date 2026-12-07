@@ -126,10 +126,13 @@ export function CatalogueBrowser({
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
   const selectionCount = selectedIds.length + selectedPackageIds.length;
   const selectedItems = [
-    ...visibleServices.filter((service) => selectedIds.includes(service.id)),
-    ...visiblePackages.filter((item) => selectedPackageIds.includes(item.id)),
+    ...services.filter((service) => selectedIds.includes(service.id)),
+    ...packages.filter((item) => selectedPackageIds.includes(item.id)),
   ];
-  const selectionStartingUsd = selectedItems.reduce((sum, item) => sum + (item.indicativePrice?.min ?? 0), 0);
+  const selectionStartingUsd = selectedItems.reduce((sum, item) => {
+    if (!item.indicativePrice) return sum;
+    return sum + (convertAmount(item.indicativePrice.min, item.indicativePrice.currency, "USD", exchangeRate) ?? 0);
+  }, 0);
   const selectionFeeUsd = Math.round(selectionStartingUsd * 10) / 100;
   const selectionFeeNgn = exchangeRate?.rate ? Math.round((selectionFeeUsd * exchangeRate.rate) / 100) * 100 : null;
   const selectionFeeLabel = displayCurrency === "USD"
