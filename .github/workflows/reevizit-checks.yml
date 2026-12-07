@@ -17,15 +17,69 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+
       - name: Check API syntax
         run: npm run check:api
+
       - name: Run API tests
         run: npm test --workspace @reevizit/api
+
       - name: Build web application
         run: npm run build:web
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Start isolated Supabase-compatible PostgreSQL
+        run: |
+          docker run -d --name reevizit-postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=postgres \
+            -p 5432:5432 \
+            supabase/postgres:17.6.1.155 \
+            postgres -c shared_preload_libraries=pg_cron -c cron.database_name=postgres
+          for attempt in $(seq 1 60); do
+            if pg_isready -h 127.0.0.1 -p 5432 -U postgres; then exit 0; fi
+            sleep 2
+          done
+          docker logs reevizit-postgres
+          exit 1
+        env:
+          PGPASSWORD: postgres
+
+      - name: Restore schema-only Reevizit baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/reevizit_schema_baseline.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+      - name: Apply December 7 accounting migrations in order
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261207*.sql; do
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+      - name: Run accounting invariants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accounting_invariants.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
