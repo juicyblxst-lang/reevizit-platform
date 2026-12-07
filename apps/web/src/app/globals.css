@@ -842,3 +842,278 @@ body:has(.site-shell) {
   .site-shell .catalogue-bundle-card { background: #202020; border-color: rgba(255,255,255,.12); }
   .site-shell .catalogue-selection-bar-pro { background: rgba(32,32,32,.96); }
 }
+
+
+/* Premium visual pass — preserve page copy, hierarchy, routes and interactions. */
+body:has(.site-shell) {
+  background:
+    radial-gradient(ellipse at 82% 12%, rgba(255,109,41,.075), transparent 34%),
+    radial-gradient(ellipse at 8% 72%, rgba(111,79,66,.10), transparent 38%),
+    #161316;
+}
+.site-shell {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.site-shell .site-header {
+  position: relative;
+  z-index: 30;
+  background: linear-gradient(180deg, rgba(34,29,34,.78), rgba(22,19,22,.66));
+  border-bottom-color: rgba(255,255,255,.10);
+  box-shadow: 0 8px 34px rgba(0,0,0,.12);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+.site-shell .brand-mark {
+  box-shadow: 0 0 24px rgba(255,109,41,.2), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.site-shell .header-cta {
+  background: rgba(255,255,255,.025);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  transition: background .28s ease, box-shadow .28s ease, transform .28s ease;
+}
+.site-shell .header-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(255,109,41,.16), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.site-shell .mobile-menu nav {
+  background: rgba(28,24,29,.82);
+  border-color: rgba(255,255,255,.17);
+  box-shadow: 0 24px 70px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10);
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+}
+.site-shell .rv-hero-minimal {
+  background:
+    radial-gradient(ellipse at 77% 46%, rgba(255,109,41,.17), transparent 31%),
+    radial-gradient(ellipse at 46% 100%, rgba(255,255,255,.035), transparent 42%),
+    linear-gradient(125deg, #161316 8%, #1c171b 58%, #211713 100%);
+}
+.site-shell .rv-hero-minimal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .22;
+  background: linear-gradient(115deg, transparent 34%, rgba(255,255,255,.035) 49%, transparent 64%);
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+.site-shell .rv-hero-glow { filter: drop-shadow(0 28px 60px rgba(0,0,0,.28)); }
+.site-shell .rv-hero-orb {
+  position: relative;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255,255,255,.24), transparent 28%),
+    radial-gradient(circle at 72% 78%, rgba(255,109,41,.24), transparent 38%),
+    linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,109,41,.075) 48%, rgba(255,255,255,.018));
+  border-color: rgba(255,255,255,.24);
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.26),
+    inset -18px -22px 48px rgba(0,0,0,.22),
+    0 0 90px rgba(255,109,41,.13),
+    0 32px 80px rgba(0,0,0,.25);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.site-shell .rv-hero-orb::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.site-shell .rv-hero-ring {
+  border-color: rgba(255,148,99,.34);
+  box-shadow: 0 0 100px rgba(255,109,41,.11), inset 0 0 50px rgba(255,109,41,.035);
+}
+.site-shell .rv-disciplines-minimal {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 8%, rgba(255,109,41,.075), transparent 34%),
+    linear-gradient(180deg, #201b20, #1b171b 72%, #191519);
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+.site-shell .rv-discipline-link {
+  overflow: hidden;
+  border-color: rgba(255,255,255,.15);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,109,41,.10), transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,.085), rgba(255,255,255,.025) 55%, rgba(255,255,255,.012));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 48px rgba(0,0,0,.13);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.site-shell .rv-discipline-link::before {
+  content: "";
+  position: absolute;
+  top: -65%;
+  right: -18%;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,109,41,.11), transparent 68%);
+  opacity: .7;
+  pointer-events: none;
+  transition: opacity .35s ease, transform .5s ease;
+}
+.site-shell .rv-discipline-link:hover::before { opacity: 1; transform: scale(1.18); }
+.site-shell .rv-discipline-link:hover {
+  border-color: rgba(255,148,99,.58);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,109,41,.16), transparent 45%),
+    linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.025));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 22px 58px rgba(0,0,0,.24), 0 0 38px rgba(255,109,41,.055);
+}
+.site-shell .rv-discipline-link strong,
+.site-shell .rv-discipline-number,
+.site-shell .rv-discipline-arrow { position: relative; z-index: 1; }
+.site-shell .button {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 8px 24px rgba(0,0,0,.16);
+  transition: transform .28s ease, box-shadow .28s ease, background .28s ease;
+}
+.site-shell .button-dark { box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 8px 30px rgba(255,109,41,.16); }
+.site-shell .button-dark:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 36px rgba(255,109,41,.24); }
+.site-shell .site-footer {
+  background: linear-gradient(180deg, rgba(32,27,32,.94), rgba(22,19,22,.98));
+  border-top-color: rgba(255,255,255,.12);
+}
+.site-shell .catalogue-service-card,
+.site-shell .catalogue-bundle-card,
+.site-shell .checkout-card,
+.site-shell .checkout-summary-card,
+.site-shell .checkout-shell,
+.site-shell .checkout-reassurance,
+.site-shell .content-grid article,
+.site-shell .contact-information,
+.site-shell .service-empty-state,
+.site-shell .inquiry-form {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,109,41,.055), transparent 38%),
+    linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.018) 58%, rgba(255,255,255,.012));
+  border-color: rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 48px rgba(0,0,0,.14);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.site-shell .catalogue-service-card:hover,
+.site-shell .catalogue-bundle-card:hover {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 22px 55px rgba(0,0,0,.22), 0 0 34px rgba(255,109,41,.07);
+}
+.site-shell .catalogue-service-card.is-selected {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,109,41,.12), transparent 42%),
+    linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018));
+}
+.site-shell .catalogue-selection-bar-pro {
+  background: rgba(31,26,31,.78);
+  border-color: rgba(255,255,255,.2);
+  box-shadow: 0 20px 65px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(30px) saturate(145%);
+  -webkit-backdrop-filter: blur(30px) saturate(145%);
+}
+.site-shell .consent-dialog {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,109,41,.09), transparent 40%),
+    rgba(32,27,32,.88);
+  border-color: rgba(255,255,255,.2);
+  box-shadow: 0 30px 100px rgba(0,0,0,.56), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+}
+.site-shell .form-field input,
+.site-shell .form-field textarea,
+.site-shell .checkout-email-field input,
+.site-shell .checkout-fields-grid input,
+.site-shell .currency-switcher select {
+  border-radius: 12px;
+  border-color: rgba(255,255,255,.17);
+  background: rgba(13,11,14,.58);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.22), 0 1px 0 rgba(255,255,255,.035);
+}
+.site-shell .service-option,
+.site-shell .checkout-provider-option {
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 12px;
+  background: rgba(255,255,255,.035);
+  transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+}
+.site-shell .service-option:has(input:checked),
+.site-shell .checkout-provider-option.is-selected {
+  border-color: rgba(255,109,41,.7);
+  background: rgba(255,109,41,.075);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 26px rgba(255,109,41,.055);
+}
+.site-shell .contact-band {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 88% 12%, rgba(255,255,255,.22), transparent 32%),
+    linear-gradient(112deg, #e85d25, #FF6D29 58%, #e9632b);
+}
+.site-shell .contact-band::after {
+  content: "";
+  position: absolute;
+  top: -75%;
+  right: -5%;
+  width: 42%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(22,19,22,.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(22,19,22,.025), 0 0 0 58px rgba(22,19,22,.02);
+  pointer-events: none;
+}
+.site-shell .contact-band > * { position: relative; z-index: 1; }
+
+@media (max-width: 680px) {
+  .site-shell .site-header {
+    background: rgba(25,21,26,.82);
+    box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+  }
+  .site-shell .rv-hero-minimal {
+    background:
+      radial-gradient(ellipse at 50% 70%, rgba(255,109,41,.15), transparent 42%),
+      linear-gradient(150deg, #161316, #1e171b 72%, #1b1518);
+  }
+  .site-shell .rv-hero-glow { min-height: 225px; }
+  .site-shell .rv-hero-orb {
+    box-shadow: inset 1px 1px 1px rgba(255,255,255,.24), inset -12px -15px 32px rgba(0,0,0,.2), 0 0 65px rgba(255,109,41,.14), 0 22px 55px rgba(0,0,0,.25);
+  }
+  .site-shell .rv-disciplines-minimal { padding-top: 66px; }
+  .site-shell .rv-discipline-link {
+    min-height: 148px;
+    padding: 22px;
+    border-radius: 15px;
+  }
+  .site-shell .catalogue-service-card,
+  .site-shell .catalogue-bundle-card,
+  .site-shell .checkout-card,
+  .site-shell .checkout-summary-card,
+  .site-shell .checkout-shell,
+  .site-shell .checkout-reassurance,
+  .site-shell .content-grid article,
+  .site-shell .contact-information,
+  .site-shell .service-empty-state,
+  .site-shell .inquiry-form {
+    background:
+      radial-gradient(circle at 100% 0%, rgba(255,109,41,.045), transparent 42%),
+      linear-gradient(145deg, rgba(255,255,255,.06), rgba(255,255,255,.018));
+    border-radius: 15px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.085), 0 12px 34px rgba(0,0,0,.17);
+  }
+  .site-shell .catalogue-selection-bar-pro {
+    background: rgba(29,24,29,.88);
+    border-radius: 15px;
+    backdrop-filter: blur(26px) saturate(140%);
+    -webkit-backdrop-filter: blur(26px) saturate(140%);
+  }
+  .site-shell .contact-band::after { width: 65%; right: -22%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .rv-discipline-link,
+  .site-shell .button,
+  .site-shell .header-cta { transition: none; }
+}
