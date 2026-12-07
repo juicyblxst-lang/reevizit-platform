@@ -9,8 +9,7 @@ declare
     'reevizit_accounts','reevizit_journal_entries','reevizit_journal_lines',
     'reevizit_quotes','reevizit_invoices','reevizit_payments','reevizit_receipts',
     'reevizit_refunds','reevizit_expenses','reevizit_bank_statement_imports',
-    'reevizit_bank_statement_lines','reevizit_payment_allocations',
-    'reevizit_consultation_commitment_allocations'
+    'reevizit_bank_statement_lines','reevizit_payment_allocations'
   ];
 begin
   foreach v_table in array v_tables loop
@@ -109,6 +108,13 @@ begin
       'public.reevizit_account_code_for_currency(''\2'',\1)',
       'gi'
     );
+
+    v_updated:=replace(v_updated,
+      'case
+    when v_expense.currency=''NGN'' and p_payment_method=''cash'' then ''1000''
+    when v_expense.currency=''USD'' and p_payment_method=''cash'' then ''6000''
+    when v_expense.currency=''NGN'' then ''1010'' else ''6010'' end',
+      'case when p_payment_method=''cash'' then public.reevizit_account_code_for_currency(''1000'',v_expense.currency) else public.reevizit_account_code_for_currency(''1010'',v_expense.currency) end');
 
     v_updated:=replace(v_updated,
       'p_currency not in (''NGN'',''USD'')',
