@@ -35,16 +35,17 @@ fi
 for ((i=1; i<=workers; i++)); do
   (
     psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atq \
-      -v quote="$quote_id" -v actor="$actor" \
-      -c "select (public.reevizit_admin_create_quote_version_full(
-        :'quote'::uuid,
-        'Concurrent revision ' || $i,
-        'Concurrent scope ' || $i,
-        null,null,null,null,
-        jsonb_build_array(jsonb_build_object('description','Revision item ' || $i,'quantity',1,'unit_price',100)),
-        :'actor'::uuid,
-        0
-      )->'version'->>'version_number')" >"$tmpdir/$i.out"
+      -v quote="$quote_id" -v actor="$actor" >"$tmpdir/$i.out" <<SQL
+select (public.reevizit_admin_create_quote_version_full(
+  :'quote'::uuid,
+  'Concurrent revision ' || $i,
+  'Concurrent scope ' || $i,
+  null,null,null,null,
+  jsonb_build_array(jsonb_build_object('description','Revision item ' || $i,'quantity',1,'unit_price',100)),
+  :'actor'::uuid,
+  0
+)->'version'->>'version_number');
+SQL
   ) &
 done
 wait
@@ -59,9 +60,11 @@ if [[ "$count" -ne "$workers" || "$unique" -ne "$workers" ]] ||
   exit 1
 fi
 
-state="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atq \
-  -v quote="$quote_id" \
-  -c "select current_version || ':' || (select count(*) from public.reevizit_quote_versions where quote_id=:'quote'::uuid) from public.reevizit_quotes where id=:'quote'::uuid")"
+state="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atq -v quote="$quote_id" <<'SQL'
+select current_version || ':' || (select count(*) from public.reevizit_quote_versions where quote_id=:'quote'::uuid)
+from public.reevizit_quotes where id=:'quote'::uuid;
+SQL
+)"
 if [[ "$state" != "3:3" ]]; then
   echo "Quote version state mismatch: expected current_version:count 3:3, got $state" >&2
   exit 1
