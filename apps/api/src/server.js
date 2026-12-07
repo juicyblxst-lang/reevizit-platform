@@ -816,6 +816,28 @@ async function handleAdminRequest(request, response, url) {
     await writeAudit(user.id, action, type, id, metadata);
   }
 
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/paystack-verifications") {
+    const result = await databaseGet(
+      "reevizit_paystack_invoice_verifications?status=eq.pending&select=id,provider_event_id,event_type,provider_reference,provider_transaction_id,amount,currency,received_at,created_at&order=created_at.asc&limit=100"
+    );
+    sendJson(response, 200, { verifications: result.data });
+    return;
+  }
+
+  const paystackVerificationMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/paystack-verifications\\/([0-9a-f-]{36})\\/confirm$/i);
+  if (request.method === "POST" && paystackVerificationMatch) {
+    if (!UUID_PATTERN.test(paystackVerificationMatch[1])) {
+      sendJson(response, 404, { error: { code: "PAYMENT_VERIFICATION_NOT_FOUND", message: "Payment verification record not found." } });
+      return;
+    }
+    const result = await callAdminRpc("reevizit_admin_confirm_paystack_invoice_payment", {
+      p_verification_id: paystackVerificationMatch[1],
+      p_actor_user_id: user.id,
+    });
+    sendJson(response, 200, { confirmation: result });
+    return;
+  }
+
   const quotePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes\/([^/]+)\/pdf$/);
   if (request.method === "GET" && quotePdfMatch) {
     if (!UUID_PATTERN.test(quotePdfMatch[1])) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
