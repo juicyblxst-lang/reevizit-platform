@@ -34,10 +34,11 @@
 - [ ] Verify project activity history is chronological and immutable where required.
 - [ ] PDF output has not been visually reviewed against real business records.
 - [x] Concurrent document-number allocation regression test: 32 parallel PostgreSQL sessions assert unique, correctly formatted quote numbers (CI-backed).
-- [ ] Simultaneous quote-revision concurrency test has been added to isolated PostgreSQL CI; verification is pending the latest run.
+- [ ] Simultaneous quote-revision concurrency test has been added to isolated PostgreSQL CI; corrected harness run #507 passed, but the latest full run with all new checks is pending.
 - [x] Added a forward-only migration to schedule issued-quote expiry daily at 02:10 Africa/Lagos, plus an isolated SQL test for the cron job and expiry transition. Live schedule remains unverified until an approved migration is applied.
 - [ ] Responsive, keyboard and accessibility review remains.
-- [ ] Some commercial audit-log writes may occur separately from the transactional business RPC; inspect and standardize before production. Exact duplicate API-level `project.status_changed` audit write removed because the database RPC already records that action transactionally.
+- [x] Transaction-wrapped audit RPCs added for quote create/version/issue/decision, project create, milestone create/update and invoice create/issue; API routes now use them. Existing project status audit remains in its original transaction and its duplicate API write was removed.
+- [ ] Audit rollback regression and all wrappers await the latest isolated PostgreSQL CI run. Client-acceptance uses its existing transactional domain audit plus a distinct API audit action; private-note live-role verification and remaining operational acceptance are still open.
 
 ## Stage 8 boundary
 Payment links, provider transactions, webhook handlers, refunds, FX locks, receipts and financial truth belong to Stage 8. Invoice balances must follow the owner's manual payment-confirmation rule.
