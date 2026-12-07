@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const root = ".next/static";
+const root = "apps/web/.next/static";
 const credentialPatterns = [
   /sk_(?:test|live)_[A-Za-z0-9]{20,}/,
   /sb_secret_[A-Za-z0-9_-]{20,}/,
