@@ -106,6 +106,7 @@ export default function AdminFinancePage(){
  const [statementFilename,setStatementFilename]=useState("");
  const [statementCsv,setStatementCsv]=useState("");
  const [statementIgnoreNotes,setStatementIgnoreNotes]=useState<Record<string,string>>({});
+ const [statementMatchTargets,setStatementMatchTargets]=useState<Record<string,string>>({});
  const [settlementReference,setSettlementReference]=useState("");
  const [settlementGross,setSettlementGross]=useState("");
  const [settlementFees,setSettlementFees]=useState("");
@@ -190,6 +191,18 @@ export default function AdminFinancePage(){
    await api("/finance/statement-lines/"+id+"/ignore",{method:"POST",body:JSON.stringify({reason})});
    setStatementIgnoreNotes(current=>{const next={...current};delete next[id];return next;});
    setNotice("Unrelated statement line ignored with an audit reason.");
+  });
+ }
+ async function manuallyMatchStatementLine(id:string){
+  const target=statementMatchTargets[id]??"";
+  const [kind,targetId]=target.split(":");
+  if(!targetId)return;
+  const payload=kind==="payment"?{payment_id:targetId}:kind==="refund"?{refund_id:targetId}:kind==="settlement"?{settlement_id:targetId}:null;
+  if(!payload)return;
+  await run(async()=>{
+   await api("/finance/statement-lines/"+id+"/match",{method:"POST",body:JSON.stringify(payload)});
+   setStatementMatchTargets(current=>{const next={...current};delete next[id];return next;});
+   setNotice("Statement line manually matched to the selected verified record.");
   });
  }
  async function recordManualPayment(e:FormEvent){
@@ -297,7 +310,7 @@ export default function AdminFinancePage(){
      <h3>Recent statement imports</h3>
      {bankReconciliation.imports.length===0?<p>No statements imported yet.</p>:<table className={styles.financeTable}><thead><tr><th>Import</th><th>Account</th><th>Period</th><th>Rows</th><th>Imported</th></tr></thead><tbody>{bankReconciliation.imports.map((item:any)=><tr key={item.id}><td>{item.import_reference}</td><td>{item.account_code} · {item.currency}</td><td>{item.statement_from??"—"} to {item.statement_to??"—"}</td><td>{item.row_count}</td><td>{new Date(item.imported_at).toLocaleString()}</td></tr>)}</tbody></table>}
      <h3>Statement lines</h3>
-     {bankReconciliation.lines.length===0?<p>No statement lines yet.</p>:<table className={styles.financeTable}><thead><tr><th>Date</th><th>Direction</th><th>Amount</th><th>Reference</th><th>Match</th></tr></thead><tbody>{bankReconciliation.lines.map((item:any)=><tr key={item.id}><td>{new Date(item.transaction_date).toLocaleDateString()}</td><td>{item.direction}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.reference??"—"}</td><td>{item.match_status==="unmatched"?<div className={styles.financeForm}>{item.reference&&<button type="button" disabled={busy} onClick={()=>void autoMatchStatementLine(item.id)}>Auto-match</button>}<input aria-label="Reason for ignoring statement line" placeholder="Reason if unrelated" value={statementIgnoreNotes[item.id]??""} onChange={e=>setStatementIgnoreNotes({...statementIgnoreNotes,[item.id]:e.target.value})}/><button type="button" disabled={busy||(statementIgnoreNotes[item.id]??"").trim().length<5} onClick={()=>void ignoreStatementLine(item.id)}>Ignore</button></div>:item.match_status==="ignored"?"Ignored: "+(item.resolution_note??"No reason recorded"):item.match_status}</td></tr>)}</tbody></table>}
+     {bankReconciliation.lines.length===0?<p>No statement lines yet.</p>:<table className={styles.financeTable}><thead><tr><th>Date</th><th>Direction</th><th>Amount</th><th>Reference</th><th>Match</th></tr></thead><tbody>{bankReconciliation.lines.map((item:any)=><tr key={item.id}><td>{new Date(item.transaction_date).toLocaleDateString()}</td><td>{item.direction}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.reference??"—"}</td><td>{item.match_status==="unmatched"?<div className={styles.financeForm}>{item.reference&&<button type="button" disabled={busy} onClick={()=>void autoMatchStatementLine(item.id)}>Auto-match</button>}<select aria-label="Manual match target" value={statementMatchTargets[item.id]??""} onChange={e=>setStatementMatchTargets({...statementMatchTargets,[item.id]:e.target.value})}><option value="">Choose matching record</option>{item.direction==="credit"?<>{payments.filter(p=>p.currency===item.currency&&["confirmed","exception_review"].includes(p.status)).map(p=><option key={"payment:"+p.id} value={"payment:"+p.id}>Payment · {p.provider_reference} · {money(Number(p.amount_received),p.currency)}</option>)}{bankReconciliation.settlements.filter((s:any)=>s.currency===item.currency&&["recorded","review_required"].includes(s.status)&&!s.bank_statement_line_id).map((s:any)=><option key={"settlement:"+s.id} value={"settlement:"+s.id}>Settlement · {s.settlement_reference} · {money(Number(s.net_amount),s.currency)}</option>)}</>:refunds.filter(r=>r.currency===item.currency&&r.status==="succeeded").map(r=><option key={"refund:"+r.id} value={"refund:"+r.id}>Refund · {r.provider_refund_reference??r.id} · {money(Number(r.amount),r.currency)}</option>)}</select><button type="button" disabled={busy||!(statementMatchTargets[item.id]??"")} onClick={()=>void manuallyMatchStatementLine(item.id)}>Match selected</button><input aria-label="Reason for ignoring statement line" placeholder="Reason if unrelated" value={statementIgnoreNotes[item.id]??""} onChange={e=>setStatementIgnoreNotes({...statementIgnoreNotes,[item.id]:e.target.value})}/><button type="button" disabled={busy||(statementIgnoreNotes[item.id]??"").trim().length<5} onClick={()=>void ignoreStatementLine(item.id)}>Ignore</button></div>:item.match_status==="ignored"?"Ignored: "+(item.resolution_note??"No reason recorded"):item.match_status}</td></tr>)}</tbody></table>}
      <h3>Paystack settlements</h3>
      {bankReconciliation.settlements.length===0?<p>No settlements recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Gross</th><th>Fees</th><th>Net</th><th>Status</th></tr></thead><tbody>{bankReconciliation.settlements.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}</td><td>{money(Number(item.gross_amount),item.currency)}</td><td>{money(Number(item.fees_amount),item.currency)}</td><td>{money(Number(item.net_amount),item.currency)}</td><td>{item.status}</td></tr>)}</tbody></table>}
     </>}
