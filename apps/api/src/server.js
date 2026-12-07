@@ -5,6 +5,7 @@ import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
 import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
+import { reconcilePaystackSettlement } from "./paystack-settlements.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
@@ -1249,13 +1250,6 @@ async function handleAdminRequest(request, response, url) {
       eligiblePayments.push(...result.data);
       if(result.data.length<1000)break;
     }
-    const paymentsByReference=new Map();
-    for(const payment of eligiblePayments){
-      const key=payment.provider_reference;
-      if(!key)continue;
-      const rows=paymentsByReference.get(key)??[];
-      rows.push(payment);paymentsByReference.set(key,rows);
-    }
     const [existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
       databaseGet("reevizit_paystack_settlements?select=id,settlement_reference&limit=5000"),
       databaseGet("reevizit_paystack_settlement_payments?select=payment_id&limit=10000"),
@@ -1291,50 +1285,21 @@ async function handleAdminRequest(request, response, url) {
           if(page>=pageCount)break;
         }
         if(!reviewReason&&transactions.length===0)reviewReason="Paystack returned no transactions for this settlement.";
-        const transactionSummaries=transactions.map(tx=>({
-          transaction_id:String(tx.id??""),reference:String(tx.reference??""),
-          amount_minor:Number(tx.amount),fees_minor:tx.fees==null?null:Number(tx.fees),
-          currency:String(tx.currency??""),status:String(tx.status??""),
-          paid_at:tx.paid_at??tx.paidAt??null,
-        }));
-        const invalidTransaction=transactionSummaries.find(tx=>tx.status!=="success"||tx.currency!=="NGN"||
-          !/^\d+$/.test(tx.transaction_id)||!tx.reference||!Number.isSafeInteger(tx.amount_minor)||tx.amount_minor<=0);
-        if(!reviewReason&&invalidTransaction)reviewReason="One or more provider settlement transactions are incomplete, unsuccessful or not NGN.";
-        const grossMinor=transactionSummaries.reduce((sum,tx)=>sum+(Number.isSafeInteger(tx.amount_minor)?tx.amount_minor:0),0);
-        const providerGrossMinor=Number(providerSettlement.total_processed);
-        const providerFeesMinor=Number(providerSettlement.total_fees??0);
-        const providerNetMinor=Number(providerSettlement.effective_amount);
-        if(!reviewReason&&(!Number.isSafeInteger(providerGrossMinor)||providerGrossMinor<=0||grossMinor!==providerGrossMinor))
-          reviewReason="The transaction gross total does not equal Paystack's settlement gross total.";
-        if(!reviewReason&&(!Number.isSafeInteger(providerFeesMinor)||providerFeesMinor<0||
-          !Number.isSafeInteger(providerNetMinor)||providerGrossMinor-providerFeesMinor!==providerNetMinor))
-          reviewReason="Paystack's settlement gross, fees and net amounts do not reconcile.";
-        const seenReferences=new Set();
-        const allocations=[];
-        const unmatched=[];
-        if(!reviewReason){
-          for(const tx of transactionSummaries){
-            if(seenReferences.has(tx.reference)){unmatched.push({reference:tx.reference,reason:"Duplicate provider reference within settlement"});continue;}
-            seenReferences.add(tx.reference);
-            const matches=paymentsByReference.get(tx.reference)??[];
-            if(matches.length!==1){unmatched.push({reference:tx.reference,reason:matches.length?"Multiple local payments share this reference":"No matching Reevizit payment"});continue;}
-            const payment=matches[0];
-            if(Math.round(Number(payment.amount_received)*100)!==tx.amount_minor){unmatched.push({reference:tx.reference,reason:"Provider amount does not match recorded payment"});continue;}
-            if(allocatedPaymentIds.has(payment.id)){unmatched.push({reference:tx.reference,reason:"Payment has already been allocated to a settlement"});continue;}
-            allocations.push({payment_id:payment.id,allocated_gross:Number(payment.amount_received)});
-          }
-          if(unmatched.length)reviewReason="Some settlement transactions could not be matched safely to unique, unsettled Reevizit payments.";
-          if(!reviewReason&&Math.round(allocations.reduce((sum,item)=>sum+item.allocated_gross,0)*100)!==providerGrossMinor)
-            reviewReason="Matched local payments do not add up to the provider gross amount.";
-        }
+        const reconciliationResult=reconcilePaystackSettlement({
+          providerSettlement,transactions,payments:eligiblePayments,allocatedPaymentIds,
+        });
+        const transactionSummaries=reconciliationResult.transactionSummaries;
+        const allocations=reconciliationResult.allocations;
+        const unmatched=reconciliationResult.unmatched;
+        const finalReviewReason=reviewReason??reconciliationResult.reviewReason;
         const ingestion={
           ...resultBase,
-          gross_amount:Number.isSafeInteger(Number(providerSettlement.total_processed))?Number(providerSettlement.total_processed)/100:grossMinor/100,
-          fees_amount:Number.isSafeInteger(providerFeesMinor)?providerFeesMinor/100:null,
-          net_amount:Number.isSafeInteger(providerNetMinor)?providerNetMinor/100:null,
+          gross_amount:reconciliationResult.gross_amount,
+          fees_amount:reconciliationResult.fees_amount,
+          net_amount:reconciliationResult.net_amount,
           transaction_count:transactions.length,matched_count:allocations.length,
-          unmatched_count:Math.max(unmatched.length,reviewReason&&allocations.length===0?transactions.length:0),
-          status:reviewReason?"needs_review":"recorded",review_reason:reviewReason,
+          unmatched_count:unmatched.length||(finalReviewReason?Math.max(0,transactions.length-allocations.length):0),
+          status:finalReviewReason?"needs_review":"recorded",review_reason:finalReviewReason,
           provider_payload:{
             id:providerId,status:providerSettlement.status,currency:providerSettlement.currency,
             total_processed:providerSettlement.total_processed,total_fees:providerSettlement.total_fees,
@@ -1343,8 +1308,9 @@ async function handleAdminRequest(request, response, url) {
           },
           transaction_summary:transactionSummaries,imported_by:user.id,updated_at:new Date().toISOString(),
         };
-        if(!reviewReason){
+        if(!finalReviewReason){
           try{
+            if(!ingestion.settled_at||!Number.isFinite(Date.parse(ingestion.settled_at)))throw new Error("Paystack did not return a valid settlement date.");
             const created=await callAdminRpc("reevizit_admin_record_paystack_settlement",{
               p_settlement_reference:settlementReference,p_gross_amount:ingestion.gross_amount,
               p_fees_amount:ingestion.fees_amount,p_settled_at:new Date(ingestion.settled_at).toISOString(),
