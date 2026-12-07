@@ -331,3 +331,258 @@ drop trigger if exists reevizit_payments_accounting_post on public.reevizit_paym
 create trigger reevizit_payments_accounting_post
 after insert on public.reevizit_payments
 for each row execute function public.reevizit_account_for_payment();
+
+
+-- Idempotent admin resolution across multiple partial consultation receipts. This is
+-- used when a top-up itself arrives under/over the requested remainder and needs review.
+create table if not exists public.reevizit_consultation_commitment_allocation_requests (
+  idempotency_key text primary key
+    check(length(idempotency_key) between 16 and 128 and idempotency_key ~ '^[A-Za-z0-9._:-]+$'),
+  request_fingerprint text not null check(request_fingerprint ~ '^[0-9a-f]{64}$'),
+  exception_id uuid not null references public.reevizit_payment_exceptions(id) on delete restrict,
+  consultation_id uuid not null references public.reevizit_consultations(id) on delete restrict,
+  total_allocated numeric(20,2) not null check(total_allocated>0),
+  remaining_held numeric(20,2) not null check(remaining_held>=0),
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+alter table public.reevizit_consultation_commitment_allocation_requests enable row level security;
+revoke all on public.reevizit_consultation_commitment_allocation_requests from anon,authenticated;
+grant all on public.reevizit_consultation_commitment_allocation_requests to service_role;
+
+alter table public.reevizit_consultation_commitment_allocations
+  add column if not exists request_idempotency_key text
+    references public.reevizit_consultation_commitment_allocation_requests(idempotency_key) on delete restrict;
+
+create or replace function public.reevizit_admin_allocate_consultation_commitment(
+  p_exception_id uuid,
+  p_note text,
+  p_actor_user_id uuid,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_exception public.reevizit_payment_exceptions;
+  v_consultation public.reevizit_consultations;
+  v_request public.reevizit_consultation_commitment_allocation_requests;
+  v_payment record;
+  v_payment_held numeric(20,2);
+  v_remaining numeric(20,2);
+  v_allocate numeric(20,2);
+  v_total_allocated numeric(20,2):=0;
+  v_held_total numeric(20,2):=0;
+  v_journal jsonb;
+  v_receipt public.reevizit_receipts;
+  v_receipt_number text;
+  v_allocation_key text;
+  v_fingerprint text;
+  v_status text;
+  v_allocations jsonb;
+begin
+  if p_exception_id is null
+    or length(btrim(coalesce(p_note,''))) not between 5 and 1000
+    or p_actor_user_id is null
+    or length(coalesce(p_idempotency_key,'')) not between 16 and 128
+    or p_idempotency_key !~ '^[A-Za-z0-9._:-]+$' then
+    raise exception 'A valid exception, reason, administrator and idempotency key are required'
+      using errcode='22023';
+  end if;
+
+  v_fingerprint:=encode(extensions.digest(convert_to(jsonb_build_object(
+    'exception_id',p_exception_id,'note',btrim(p_note)
+  )::text,'UTF8'),'sha256'),'hex');
+
+  perform pg_advisory_xact_lock(hashtextextended('consultation-commitment-allocation-request:'||p_idempotency_key,0));
+
+  select * into v_request
+  from public.reevizit_consultation_commitment_allocation_requests
+  where idempotency_key=p_idempotency_key
+  for update;
+
+  if found then
+    if v_request.request_fingerprint<>v_fingerprint then
+      raise exception 'Commitment allocation idempotency key was used for different details'
+        using errcode='23505';
+    end if;
+    select coalesce(jsonb_agg(to_jsonb(a) order by a.created_at),'[]'::jsonb)
+    into v_allocations
+    from public.reevizit_consultation_commitment_allocations a
+    where a.request_idempotency_key=p_idempotency_key;
+    return jsonb_build_object('allocations',v_allocations,'total_allocated',v_request.total_allocated,
+      'remaining_held',v_request.remaining_held,'reused',true);
+  end if;
+
+  select * into v_exception
+  from public.reevizit_payment_exceptions
+  where id=p_exception_id
+  for update;
+
+  if not found or v_exception.status not in ('open','reviewing')
+    or v_exception.exception_type not in ('underpayment','overpayment')
+    or v_exception.payment_id is null then
+    raise exception 'An open consultation payment exception is required'
+      using errcode='23514';
+  end if;
+
+  select c.* into v_consultation
+  from public.reevizit_consultations c
+  join public.reevizit_payments p on p.consultation_id=c.id
+  where p.id=v_exception.payment_id
+  for update of c;
+
+  if not found or v_consultation.payment_status<>'review_required'
+    or v_consultation.credit_status<>'pending' then
+    raise exception 'Consultation is not awaiting payment exception review'
+      using errcode='23514';
+  end if;
+
+  select coalesce(sum(p.amount_applied),0) into v_remaining
+  from public.reevizit_payments p
+  where p.consultation_id=v_consultation.id and p.status in ('confirmed','exception_review');
+
+  v_remaining:=greatest(v_consultation.commitment_fee_ngn-v_remaining-
+    coalesce((select sum(a.amount) from public.reevizit_consultation_commitment_allocations a
+      where a.consultation_id=v_consultation.id),0),0);
+
+  if v_remaining<=0.01 then
+    raise exception 'The consultation commitment is already fully allocated'
+      using errcode='23514';
+  end if;
+
+  for v_payment in
+    select p.id,p.amount_received,p.amount_applied,p.currency,p.received_at,e.id as exception_id,
+      coalesce((select sum(a.amount) from public.reevizit_consultation_commitment_allocations a
+        where a.payment_id=p.id),0) as commitment_allocated,
+      coalesce((select sum(a.amount) from public.reevizit_payment_allocations a
+        where a.payment_id=p.id),0) as invoice_allocated
+    from public.reevizit_payments p
+    join public.reevizit_payment_exceptions e on e.payment_id=p.id
+    where p.consultation_id=v_consultation.id and p.provider='paystack' and p.currency='NGN'
+      and p.status in ('confirmed','exception_review')
+      and e.exception_type in ('underpayment','overpayment')
+      and e.status in ('open','reviewing')
+    order by p.received_at,p.created_at
+    for update of p,e
+  loop
+    exit when v_remaining<=0.01;
+
+    v_payment_held:=v_payment.amount_received-v_payment.amount_applied-
+      v_payment.commitment_allocated-v_payment.invoice_allocated;
+    if v_payment_held<=0.01 then continue; end if;
+
+    v_allocate:=least(v_payment_held,v_remaining);
+    v_journal:=public.reevizit_post_journal(
+      'consultation_commitment_allocation',v_payment.exception_id,'commitment_funds_allocated',
+      'Allocate reviewed consultation funds to commitment '||v_consultation.reference,
+      'NGN',
+      jsonb_build_array(
+        jsonb_build_object('account_code','2010','debit',v_allocate,'credit',0,
+          'memo','Release unapplied client funds'),
+        jsonb_build_object('account_code','2000','debit',0,'credit',v_allocate,
+          'memo','Recognize non-refundable consultation commitment liability')
+      ),
+      coalesce(v_payment.received_at,now()),p_actor_user_id,
+      jsonb_build_object('payment_id',v_payment.id,'consultation_id',v_consultation.id,
+        'exception_id',v_payment.exception_id,'amount_allocated',v_allocate,
+        'reason',btrim(p_note),'refund_policy','strictly_non_refundable')
+    );
+
+    v_receipt_number:='RCT-'||to_char(coalesce(v_payment.received_at,now()),'YYYY')||'-'||
+      lpad(nextval('public.reevizit_receipt_ref_seq')::text,6,'0');
+
+    insert into public.reevizit_receipts(
+      receipt_number,payment_id,invoice_id,consultation_id,currency,amount,issued_by
+    ) values(
+      v_receipt_number,v_payment.id,null,v_consultation.id,'NGN',v_allocate,p_actor_user_id
+    ) returning * into v_receipt;
+
+    v_allocation_key:='ca-'||substr(encode(extensions.digest(convert_to(
+      p_idempotency_key||':'||v_payment.id::text,'UTF8'),'sha256'),'hex'),1,40);
+
+    insert into public.reevizit_consultation_commitment_allocations(
+      payment_id,exception_id,consultation_id,currency,amount,idempotency_key,
+      request_fingerprint,journal_entry_id,receipt_id,note,created_by,request_idempotency_key
+    ) values(
+      v_payment.id,v_payment.exception_id,v_consultation.id,'NGN',v_allocate,v_allocation_key,
+      encode(extensions.digest(convert_to(jsonb_build_object(
+        'request_key',p_idempotency_key,'payment_id',v_payment.id,'amount',v_allocate
+      )::text,'UTF8'),'sha256'),'hex'),
+      (v_journal->'entry'->>'id')::uuid,v_receipt.id,btrim(p_note),p_actor_user_id,p_idempotency_key
+    );
+
+    v_status:=case when v_payment_held-v_allocate<=0.01 then 'resolved' else 'reviewing' end;
+    update public.reevizit_payment_exceptions
+    set status=v_status,
+      note=left(coalesce(note,'')||E'\n'||'Allocated '||v_allocate::text||
+        ' NGN to the consultation commitment. Reason: '||btrim(p_note),4000),
+      resolved_by=case when v_status='resolved' then p_actor_user_id else null end,
+      resolved_at=case when v_status='resolved' then now() else null end
+    where id=v_payment.exception_id;
+
+    insert into public.reevizit_financial_activity(
+      entity_type,entity_id,event_type,metadata,actor_user_id
+    ) values(
+      'consultation',v_consultation.id,'commitment_payment_exception_allocated',
+      jsonb_build_object('payment_id',v_payment.id,'exception_id',v_payment.exception_id,
+        'amount',v_allocate,'receipt_id',v_receipt.id,'journal',v_journal,'reason',btrim(p_note)),
+      p_actor_user_id
+    );
+
+    insert into public.reevizit_audit_log(
+      action,entity_type,entity_id,metadata,actor_user_id
+    ) values(
+      'consultation_commitment_allocated','consultation',v_consultation.id::text,
+      jsonb_build_object('payment_id',v_payment.id,'exception_id',v_payment.exception_id,
+        'amount',v_allocate,'receipt_id',v_receipt.id,'journal',v_journal,'reason',btrim(p_note)),
+      p_actor_user_id
+    );
+
+    v_total_allocated:=v_total_allocated+v_allocate;
+    v_remaining:=v_remaining-v_allocate;
+  end loop;
+
+  if v_remaining>0.01 then
+    raise exception 'Total verified funds are insufficient to cover the remaining commitment amount'
+      using errcode='23514';
+  end if;
+
+  update public.reevizit_consultations
+  set payment_status='paid',credit_status='available',
+    paid_at=coalesce(paid_at,now()),updated_at=now()
+  where id=v_consultation.id;
+
+  select coalesce(sum(greatest(p.amount_received-p.amount_applied-
+    coalesce((select sum(a.amount) from public.reevizit_consultation_commitment_allocations a
+      where a.payment_id=p.id),0)-
+    coalesce((select sum(a.amount) from public.reevizit_payment_allocations a
+      where a.payment_id=p.id),0),0)),0)
+  into v_held_total
+  from public.reevizit_payments p
+  where p.consultation_id=v_consultation.id and p.status in ('confirmed','exception_review');
+
+  insert into public.reevizit_consultation_commitment_allocation_requests(
+    idempotency_key,request_fingerprint,exception_id,consultation_id,total_allocated,
+    remaining_held,created_by
+  ) values(
+    p_idempotency_key,v_fingerprint,v_exception.id,v_consultation.id,
+    v_total_allocated,v_held_total,p_actor_user_id
+  );
+
+  select coalesce(jsonb_agg(to_jsonb(a) order by a.created_at),'[]'::jsonb)
+  into v_allocations
+  from public.reevizit_consultation_commitment_allocations a
+  where a.request_idempotency_key=p_idempotency_key;
+
+  return jsonb_build_object('allocations',v_allocations,'total_allocated',v_total_allocated,
+    'remaining_held',v_held_total,'reused',false);
+end
+$$;
+
+revoke all on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text)
+  from public,anon,authenticated;
+grant execute on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text)
+  to service_role;
