@@ -259,6 +259,18 @@ async function databaseWrite(path, method, body) {
   return payload;
 }
 
+async function databaseUpsert(path, conflictColumn, body) {
+  const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}?on_conflict=${encodeURIComponent(conflictColumn)}`, {
+    method: "POST",
+    headers: { ...supabaseHeaders(), prefer: "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const payload = await result.json().catch(() => []);
+  if (!result.ok) throw new Error("Database upsert failed.");
+  return payload;
+}
+
 async function writeAudit(actorUserId, action, entityType, entityId, metadata = {}) {
   await databaseWrite("reevizit_audit_log", "POST", {
     actor_user_id: actorUserId,
@@ -1199,6 +1211,185 @@ async function handleAdminRequest(request, response, url) {
       p_lines:input.lines,p_actor_user_id:user.id,
     });
     sendJson(response,201,{result});return;
+  }
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/paystack-settlements/sync"){
+    if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack settlement sync requires the server-side secret key."}});return;}
+    const input=await readJson(request);
+    const now=new Date();
+    const fromDate=input.from?new Date(input.from+"T00:00:00.000Z"):new Date(now.getTime()-30*86400000);
+    const toDate=input.to?new Date(input.to+"T23:59:59.999Z"):now;
+    if(!Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>toDate||
+      toDate.getTime()-fromDate.getTime()>90*86400000){
+      sendJson(response,422,{error:{code:"INVALID_SETTLEMENT_SYNC_RANGE",message:"Choose a valid date range no longer than 90 days."}});return;
+    }
+    const paystackGet=async(path)=>{
+      const result=await fetch("https://api.paystack.co"+path,{
+        headers:{authorization:"Bearer "+config.paystackSecretKey},
+        cache:"no-store",
+      });
+      const payload=await result.json().catch(()=>({}));
+      if(!result.ok||payload.status!==true)throw new Error("Paystack settlement data could not be retrieved.");
+      return payload;
+    };
+    const settlementRows=[];
+    for(let page=1;page<=10;page++){
+      const query=new URLSearchParams({perPage:"100",page:String(page),status:"success",from:fromDate.toISOString(),to:toDate.toISOString()});
+      const payload=await paystackGet("/settlement?"+query.toString());
+      if(Array.isArray(payload.data))settlementRows.push(...payload.data);
+      const pageCount=Number(payload.meta?.pageCount??1);
+      if(!Number.isInteger(pageCount)||pageCount<1||pageCount>10){
+        sendJson(response,422,{error:{code:"SETTLEMENT_SYNC_TOO_LARGE",message:"The date range contains too many settlements. Narrow the date range and sync again."}});return;
+      }
+      if(page>=pageCount)break;
+    }
+
+    const eligiblePayments=[];
+    for(let offset=0;offset<5000;offset+=1000){
+      const result=await databaseGet("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review,refunded_partially,refunded_fully)&order=received_at.asc&limit=1000&offset="+offset);
+      eligiblePayments.push(...result.data);
+      if(result.data.length<1000)break;
+    }
+    const paymentsByReference=new Map();
+    for(const payment of eligiblePayments){
+      const key=payment.provider_reference;
+      if(!key)continue;
+      const rows=paymentsByReference.get(key)??[];
+      rows.push(payment);paymentsByReference.set(key,rows);
+    }
+    const [existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
+      databaseGet("reevizit_paystack_settlements?select=id,settlement_reference&limit=5000"),
+      databaseGet("reevizit_paystack_settlement_payments?select=payment_id&limit=10000"),
+      databaseGet("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&limit=5000"),
+    ]);
+    const settlementReferences=new Set(existingSettlements.data.map(row=>row.settlement_reference));
+    const allocatedPaymentIds=new Set(existingAllocations.data.map(row=>row.payment_id));
+    const ingestionByProviderId=new Map(existingIngestions.data.map(row=>[String(row.provider_settlement_id),row]));
+    const results=[];
+    for(const providerSettlement of settlementRows){
+      const providerId=String(providerSettlement.id??"");
+      if(!/^\d{1,30}$/.test(providerId))continue;
+      const settlementReference="PAYSTACK-"+providerId;
+      const previous=ingestionByProviderId.get(providerId);
+      if(previous?.status==="recorded"||settlementReferences.has(settlementReference)){
+        results.push({provider_settlement_id:providerId,status:"already_recorded"});continue;
+      }
+      const resultBase={
+        provider_settlement_id:providerId,settlement_reference:settlementReference,
+        provider_status:String(providerSettlement.status??"unknown"),
+        currency:String(providerSettlement.currency??"NGN"),
+        settled_at:providerSettlement.settlement_date??providerSettlement.updatedAt??providerSettlement.createdAt??null,
+      };
+      let transactions=[];
+      let reviewReason=null;
+      try{
+        if(resultBase.currency!=="NGN")reviewReason="This accounting integration currently supports Paystack settlements in NGN only.";
+        for(let page=1;!reviewReason&&page<=50;page++){
+          const payload=await paystackGet("/settlement/"+encodeURIComponent(providerId)+"/transactions?"+new URLSearchParams({perPage:"100",page:String(page)}).toString());
+          if(Array.isArray(payload.data))transactions.push(...payload.data);
+          const pageCount=Number(payload.meta?.pageCount??1);
+          if(!Number.isInteger(pageCount)||pageCount<1||pageCount>50){reviewReason="Settlement transaction count exceeds the safe automatic ingestion limit.";break;}
+          if(page>=pageCount)break;
+        }
+        if(!reviewReason&&transactions.length===0)reviewReason="Paystack returned no transactions for this settlement.";
+        const transactionSummaries=transactions.map(tx=>({
+          transaction_id:String(tx.id??""),reference:String(tx.reference??""),
+          amount_minor:Number(tx.amount),fees_minor:tx.fees==null?null:Number(tx.fees),
+          currency:String(tx.currency??""),status:String(tx.status??""),
+          paid_at:tx.paid_at??tx.paidAt??null,
+        }));
+        const invalidTransaction=transactionSummaries.find(tx=>tx.status!=="success"||tx.currency!=="NGN"||
+          !/^\d+$/.test(tx.transaction_id)||!tx.reference||!Number.isSafeInteger(tx.amount_minor)||tx.amount_minor<=0);
+        if(!reviewReason&&invalidTransaction)reviewReason="One or more provider settlement transactions are incomplete, unsuccessful or not NGN.";
+        const grossMinor=transactionSummaries.reduce((sum,tx)=>sum+(Number.isSafeInteger(tx.amount_minor)?tx.amount_minor:0),0);
+        const providerGrossMinor=Number(providerSettlement.total_processed);
+        const providerFeesMinor=Number(providerSettlement.total_fees??0);
+        const providerNetMinor=Number(providerSettlement.effective_amount);
+        if(!reviewReason&&(!Number.isSafeInteger(providerGrossMinor)||providerGrossMinor<=0||grossMinor!==providerGrossMinor))
+          reviewReason="The transaction gross total does not equal Paystack's settlement gross total.";
+        if(!reviewReason&&(!Number.isSafeInteger(providerFeesMinor)||providerFeesMinor<0||
+          !Number.isSafeInteger(providerNetMinor)||providerGrossMinor-providerFeesMinor!==providerNetMinor))
+          reviewReason="Paystack's settlement gross, fees and net amounts do not reconcile.";
+        const seenReferences=new Set();
+        const allocations=[];
+        const unmatched=[];
+        if(!reviewReason){
+          for(const tx of transactionSummaries){
+            if(seenReferences.has(tx.reference)){unmatched.push({reference:tx.reference,reason:"Duplicate provider reference within settlement"});continue;}
+            seenReferences.add(tx.reference);
+            const matches=paymentsByReference.get(tx.reference)??[];
+            if(matches.length!==1){unmatched.push({reference:tx.reference,reason:matches.length?"Multiple local payments share this reference":"No matching Reevizit payment"});continue;}
+            const payment=matches[0];
+            if(Math.round(Number(payment.amount_received)*100)!==tx.amount_minor){unmatched.push({reference:tx.reference,reason:"Provider amount does not match recorded payment"});continue;}
+            if(allocatedPaymentIds.has(payment.id)){unmatched.push({reference:tx.reference,reason:"Payment has already been allocated to a settlement"});continue;}
+            allocations.push({payment_id:payment.id,allocated_gross:Number(payment.amount_received)});
+          }
+          if(unmatched.length)reviewReason="Some settlement transactions could not be matched safely to unique, unsettled Reevizit payments.";
+          if(!reviewReason&&Math.round(allocations.reduce((sum,item)=>sum+item.allocated_gross,0)*100)!==providerGrossMinor)
+            reviewReason="Matched local payments do not add up to the provider gross amount.";
+        }
+        const ingestion={
+          ...resultBase,
+          gross_amount:Number.isSafeInteger(Number(providerSettlement.total_processed))?Number(providerSettlement.total_processed)/100:grossMinor/100,
+          fees_amount:Number.isSafeInteger(providerFeesMinor)?providerFeesMinor/100:null,
+          net_amount:Number.isSafeInteger(providerNetMinor)?providerNetMinor/100:null,
+          transaction_count:transactions.length,matched_count:allocations.length,
+          unmatched_count:Math.max(unmatched.length,reviewReason&&allocations.length===0?transactions.length:0),
+          status:reviewReason?"needs_review":"recorded",review_reason:reviewReason,
+          provider_payload:{
+            id:providerId,status:providerSettlement.status,currency:providerSettlement.currency,
+            total_processed:providerSettlement.total_processed,total_fees:providerSettlement.total_fees,
+            effective_amount:providerSettlement.effective_amount,settlement_date:providerSettlement.settlement_date,
+            createdAt:providerSettlement.createdAt,updatedAt:providerSettlement.updatedAt,
+          },
+          transaction_summary:transactionSummaries,imported_by:user.id,updated_at:new Date().toISOString(),
+        };
+        if(!reviewReason){
+          try{
+            const created=await callAdminRpc("reevizit_admin_record_paystack_settlement",{
+              p_settlement_reference:settlementReference,p_gross_amount:ingestion.gross_amount,
+              p_fees_amount:ingestion.fees_amount,p_settled_at:new Date(ingestion.settled_at).toISOString(),
+              p_bank_reference:null,p_payment_allocations:allocations,
+              p_notes:"Imported from Paystack settlement API id "+providerId,p_actor_user_id:user.id,
+            });
+            ingestion.settlement_id=created.id??created.settlement?.id??created.settlement?.settlement?.id??null;
+            if(!ingestion.settlement_id){
+              const stored=await databaseGet("reevizit_paystack_settlements?select=id&settlement_reference=eq."+encodeURIComponent(settlementReference)+"&limit=1");
+              ingestion.settlement_id=stored.data[0]?.id??null;
+            }
+            if(!ingestion.settlement_id)throw new Error("Settlement journal was created but its record could not be resolved.");
+            ingestion.status="recorded";ingestion.review_reason=null;
+            for(const allocation of allocations)allocatedPaymentIds.add(allocation.payment_id);
+            settlementReferences.add(settlementReference);
+          }catch(error){
+            ingestion.status="needs_review";
+            ingestion.review_reason=error instanceof Error?error.message:"Settlement recording failed.";
+          }
+        }
+        await databaseUpsert("reevizit_paystack_settlement_ingestions","provider_settlement_id",ingestion);
+        results.push({
+          provider_settlement_id:providerId,settlement_reference:settlementReference,
+          status:ingestion.status,transaction_count:ingestion.transaction_count,
+          matched_count:ingestion.matched_count,unmatched_count:ingestion.unmatched_count,
+          review_reason:ingestion.review_reason,
+        });
+      }catch(error){
+        results.push({provider_settlement_id:providerId,status:"needs_review",review_reason:error instanceof Error?error.message:"Settlement ingestion failed."});
+      }
+    }
+    await writeAudit(user.id,"paystack_settlement_sync","paystack_settlement_ingestion",null,{
+      from:fromDate.toISOString(),to:toDate.toISOString(),settlements_found:settlementRows.length,
+      recorded:results.filter(item=>item.status==="recorded").length,
+      needs_review:results.filter(item=>item.status==="needs_review").length,
+    });
+    sendJson(response,200,{from:fromDate.toISOString(),to:toDate.toISOString(),settlements_found:settlementRows.length,results});return;
+  }
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/cash-flow"){
+    const from=url.searchParams.get("from")??"",to=url.searchParams.get("to")??"";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)){
+      sendJson(response,422,{error:{code:"INVALID_CASH_FLOW_RANGE",message:"Choose valid start and end dates."}});return;
+    }
+    const report=await callAdminRpc("reevizit_admin_cash_flow_statement",{p_from:from,p_to:to});
+    sendJson(response,200,{report});return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
     const [imports,lines,settlements]=await Promise.all([
