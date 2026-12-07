@@ -28,7 +28,9 @@
 - [x] Added a shared terms-version constant and validator, web/API integration and unit tests.
 - [x] The first build caught missing TypeScript declarations for the shared exports; corrected the declarations. Final GitHub Actions run #47832321544 (run #384) passed API syntax, API tests, web build, isolated PostgreSQL migration, accounting invariants and financial lifecycle tests.
 - [x] Confirmed Render feature API deployment for code-fix commit `a80b28456ed677aca50846fd18b5abde76a1383c` reached `live`; later documentation-only commits are queued for deployment.
-- [x] Checked Vercel preview for the current feature head. Existing READY preview is for older commit `28cc215`; no deployment exists for current head.
+- [x] Checked Vercel preview for the current feature head. Existing READY preview is for older commit `e2c23bf`; no deployment exists for current head.
+- [x] Verified the Vercel preview environment variable is branch-scoped to `feature/branding-catalogue` and exactly targets the Render feature API URL.
+- [ ] Production Vercel API base URL is encrypted and could not be verified without accessing its decrypted value; owner/deployment operator must confirm it targets the production Render API.
 - [x] Attempted a feature-preview-only Vercel deployment. Vercel rejected deployment creation with HTTP 402 `api-deployments-free-per-day` rate limit and a 24-hour retry window. No plan, billing or project setting was changed.
 - [x] Corrected Stage 1, 2 and 3 checklists to reflect current CI build evidence and retain browser/owner acceptance as outstanding.
 - [x] Corrected Stage 6 checklist to record the two existing Render API services and the real admin/live-verification blockers.
