@@ -210,10 +210,10 @@ The older next-work items above have since been completed in the feature branch.
 - [x] Daily quote expiry cron migration at 02:10 Africa/Lagos and deterministic expiry test.
 - [x] Daily accounting reconciliation schedule test verifies cron job configuration and same-day run-history idempotency.
 - [x] Targeted source review and public build credential scan for recognizable Paystack secret keys, Supabase secret keys and service-role JWTs. This is not a full Git-history or deployed-environment scan.
-- [x] Project admin notes are only returned through routes behind the shared admin guard; project activity is newest-first and immutable in the schema fixture.
+- [x] Project admin notes are only returned through routes behind the shared admin guard; isolated SQL asserts anon/authenticated cannot directly read projects/activity, RLS is enabled, and the immutable project-activity trigger exists. Project activity API reads newest-first.
 
 ### Latest full automated evidence
-- GitHub Actions run **#583** passed all checks: API syntax/tests, Next.js production build, public-build credential scan, isolated PostgreSQL 17 schema restore, all December 7 migrations, accounting invariants, reconciliation schedule, document-number concurrency, quote-revision concurrency, quote expiry, commercial audit wrapper/rollback tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception tests.
+- GitHub Actions run **#618** passed all checks: API syntax/tests, Next.js production build, public-build credential scan, isolated PostgreSQL 17 schema restore, all December 7 migrations, accounting invariants, reconciliation schedule, private project-note/activity access, document-number concurrency, quote-revision concurrency, quote expiry, commercial and catalogue audit wrapper/rollback tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception tests.
 - Run #579 also passed after removing the duplicate project-acceptance audit request; run #561 passed the expanded Paystack partial/overpayment/late-payment cases.
 - CI applies migrations only to isolated PostgreSQL. It does not authorize or verify a live Supabase migration.
 
