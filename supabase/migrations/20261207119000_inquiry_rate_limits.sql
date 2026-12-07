@@ -70,8 +70,20 @@ end;
 $$;
 
 revoke all on function public.reevizit_cleanup_inquiry_rate_limits() from public, anon, authenticated, service_role;
-select cron.schedule(
-  'reevizit-inquiry-rate-limit-cleanup',
-  '15 2 * * *',
-  'select public.reevizit_cleanup_inquiry_rate_limits();'
-);
+-- pg_cron is optional at the project level. Do not make inquiry submission
+-- unavailable merely because scheduled maintenance has not been enabled.
+-- The cleanup RPC remains available for a later scheduled job once pg_cron
+-- is enabled through the Supabase Integrations dashboard.
+do $schedule$
+begin
+  if to_regprocedure('cron.schedule(text,text,text)') is not null then
+    perform cron.schedule(
+      'reevizit-inquiry-rate-limit-cleanup',
+      '15 2 * * *',
+      'select public.reevizit_cleanup_inquiry_rate_limits();'
+    );
+  else
+    raise notice 'pg_cron is not enabled; inquiry rate-limit cleanup was not scheduled';
+  end if;
+end;
+$schedule$;
