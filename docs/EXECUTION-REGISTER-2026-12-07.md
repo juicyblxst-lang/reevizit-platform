@@ -155,3 +155,12 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] The future switch is not automatic and is not current authorization to change the onboarding flow. Obtain explicit owner confirmation when the owner is ready.
 - [x] No administrator account, invitation, credentials or role assignment has been created or changed.
 - [ ] Await the exact owner-approved email address before initiating the invitation.
+
+
+## Owner administrator invitation — contact supplied, invitation pending (7 December 2026)
+
+- [x] Owner supplied the exact invitation email address in chat.
+- [x] Identified the active Supabase project associated with the Reevizit work context: project ref `dddrsrplpvkncndpvxsn`, status `ACTIVE_HEALTHY`.
+- [x] Kept the email address out of repository files and commit history.
+- [ ] Send the Supabase Auth invitation and verify delivery/creation. The connected Supabase integration exposes project/database operations but no Auth admin invite action; do not claim an invitation was sent.
+- [ ] After the invite is accepted, verify the authenticated user identity and assign only the intended trusted administrator role using the repository's approved authorization mechanism. Do not grant admin privileges based only on an email string or user-editable metadata.
