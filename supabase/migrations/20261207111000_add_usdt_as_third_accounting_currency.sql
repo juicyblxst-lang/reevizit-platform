@@ -38,7 +38,7 @@ insert into public.reevizit_accounts(
   account_code,account_name,account_type,normal_balance,currency,is_control_account
 )
 select mapping.usdt_code,
-  replace(a.account_name,'NGN','USDT'),
+  case when position('NGN' in a.account_name)>0 then replace(a.account_name,'NGN','USDT') else a.account_name||' - USDT' end,
   a.account_type,a.normal_balance,'USDT',a.is_control_account
 from (values
   ('1000','10000'),('1010','10010'),('1020','10020'),('1030','10030'),('1040','10040'),
@@ -48,6 +48,15 @@ from (values
 ) as mapping(ngn_code,usdt_code)
 join public.reevizit_accounts a on a.account_code=mapping.ngn_code and a.currency='NGN'
 on conflict(account_code) do nothing;
+
+-- Consultation commitment value is currently denominated in NGN/USD. USDT is
+-- enabled for invoice-linked receipts only until a separately approved USDT
+-- commitment valuation and credit policy exists.
+alter table public.reevizit_payments
+  drop constraint if exists reevizit_payments_usdt_invoice_only_check;
+alter table public.reevizit_payments
+  add constraint reevizit_payments_usdt_invoice_only_check
+  check (currency<>'USDT' or consultation_id is null);
 
 create or replace function public.reevizit_account_code_for_currency(
   p_ngn_account_code text,
