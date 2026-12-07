@@ -36,42 +36,53 @@ type ExchangeRate = {
   observedAt: string;
 } | null;
 
-const currency = (value: number, code: "USD" | "NGN") => new Intl.NumberFormat(code === "USD" ? "en-US" : "en-NG", {
-  style: "currency", currency: code, maximumFractionDigits: 0,
+type DisplayCurrency = "USD" | "NGN";
+
+const currency = (value: number, code: DisplayCurrency) => new Intl.NumberFormat(code === "USD" ? "en-US" : "en-NG", {
+  style: "currency", currency: code, maximumFractionDigits: code === "USD" ? 2 : 0,
 }).format(value);
 
-function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate) {
-  if (!price) return null;
-  if (price.min !== price.max) return currency(price.min, price.currency) + " – " + currency(price.max, price.currency);
-  const primary = currency(price.min, price.currency);
-  if (price.currency === "USD" && exchangeRate) return primary + "  ·  " + currency(Math.round(price.min * exchangeRate.rate / 100) * 100, "NGN");
-  return primary;
+function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency, exchangeRate: ExchangeRate) {
+  if (from === to) return value;
+  if (!exchangeRate?.rate) return null;
+  const converted = from === "USD" ? value * exchangeRate.rate : value / exchangeRate.rate;
+  return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
 }
 
-function separatePriceLabel(item: PublicPackage) {
+function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
+  if (!price) return null;
+  const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
+  const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
+  if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
+  return min === max ? currency(min, displayCurrency) : currency(min, displayCurrency) + " – " + currency(max, displayCurrency);
+}
+
+function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   const prices = item.includedServices.map((service) => service.indicativePrice);
-  if (!prices.length || prices.some((price) => !price || price.currency !== "USD")) return null;
+  if (!prices.length || prices.some((price) => !price)) return null;
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
-  return min === max ? currency(min, "USD") : currency(min, "USD") + " – " + currency(max, "USD");
+  const sourceCurrency = prices[0]!.currency;
+  const convertedMin = convertAmount(min, sourceCurrency, displayCurrency, exchangeRate);
+  const convertedMax = convertAmount(max, sourceCurrency, displayCurrency, exchangeRate);
+  if (convertedMin === null || convertedMax === null) return null;
+  return convertedMin === convertedMax ? currency(convertedMin, displayCurrency) : currency(convertedMin, displayCurrency) + " – " + currency(convertedMax, displayCurrency);
 }
 
-function savingsLabel(item: PublicPackage) {
+function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   if (!item.indicativePrice || !item.includedServices.length) return null;
   const prices = item.includedServices.map((service) => service.indicativePrice);
-  if (prices.some((price) => !price || price.currency !== "USD")) return null;
+  if (prices.some((price) => !price)) return null;
+  const sourceCurrency = prices[0]!.currency;
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
-  const savedMin = Math.round((min - item.indicativePrice.min) * 100) / 100;
-  const savedMax = Math.round((max - item.indicativePrice.max) * 100) / 100;
-  if (savedMin <= 0) return null;
-  return savedMin === savedMax ? "Save " + currency(savedMin, "USD") : "Save " + currency(savedMin, "USD") + " – " + currency(savedMax, "USD");
+  const savedMin = Math.max(0, min - item.indicativePrice.min);
+  const savedMax = Math.max(0, max - item.indicativePrice.max);
+  const convertedMin = convertAmount(savedMin, sourceCurrency, displayCurrency, exchangeRate);
+  const convertedMax = convertAmount(savedMax, sourceCurrency, displayCurrency, exchangeRate);
+  if (convertedMin === null || convertedMax === null || convertedMin <= 0) return null;
+  return convertedMin === convertedMax ? "Save " + currency(convertedMin, displayCurrency) : "Save " + currency(convertedMin, displayCurrency) + " – " + currency(convertedMax, displayCurrency);
 }
-
-const divisionCopy = {
-  design: { eyebrow: "DESIGN STUDIO", title: "Design that gives your business its edge.", intro: "From a clear brand identity to a complete digital launch, choose the creative work that moves your business forward." },
-  technology: { eyebrow: "TECHNOLOGY STUDIO", title: "Technology built to do real work.", intro: "Practical AI, financial infrastructure and trading systems — scoped around the way your business actually operates." },
-};
 
 export function CatalogueBrowser({
   services,
@@ -87,6 +98,9 @@ export function CatalogueBrowser({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>("USD");
+  const [showConsent, setShowConsent] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
   const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
   const grouped = useMemo(() => {
@@ -100,9 +114,9 @@ export function CatalogueBrowser({
   const params = new URLSearchParams();
   if (selectedIds.length) params.set("services", selectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
+  params.set("currency", displayCurrency);
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
   const selectionCount = selectedIds.length + selectedPackageIds.length;
-  const rateDate = exchangeRate ? new Date(exchangeRate.observedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : null;
 
   function toggleService(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 20 ? [...current, id] : current);
@@ -121,34 +135,15 @@ export function CatalogueBrowser({
 
   return (
     <div className="catalogue-browser catalogue-professional">
-      <div className="catalogue-intro-strip">
-        <div><span>01</span><p>Choose the service or launch kit that fits your goal</p></div>
-        <div><span>02</span><p>Review what’s included and the starting price</p></div>
-        <div><span>03</span><p>Pay a 10% consultation commitment to get started</p></div>
+      <div className="catalogue-controls">
+        <p>{selectedDivision === "all" ? "All services" : selectedDivision === "design" ? "Design services" : "Technology services"}</p>
+        <label className="currency-switcher">Display currency
+          <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
+            <option value="USD">USD ($)</option>
+            <option value="NGN">NGN (₦)</option>
+          </select>
+        </label>
       </div>
-
-      {selectedDivision === "all" ? (
-        <div className="catalogue-division-intros">
-          <section className="catalogue-division-intro">
-            <p className="eyebrow">{divisionCopy.design.eyebrow}</p>
-            <h2>{divisionCopy.design.title}</h2>
-            <p>{divisionCopy.design.intro}</p>
-            <Link href="/services?division=design">Explore Design <span aria-hidden="true">↗</span></Link>
-          </section>
-          <section className="catalogue-division-intro">
-            <p className="eyebrow">{divisionCopy.technology.eyebrow}</p>
-            <h2>{divisionCopy.technology.title}</h2>
-            <p>{divisionCopy.technology.intro}</p>
-            <Link href="/services?division=technology">Explore Technology <span aria-hidden="true">↗</span></Link>
-          </section>
-        </div>
-      ) : (
-        <section className="catalogue-division-intro catalogue-division-intro-single">
-          <p className="eyebrow">{divisionCopy[selectedDivision].eyebrow}</p>
-          <h2>{divisionCopy[selectedDivision].title}</h2>
-          <p>{divisionCopy[selectedDivision].intro}</p>
-        </section>
-      )}
 
       {grouped.map(([category, items]) => (
         <section className="catalogue-section catalogue-category-section" key={category}>
@@ -167,7 +162,7 @@ export function CatalogueBrowser({
                   <h3>{service.name}</h3>
                   <p className="catalogue-best-for">{service.summary}</p>
                   <div className="catalogue-service-price">
-                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate)}</strong><small>{service.indicativePrice.min === service.indicativePrice.max ? "Listed price" : "Indicative project range"}</small></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
+                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
                   </div>
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
                     {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
@@ -204,7 +199,7 @@ export function CatalogueBrowser({
             {visiblePackages.map((item) => {
               const waitlist = packageIsWaitlist(item);
               const isSelected = selectedPackageIds.includes(item.id);
-              const savings = savingsLabel(item);
+              const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
                 <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
                   <div className="catalogue-service-topline"><span>DESIGN LAUNCH KIT</span>{waitlist ? <span className="catalogue-status catalogue-status-waitlist">Waitlist open</span> : <span className="catalogue-status catalogue-status-saving">Save 10%</span>}</div>
@@ -212,7 +207,7 @@ export function CatalogueBrowser({
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><small>Bought separately: {separatePriceLabel(item)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate)}</strong><small>Bundle price · {savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
+                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
                   </div>
                   {waitlist ? (
                     <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>
@@ -230,15 +225,24 @@ export function CatalogueBrowser({
         </section>
       )}
 
-      <div className="catalogue-pricing-footnote">
-        <p>Prices are shown in USD; project ranges are indicative. NGN equivalents are estimates using the latest available {exchangeRate?.source ?? "reference"} rate{rateDate ? " observed " + rateDate : ""}. Your final project scope and quotation are confirmed during consultation.</p>
-        <p>The 10% consultation commitment is calculated from the selected services’ starting value and is not the full project cost.</p>
-      </div>
-
       <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-        <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "Your selection is ready for consultation checkout." : "Select a service or launch kit to continue."}</p></div>
-        <Link className="button button-dark" aria-disabled={!selectionCount} tabIndex={selectionCount ? 0 : -1} href={checkoutHref}>Continue to checkout <span aria-hidden="true">↗</span></Link>
+        <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "Your selection is ready." : "Select a service or launch kit to continue."}</p></div>
+        <button className="button button-dark" type="button" disabled={!selectionCount} onClick={() => { setConsentChecked(false); setShowConsent(true); }}>Continue to checkout</button>
       </div>
+      {showConsent && (
+        <div className="consent-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowConsent(false); }}>
+          <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+            <p className="eyebrow">BEFORE YOU CONTINUE</p>
+            <h2 id="consent-title">A quick note on the commitment.</h2>
+            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you decide not to proceed, the commitment is forfeited. It is not the full project payment.</p>
+            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
+            <div className="consent-actions">
+              <button className="button button-quiet" type="button" onClick={() => setShowConsent(false)}>Go back</button>
+              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => { window.location.assign(checkoutHref); }}>Agree &amp; continue</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
