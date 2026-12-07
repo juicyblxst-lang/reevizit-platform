@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
 type Service = { id: string; name: string; slug: string; summary: string; indicativePrice?: Price };
@@ -66,7 +67,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey, commitmentTermsAccepted: true, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
