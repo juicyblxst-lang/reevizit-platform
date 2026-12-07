@@ -111,7 +111,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
             <p className="eyebrow">BEFORE YOU PAY</p>
             <h2 id="checkout-consent-title">Please confirm.</h2>
-            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited. This is not the full project payment.</p>
+            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited.</p>
             <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
             <div className="consent-actions">
               <Link className="button button-quiet" href={"/services?currency=" + displayCurrency}>Back to services</Link>
