@@ -97,6 +97,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Test transactional commercial audit writes
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial_audit_atomicity.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run financial lifecycle integration tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/financial_lifecycle.sql
         env:
