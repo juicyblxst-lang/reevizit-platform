@@ -79,21 +79,103 @@ create table public.reevizit_receipts (id uuid default gen_random_uuid() not nul
 
 create table public.reevizit_refunds (id uuid default gen_random_uuid() not null, payment_id uuid not null, invoice_id uuid not null, provider text not null, provider_refund_reference text, currency text not null, amount numeric(18,2) not null, status text default 'requested'::text not null, reason text not null, requested_by uuid, resolved_by uuid, created_at timestamp with time zone default now() not null, resolved_at timestamp with time zone, provider_refund_id text, idempotency_key text);
 
-alter table public.reevizit_audit_log add constraint reevizit_audit_log_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-alter table public.reevizit_audit_log add constraint reevizit_audit_log_metadata_check CHECK (jsonb_typeof(metadata) = 'object'::text);
-
 alter table public.reevizit_audit_log add constraint reevizit_audit_log_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_pkey PRIMARY KEY (package_id, service_id);
 
-alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE CASCADE;
+alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_pkey PRIMARY KEY (id);
 
-alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_pkey PRIMARY KEY (id);
 
-alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check CHECK (indicative_price_min IS NULL OR indicative_price_max IS NULL OR indicative_price_max >= indicative_price_min);
+alter table public.reevizit_consultations add constraint reevizit_consultations_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_document_activity add constraint reevizit_document_activity_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_document_counters add constraint reevizit_document_counters_pkey PRIMARY KEY (document_type, document_year);
+
+alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_expenses add constraint reevizit_expenses_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_financial_activity add constraint reevizit_financial_activity_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_inquiries add constraint reevizit_inquiries_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_pkey PRIMARY KEY (inquiry_id, package_id);
+
+alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_pkey PRIMARY KEY (inquiry_id, service_id);
+
+alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_invoices add constraint reevizit_invoices_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_events add constraint reevizit_payment_events_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payments add constraint reevizit_payments_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_project_activity add constraint reevizit_project_activity_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_projects add constraint reevizit_projects_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_quotes add constraint reevizit_quotes_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_receipts add constraint reevizit_receipts_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_refunds add constraint reevizit_refunds_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_key UNIQUE (slug);
+
+alter table public.reevizit_consultations add constraint reevizit_consultations_reference_key UNIQUE (reference);
+
+alter table public.reevizit_expenses add constraint reevizit_expenses_expense_reference_key UNIQUE (expense_reference);
+
+alter table public.reevizit_inquiries add constraint reevizit_inquiries_reference_key UNIQUE (reference);
+
+alter table public.reevizit_invoices add constraint reevizit_invoices_invoice_number_key UNIQUE (invoice_number);
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_idempotency_key_key UNIQUE (idempotency_key);
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_reference_key UNIQUE (provider_reference);
+
+alter table public.reevizit_payment_events add constraint reevizit_payment_events_provider_provider_event_id_key UNIQUE (provider, provider_event_id);
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_key UNIQUE (attempt_id);
+
+alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_reference_key UNIQUE (provider, provider_reference);
+
+alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_transaction_id_key UNIQUE (provider, provider_transaction_id);
+
+alter table public.reevizit_projects add constraint reevizit_projects_project_number_key UNIQUE (project_number);
+
+alter table public.reevizit_projects add constraint reevizit_projects_quote_unique UNIQUE (quote_id);
+
+alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_quote_id_version_number_key UNIQUE (quote_id, version_number);
+
+alter table public.reevizit_quotes add constraint reevizit_quotes_quote_number_key UNIQUE (quote_number);
+
+alter table public.reevizit_receipts add constraint reevizit_receipts_receipt_number_key UNIQUE (receipt_number);
+
+alter table public.reevizit_refunds add constraint reevizit_refunds_provider_refund_reference_key UNIQUE (provider_refund_reference);
+
+alter table public.reevizit_audit_log add constraint reevizit_audit_log_metadata_check CHECK (jsonb_typeof(metadata) = 'object'::text);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
+
+alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check CHECK (indicative_price_min IS NULL OR indicative_price_max IS NULL OR indicative_price_max >= indicative_price_min);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check2 CHECK (status <> 'published'::text OR published_at IS NOT NULL);
 
@@ -103,21 +185,17 @@ alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_division_check CHECK (division IS NULL OR (division = ANY (ARRAY['design'::text, 'technology'::text])));
 
+alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
+
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_indicative_price_max_check CHECK (indicative_price_max IS NULL OR indicative_price_max >= 0::numeric);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_indicative_price_currency_check CHECK (indicative_price_currency IS NULL OR (indicative_price_currency = ANY (ARRAY['NGN'::text, 'USD'::text])));
-
-alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_name_check CHECK (length(TRIM(BOTH FROM name)) >= 1 AND length(TRIM(BOTH FROM name)) <= 160);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_owner_check CHECK (service_id IS NOT NULL AND division IS NULL OR service_id IS NULL AND division IS NOT NULL);
 
-alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_pkey PRIMARY KEY (id);
-
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_scope_check CHECK (jsonb_typeof(scope) = 'array'::text);
-
-alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_status_check CHECK (status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text, 'disabled'::text]));
 
@@ -125,39 +203,33 @@ alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check CHECK (indicative_price_min IS NULL OR indicative_price_max IS NULL OR indicative_price_max >= indicative_price_min);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
-
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check2 CHECK (status <> 'published'::text OR published_at IS NOT NULL);
+
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_deliverables_check CHECK (jsonb_typeof(deliverables) = 'array'::text);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_division_check CHECK (division = ANY (ARRAY['design'::text, 'technology'::text]));
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
-
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_currency_check CHECK (indicative_price_currency IS NULL OR (indicative_price_currency = ANY (ARRAY['NGN'::text, 'USD'::text])));
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_max_check CHECK (indicative_price_max IS NULL OR indicative_price_max >= 0::numeric);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_name_check CHECK (length(TRIM(BOTH FROM name)) >= 1 AND length(TRIM(BOTH FROM name)) <= 160);
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_pkey PRIMARY KEY (id);
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_name_check CHECK (length(TRIM(BOTH FROM name)) >= 1 AND length(TRIM(BOTH FROM name)) <= 160);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_process_check CHECK (jsonb_typeof(process) = 'array'::text);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_check CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'::text);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_key UNIQUE (slug);
-
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_status_check CHECK (status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text, 'disabled'::text]));
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_summary_check CHECK (length(TRIM(BOTH FROM summary)) >= 1 AND length(TRIM(BOTH FROM summary)) <= 500);
 
-alter table public.reevizit_consultations add constraint reevizit_consultations_agreed_project_id_fkey FOREIGN KEY (agreed_project_id) REFERENCES reevizit_projects(id);
+alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_usd_check CHECK (amount_credited_usd >= 0::numeric);
 
 alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_project_currency_check CHECK (amount_credited_project_currency >= 0::numeric);
-
-alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_usd_check CHECK (amount_credited_usd >= 0::numeric);
 
 alter table public.reevizit_consultations add constraint reevizit_consultations_commitment_fee_ngn_check CHECK (commitment_fee_ngn > 0::numeric);
 
@@ -167,21 +239,13 @@ alter table public.reevizit_consultations add constraint reevizit_consultations_
 
 alter table public.reevizit_consultations add constraint reevizit_consultations_credit_status_check CHECK (credit_status = ANY (ARRAY['pending'::text, 'available'::text, 'applied'::text, 'forfeited'::text]));
 
-alter table public.reevizit_consultations add constraint reevizit_consultations_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id);
-
 alter table public.reevizit_consultations add constraint reevizit_consultations_fx_rate_value_check CHECK (fx_rate_value > 0::numeric);
 
 alter table public.reevizit_consultations add constraint reevizit_consultations_payment_status_check CHECK (payment_status = ANY (ARRAY['pending'::text, 'paid'::text, 'review_required'::text, 'failed'::text]));
 
-alter table public.reevizit_consultations add constraint reevizit_consultations_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_consultations add constraint reevizit_consultations_reference_key UNIQUE (reference);
-
 alter table public.reevizit_consultations add constraint reevizit_consultations_starting_value_usd_check CHECK (starting_value_usd > 0::numeric);
 
 alter table public.reevizit_document_activity add constraint reevizit_document_activity_document_type_check CHECK (document_type = ANY (ARRAY['quote'::text, 'invoice'::text]));
-
-alter table public.reevizit_document_activity add constraint reevizit_document_activity_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_document_counters add constraint reevizit_document_counters_document_type_check CHECK (document_type = ANY (ARRAY['quote'::text, 'invoice'::text, 'project'::text]));
 
@@ -189,11 +253,7 @@ alter table public.reevizit_document_counters add constraint reevizit_document_c
 
 alter table public.reevizit_document_counters add constraint reevizit_document_counters_last_number_check CHECK (last_number >= 0);
 
-alter table public.reevizit_document_counters add constraint reevizit_document_counters_pkey PRIMARY KEY (document_type, document_year);
-
 alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_base_currency_check CHECK (base_currency = 'USD'::text);
-
-alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_quote_currency_check CHECK (quote_currency = 'NGN'::text);
 
@@ -205,12 +265,6 @@ alter table public.reevizit_expenses add constraint reevizit_expenses_currency_c
 
 alter table public.reevizit_expenses add constraint reevizit_expenses_description_check CHECK (length(btrim(description)) >= 2 AND length(btrim(description)) <= 500);
 
-alter table public.reevizit_expenses add constraint reevizit_expenses_expense_reference_key UNIQUE (expense_reference);
-
-alter table public.reevizit_expenses add constraint reevizit_expenses_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_financial_activity add constraint reevizit_financial_activity_pkey PRIMARY KEY (id);
-
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_brief_check CHECK (length(TRIM(BOTH FROM brief)) >= 20 AND length(TRIM(BOTH FROM brief)) <= 5000);
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_email_check CHECK (length(email) <= 254);
@@ -219,45 +273,19 @@ alter table public.reevizit_inquiries add constraint reevizit_inquiries_name_che
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_phone_check CHECK (phone IS NULL OR length(phone) <= 32);
 
-alter table public.reevizit_inquiries add constraint reevizit_inquiries_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_inquiries add constraint reevizit_inquiries_reference_key UNIQUE (reference);
-
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_source_check CHECK (source = 'public_website'::text);
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_status_check CHECK (status = ANY (ARRAY['pending_review'::text, 'approved'::text, 'declined'::text, 'converted'::text, 'closed'::text]));
 
-alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_event_type_check CHECK (event_type = ANY (ARRAY['submitted'::text, 'status_changed'::text, 'note_added'::text]));
-
-alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_currency_snapshot_check CHECK (package_currency_snapshot IS NULL OR (package_currency_snapshot = ANY (ARRAY['USD'::text, 'NGN'::text])));
 
-alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_price_snapshot_check CHECK (package_price_snapshot IS NULL OR package_price_snapshot >= 0::numeric);
-
-alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_pkey PRIMARY KEY (inquiry_id, package_id);
-
-alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_pkey PRIMARY KEY (inquiry_id, service_id);
-
-alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_description_check CHECK (length(btrim(description)) >= 1 AND length(btrim(description)) <= 500);
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_display_order_check CHECK (display_order >= 0);
-
-alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_quantity_check CHECK (quantity > 0::numeric);
 
@@ -277,77 +305,33 @@ alter table public.reevizit_invoices add constraint reevizit_invoices_currency_c
 
 alter table public.reevizit_invoices add constraint reevizit_invoices_discount_check CHECK (discount >= 0::numeric);
 
-alter table public.reevizit_invoices add constraint reevizit_invoices_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_invoices add constraint reevizit_invoices_invoice_number_key UNIQUE (invoice_number);
-
-alter table public.reevizit_invoices add constraint reevizit_invoices_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_invoices add constraint reevizit_invoices_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_invoices add constraint reevizit_invoices_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_invoices add constraint reevizit_invoices_status_check CHECK (status = ANY (ARRAY['draft'::text, 'issued'::text, 'partially_paid'::text, 'paid'::text, 'overdue'::text, 'cancelled'::text]));
 
 alter table public.reevizit_invoices add constraint reevizit_invoices_subtotal_check CHECK (subtotal >= 0::numeric);
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_amount_check CHECK (amount > 0::numeric);
 
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
-
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
-
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_idempotency_key_key UNIQUE (idempotency_key);
-
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
 
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_pkey PRIMARY KEY (id);
-
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
-
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_reference_key UNIQUE (provider_reference);
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_status_check CHECK (status = ANY (ARRAY['created'::text, 'pending'::text, 'succeeded'::text, 'failed'::text, 'expired'::text, 'underpaid'::text, 'overpaid'::text, 'review_required'::text, 'cancelled'::text]));
 
-alter table public.reevizit_payment_events add constraint reevizit_payment_events_pkey PRIMARY KEY (id);
-
 alter table public.reevizit_payment_events add constraint reevizit_payment_events_processing_status_check CHECK (processing_status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text, 'review_required'::text]));
 
-alter table public.reevizit_payment_events add constraint reevizit_payment_events_provider_provider_event_id_key UNIQUE (provider, provider_event_id);
-
-alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_exception_type_check CHECK (exception_type = ANY (ARRAY['duplicate'::text, 'underpayment'::text, 'overpayment'::text, 'wrong_network'::text, 'expired_invoice'::text, 'cancelled_invoice'::text, 'unmatched'::text, 'wrong_currency'::text, 'provider_mismatch'::text]));
-
-alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_status_check CHECK (status = ANY (ARRAY['open'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text]));
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_amount_check CHECK (amount > 0::numeric);
 
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_key UNIQUE (attempt_id);
-
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
-
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_failed_attempts_check CHECK (failed_attempts >= 0 AND failed_attempts <= 3);
 
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
-
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
 
@@ -355,37 +339,17 @@ alter table public.reevizit_payment_links add constraint reevizit_payment_links_
 
 alter table public.reevizit_payments add constraint reevizit_payments_amount_received_check CHECK (amount_received > 0::numeric);
 
-alter table public.reevizit_payments add constraint reevizit_payments_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_payments add constraint reevizit_payments_check CHECK (amount_applied >= 0::numeric AND amount_applied <= amount_received);
-
-alter table public.reevizit_payments add constraint reevizit_payments_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
 
 alter table public.reevizit_payments add constraint reevizit_payments_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
-alter table public.reevizit_payments add constraint reevizit_payments_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_payments add constraint reevizit_payments_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
-
-alter table public.reevizit_payments add constraint reevizit_payments_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_payments add constraint reevizit_payments_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
 
-alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_reference_key UNIQUE (provider, provider_reference);
-
-alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_transaction_id_key UNIQUE (provider, provider_transaction_id);
-
 alter table public.reevizit_payments add constraint reevizit_payments_status_check CHECK (status = ANY (ARRAY['confirmed'::text, 'duplicate'::text, 'exception_review'::text, 'refunded_partially'::text, 'refunded_fully'::text]));
 
-alter table public.reevizit_project_activity add constraint reevizit_project_activity_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_project_activity add constraint reevizit_project_activity_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_display_order_check CHECK (display_order >= 0);
-
-alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_status_check CHECK (status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'awaiting_review'::text, 'approved'::text, 'blocked'::text, 'cancelled'::text]));
 
@@ -394,18 +358,6 @@ alter table public.reevizit_project_milestones add constraint reevizit_project_m
 alter table public.reevizit_projects add constraint reevizit_projects_client_email_check CHECK (length(btrim(client_email)) >= 3 AND length(btrim(client_email)) <= 254);
 
 alter table public.reevizit_projects add constraint reevizit_projects_client_name_check CHECK (length(btrim(client_name)) >= 2 AND length(btrim(client_name)) <= 160);
-
-alter table public.reevizit_projects add constraint reevizit_projects_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
-
-alter table public.reevizit_projects add constraint reevizit_projects_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_projects add constraint reevizit_projects_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_projects add constraint reevizit_projects_project_number_key UNIQUE (project_number);
-
-alter table public.reevizit_projects add constraint reevizit_projects_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_projects add constraint reevizit_projects_quote_unique UNIQUE (quote_id);
 
 alter table public.reevizit_projects add constraint reevizit_projects_revision_rounds_check CHECK (revision_rounds >= 0);
 
@@ -417,11 +369,7 @@ alter table public.reevizit_quote_version_items add constraint reevizit_quote_ve
 
 alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_display_order_check CHECK (display_order >= 0);
 
-alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_pkey PRIMARY KEY (id);
-
 alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_quantity_check CHECK (quantity > 0::numeric);
-
-alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_quote_version_id_fkey FOREIGN KEY (quote_version_id) REFERENCES reevizit_quote_versions(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_unit_price_check CHECK (unit_price >= 0::numeric);
 
@@ -430,12 +378,6 @@ alter table public.reevizit_quote_versions add constraint reevizit_quote_version
 alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text]));
 
 alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_discount_check CHECK (discount >= 0::numeric);
-
-alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_quote_id_version_number_key UNIQUE (quote_id, version_number);
 
 alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_scope_check CHECK (length(btrim(scope)) >= 1 AND length(btrim(scope)) <= 10000);
 
@@ -455,47 +397,105 @@ alter table public.reevizit_quotes add constraint reevizit_quotes_currency_check
 
 alter table public.reevizit_quotes add constraint reevizit_quotes_current_version_check CHECK (current_version > 0);
 
-alter table public.reevizit_quotes add constraint reevizit_quotes_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_quotes add constraint reevizit_quotes_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_quotes add constraint reevizit_quotes_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_quotes add constraint reevizit_quotes_quote_number_key UNIQUE (quote_number);
-
 alter table public.reevizit_quotes add constraint reevizit_quotes_status_check CHECK (status = ANY (ARRAY['draft'::text, 'issued'::text, 'accepted'::text, 'declined'::text, 'expired'::text, 'superseded'::text, 'cancelled'::text]));
 
 alter table public.reevizit_receipts add constraint reevizit_receipts_amount_check CHECK (amount > 0::numeric);
 
-alter table public.reevizit_receipts add constraint reevizit_receipts_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
-
 alter table public.reevizit_receipts add constraint reevizit_receipts_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
-alter table public.reevizit_receipts add constraint reevizit_receipts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
-
 alter table public.reevizit_receipts add constraint reevizit_receipts_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
-
-alter table public.reevizit_receipts add constraint reevizit_receipts_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_receipts add constraint reevizit_receipts_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_receipts add constraint reevizit_receipts_receipt_number_key UNIQUE (receipt_number);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_amount_check CHECK (amount > 0::numeric);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
+alter table public.reevizit_refunds add constraint reevizit_refunds_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
+
+alter table public.reevizit_refunds add constraint reevizit_refunds_status_check CHECK (status = ANY (ARRAY['requested'::text, 'processing'::text, 'succeeded'::text, 'failed'::text, 'cancelled'::text]));
+
+alter table public.reevizit_audit_log add constraint reevizit_audit_log_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE CASCADE;
+
+alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_consultations add constraint reevizit_consultations_agreed_project_id_fkey FOREIGN KEY (agreed_project_id) REFERENCES reevizit_projects(id);
+
+alter table public.reevizit_consultations add constraint reevizit_consultations_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id);
+
+alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_services_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_invoices add constraint reevizit_invoices_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_invoices add constraint reevizit_invoices_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_invoices add constraint reevizit_invoices_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payments add constraint reevizit_payments_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES reevizit_payment_attempts(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_payments add constraint reevizit_payments_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
+
+alter table public.reevizit_payments add constraint reevizit_payments_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_project_activity add constraint reevizit_project_activity_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_project_id_fkey FOREIGN KEY (project_id) REFERENCES reevizit_projects(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_projects add constraint reevizit_projects_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
+
+alter table public.reevizit_projects add constraint reevizit_projects_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_projects add constraint reevizit_projects_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_quote_version_id_fkey FOREIGN KEY (quote_version_id) REFERENCES reevizit_quote_versions(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES reevizit_quotes(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_quotes add constraint reevizit_quotes_fx_rate_id_fkey FOREIGN KEY (fx_rate_id) REFERENCES reevizit_exchange_rates(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_quotes add constraint reevizit_quotes_inquiry_id_fkey FOREIGN KEY (inquiry_id) REFERENCES reevizit_inquiries(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_receipts add constraint reevizit_receipts_consultation_id_fkey FOREIGN KEY (consultation_id) REFERENCES reevizit_consultations(id);
+
+alter table public.reevizit_receipts add constraint reevizit_receipts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_receipts add constraint reevizit_receipts_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
+
 alter table public.reevizit_refunds add constraint reevizit_refunds_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES reevizit_invoices(id) ON DELETE RESTRICT;
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
-
-alter table public.reevizit_refunds add constraint reevizit_refunds_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_refunds add constraint reevizit_refunds_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
-
-alter table public.reevizit_refunds add constraint reevizit_refunds_provider_refund_reference_key UNIQUE (provider_refund_reference);
-
-alter table public.reevizit_refunds add constraint reevizit_refunds_status_check CHECK (status = ANY (ARRAY['requested'::text, 'processing'::text, 'succeeded'::text, 'failed'::text, 'cancelled'::text]));
 
 CREATE INDEX reevizit_audit_actor_idx ON public.reevizit_audit_log USING btree (actor_user_id);
 
