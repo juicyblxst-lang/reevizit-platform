@@ -14,6 +14,7 @@ type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_a
 type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
 type Accounting = {integrity?:{status:string;generated_at:string;ledger_enabled_at:string;checks:Record<string,number>;currency_balances:Array<{currency:string;debits:number;credits:number;difference:number;balanced:boolean}>};trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
 type BankReconciliation = {imports:any[];lines:any[];settlements:any[]};
+type ReconciliationRun = {id:string;reconciliation_day:string;run_at:string;status:string;report:Record<string,any>};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -71,6 +72,7 @@ export default function AdminFinancePage(){
  const [reconciliation,setReconciliation]=useState<Reconciliation|null>(null);
  const [accounting,setAccounting]=useState<Accounting|null>(null);
  const [bankReconciliation,setBankReconciliation]=useState<BankReconciliation|null>(null);
+ const [reconciliationRuns,setReconciliationRuns]=useState<ReconciliationRun[]>([]);
  const [fxRate,setFxRate]=useState("");
  const [fxSource,setFxSource]=useState("");
  const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
@@ -119,11 +121,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -306,6 +308,7 @@ export default function AdminFinancePage(){
      {accounting.journals.map(item=><tr key={item.id}><td>{item.entry_number}</td><td>{item.source_type} · {item.source_event}</td><td>{item.description}</td><td>{item.currency}</td><td>{item.status}</td><td>{new Date(item.effective_at).toLocaleString()}</td></tr>)}
     </tbody></table>}
    </section>}
+   <section className={styles.financeCard}><h2>Daily reconciliation history</h2><p>Scheduled daily at 02:00 Nigeria time. Each run records the accounting integrity result and its supporting checks.</p>{reconciliationRuns.length===0?<p>No scheduled reconciliation runs have been recorded yet.</p>:<table className={styles.financeTable}><thead><tr><th>Nigeria date</th><th>Run time</th><th>Status</th><th>Report</th></tr></thead><tbody>{reconciliationRuns.map(item=><tr key={item.id}><td>{item.reconciliation_day}</td><td>{new Date(item.run_at).toLocaleString()}</td><td>{item.status.replaceAll("_"," ")}</td><td><details><summary>View checks</summary><pre>{JSON.stringify(item.report.checks??{},null,2)}</pre></details></td></tr>)}</tbody></table>}</section>
    <div className={styles.financeGrid}>
     <section className={styles.financeCard}><h2>Record expense</h2><form className={styles.financeForm} onSubmit={addExpense}>
      <label>Description<input required minLength={2} maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
