@@ -1,14 +1,18 @@
 # Stage 7 — Quotations, Invoices and Project Operations
 
-## Approved operating rules
-- Quotes are created on demand from approved inquiries; no automatic quote creation.
-- Sequential quote IDs: `QT-YYYY-####`; immutable numbered versions with scope, assumptions, exclusions, duration, terms, line items and totals.
-- Expiry is set per quote; expired records remain in history.
-- WhatsApp acceptance/decline is recorded by an administrator, including channel and note.
-- Invoices are manually created with sequential `INV-YYYY-####` numbering, line items and due dates.
-- Project lifecycle is controlled and audited; cancellation pauses for admin review.
-- Milestones, recorded revision rounds, explicit client acceptance, support start on acceptance and external deliverable links are supported.
-- No client portal, contractor module, calendar or automatic reminders.
+## Owner-approved operating model
+- Quotes are manually created and approved by the owner after WhatsApp consultation.
+- Quote validity is selected individually for each quote.
+- Client acceptance/decline is confirmed on WhatsApp; the owner manually records the outcome in Reevizit.
+- Projects are manually created by the owner after quote acceptance.
+- Project start payment/deposit requirement is configurable per project.
+- Deadlines, milestones and deliverables are set manually by the owner per project.
+- Revision allowance is set manually per project. Additional revisions carry an extra fee determined manually.
+- Cancellation terms and any amount owed are decided case by case by the owner.
+- Project completion is manually marked by the owner; formal client delivery confirmation is not mandatory.
+- Project files are managed externally. Reevizit stores project information/status and owner-only private notes.
+- Project activity is retained as a chronological history.
+- Do not introduce a client portal, automated customer notifications, website revision workflow, automated reminders or contractor accounts.
 
 ## Implemented in repository / database
 - [x] Quotes, immutable quote versions/items, projects, milestones, invoices/items and activity schema.
@@ -20,21 +24,22 @@
 - [x] Authenticated API routes and admin operations workspace.
 - [x] Quote/client identity and invoice/project/currency consistency validation.
 - [x] Quote, invoice and receipt PDF endpoints.
-- [x] Current feature-branch API tests and Next.js production build passed in GitHub Actions run #47819932842.
 
-## Infrastructure verified 7 December 2026
-- [x] Dedicated Render production API service exists on `main`.
-- [x] Dedicated Render feature API service exists on `feature/branding-catalogue`.
-- [ ] First real administrator account and trusted role have not been created/verified.
-- [ ] Live authenticated quote/project/invoice workflows have not been end-to-end exercised.
+**Important distinction:** Some capabilities exist in the schema/API beyond the owner's current operating model. They must remain owner-operated/manual; their presence is not permission to automate client workflows or expose a customer portal.
+
+## Outstanding verification and alignment
+- [ ] Verify live authenticated quote/project/invoice workflows after owner admin access is verified.
+- [ ] Review UI and API to ensure quote acceptance, project creation, completion, deadlines, milestones, deliverables and revisions remain manual owner actions.
+- [ ] Verify project private notes are owner-only.
+- [ ] Verify project activity history is chronological and immutable where required.
 - [ ] PDF output has not been visually reviewed against real business records.
 - [ ] Concurrency tests for document numbering and simultaneous quote revisions remain outstanding.
-- [ ] Quote expiry scheduling must be verified against the actual deployed schedule/worker.
+- [ ] Quote expiry scheduling must be verified against the deployed schedule/worker.
 - [ ] Responsive, keyboard and accessibility review remains.
-- [ ] Some commercial audit-log writes may occur separately from the transactional business RPC; inspect and standardize before production if the audit event can fail after the business operation commits.
+- [ ] Some commercial audit-log writes may occur separately from the transactional business RPC; inspect and standardize before production.
 
 ## Stage 8 boundary
-Payment links, provider transactions, webhook handlers, refunds, FX locks, receipts and financial truth belong to Stage 8. Invoice balances must be reconciled against the payment ledger.
+Payment links, provider transactions, webhook handlers, refunds, FX locks, receipts and financial truth belong to Stage 8. Invoice balances must follow the owner's manual payment-confirmation rule.
 
 ## Status
-**Core implementation is present and CI-checked; operational acceptance remains open.** Do not mark Stage 7 production-complete until the outstanding live-session, document, concurrency, scheduling and audit guarantees are verified.
+**Core implementation is present and CI-checked; operational acceptance and owner-model alignment remain open.**
