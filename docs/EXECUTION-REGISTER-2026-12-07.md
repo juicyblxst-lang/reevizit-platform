@@ -196,3 +196,14 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] GitHub Actions run #47873316733 for the cookie hardening commit completed successfully.
 - [ ] Continue deeper function-by-function reconciliation of owner decisions against API routes, SQL RPCs and admin UI.
 - [ ] Do not change production, live Supabase, migration history, Auth metadata, credentials, billing or deployment settings without explicit authorization.
+
+
+## Full Stage 1–10 unchecked-box review — 7 December 2026
+
+- [x] Re-read all ten stage checklists on the feature branch and classified every unchecked item by independent engineering work, owner decision, external-provider access, live-environment verification or browser acceptance.
+- [x] Added `docs/INDEPENDENT-CHECKLIST-AUDIT-2026-12-07.md` with the stage-by-stage disposition, current blockers, safe boundaries and next independent execution order.
+- [x] Verified GitHub Actions Reevizit checks run **#47873675022 (run #447)** completed successfully on feature head `a071ecb3c1b5dbbb95123828c08d2bac82002313`.
+- [x] Confirmed PR #1 remains Draft, open and unmerged; no production or live Supabase changes were made.
+- [ ] Immediate next engineering task remains the Stage 8 Paystack invoice webhook/manual-confirmation mismatch. The current webhook still settles invoices before owner confirmation; do not mark Stage 8 complete until the forward-only correction, owner confirmation action and isolated lifecycle tests pass.
+- [ ] Continue independent Stage 5/7 audit atomicity, Stage 7 authorization/concurrency tests, Stage 5 secret-exposure audit and schedule verification.
+- [ ] All browser, owner, credential, shared-database, migration-recovery and production-release gates remain open as recorded in the independent checklist audit.
