@@ -87,7 +87,11 @@ alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_pkey PRIMARY KEY (id);
 
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_key UNIQUE (slug);
+
 alter table public.reevizit_consultations add constraint reevizit_consultations_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_consultations add constraint reevizit_consultations_reference_key UNIQUE (reference);
 
 alter table public.reevizit_document_activity add constraint reevizit_document_activity_pkey PRIMARY KEY (id);
 
@@ -95,11 +99,15 @@ alter table public.reevizit_document_counters add constraint reevizit_document_c
 
 alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_pkey PRIMARY KEY (id);
 
+alter table public.reevizit_expenses add constraint reevizit_expenses_expense_reference_key UNIQUE (expense_reference);
+
 alter table public.reevizit_expenses add constraint reevizit_expenses_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_financial_activity add constraint reevizit_financial_activity_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_inquiries add constraint reevizit_inquiries_reference_key UNIQUE (reference);
 
 alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_pkey PRIMARY KEY (id);
 
@@ -109,17 +117,31 @@ alter table public.reevizit_inquiry_services add constraint reevizit_inquiry_ser
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_pkey PRIMARY KEY (id);
 
+alter table public.reevizit_invoices add constraint reevizit_invoices_invoice_number_key UNIQUE (invoice_number);
+
 alter table public.reevizit_invoices add constraint reevizit_invoices_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_idempotency_key_key UNIQUE (idempotency_key);
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_pkey PRIMARY KEY (id);
 
+alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_reference_key UNIQUE (provider_reference);
+
 alter table public.reevizit_payment_events add constraint reevizit_payment_events_pkey PRIMARY KEY (id);
 
+alter table public.reevizit_payment_events add constraint reevizit_payment_events_provider_provider_event_id_key UNIQUE (provider, provider_event_id);
+
 alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_key UNIQUE (attempt_id);
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_payments add constraint reevizit_payments_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_reference_key UNIQUE (provider, provider_reference);
+
+alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_transaction_id_key UNIQUE (provider, provider_transaction_id);
 
 alter table public.reevizit_project_activity add constraint reevizit_project_activity_pkey PRIMARY KEY (id);
 
@@ -127,55 +149,39 @@ alter table public.reevizit_project_milestones add constraint reevizit_project_m
 
 alter table public.reevizit_projects add constraint reevizit_projects_pkey PRIMARY KEY (id);
 
-alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_quotes add constraint reevizit_quotes_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_receipts add constraint reevizit_receipts_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_refunds add constraint reevizit_refunds_pkey PRIMARY KEY (id);
-
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_key UNIQUE (slug);
-
-alter table public.reevizit_consultations add constraint reevizit_consultations_reference_key UNIQUE (reference);
-
-alter table public.reevizit_expenses add constraint reevizit_expenses_expense_reference_key UNIQUE (expense_reference);
-
-alter table public.reevizit_inquiries add constraint reevizit_inquiries_reference_key UNIQUE (reference);
-
-alter table public.reevizit_invoices add constraint reevizit_invoices_invoice_number_key UNIQUE (invoice_number);
-
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_idempotency_key_key UNIQUE (idempotency_key);
-
-alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_reference_key UNIQUE (provider_reference);
-
-alter table public.reevizit_payment_events add constraint reevizit_payment_events_provider_provider_event_id_key UNIQUE (provider, provider_event_id);
-
-alter table public.reevizit_payment_links add constraint reevizit_payment_links_attempt_id_key UNIQUE (attempt_id);
-
-alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_reference_key UNIQUE (provider, provider_reference);
-
-alter table public.reevizit_payments add constraint reevizit_payments_provider_provider_transaction_id_key UNIQUE (provider, provider_transaction_id);
-
 alter table public.reevizit_projects add constraint reevizit_projects_project_number_key UNIQUE (project_number);
 
 alter table public.reevizit_projects add constraint reevizit_projects_quote_unique UNIQUE (quote_id);
 
+alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_pkey PRIMARY KEY (id);
+
+alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_pkey PRIMARY KEY (id);
+
 alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_quote_id_version_number_key UNIQUE (quote_id, version_number);
+
+alter table public.reevizit_quotes add constraint reevizit_quotes_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_quotes add constraint reevizit_quotes_quote_number_key UNIQUE (quote_number);
 
+alter table public.reevizit_receipts add constraint reevizit_receipts_pkey PRIMARY KEY (id);
+
 alter table public.reevizit_receipts add constraint reevizit_receipts_receipt_number_key UNIQUE (receipt_number);
+
+alter table public.reevizit_refunds add constraint reevizit_refunds_pkey PRIMARY KEY (id);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_provider_refund_reference_key UNIQUE (provider_refund_reference);
 
+CREATE INDEX reevizit_audit_actor_idx ON public.reevizit_audit_log USING btree (actor_user_id);
+
+CREATE INDEX reevizit_audit_log_entity_created_idx ON public.reevizit_audit_log USING btree (entity_type, entity_id, created_at DESC);
+
 alter table public.reevizit_audit_log add constraint reevizit_audit_log_metadata_check CHECK (jsonb_typeof(metadata) = 'object'::text);
 
-alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
+CREATE INDEX reevizit_catalogue_package_services_service_idx ON public.reevizit_catalogue_package_services USING btree (service_id);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check CHECK (indicative_price_min IS NULL OR indicative_price_max IS NULL OR indicative_price_max >= indicative_price_min);
+
+alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_check2 CHECK (status <> 'published'::text OR published_at IS NOT NULL);
 
@@ -184,6 +190,8 @@ alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_discount_percent_check CHECK (discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_division_check CHECK (division IS NULL OR (division = ANY (ARRAY['design'::text, 'technology'::text])));
+
+CREATE UNIQUE INDEX reevizit_catalogue_packages_division_name_unique ON public.reevizit_catalogue_packages USING btree (division, lower(name)) WHERE (division IS NOT NULL);
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
 
@@ -197,29 +205,33 @@ alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_scope_check CHECK (jsonb_typeof(scope) = 'array'::text);
 
+CREATE INDEX reevizit_catalogue_packages_service_idx ON public.reevizit_catalogue_packages USING btree (service_id, display_order) WHERE (status = 'published'::text);
+
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_status_check CHECK (status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text, 'disabled'::text]));
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_summary_check CHECK (length(TRIM(BOTH FROM summary)) >= 1 AND length(TRIM(BOTH FROM summary)) <= 500);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check CHECK (indicative_price_min IS NULL OR indicative_price_max IS NULL OR indicative_price_max >= indicative_price_min);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check2 CHECK (status <> 'published'::text OR published_at IS NOT NULL);
-
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check1 CHECK (indicative_price_min IS NULL AND indicative_price_max IS NULL AND indicative_price_currency IS NULL OR indicative_price_min IS NOT NULL AND indicative_price_max IS NOT NULL AND indicative_price_currency IS NOT NULL);
+
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_check2 CHECK (status <> 'published'::text OR published_at IS NOT NULL);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_deliverables_check CHECK (jsonb_typeof(deliverables) = 'array'::text);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_division_check CHECK (division = ANY (ARRAY['design'::text, 'technology'::text]));
 
+alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
+
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_currency_check CHECK (indicative_price_currency IS NULL OR (indicative_price_currency = ANY (ARRAY['NGN'::text, 'USD'::text])));
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_max_check CHECK (indicative_price_max IS NULL OR indicative_price_max >= 0::numeric);
 
-alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_indicative_price_min_check CHECK (indicative_price_min IS NULL OR indicative_price_min >= 0::numeric);
-
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_name_check CHECK (length(TRIM(BOTH FROM name)) >= 1 AND length(TRIM(BOTH FROM name)) <= 160);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_process_check CHECK (jsonb_typeof(process) = 'array'::text);
+
+CREATE INDEX reevizit_catalogue_services_public_idx ON public.reevizit_catalogue_services USING btree (division, name) WHERE (status = 'published'::text);
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_slug_check CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'::text);
 
@@ -227,9 +239,9 @@ alter table public.reevizit_catalogue_services add constraint reevizit_catalogue
 
 alter table public.reevizit_catalogue_services add constraint reevizit_catalogue_services_summary_check CHECK (length(TRIM(BOTH FROM summary)) >= 1 AND length(TRIM(BOTH FROM summary)) <= 500);
 
-alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_usd_check CHECK (amount_credited_usd >= 0::numeric);
-
 alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_project_currency_check CHECK (amount_credited_project_currency >= 0::numeric);
+
+alter table public.reevizit_consultations add constraint reevizit_consultations_amount_credited_usd_check CHECK (amount_credited_usd >= 0::numeric);
 
 alter table public.reevizit_consultations add constraint reevizit_consultations_commitment_fee_ngn_check CHECK (commitment_fee_ngn > 0::numeric);
 
@@ -247,13 +259,17 @@ alter table public.reevizit_consultations add constraint reevizit_consultations_
 
 alter table public.reevizit_document_activity add constraint reevizit_document_activity_document_type_check CHECK (document_type = ANY (ARRAY['quote'::text, 'invoice'::text]));
 
-alter table public.reevizit_document_counters add constraint reevizit_document_counters_document_type_check CHECK (document_type = ANY (ARRAY['quote'::text, 'invoice'::text, 'project'::text]));
+CREATE INDEX reevizit_document_activity_idx ON public.reevizit_document_activity USING btree (document_type, document_id, created_at DESC);
 
 alter table public.reevizit_document_counters add constraint reevizit_document_counters_document_year_check CHECK (document_year >= 2020 AND document_year <= 2200);
+
+alter table public.reevizit_document_counters add constraint reevizit_document_counters_document_type_check CHECK (document_type = ANY (ARRAY['quote'::text, 'invoice'::text, 'project'::text]));
 
 alter table public.reevizit_document_counters add constraint reevizit_document_counters_last_number_check CHECK (last_number >= 0);
 
 alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_base_currency_check CHECK (base_currency = 'USD'::text);
+
+CREATE INDEX reevizit_exchange_rates_observed_idx ON public.reevizit_exchange_rates USING btree (observed_at DESC);
 
 alter table public.reevizit_exchange_rates add constraint reevizit_exchange_rates_quote_currency_check CHECK (quote_currency = 'NGN'::text);
 
@@ -269,6 +285,8 @@ alter table public.reevizit_inquiries add constraint reevizit_inquiries_brief_ch
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_email_check CHECK (length(email) <= 254);
 
+CREATE INDEX reevizit_inquiries_email_idx ON public.reevizit_inquiries USING btree (email);
+
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_name_check CHECK (length(TRIM(BOTH FROM name)) >= 2 AND length(TRIM(BOTH FROM name)) <= 120);
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_phone_check CHECK (phone IS NULL OR length(phone) <= 32);
@@ -277,15 +295,27 @@ alter table public.reevizit_inquiries add constraint reevizit_inquiries_source_c
 
 alter table public.reevizit_inquiries add constraint reevizit_inquiries_status_check CHECK (status = ANY (ARRAY['pending_review'::text, 'approved'::text, 'declined'::text, 'converted'::text, 'closed'::text]));
 
+CREATE INDEX reevizit_inquiries_status_submitted_idx ON public.reevizit_inquiries USING btree (status, submitted_at DESC);
+
+CREATE INDEX reevizit_inquiry_activity_actor_idx ON public.reevizit_inquiry_activity USING btree (actor_user_id);
+
 alter table public.reevizit_inquiry_activity add constraint reevizit_inquiry_activity_event_type_check CHECK (event_type = ANY (ARRAY['submitted'::text, 'status_changed'::text, 'note_added'::text]));
+
+CREATE INDEX reevizit_inquiry_activity_inquiry_created_idx ON public.reevizit_inquiry_activity USING btree (inquiry_id, created_at DESC);
 
 alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_currency_snapshot_check CHECK (package_currency_snapshot IS NULL OR (package_currency_snapshot = ANY (ARRAY['USD'::text, 'NGN'::text])));
 
+CREATE INDEX reevizit_inquiry_packages_package_idx ON public.reevizit_inquiry_packages USING btree (package_id);
+
 alter table public.reevizit_inquiry_packages add constraint reevizit_inquiry_packages_package_price_snapshot_check CHECK (package_price_snapshot IS NULL OR package_price_snapshot >= 0::numeric);
+
+CREATE INDEX reevizit_inquiry_services_service_idx ON public.reevizit_inquiry_services USING btree (service_id);
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_description_check CHECK (length(btrim(description)) >= 1 AND length(btrim(description)) <= 500);
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_display_order_check CHECK (display_order >= 0);
+
+CREATE INDEX reevizit_invoice_items_invoice_idx ON public.reevizit_invoice_items USING btree (invoice_id);
 
 alter table public.reevizit_invoice_items add constraint reevizit_invoice_items_quantity_check CHECK (quantity > 0::numeric);
 
@@ -305,7 +335,15 @@ alter table public.reevizit_invoices add constraint reevizit_invoices_currency_c
 
 alter table public.reevizit_invoices add constraint reevizit_invoices_discount_check CHECK (discount >= 0::numeric);
 
+CREATE INDEX reevizit_invoices_fx_rate_idx ON public.reevizit_invoices USING btree (fx_rate_id);
+
+CREATE INDEX reevizit_invoices_project_idx ON public.reevizit_invoices USING btree (project_id, created_at DESC);
+
+CREATE INDEX reevizit_invoices_quote_idx ON public.reevizit_invoices USING btree (quote_id);
+
 alter table public.reevizit_invoices add constraint reevizit_invoices_status_check CHECK (status = ANY (ARRAY['draft'::text, 'issued'::text, 'partially_paid'::text, 'paid'::text, 'overdue'::text, 'cancelled'::text]));
+
+CREATE INDEX reevizit_invoices_status_due_idx ON public.reevizit_invoices USING btree (status, due_date);
 
 alter table public.reevizit_invoices add constraint reevizit_invoices_subtotal_check CHECK (subtotal >= 0::numeric);
 
@@ -313,15 +351,27 @@ alter table public.reevizit_payment_attempts add constraint reevizit_payment_att
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
+CREATE INDEX reevizit_payment_attempts_invoice_idx ON public.reevizit_payment_attempts USING btree (invoice_id, created_at DESC);
+
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
 
 alter table public.reevizit_payment_attempts add constraint reevizit_payment_attempts_status_check CHECK (status = ANY (ARRAY['created'::text, 'pending'::text, 'succeeded'::text, 'failed'::text, 'expired'::text, 'underpaid'::text, 'overpaid'::text, 'review_required'::text, 'cancelled'::text]));
 
+CREATE INDEX reevizit_payment_attempts_status_idx ON public.reevizit_payment_attempts USING btree (status, created_at DESC);
+
 alter table public.reevizit_payment_events add constraint reevizit_payment_events_processing_status_check CHECK (processing_status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text, 'review_required'::text]));
 
+CREATE INDEX reevizit_payment_exceptions_attempt_idx ON public.reevizit_payment_exceptions USING btree (attempt_id);
+
 alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_exception_type_check CHECK (exception_type = ANY (ARRAY['duplicate'::text, 'underpayment'::text, 'overpayment'::text, 'wrong_network'::text, 'expired_invoice'::text, 'cancelled_invoice'::text, 'unmatched'::text, 'wrong_currency'::text, 'provider_mismatch'::text]));
+
+CREATE INDEX reevizit_payment_exceptions_invoice_idx ON public.reevizit_payment_exceptions USING btree (invoice_id);
+
+CREATE INDEX reevizit_payment_exceptions_payment_idx ON public.reevizit_payment_exceptions USING btree (payment_id);
+
+CREATE INDEX reevizit_payment_exceptions_status_idx ON public.reevizit_payment_exceptions USING btree (status, created_at DESC);
 
 alter table public.reevizit_payment_exceptions add constraint reevizit_payment_exceptions_status_check CHECK (status = ANY (ARRAY['open'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text]));
 
@@ -331,6 +381,10 @@ alter table public.reevizit_payment_links add constraint reevizit_payment_links_
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_failed_attempts_check CHECK (failed_attempts >= 0 AND failed_attempts <= 3);
 
+CREATE INDEX reevizit_payment_links_fx_rate_idx ON public.reevizit_payment_links USING btree (fx_rate_id);
+
+CREATE INDEX reevizit_payment_links_invoice_idx ON public.reevizit_payment_links USING btree (invoice_id);
+
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
 
 alter table public.reevizit_payment_links add constraint reevizit_payment_links_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
@@ -339,9 +393,13 @@ alter table public.reevizit_payment_links add constraint reevizit_payment_links_
 
 alter table public.reevizit_payments add constraint reevizit_payments_amount_received_check CHECK (amount_received > 0::numeric);
 
+CREATE INDEX reevizit_payments_attempt_idx ON public.reevizit_payments USING btree (attempt_id);
+
 alter table public.reevizit_payments add constraint reevizit_payments_check CHECK (amount_applied >= 0::numeric AND amount_applied <= amount_received);
 
 alter table public.reevizit_payments add constraint reevizit_payments_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
+
+CREATE INDEX reevizit_payments_invoice_idx ON public.reevizit_payments USING btree (invoice_id, received_at DESC);
 
 alter table public.reevizit_payments add constraint reevizit_payments_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
 
@@ -349,7 +407,11 @@ alter table public.reevizit_payments add constraint reevizit_payments_provider_c
 
 alter table public.reevizit_payments add constraint reevizit_payments_status_check CHECK (status = ANY (ARRAY['confirmed'::text, 'duplicate'::text, 'exception_review'::text, 'refunded_partially'::text, 'refunded_fully'::text]));
 
+CREATE INDEX reevizit_project_activity_idx ON public.reevizit_project_activity USING btree (project_id, created_at DESC);
+
 alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_display_order_check CHECK (display_order >= 0);
+
+CREATE INDEX reevizit_project_milestones_project_idx ON public.reevizit_project_milestones USING btree (project_id, display_order);
 
 alter table public.reevizit_project_milestones add constraint reevizit_project_milestones_status_check CHECK (status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'awaiting_review'::text, 'approved'::text, 'blocked'::text, 'cancelled'::text]));
 
@@ -359,9 +421,15 @@ alter table public.reevizit_projects add constraint reevizit_projects_client_ema
 
 alter table public.reevizit_projects add constraint reevizit_projects_client_name_check CHECK (length(btrim(client_name)) >= 2 AND length(btrim(client_name)) <= 160);
 
+CREATE UNIQUE INDEX reevizit_projects_consultation_id_unique ON public.reevizit_projects USING btree (consultation_id) WHERE (consultation_id IS NOT NULL);
+
+CREATE INDEX reevizit_projects_inquiry_idx ON public.reevizit_projects USING btree (inquiry_id);
+
 alter table public.reevizit_projects add constraint reevizit_projects_revision_rounds_check CHECK (revision_rounds >= 0);
 
 alter table public.reevizit_projects add constraint reevizit_projects_status_check CHECK (status = ANY (ARRAY['awaiting_payment'::text, 'in_progress'::text, 'awaiting_client_review'::text, 'final_payment'::text, 'deliverables_released'::text, 'completed'::text, 'cancelled_pending_review'::text]));
+
+CREATE INDEX reevizit_projects_status_idx ON public.reevizit_projects USING btree (status, updated_at DESC);
 
 alter table public.reevizit_projects add constraint reevizit_projects_title_check CHECK (length(btrim(title)) >= 2 AND length(btrim(title)) <= 200);
 
@@ -372,6 +440,8 @@ alter table public.reevizit_quote_version_items add constraint reevizit_quote_ve
 alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_quantity_check CHECK (quantity > 0::numeric);
 
 alter table public.reevizit_quote_version_items add constraint reevizit_quote_version_items_unit_price_check CHECK (unit_price >= 0::numeric);
+
+CREATE INDEX reevizit_quote_version_items_version_idx ON public.reevizit_quote_version_items USING btree (quote_version_id);
 
 alter table public.reevizit_quote_versions add constraint reevizit_quote_versions_check CHECK (discount <= subtotal);
 
@@ -397,27 +467,47 @@ alter table public.reevizit_quotes add constraint reevizit_quotes_currency_check
 
 alter table public.reevizit_quotes add constraint reevizit_quotes_current_version_check CHECK (current_version > 0);
 
+CREATE INDEX reevizit_quotes_fx_rate_idx ON public.reevizit_quotes USING btree (fx_rate_id);
+
+CREATE INDEX reevizit_quotes_inquiry_idx ON public.reevizit_quotes USING btree (inquiry_id, created_at DESC);
+
 alter table public.reevizit_quotes add constraint reevizit_quotes_status_check CHECK (status = ANY (ARRAY['draft'::text, 'issued'::text, 'accepted'::text, 'declined'::text, 'expired'::text, 'superseded'::text, 'cancelled'::text]));
+
+CREATE INDEX reevizit_quotes_status_idx ON public.reevizit_quotes USING btree (status, created_at DESC);
 
 alter table public.reevizit_receipts add constraint reevizit_receipts_amount_check CHECK (amount > 0::numeric);
 
 alter table public.reevizit_receipts add constraint reevizit_receipts_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
+CREATE INDEX reevizit_receipts_invoice_idx ON public.reevizit_receipts USING btree (invoice_id);
+
 alter table public.reevizit_receipts add constraint reevizit_receipts_owner_check CHECK (num_nonnulls(invoice_id, consultation_id) = 1);
+
+CREATE INDEX reevizit_receipts_payment_idx ON public.reevizit_receipts USING btree (payment_id);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_amount_check CHECK (amount > 0::numeric);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_currency_check CHECK (currency = ANY (ARRAY['NGN'::text, 'USD'::text, 'USDT'::text]));
 
+CREATE UNIQUE INDEX reevizit_refunds_idempotency_uidx ON public.reevizit_refunds USING btree (idempotency_key) WHERE (idempotency_key IS NOT NULL);
+
+CREATE INDEX reevizit_refunds_invoice_idx ON public.reevizit_refunds USING btree (invoice_id, created_at DESC);
+
+CREATE UNIQUE INDEX reevizit_refunds_one_pending_per_payment_uidx ON public.reevizit_refunds USING btree (payment_id) WHERE (status = ANY (ARRAY['requested'::text, 'processing'::text]));
+
 alter table public.reevizit_refunds add constraint reevizit_refunds_provider_check CHECK (provider = ANY (ARRAY['paystack'::text, 'crypto_manual'::text]));
+
+CREATE UNIQUE INDEX reevizit_refunds_provider_refund_id_uidx ON public.reevizit_refunds USING btree (provider_refund_id) WHERE (provider_refund_id IS NOT NULL);
+
+CREATE INDEX reevizit_refunds_reference_idx ON public.reevizit_refunds USING btree (provider_refund_reference);
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_status_check CHECK (status = ANY (ARRAY['requested'::text, 'processing'::text, 'succeeded'::text, 'failed'::text, 'cancelled'::text]));
 
 alter table public.reevizit_audit_log add constraint reevizit_audit_log_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
-alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE CASCADE;
-
 alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
+
+alter table public.reevizit_catalogue_package_services add constraint reevizit_catalogue_package_services_package_id_fkey FOREIGN KEY (package_id) REFERENCES reevizit_catalogue_packages(id) ON DELETE CASCADE;
 
 alter table public.reevizit_catalogue_packages add constraint reevizit_catalogue_packages_service_id_fkey FOREIGN KEY (service_id) REFERENCES reevizit_catalogue_services(id) ON DELETE RESTRICT;
 
@@ -497,96 +587,6 @@ alter table public.reevizit_refunds add constraint reevizit_refunds_invoice_id_f
 
 alter table public.reevizit_refunds add constraint reevizit_refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES reevizit_payments(id) ON DELETE RESTRICT;
 
-CREATE INDEX reevizit_audit_actor_idx ON public.reevizit_audit_log USING btree (actor_user_id);
-
-CREATE INDEX reevizit_audit_log_entity_created_idx ON public.reevizit_audit_log USING btree (entity_type, entity_id, created_at DESC);
-
-CREATE INDEX reevizit_catalogue_package_services_service_idx ON public.reevizit_catalogue_package_services USING btree (service_id);
-
-CREATE UNIQUE INDEX reevizit_catalogue_packages_division_name_unique ON public.reevizit_catalogue_packages USING btree (division, lower(name)) WHERE (division IS NOT NULL);
-
-CREATE INDEX reevizit_catalogue_packages_service_idx ON public.reevizit_catalogue_packages USING btree (service_id, display_order) WHERE (status = 'published'::text);
-
-CREATE INDEX reevizit_catalogue_services_public_idx ON public.reevizit_catalogue_services USING btree (division, name) WHERE (status = 'published'::text);
-
-CREATE INDEX reevizit_document_activity_idx ON public.reevizit_document_activity USING btree (document_type, document_id, created_at DESC);
-
-CREATE INDEX reevizit_exchange_rates_observed_idx ON public.reevizit_exchange_rates USING btree (observed_at DESC);
-
-CREATE INDEX reevizit_inquiries_email_idx ON public.reevizit_inquiries USING btree (email);
-
-CREATE INDEX reevizit_inquiries_status_submitted_idx ON public.reevizit_inquiries USING btree (status, submitted_at DESC);
-
-CREATE INDEX reevizit_inquiry_activity_actor_idx ON public.reevizit_inquiry_activity USING btree (actor_user_id);
-
-CREATE INDEX reevizit_inquiry_activity_inquiry_created_idx ON public.reevizit_inquiry_activity USING btree (inquiry_id, created_at DESC);
-
-CREATE INDEX reevizit_inquiry_packages_package_idx ON public.reevizit_inquiry_packages USING btree (package_id);
-
-CREATE INDEX reevizit_inquiry_services_service_idx ON public.reevizit_inquiry_services USING btree (service_id);
-
-CREATE INDEX reevizit_invoice_items_invoice_idx ON public.reevizit_invoice_items USING btree (invoice_id);
-
-CREATE INDEX reevizit_invoices_fx_rate_idx ON public.reevizit_invoices USING btree (fx_rate_id);
-
-CREATE INDEX reevizit_invoices_project_idx ON public.reevizit_invoices USING btree (project_id, created_at DESC);
-
-CREATE INDEX reevizit_invoices_quote_idx ON public.reevizit_invoices USING btree (quote_id);
-
-CREATE INDEX reevizit_invoices_status_due_idx ON public.reevizit_invoices USING btree (status, due_date);
-
-CREATE INDEX reevizit_payment_attempts_invoice_idx ON public.reevizit_payment_attempts USING btree (invoice_id, created_at DESC);
-
-CREATE INDEX reevizit_payment_attempts_status_idx ON public.reevizit_payment_attempts USING btree (status, created_at DESC);
-
-CREATE INDEX reevizit_payment_exceptions_attempt_idx ON public.reevizit_payment_exceptions USING btree (attempt_id);
-
-CREATE INDEX reevizit_payment_exceptions_invoice_idx ON public.reevizit_payment_exceptions USING btree (invoice_id);
-
-CREATE INDEX reevizit_payment_exceptions_payment_idx ON public.reevizit_payment_exceptions USING btree (payment_id);
-
-CREATE INDEX reevizit_payment_exceptions_status_idx ON public.reevizit_payment_exceptions USING btree (status, created_at DESC);
-
-CREATE INDEX reevizit_payment_links_fx_rate_idx ON public.reevizit_payment_links USING btree (fx_rate_id);
-
-CREATE INDEX reevizit_payment_links_invoice_idx ON public.reevizit_payment_links USING btree (invoice_id);
-
-CREATE INDEX reevizit_payments_attempt_idx ON public.reevizit_payments USING btree (attempt_id);
-
-CREATE INDEX reevizit_payments_invoice_idx ON public.reevizit_payments USING btree (invoice_id, received_at DESC);
-
-CREATE INDEX reevizit_project_activity_idx ON public.reevizit_project_activity USING btree (project_id, created_at DESC);
-
-CREATE INDEX reevizit_project_milestones_project_idx ON public.reevizit_project_milestones USING btree (project_id, display_order);
-
-CREATE UNIQUE INDEX reevizit_projects_consultation_id_unique ON public.reevizit_projects USING btree (consultation_id) WHERE (consultation_id IS NOT NULL);
-
-CREATE INDEX reevizit_projects_inquiry_idx ON public.reevizit_projects USING btree (inquiry_id);
-
-CREATE INDEX reevizit_projects_status_idx ON public.reevizit_projects USING btree (status, updated_at DESC);
-
-CREATE INDEX reevizit_quote_version_items_version_idx ON public.reevizit_quote_version_items USING btree (quote_version_id);
-
-CREATE INDEX reevizit_quotes_fx_rate_idx ON public.reevizit_quotes USING btree (fx_rate_id);
-
-CREATE INDEX reevizit_quotes_inquiry_idx ON public.reevizit_quotes USING btree (inquiry_id, created_at DESC);
-
-CREATE INDEX reevizit_quotes_status_idx ON public.reevizit_quotes USING btree (status, created_at DESC);
-
-CREATE INDEX reevizit_receipts_invoice_idx ON public.reevizit_receipts USING btree (invoice_id);
-
-CREATE INDEX reevizit_receipts_payment_idx ON public.reevizit_receipts USING btree (payment_id);
-
-CREATE UNIQUE INDEX reevizit_refunds_idempotency_uidx ON public.reevizit_refunds USING btree (idempotency_key) WHERE (idempotency_key IS NOT NULL);
-
-CREATE INDEX reevizit_refunds_invoice_idx ON public.reevizit_refunds USING btree (invoice_id, created_at DESC);
-
-CREATE UNIQUE INDEX reevizit_refunds_one_pending_per_payment_uidx ON public.reevizit_refunds USING btree (payment_id) WHERE (status = ANY (ARRAY['requested'::text, 'processing'::text]));
-
-CREATE UNIQUE INDEX reevizit_refunds_provider_refund_id_uidx ON public.reevizit_refunds USING btree (provider_refund_id) WHERE (provider_refund_id IS NOT NULL);
-
-CREATE INDEX reevizit_refunds_reference_idx ON public.reevizit_refunds USING btree (provider_refund_reference);
-
 CREATE OR REPLACE FUNCTION public.reevizit_admin_add_inquiry_note(p_inquiry_id uuid, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -612,7 +612,7 @@ begin
   return jsonb_build_object('inquiry_id', p_inquiry_id, 'created', true);
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_add_project_revision(p_project_id uuid, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -629,7 +629,7 @@ begin
  values(p_project_id,'revision_recorded',btrim(p_note),jsonb_build_object('revision_round',v_project.revision_rounds),p_actor_user_id);
  return to_jsonb(v_project);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_apply_consultation_credit(p_consultation_id uuid, p_project_id uuid, p_actor_user_id uuid)
  RETURNS jsonb
@@ -670,7 +670,7 @@ begin
   'amount_credited_usd',v_consultation.amount_credited_usd,
   'amount_credited_project_currency',v_credit,'credit_status',v_consultation.credit_status);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_apply_consultation_credit(p_consultation_id uuid, p_project_id uuid, p_actor_user_id uuid, p_project_currency text)
  RETURNS jsonb
@@ -699,7 +699,7 @@ begin
  where id=p_consultation_id;
  return v_result||jsonb_build_object('amount_credited_project_currency',v_credit,'project_currency',p_project_currency);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_expense(p_description text, p_category text, p_currency text, p_amount numeric, p_incurred_at date, p_notes text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -721,7 +721,7 @@ begin
  values('expense',v_expense.id,'expense_recorded',jsonb_build_object('currency',p_currency,'amount',p_amount),p_actor_user_id);
  return to_jsonb(v_expense);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_invoice(p_project_id uuid, p_quote_id uuid, p_currency text, p_items jsonb, p_actor_user_id uuid, p_due_date date DEFAULT NULL::date, p_discount numeric DEFAULT 0)
  RETURNS jsonb
@@ -754,7 +754,7 @@ begin
  values('invoice',v_invoice.id,'invoice_created',jsonb_build_object('invoice_number',v_invoice.invoice_number),p_actor_user_id);
  return jsonb_build_object('invoice',to_jsonb(v_invoice));
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_invoice_with_consultation(p_project_id uuid, p_quote_id uuid, p_currency text, p_items jsonb, p_actor_user_id uuid, p_due_date date DEFAULT NULL::date, p_discount numeric DEFAULT 0, p_consultation_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -776,7 +776,7 @@ begin
  end if;
  return jsonb_build_object('invoice',to_jsonb(v_invoice),'consultation_credit',v_credit);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_milestone(p_project_id uuid, p_title text, p_description text, p_target_date date, p_display_order integer, p_actor_user_id uuid)
  RETURNS jsonb
@@ -793,7 +793,7 @@ begin
  values(p_project_id,'milestone_created',v_item.title,jsonb_build_object('milestone_id',v_item.id),p_actor_user_id);
  return to_jsonb(v_item);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_paystack_attempt(p_invoice_id uuid, p_amount numeric, p_idempotency_key text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -833,7 +833,7 @@ begin
  returning * into v_attempt;
  return jsonb_build_object('attempt',to_jsonb(v_attempt),'email',v_project.client_email,'reused',false);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_paystack_refund(p_payment_id uuid, p_amount numeric, p_reason text, p_actor_user_id uuid, p_idempotency_key text)
  RETURNS jsonb
@@ -876,7 +876,7 @@ begin
  return jsonb_build_object('refund',to_jsonb(v_refund),'transaction_reference',v_payment.provider_reference,
   'transaction_id',v_payment.provider_transaction_id,'currency',v_payment.currency,'reused',false);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_project_from_quote(p_quote_id uuid, p_title text, p_target_date date, p_actor_user_id uuid)
  RETURNS jsonb
@@ -898,7 +898,7 @@ begin
  values('quote',v_quote.id,'project_created',jsonb_build_object('project_id',v_project.id,'project_number',v_project.project_number),p_actor_user_id);
  return to_jsonb(v_project);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_project_from_quote_with_consultation(p_quote_id uuid, p_title text, p_target_date date, p_actor_user_id uuid, p_consultation_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -914,7 +914,7 @@ begin
  end if;
  return jsonb_build_object('project',v_project,'consultation_credit',v_credit);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_quote(p_inquiry_id uuid, p_client_name text, p_client_email text, p_currency text, p_title text, p_scope text, p_items jsonb, p_actor_user_id uuid, p_valid_until date DEFAULT NULL::date, p_discount numeric DEFAULT 0)
  RETURNS jsonb
@@ -965,7 +965,7 @@ begin
   return jsonb_build_object('quote',to_jsonb(v_quote),'version',to_jsonb(v_version));
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_quote_full(p_inquiry_id uuid, p_client_name text, p_client_email text, p_currency text, p_title text, p_scope text, p_assumptions text, p_exclusions text, p_estimated_duration text, p_terms text, p_items jsonb, p_actor_user_id uuid, p_valid_until date DEFAULT NULL::date, p_discount numeric DEFAULT 0)
  RETURNS jsonb
@@ -1009,7 +1009,7 @@ begin
  values('quote',v_quote.id,'quote_created',jsonb_build_object('quote_number',v_quote.quote_number,'version',1),p_actor_user_id);
  return jsonb_build_object('quote',to_jsonb(v_quote),'version',to_jsonb(v_version));
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_quote_version(p_quote_id uuid, p_title text, p_scope text, p_items jsonb, p_actor_user_id uuid, p_discount numeric DEFAULT 0)
  RETURNS jsonb
@@ -1048,7 +1048,7 @@ begin
   return jsonb_build_object('quote_id',v_quote.id,'version',to_jsonb(v_version));
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_create_quote_version_full(p_quote_id uuid, p_title text, p_scope text, p_assumptions text, p_exclusions text, p_estimated_duration text, p_terms text, p_items jsonb, p_actor_user_id uuid, p_discount numeric DEFAULT 0)
  RETURNS jsonb
@@ -1080,7 +1080,7 @@ begin
  values('quote',v_quote.id,'quote_version_created',jsonb_build_object('version',v_next),p_actor_user_id);
  return jsonb_build_object('quote_id',v_quote.id,'version',to_jsonb(v_version));
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_expire_quotes(p_actor_user_id uuid DEFAULT NULL::uuid)
  RETURNS integer
@@ -1099,7 +1099,7 @@ begin
  get diagnostics v_count = row_count;
  return v_count;
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_fail_paystack_attempt(p_attempt_id uuid, p_reason text)
  RETURNS void
@@ -1115,7 +1115,7 @@ begin
  from public.reevizit_payment_attempts a
  where a.id=p_attempt_id and a.consultation_id=c.id and c.payment_status='pending';
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_finalize_paystack_attempt(p_attempt_id uuid, p_checkout_url text)
  RETURNS jsonb
@@ -1135,7 +1135,7 @@ begin
  values(v_attempt.invoice_id,v_attempt.consultation_id,v_attempt.id,'paystack','NGN',v_attempt.amount,'active',v_attempt.expires_at);
  return to_jsonb(v_attempt);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_finance_summary(p_from timestamp with time zone, p_to timestamp with time zone)
  RETURNS jsonb
@@ -1180,7 +1180,7 @@ select jsonb_build_object('from',p_from,'to',p_to,'currencies',
 left join refunds r using(currency) left join expenses e using(currency)
 left join outstanding o using(currency);
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_financial_reconciliation()
  RETURNS jsonb
@@ -1293,7 +1293,7 @@ select jsonb_build_object(
 )
 from totals,unresolved,pending_refunds,review_events,combined;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_issue_invoice(p_invoice_id uuid, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1309,7 +1309,7 @@ begin
  values('invoice',p_invoice_id,'invoice_issued',jsonb_build_object('invoice_number',v_invoice.invoice_number),p_actor_user_id);
  return to_jsonb(v_invoice);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_issue_quote(p_quote_id uuid, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1327,7 +1327,7 @@ begin
  values('quote',p_quote_id,'quote_issued',jsonb_build_object('version',v_quote.current_version),p_actor_user_id);
  return to_jsonb(v_quote);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_record_client_acceptance(p_project_id uuid, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1347,7 +1347,7 @@ begin
  values(p_actor_user_id,'project.client_acceptance_recorded','project',p_project_id,jsonb_build_object('note',p_note));
  return to_jsonb(v_project);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_record_fx_rate(p_rate numeric, p_source text, p_observed_at timestamp with time zone, p_is_override boolean, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1368,7 +1368,7 @@ begin
  values('exchange_rate',v_rate.id,'fx_rate_recorded',jsonb_build_object('rate',p_rate,'source',p_source,'observed_at',p_observed_at,'override',p_is_override),p_actor_user_id);
  return to_jsonb(v_rate);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_record_quote_decision(p_quote_id uuid, p_decision text, p_channel text, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1395,7 +1395,7 @@ begin
  values('quote',p_quote_id,'quote_'||p_decision,jsonb_build_object('channel',p_channel,'note',p_note,'version',v_quote.current_version),p_actor_user_id);
  return to_jsonb(v_quote);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_resolve_payment_exception(p_exception_id uuid, p_status text, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1415,7 +1415,7 @@ begin
  values('payment_exception',v_exception.id,'exception_'||p_status,jsonb_build_object('payment_id',v_exception.payment_id,'exception_type',v_exception.exception_type,'note',p_note),p_actor_user_id);
  return to_jsonb(v_exception);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_set_deliverable_links(p_project_id uuid, p_links jsonb, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1438,7 +1438,7 @@ begin
  values(p_project_id,'deliverable_links_updated',jsonb_build_object('count',jsonb_array_length(p_links)),p_actor_user_id);
  return to_jsonb(v_project);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_update_draft_invoice(p_invoice_id uuid, p_due_date date, p_notes text, p_items jsonb, p_discount numeric, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1468,7 +1468,7 @@ begin
  values('invoice',p_invoice_id,'invoice_draft_updated',jsonb_build_object('subtotal',v_subtotal,'discount',p_discount),p_actor_user_id);
  return jsonb_build_object('invoice',to_jsonb(v_invoice));
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_update_inquiry_status(p_inquiry_id uuid, p_status text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1516,7 +1516,7 @@ begin
   return jsonb_build_object('id', v_updated.id, 'reference', v_updated.reference, 'status', v_updated.status, 'updated_at', v_updated.updated_at);
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_update_milestone(p_milestone_id uuid, p_status text, p_target_date date, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1534,7 +1534,7 @@ begin
  values(v_item.project_id,'milestone_updated',v_item.title,jsonb_build_object('milestone_id',v_item.id,'status',p_status),p_actor_user_id);
  return to_jsonb(v_item);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_update_paystack_refund(p_refund_id uuid, p_provider_refund_id text, p_status text)
  RETURNS jsonb
@@ -1556,7 +1556,7 @@ begin
  if not found then raise exception 'Refund request not found' using errcode='P0002'; end if;
  return to_jsonb(v_refund);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_admin_update_project_status(p_project_id uuid, p_status text, p_note text, p_actor_user_id uuid)
  RETURNS jsonb
@@ -1588,7 +1588,7 @@ begin
  values(p_actor_user_id,'project.status_changed','project',p_project_id,jsonb_build_object('from_status',v_previous,'to_status',p_status,'note',p_note));
  return to_jsonb(v_project);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_expire_payment_links()
  RETURNS integer
@@ -1604,7 +1604,7 @@ begin
  where status in ('created','pending') and expires_at<=now();
  return v_count;
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_next_document_number(p_document_type text, p_year integer)
  RETURNS text
@@ -1625,7 +1625,7 @@ begin
   return v_prefix || p_year::text || '-' || lpad(v_number::text, 4, '0');
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_process_paystack_event(p_event_id text, p_event_type text, p_payload_hash text, p_reference text, p_transaction_id text, p_amount numeric, p_currency text, p_received_at timestamp with time zone, p_success boolean)
  RETURNS jsonb
@@ -1761,7 +1761,7 @@ begin
  return jsonb_build_object('status',v_status,'payment_id',v_payment.id,'receipt',case when v_receipt.id is null then null else to_jsonb(v_receipt) end,'exception',v_exception);
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_process_paystack_refund_event(p_event_id text, p_event_type text, p_payload_hash text, p_transaction_reference text, p_refund_reference text, p_amount numeric, p_currency text, p_status text)
  RETURNS jsonb
@@ -1841,7 +1841,7 @@ begin
  values('paystack',p_event_id,p_event_type,true,p_payload_hash,'processed',now());
  return jsonb_build_object('status',v_status,'refund_id',v_refund.id);
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_public_create_consultation_checkout(p_name text, p_email text, p_phone text, p_service_ids uuid[], p_package_ids uuid[], p_idempotency_key text)
  RETURNS jsonb
@@ -1965,7 +1965,7 @@ begin
     'fx_rate',v_rate.rate,'fx_rate_source',v_rate.source,'fx_rate_observed_at',v_rate.observed_at,'reused',false);
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_reject_financial_ledger_mutation()
  RETURNS trigger
@@ -1973,7 +1973,7 @@ CREATE OR REPLACE FUNCTION public.reevizit_reject_financial_ledger_mutation()
  SET search_path TO ''
 AS $function$
 begin raise exception 'Financial ledger records are immutable; use compensating records' using errcode='55000'; end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_reject_immutable_change()
  RETURNS trigger
@@ -1984,7 +1984,7 @@ begin
   raise exception 'This Reevizit record is append-only';
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_reject_update_delete()
  RETURNS trigger
@@ -1995,7 +1995,7 @@ begin
   raise exception 'This record is immutable' using errcode = '55000';
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_snapshot_fx_rate()
  RETURNS trigger
@@ -2013,7 +2013,7 @@ begin
  end if;
  return new;
 end $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_submit_inquiry(p_name text, p_email text, p_phone text, p_brief text, p_service_ids uuid[] DEFAULT '{}'::uuid[])
  RETURNS jsonb
@@ -2060,7 +2060,7 @@ begin
   return jsonb_build_object('id', v_inquiry_id, 'reference', v_reference, 'status', 'pending_review');
 end;
 $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.reevizit_submit_inquiry(p_name text, p_email text, p_phone text, p_brief text, p_service_ids uuid[] DEFAULT '{}'::uuid[], p_package_ids uuid[] DEFAULT '{}'::uuid[])
  RETURNS jsonb
@@ -2164,7 +2164,7 @@ begin
   );
 end;
 $function$
-
+;
 
 CREATE TRIGGER reevizit_audit_log_immutable BEFORE DELETE OR UPDATE ON reevizit_audit_log FOR EACH ROW EXECUTE FUNCTION reevizit_reject_immutable_change();
 
