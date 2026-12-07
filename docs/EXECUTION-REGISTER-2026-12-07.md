@@ -291,4 +291,4 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Re-run the expanded Paystack partial/overpayment/late-payment cases in CI run **#561**.
 
 - [x] Expanded Paystack owner-confirmation cases for partial, overpayment and late payments passed in full CI run **#561**. Webhook-only state remains untouched until owner confirmation; after confirmation each case follows the expected exception behavior.
-- [x] Run **#561** database job passed every isolated migration, accounting, concurrency, expiry, audit, financial lifecycle, inquiry rate-limit and Paystack owner-confirmation test. API syntax/tests passed; the web build/credential scan were still running at the time of this register update.
+- [x] Full GitHub Actions run **#561** completed successfully: API syntax/tests, Next.js production build, public-build credential scan, schema restore, all December 7 migrations, accounting invariants, document-number and quote-revision concurrency, quote-expiry schedule, commercial audit rollback/wrapper tests, financial lifecycle, inquiry rate limits, and Paystack owner-confirmation including partial/overpayment/late exceptions.
