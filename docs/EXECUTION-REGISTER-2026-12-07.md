@@ -20,6 +20,12 @@
 - [x] Fixed settlement history indexing by introducing a tested pure helper and using it in the sync handler.
 - [x] Added regression tests for populated and empty settlement history collections; CI run #47830976870 passed on the commit containing the fix and tests.
 - [x] Re-read live Supabase monetary column precision with read-only `information_schema` queries; inspected payment-related monetary fields use numeric scale 2, confirming the USDT sub-cent precision blocker.
+- [x] Created a proposed Stage 10 release-readiness checklist without inventing Stage 9 scope.
+- [x] Created an owner decision register that separates genuine approval gates from settled decisions.
+- [x] Verified GitHub Actions run #47831401442 (run #357) passed on latest feature head `478dc135563582bb390f9515cf1174ef89fe3b41`.
+- [x] Confirmed Render feature API deployment for code-fix commit `a80b28456ed677aca50846fd18b5abde76a1383c` reached `live`; later documentation-only commits are queued for deployment.
+- [x] Checked Vercel preview for the current feature head. Existing READY preview is for older commit `28cc215`; no deployment exists for current head.
+- [x] Attempted a feature-preview-only Vercel deployment. Vercel rejected deployment creation with HTTP 402 `api-deployments-free-per-day` rate limit and a 24-hour retry window. No plan, billing or project setting was changed.
 - [x] Corrected Stage 1, 2 and 3 checklists to reflect current CI build evidence and retain browser/owner acceptance as outstanding.
 - [x] Corrected Stage 6 checklist to record the two existing Render API services and the real admin/live-verification blockers.
 - [x] Corrected Stage 7 checklist to remove stale claims that Render services do not exist and preserve genuine operational blockers.
@@ -43,7 +49,7 @@
 
 ### Admin and deployment
 - First real owner administrator is not created/verified.
-- Vercel has a READY preview deployment for an earlier feature commit (`28cc215`); a deployment for the current settlement-fix commit has not yet been found. Do not equate the earlier preview with the current feature head.
+- Vercel has a READY preview deployment for an earlier feature commit (`28cc215`); no deployment for the current feature head exists. Manual preview deployment is blocked by Vercel's API deployment free-per-day quota (HTTP 402; retry after 24 hours). Do not change billing or plan settings automatically.
 - Render environment variable names are visible; secret values and exact runtime configuration have not been verified.
 - Browser-based visual and end-to-end acceptance remains outstanding.
 
