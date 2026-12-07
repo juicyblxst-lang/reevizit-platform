@@ -944,7 +944,7 @@ async function handleAdminRequest(request, response, url) {
     if (request.method === "POST" && !id) {
       const input = await readJson(request);
       const items = input.items;
-      const payload = await callAdminRpc("reevizit_admin_create_quote_full", {
+      const payload = await callAdminRpc("reevizit_admin_create_quote_full_audited", {
         p_inquiry_id: input.inquiry_id ?? null, p_client_name: input.client_name,
         p_client_email: input.client_email, p_currency: input.currency, p_title: input.title,
         p_scope: input.scope, p_assumptions: input.assumptions ?? null, p_exclusions: input.exclusions ?? null,
@@ -952,7 +952,6 @@ async function handleAdminRequest(request, response, url) {
         p_items: items, p_actor_user_id: user.id,
         p_valid_until: input.valid_until ?? null, p_discount: input.discount ?? 0,
       });
-      await auditDocument("quote.created", "quote", payload.quote.id, { quote_number: payload.quote.quote_number });
       sendJson(response, 201, payload); return;
     }
     if (id && !UUID_PATTERN.test(id)) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}}); return; }
@@ -967,19 +966,16 @@ async function handleAdminRequest(request, response, url) {
     }
     if (request.method === "POST" && id && action === "versions") {
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_create_quote_version_full",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
-      await auditDocument("quote.version_created","quote",id,{version:result.version.version_number});
+      const result=await callAdminRpc("reevizit_admin_create_quote_version_full_audited",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
       sendJson(response,201,result);return;
     }
     if (request.method === "POST" && id && action === "issue") {
-      const result=await callAdminRpc("reevizit_admin_issue_quote",{p_quote_id:id,p_actor_user_id:user.id});
-      await auditDocument("quote.issued","quote",id,{quote_number:result.quote_number});
+      const result=await callAdminRpc("reevizit_admin_issue_quote_audited",{p_quote_id:id,p_actor_user_id:user.id});
       sendJson(response,200,{quote:result});return;
     }
     if (request.method === "POST" && id && action === "decision") {
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_record_quote_decision",{p_quote_id:id,p_decision:input.decision,p_channel:input.channel,p_note:input.note??null,p_actor_user_id:user.id});
-      await auditDocument("quote.decision_recorded","quote",id,{decision:input.decision,channel:input.channel});
+      const result=await callAdminRpc("reevizit_admin_record_quote_decision_audited",{p_quote_id:id,p_decision:input.decision,p_channel:input.channel,p_note:input.note??null,p_actor_user_id:user.id});
       sendJson(response,200,{quote:result});return;
     }
   }
@@ -1022,8 +1018,7 @@ async function handleAdminRequest(request, response, url) {
     if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"PROJECT_NOT_FOUND",message:"Project not found."}});return;}
     if(request.method==="POST"&&!id){
       const input=await readJson(request);
-      const project=await callAdminRpc("reevizit_admin_create_project_from_quote",{p_quote_id:input.quote_id,p_title:input.title,p_target_date:input.target_date??null,p_actor_user_id:user.id});
-      await auditDocument("project.created","project",project.id,{project_number:project.project_number});
+      const project=await callAdminRpc("reevizit_admin_create_project_from_quote_audited",{p_quote_id:input.quote_id,p_title:input.title,p_target_date:input.target_date??null,p_actor_user_id:user.id});
       sendJson(response,201,{project});return;
     }
     if(request.method==="GET"&&id&&!action){
@@ -1043,14 +1038,12 @@ async function handleAdminRequest(request, response, url) {
     }
     if(request.method==="POST"&&id&&action==="milestones"){
       const input=await readJson(request);
-      const milestone=await callAdminRpc("reevizit_admin_create_milestone",{p_project_id:id,p_title:input.title,p_description:input.description??null,p_target_date:input.target_date??null,p_display_order:input.display_order??0,p_actor_user_id:user.id});
-      await auditDocument("project.milestone_created","project",id,{milestone_id:milestone.id});
+      const milestone=await callAdminRpc("reevizit_admin_create_milestone_audited",{p_project_id:id,p_title:input.title,p_description:input.description??null,p_target_date:input.target_date??null,p_display_order:input.display_order??0,p_actor_user_id:user.id});
       sendJson(response,201,{milestone});return;
     }
     if(request.method==="PATCH"&&id&&action==="milestones"){
       const input=await readJson(request);
-      const milestone=await callAdminRpc("reevizit_admin_update_milestone",{p_milestone_id:input.milestone_id,p_status:input.status,p_target_date:input.target_date??null,p_actor_user_id:user.id});
-      await auditDocument("project.milestone_updated","project",id,{milestone_id:input.milestone_id});
+      const milestone=await callAdminRpc("reevizit_admin_update_milestone_audited",{p_milestone_id:input.milestone_id,p_status:input.status,p_target_date:input.target_date??null,p_actor_user_id:user.id});
       sendJson(response,200,{milestone});return;
     }
     if(request.method==="POST"&&id&&action==="acceptance"){
@@ -1761,9 +1754,8 @@ async function handleAdminRequest(request, response, url) {
       const input=await readJson(request);
       const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
       const result=input.consultation_id
-        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation",{...rpcArgs,p_consultation_id:input.consultation_id})
-        : await callAdminRpc("reevizit_admin_create_invoice",rpcArgs);
-      await auditDocument("invoice.created","invoice",result.invoice.id,{invoice_number:result.invoice.invoice_number,consultation_id:input.consultation_id??null,consultation_credit_applied:result.invoice.consultation_credit_applied??0});
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id})
+        : await callAdminRpc("reevizit_admin_create_invoice_audited",rpcArgs);
       sendJson(response,201,result);return;
     }
     if(request.method==="GET"&&id&&!action){
@@ -1780,8 +1772,7 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response,200,result);return;
     }
     if(request.method==="POST"&&id&&action==="issue"){
-      const invoice=await callAdminRpc("reevizit_admin_issue_invoice",{p_invoice_id:id,p_actor_user_id:user.id});
-      await auditDocument("invoice.issued","invoice",id,{invoice_number:invoice.invoice_number});
+      const invoice=await callAdminRpc("reevizit_admin_issue_invoice_audited",{p_invoice_id:id,p_actor_user_id:user.id});
       sendJson(response,200,{invoice});return;
     }
   }
