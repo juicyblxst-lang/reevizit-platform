@@ -1282,6 +1282,21 @@ async function handleAdminRequest(request, response, url) {
     const result = await databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100");
     sendJson(response, 200, { exceptions: result.data }); return;
   }
+  const consultationCommitmentAllocationMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)\/allocate-commitment$/);
+  if(request.method==="POST"&&consultationCommitmentAllocationMatch){
+    if(!UUID_PATTERN.test(consultationCommitmentAllocationMatch[1])){sendJson(response,404,{error:{code:"EXCEPTION_NOT_FOUND",message:"Payment exception not found."}});return;}
+    const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
+    if(typeof input.note!=="string"||input.note.trim().length<5||input.note.length>1000||
+      typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_COMMITMENT_ALLOCATION",message:"Provide a reason and a valid idempotency key."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_allocate_consultation_commitment",{
+      p_exception_id:consultationCommitmentAllocationMatch[1],p_note:input.note.trim(),
+      p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
+    });
+    sendJson(response,result.reused?200:201,result);return;
+  }
   const exceptionAllocationMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)\/allocate$/);
   if(request.method==="POST"&&exceptionAllocationMatch){
     if(!UUID_PATTERN.test(exceptionAllocationMatch[1])){sendJson(response,404,{error:{code:"EXCEPTION_NOT_FOUND",message:"Payment exception not found."}});return;}
