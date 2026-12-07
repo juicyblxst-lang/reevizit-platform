@@ -34,8 +34,9 @@ export const metadata = {
   description: "Choose a Reevizit Design or Technology service.",
 };
 
-export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ division?: string }> }) {
-  const { division } = await searchParams;
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ division?: string; currency?: string }> }) {
+  const { division, currency } = await searchParams;
+  const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const selectedDivision = division === "design" || division === "technology" ? division : "all";
   const catalogue = await getPublishedCatalogue();
 
@@ -48,9 +49,9 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           <h1>Choose your <em>service.</em></h1>
         </div>
         <nav className="catalogue-filters" aria-label="Filter services by division">
-          <Link aria-current={selectedDivision === "all" ? "page" : undefined} href="/services">All</Link>
-          <Link aria-current={selectedDivision === "design" ? "page" : undefined} href="/services?division=design">Design</Link>
-          <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href="/services?division=technology">Technology</Link>
+          <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
+          <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
+          <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
         </nav>
         {catalogue === null ? (
           <section className="service-empty-state" role="status">
@@ -59,7 +60,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             <Link className="button button-dark" href="/services">Try again</Link>
           </section>
         ) : (
-          <CatalogueBrowser services={catalogue.services} packages={catalogue.packages} exchangeRate={catalogue.exchangeRate} selectedDivision={selectedDivision} />
+          <CatalogueBrowser services={catalogue.services} packages={catalogue.packages} exchangeRate={catalogue.exchangeRate} selectedDivision={selectedDivision} initialCurrency={initialCurrency} />
         )}
       </main>
       <SiteFooter />
