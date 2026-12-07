@@ -112,6 +112,12 @@ These files are present in GitHub but their version is not recorded in the conne
 - This validates the incremental December 7 accounting migrations against the observed pre-accounting Reevizit schema on PostgreSQL 17. It exercises the real pg_cron extension, but the auth/storage objects are minimal test stubs; this is not a full Supabase managed-service integration test.
 - It does **not** prove a clean replay of the missing Stage 7/8 historical migrations.
 
+## Known accounting precision limitation
+
+- NGN and USD use two-decimal precision as expected.
+- USDT is separated into its own chart-of-accounts namespace and trial-balance currency, but the current payment, receipt, journal-line and allocation amount columns/functions still enforce two decimal places. Sub-cent USDT amounts cannot be represented faithfully.
+- Do not treat USDT processing as production-ready for token-level precision until the monetary schema and all amount validation/aggregation functions are upgraded consistently (six decimal places at minimum for the intended networks, with the network/token decimals explicitly defined).
+
 ## Required reconciliation before any production migration
 
 1. Recover the original SQL for the missing database-recorded migrations from their original authoring source or a verified schema/migration archive.
