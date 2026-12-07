@@ -65,13 +65,6 @@ begin
     p_event_id,p_event_type,p_payload_hash,p_reference,p_transaction_id,
     p_amount,p_currency,coalesce(p_received_at,now())
    );
-   insert into public.reevizit_payment_events(
-    provider,provider_event_id,event_type,signature_valid,payload_hash,
-    processing_status,processed_at
-   ) values (
-    'paystack',p_event_id,p_event_type,true,p_payload_hash,
-    'pending_verification',now()
-   );
    return jsonb_build_object(
     'status','pending_verification',
     'verification_id',(select id from public.reevizit_paystack_invoice_verifications
@@ -131,16 +124,8 @@ begin
   set status='confirming'
   where id=v_verification.id;
 
-  -- Remove the pending event marker so the original, fully tested payment processor
-  -- can run atomically. Its injected guard sees status=confirming and permits this call.
-  delete from public.reevizit_payment_events
-  where provider='paystack' and provider_event_id=v_verification.provider_event_id
-    and processing_status='pending_verification';
-
-  if not found then
-    raise exception 'Pending provider event marker is missing' using errcode='55000';
-  end if;
-
+  -- The provider event is intentionally not inserted into the immutable event ledger
+  -- until this confirmation call reaches the original payment processor.
   v_result:=public.reevizit_process_paystack_event(
     v_verification.provider_event_id,
     v_verification.event_type,
