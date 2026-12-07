@@ -25,6 +25,10 @@ create table if not exists public.reevizit_paystack_settlement_ingestions (
   constraint reevizit_settlement_ingestion_counts check(matched_count+unmatched_count<=transaction_count),
   constraint reevizit_settlement_ingestion_recorded check(status<>'recorded' or settlement_id is not null)
 );
+alter table public.reevizit_paystack_settlement_ingestions
+  add column if not exists reviewed_by uuid,
+  add column if not exists reviewed_at timestamptz;
+
 create index if not exists reevizit_paystack_settlement_ingestions_status_idx
   on public.reevizit_paystack_settlement_ingestions(status,imported_at desc);
 alter table public.reevizit_paystack_settlement_ingestions enable row level security;
@@ -130,3 +134,41 @@ $$;
 
 revoke all on function public.reevizit_admin_cash_flow_statement(date,date) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_cash_flow_statement(date,date) to service_role;
+
+
+-- Admins may close a reviewed ingestion exception without creating a ledger posting.
+create or replace function public.reevizit_admin_skip_paystack_settlement_ingestion(
+  p_ingestion_id uuid,
+  p_reason text,
+  p_actor_user_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  v_result jsonb;
+begin
+  if p_ingestion_id is null or p_actor_user_id is null
+    or p_reason is null or length(btrim(p_reason))<5 or length(p_reason)>1000 then
+    raise exception 'A valid ingestion, actor and review reason are required' using errcode='22023';
+  end if;
+
+  update public.reevizit_paystack_settlement_ingestions i
+  set status='skipped',
+      review_reason='Skipped after review: '||btrim(p_reason),
+      reviewed_by=p_actor_user_id,
+      reviewed_at=now(),
+      updated_at=now()
+  where i.id=p_ingestion_id and i.status='needs_review'
+  returning to_jsonb(i) into v_result;
+
+  if v_result is null then
+    raise exception 'Only a settlement ingestion currently marked needs_review can be skipped' using errcode='55000';
+  end if;
+  return v_result;
+end
+$$;
+
+revoke all on function public.reevizit_admin_skip_paystack_settlement_ingestion(uuid,text,uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_skip_paystack_settlement_ingestion(uuid,text,uuid) to service_role;
