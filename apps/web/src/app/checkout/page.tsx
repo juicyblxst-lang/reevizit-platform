@@ -18,9 +18,9 @@ export default async function CheckoutPage({
 
   return (
     <ContentPage
-      eyebrow="CONSULTATION CHECKOUT"
-      title={<>A clear next step.<br /><em>A real conversation.</em></>}
-      intro="Review your selection, see the consultation commitment and choose your preferred payment method."
+      eyebrow="REEVIZIT / CHECKOUT"
+      title={<>Complete your<br /><em>commitment.</em></>}
+      intro="Review the amount and complete your 10% consultation commitment."
     >
       <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} />
     </ContentPage>
