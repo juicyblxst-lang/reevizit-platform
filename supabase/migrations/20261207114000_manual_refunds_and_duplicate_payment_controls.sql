@@ -304,7 +304,7 @@ begin
   ) values('paystack',p_event_id,p_event_type,true,p_payload_hash,'processed',now());
   return jsonb_build_object('status',v_status,'refund_id',v_refund.id);
 end
-$;
+$$;
 
 revoke all on function public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)
   from public,anon,authenticated;
