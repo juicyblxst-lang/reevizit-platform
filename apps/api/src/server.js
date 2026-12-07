@@ -1265,9 +1265,10 @@ async function handleAdminRequest(request, response, url) {
       loadAllRows("reevizit_paystack_settlement_payments?select=payment_id&order=payment_id.asc",20000,"settlement allocation"),
       loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&order=imported_at.asc",10000,"settlement ingestion"),
     ]);
-    const settlementReferences=new Set(existingSettlements.data.map(row=>row.settlement_reference));
-    const allocatedPaymentIds=new Set(existingAllocations.data.map(row=>row.payment_id));
-    const ingestionByProviderId=new Map(existingIngestions.data.map(row=>[String(row.provider_settlement_id),row]));
+    // loadAllRows returns plain arrays, not PostgREST { data } envelopes.
+    const settlementReferences=new Set(existingSettlements.map(row=>row.settlement_reference));
+    const allocatedPaymentIds=new Set(existingAllocations.map(row=>row.payment_id));
+    const ingestionByProviderId=new Map(existingIngestions.map(row=>[String(row.provider_settlement_id),row]));
     const results=[];
     for(const providerSettlement of settlementRows){
       const providerId=String(providerSettlement.id??"");
