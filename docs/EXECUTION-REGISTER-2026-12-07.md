@@ -259,3 +259,13 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Added `scripts/check-public-build-secrets.mjs`, which recursively scans generated `.next/static` assets for recognizable Paystack secret-key material, Supabase secret-key material and JWTs whose decoded role is `service_role`.
 - [x] Wired the check immediately after the web production build in GitHub Actions.
 - [ ] Latest CI run must pass before this guard is marked verified. This is a targeted client-build guard, not a substitute for a full repository/history secret scanner or deployed-environment audit.
+
+
+## Transactional commercial audit implementation
+
+- [x] Added forward-only migration `20261207122000_transactional_commercial_audit_wrappers.sql`. It delegates business rules to the existing quote, project, milestone and invoice RPCs, then inserts the corresponding general audit row inside the same PostgreSQL transaction.
+- [x] Covered quote create/version/issue/decision (including expired-quote decision branch), project create, milestone create/update, invoice create (with and without consultation credit), and invoice issue.
+- [x] Kept the existing project status RPC unchanged because it already writes `project.status_changed` atomically; removed the duplicate post-RPC API audit insert.
+- [x] Updated API mutation routes to call the transactional wrappers and removed their now-redundant second-request audit writes.
+- [x] Added an isolated rollback test: an intentional audit insert failure during quote revision must roll back the version row, quote current_version and document activity together.
+- [ ] New CI run must pass before the wrappers are considered verified. Historical migration source gaps remain; wrappers deliberately delegate to the currently captured RPC contracts rather than replacing the historical function bodies.
