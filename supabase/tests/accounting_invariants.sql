@@ -148,7 +148,7 @@ $$;
 
 
 -- USDT posts only to its own chart of accounts and remains separate from USD.
-do $
+do $$
 declare
   v_source uuid:=gen_random_uuid();
   v_result jsonb;
@@ -186,6 +186,6 @@ begin
     raise exception 'USDT journal leaked into USD or did not post correctly';
   end if;
 end
-$;
+$$;
 
 rollback;
