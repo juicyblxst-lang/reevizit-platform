@@ -203,6 +203,7 @@ The older next-work items above have since been completed in the feature branch.
 - [x] Paystack invoice webhook owner-confirmation flow; successful invoice events remain pending until explicit owner confirmation.
 - [x] Expanded Paystack lifecycle tests cover no pre-confirmation invoice/payment/receipt changes, duplicate webhook/confirmation idempotency, partial payment, overpayment and late payment exception routing.
 - [x] Transactional commercial audit wrappers cover quote create/version/issue/decision, project create, milestone create/update, invoice create (including consultation-aware) and invoice issue.
+- [x] Catalogue service/package create and update routes also use transaction-wrapped audit RPCs; the catalogue audit integration tests passed.
 - [x] Project status and client-acceptance audit events are written by their existing database RPCs in the mutation transaction; duplicate API-level audit writes were removed.
 - [x] Audit sink failure regression proves quote revision, quote version and document activity roll back together.
 - [x] Concurrent document numbering (32 sessions) and concurrent quote revision (two sessions) regression tests.
