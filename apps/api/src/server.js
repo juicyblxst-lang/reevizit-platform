@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { createHash, createHmac } from "node:crypto";
-import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
+import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, hasAcceptedConsultationCommitmentTerms } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
@@ -403,7 +403,7 @@ async function handlePublicRequest(request, response, url) {
       return true;
     }
     const input = await readJson(request);
-    if (input.commitmentTermsAccepted !== true || input.commitmentTermsVersion !== CONSULTATION_COMMITMENT_TERMS_VERSION) {
+    if (!hasAcceptedConsultationCommitmentTerms(input)) {
       sendJson(response, 422, { error: { code: "CONSULTATION_TERMS_REQUIRED", message: "Please review and accept the consultation commitment terms before continuing." } });
       return true;
     }
