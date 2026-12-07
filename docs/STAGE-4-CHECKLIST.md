@@ -31,6 +31,7 @@
 - [x] SQL integration tests cover threshold, rolling-window expiry, storage cap, malformed digest and permissions.
 - [x] Feature-branch CI includes the inquiry rate-limit SQL integration test.
 - [x] Public catalogue and inquiry UI call same-origin `/api/v1/*` routes.
+- [x] Admin catalogue create/update API routes now use transaction-wrapped database RPCs that persist catalogue changes and general audit events atomically.
 
 ## Remaining
 - [ ] Apply the rate-limit migration only after the shared Supabase migration-history issue is resolved and the owner authorizes the live database change.
