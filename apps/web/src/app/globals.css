@@ -770,3 +770,75 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 .catalogue-service-card { border-top: 2px solid rgba(255,109,41,0); }
 .catalogue-service-card:hover { border-top-color: #FF6D29; }
 .currency-rate-note { color: #8A8A8A; font-size: 9px; }
+
+/* Public-facing pages use the new identity at every viewport.
+   Admin routes do not render .site-shell and retain their existing theme. */
+body:has(.site-shell) {
+  background: #161316;
+  color: #F3F3F0;
+  color-scheme: dark;
+  --ink: #F3F3F0;
+  --paper: #161316;
+  --surface: #202020;
+  --accent: #FF6D29;
+  --muted: #8A8A8A;
+  --line: rgba(255,255,255,.12);
+}
+.site-shell .primary-nav a:hover,
+.site-shell .text-link:hover,
+.site-shell a:focus-visible,
+.site-shell button:focus-visible,
+.site-shell input:focus-visible,
+.site-shell textarea:focus-visible,
+.site-shell select:focus-visible {
+  outline-color: #FF6D29;
+}
+.site-shell .primary-nav a:hover,
+.site-shell .text-link:hover { color: #FF6D29; }
+.site-shell .skip-link { background: #FF6D29; color: #161316; }
+.site-shell .brand-mark { border-radius: 9px; }
+.site-shell .home-editorial { background: #161316; }
+.site-shell .contact-band { background: #FF6D29; color: #161316; }
+.site-shell .inquiry-status { background: #202020; color: #B7B3B7; }
+.site-shell .form-field,
+.site-shell .service-choice legend { color: #F3F3F0; }
+.site-shell .form-field input,
+.site-shell .form-field textarea,
+.site-shell .checkout-fields-grid input { background: #161316; color: #F3F3F0; border-color: rgba(255,255,255,.18); }
+.site-shell .form-field input:focus-visible,
+.site-shell .form-field textarea:focus-visible,
+.site-shell .service-option input:focus-visible { outline-color: #FF6D29; }
+.site-shell .service-option input,
+.site-shell .catalogue-service-action input { accent-color: #FF6D29; }
+.site-shell .inquiry-form-notice,
+.site-shell .checkout-fee,
+.site-shell .checkout-provider-details { background: #202020; color: #B7B3B7; }
+.site-shell .checkout-reassurance > span { background: #FF6D29; color: #161316; }
+.site-shell .checkout-fee > div strong,
+.site-shell .checkout-reassurance strong { color: #F3F3F0; }
+.site-shell .checkout-provider-option { border-color: rgba(255,255,255,.2); }
+.site-shell .checkout-provider-option.is-selected { border-color: #FF6D29; box-shadow: inset 0 0 0 1px #FF6D29; }
+.site-shell .checkout-radio { border-color: #FF6D29; }
+.site-shell .checkout-radio i { background: #FF6D29; }
+.site-shell .checkout-summary-due { background: rgba(255,109,41,.1); }
+.site-shell .checkout-summary-due > strong { color: #FF6D29; }
+.site-shell .catalogue-filters a[aria-current="page"] { background: rgba(255,109,41,.12); color: #F3F3F0; border-color: #FF6D29; }
+.site-shell .catalogue-service-action { background: rgba(255,255,255,.03); color: #F3F3F0; border-color: rgba(255,255,255,.22); }
+.site-shell .catalogue-service-action.is-selected { background: #FF6D29; color: #161316; border-color: #FF6D29; }
+.site-shell .catalogue-service-card.is-selected { border-color: #FF6D29; box-shadow: inset 0 0 0 1px #FF6D29; }
+.site-shell .catalogue-selection-bar-pro { background: rgba(32,32,32,.94); }
+.site-shell .checkout-confirmation-icon { background: #FF6D29; color: #161316; }
+@media (max-width: 680px) {
+  body:has(.site-shell) { background: #161316; }
+  .site-shell .site-header { height: 68px; padding-inline: 18px; }
+  .site-shell .header-cta { padding: 10px 12px; font-size: 10px; }
+  .site-shell .brand { font-size: 17px; }
+  .site-shell .brand-mark { width: 29px; height: 29px; }
+  .site-shell .mobile-menu nav { background: #202020; color: #F3F3F0; border: 1px solid rgba(255,255,255,.15); }
+  .site-shell .content-page { padding-top: 54px; }
+  .site-shell .content-page h1 { font-size: clamp(42px,11vw,64px); letter-spacing: -.075em; }
+  .site-shell .catalogue-professional { padding-bottom: 130px; }
+  .site-shell .catalogue-service-card,
+  .site-shell .catalogue-bundle-card { background: #202020; border-color: rgba(255,255,255,.12); }
+  .site-shell .catalogue-selection-bar-pro { background: rgba(32,32,32,.96); }
+}
