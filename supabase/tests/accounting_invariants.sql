@@ -304,3 +304,26 @@ end
 $$;
 
 rollback;
+
+
+-- Consultation checkout must persist the exact terms version accepted by the customer.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_payment_attempts'
+      and column_name='commitment_terms_version'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_payment_attempts'
+      and column_name='commitment_terms_accepted_at'
+  ) then
+    raise exception 'Consultation commitment acceptance evidence columns are missing';
+  end if;
+  if to_regprocedure('public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)') is null then
+    raise exception 'Consultation checkout does not require the versioned commitment acceptance';
+  end if;
+  if to_regprocedure('public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text)') is not null then
+    raise exception 'Legacy consultation checkout signature remains callable';
+  end if;
+end $$;
