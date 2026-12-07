@@ -37,7 +37,7 @@ begin
 
     if (new.status='refunded_partially'
         and v_total_refunded>0 and v_total_refunded<old.amount_applied)
-      or (new.status='refunded_fully' and v_total_refunded>=old.amount_applied) then
+      or (new.status='refunded_fully' and old.amount_applied>0 and v_total_refunded=old.amount_applied) then
       return new;
     end if;
   end if;
