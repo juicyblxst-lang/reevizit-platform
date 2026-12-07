@@ -22,7 +22,7 @@ async function api(path:string,init:RequestInit={}) {
  if(!response.ok) throw new Error(body?.error?.message??"The request could not be completed.");
  return body;
 }
-const money=(amount:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0);
+const money=(amount:number,currency:string)=>currency==="USDT"?"USDT "+(Number(amount)||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}):new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0);
 
 function parseStatementCsv(input:string){
  const rows:string[][]=[];let row:string[]=[];let field="";let quoted=false;
@@ -329,10 +329,10 @@ export default function AdminFinancePage(){
     <h2>Bank statement reconciliation</h2>
     <p>Import a CSV statement, then match exact amount, currency and reference against receipts, refunds or Paystack settlement deposits. Re-imported rows with a bank-supplied external transaction ID are deduplicated per account; rows without one remain available for manual review.</p>
     <form className={styles.financeForm} onSubmit={importStatement}>
-     <label>Bank account<select value={statementAccount} onChange={e=>{setStatementAccount(e.target.value);setStatementCurrency(e.target.value==="6010"?"USD":"NGN");}}>
-      <option value="1010">Bank · NGN</option><option value="1000">Cash · NGN</option><option value="6010">Bank · USD</option><option value="6000">Cash · USD</option>
+     <label>Bank account<select value={statementAccount} onChange={e=>{setStatementAccount(e.target.value);setStatementCurrency(e.target.value==="6010"||e.target.value==="6000"?"USD":e.target.value==="10010"||e.target.value==="10000"?"USDT":"NGN");}}>
+      <option value="1010">Bank · NGN</option><option value="1000">Cash · NGN</option><option value="6010">Bank · USD</option><option value="6000">Cash · USD</option><option value="10010">Bank · USDT</option><option value="10000">Cash · USDT</option>
      </select></label>
-     <label>Currency<select value={statementCurrency} onChange={e=>setStatementCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
+     <label>Currency<select value={statementCurrency} onChange={e=>setStatementCurrency(e.target.value)}><option>NGN</option><option>USD</option><option>USDT</option></select></label>
      <label>Statement start<input type="date" value={statementFrom} onChange={e=>setStatementFrom(e.target.value)}/></label>
      <label>Statement end<input type="date" value={statementTo} onChange={e=>setStatementTo(e.target.value)}/></label>
      <label>Source filename<input maxLength={255} value={statementFilename} onChange={e=>setStatementFilename(e.target.value)} placeholder="e.g. December statement.csv"/></label>
@@ -399,7 +399,7 @@ export default function AdminFinancePage(){
     <section className={styles.financeCard}><h2>Record expense</h2><form className={styles.financeForm} onSubmit={addExpense}>
      <label>Description<input required minLength={2} maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
      <label>Category<input required minLength={2} maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>
-     <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
+     <label>Currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option>NGN</option><option>USD</option><option>USDT</option></select></label>
      <label>Amount<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
      <label>Date incurred<input required type="date" value={incurredAt} onChange={e=>setIncurredAt(e.target.value)}/></label>
      <label>Notes<textarea maxLength={3000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
