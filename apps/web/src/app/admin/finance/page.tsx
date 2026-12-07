@@ -71,6 +71,7 @@ export default function AdminFinancePage(){
  const [fxRates,setFxRates]=useState<FxRate[]>([]);
  const [reconciliation,setReconciliation]=useState<Reconciliation|null>(null);
  const [accounting,setAccounting]=useState<Accounting|null>(null);
+ const [accountingReports,setAccountingReports]=useState<any|null>(null);
  const [bankReconciliation,setBankReconciliation]=useState<BankReconciliation|null>(null);
  const [reconciliationRuns,setReconciliationRuns]=useState<ReconciliationRun[]>([]);
  const [fxRate,setFxRate]=useState("");
@@ -127,11 +128,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData,reportData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs")
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to))
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -349,6 +350,13 @@ export default function AdminFinancePage(){
     <table className={styles.financeTable}><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Debits</th><th>Credits</th><th>Balance</th></tr></thead><tbody>
      {accounting.trial_balance.map(item=><tr key={item.account_code}><td>{item.account_code} · {item.account_name}</td><td>{item.account_type}</td><td>{item.currency}</td><td>{money(Number(item.debit_total),item.currency)}</td><td>{money(Number(item.credit_total),item.currency)}</td><td>{money(Number(item.normal_balance_amount),item.currency)}</td></tr>)}
     </tbody></table>
+    {accountingReports&&<>
+      <h3>Balance sheet · as of {accountingReports.balance_sheet.as_of}</h3>
+      <table className={styles.financeTable}><thead><tr><th>Currency</th><th>Assets</th><th>Liabilities</th><th>Equity + current earnings</th><th>Difference</th><th>Status</th></tr></thead><tbody>{accountingReports.balance_sheet.currencies.map((item:any)=><tr key={item.currency}><td>{item.currency}</td><td>{money(Number(item.assets),item.currency)}</td><td>{money(Number(item.liabilities),item.currency)}</td><td>{money(Number(item.total_equity),item.currency)}</td><td>{money(Number(item.difference),item.currency)}</td><td>{item.balanced?"Balanced":"Review"}</td></tr>)}</tbody></table>
+      <h3>Accounts receivable aging · as of {accountingReports.receivables_aging.as_of}</h3>
+      <table className={styles.financeTable}><thead><tr><th>Currency</th><th>Current</th><th>1–30 days</th><th>31–60 days</th><th>61–90 days</th><th>90+ days</th><th>Total outstanding</th></tr></thead><tbody>{accountingReports.receivables_aging.currencies.map((item:any)=><tr key={item.currency}><td>{item.currency}</td><td>{money(Number(item.current),item.currency)}</td><td>{money(Number(item.days_1_30),item.currency)}</td><td>{money(Number(item.days_31_60),item.currency)}</td><td>{money(Number(item.days_61_90),item.currency)}</td><td>{money(Number(item.days_90_plus),item.currency)}</td><td>{money(Number(item.total),item.currency)}</td></tr>)}</tbody></table>
+      {accountingReports.receivables_aging.invoices.length>0&&<table className={styles.financeTable}><thead><tr><th>Invoice</th><th>Client</th><th>Due</th><th>Bucket</th><th>Outstanding</th></tr></thead><tbody>{accountingReports.receivables_aging.invoices.map((item:any)=><tr key={item.invoice_id}><td>{item.invoice_number}</td><td>{item.client_name}<br/>{item.client_email}</td><td>{item.due_date??"—"}</td><td>{item.aging_bucket}</td><td>{money(Number(item.outstanding),item.currency)}</td></tr>)}</tbody></table>}
+     </>}
     <h3>Recent journal entries</h3>
     {accounting.journals.length===0?<p>No journals posted yet.</p>:<table className={styles.financeTable}><thead><tr><th>Entry</th><th>Source</th><th>Description</th><th>Currency</th><th>Status</th><th>Date</th></tr></thead><tbody>
      {accounting.journals.map(item=><tr key={item.id}><td>{item.entry_number}</td><td>{item.source_type} · {item.source_event}</td><td>{item.description}</td><td>{item.currency}</td><td>{item.status}</td><td>{new Date(item.effective_at).toLocaleString()}</td></tr>)}
