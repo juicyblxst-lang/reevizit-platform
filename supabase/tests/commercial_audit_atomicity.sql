@@ -143,6 +143,6 @@ begin
     raise exception 'One or more commercial mutation wrappers did not write exactly one audit event';
   end if;
 end
-$;
+$$;
 
 rollback;
