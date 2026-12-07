@@ -1129,6 +1129,10 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity});
     return;
   }
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/accounting/reconciliation-runs"){
+    const result=await databaseGet("reevizit_accounting_reconciliation_runs?select=id,reconciliation_day,run_at,status,report&order=run_at.desc&limit=90");
+    sendJson(response,200,{runs:result.data});return;
+  }
   if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/manual-payments") {
     const input=await readJson(request);
     if(!UUID_PATTERN.test(input.invoice_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
