@@ -1,6 +1,10 @@
+-- Consultation commitment refundability was not agreed as a blanket policy.
+-- Restore the existing admin-controlled Paystack refund behavior; do not auto-refund or auto-forfeit.
 create or replace function public.reevizit_admin_create_paystack_refund(
  p_payment_id uuid,p_amount numeric,p_reason text,p_actor_user_id uuid,p_idempotency_key text
-) returns jsonb language plpgsql set search_path=''
+) returns jsonb
+language plpgsql
+set search_path=''
 as $function$
 declare v_payment public.reevizit_payments;v_refund public.reevizit_refunds;v_reserved numeric(18,2);
 begin
