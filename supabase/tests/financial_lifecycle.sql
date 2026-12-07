@@ -380,7 +380,7 @@ begin
     v_actor,'ci-paystack-refund-0001'
   );
   v_paystack_refund_id:=(v_paystack_refund->'refund'->>'id')::uuid;
-  v_paystack_refund_reference:=v_paystack_refund->'refund'->>'provider_refund_reference';
+  v_paystack_refund_reference:='CI-PS-REFUND-ID-1';
   if v_paystack_refund_id is null or coalesce((v_paystack_refund->>'reused')::boolean,true) then
     raise exception 'Paystack refund request was not created';
   end if;
