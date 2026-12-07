@@ -49,19 +49,19 @@ begin
     raise exception 'Successful quote revision must produce exactly one audit event';
   end if;
 
-  create function pg_temp.reject_quote_revision_audit()
-  returns trigger language plpgsql as $trigger$
-  begin
-    if new.action='quote.version_created' then
-      raise exception 'intentional audit sink failure for rollback test';
-    end if;
-    return new;
-  end
-  $trigger$;
+  execute $ddl$
+    create function pg_temp.reject_quote_revision_audit()
+    returns trigger language plpgsql as $trigger$
+    begin
+      if new.action='quote.version_created' then
+        raise exception 'intentional audit sink failure for rollback test';
+      end if;
+      return new;
+    end
+    $trigger$
+  $ddl$;
 
-  create trigger ci_reject_quote_revision_audit
-  before insert on public.reevizit_audit_log
-  for each row execute function pg_temp.reject_quote_revision_audit();
+  execute 'create trigger ci_reject_quote_revision_audit before insert on public.reevizit_audit_log for each row execute function pg_temp.reject_quote_revision_audit()';
 
   begin
     perform public.reevizit_admin_create_quote_version_full_audited(
@@ -73,7 +73,8 @@ begin
     v_rejected:=true;
   end;
 
-  drop trigger ci_reject_quote_revision_audit on public.reevizit_audit_log;
+  execute 'drop trigger ci_reject_quote_revision_audit on public.reevizit_audit_log';
+  execute 'drop function pg_temp.reject_quote_revision_audit()';
 
   if not v_rejected then
     raise exception 'Audit sink failure did not abort the quote revision';
