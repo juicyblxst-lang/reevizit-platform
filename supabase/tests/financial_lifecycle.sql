@@ -535,6 +535,15 @@ begin
     raise exception 'A previously forfeited commitment was forfeited a second time';
   end if;
 
+  if not exists(
+    select 1 from cron.job
+    where jobname='reevizit-accounting-reconciliation-daily'
+      and schedule='0 1 * * *'
+      and command like '%reevizit_run_scheduled_accounting_reconciliation%'
+  ) then
+    raise exception 'Daily reconciliation was not scheduled for 02:00 Africa/Lagos';
+  end if;
+
   -- The scheduled reconciliation entry point must execute and persist its run.
   perform public.reevizit_run_scheduled_accounting_reconciliation();
   if not exists(
