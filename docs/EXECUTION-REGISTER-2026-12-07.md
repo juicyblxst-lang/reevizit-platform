@@ -207,3 +207,18 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Immediate next engineering task remains the Stage 8 Paystack invoice webhook/manual-confirmation mismatch. The current webhook still settles invoices before owner confirmation; do not mark Stage 8 complete until the forward-only correction, owner confirmation action and isolated lifecycle tests pass.
 - [ ] Continue independent Stage 5/7 audit atomicity, Stage 7 authorization/concurrency tests, Stage 5 secret-exposure audit and schedule verification.
 - [ ] All browser, owner, credential, shared-database, migration-recovery and production-release gates remain open as recorded in the independent checklist audit.
+
+
+## Stage 8 — Paystack invoice manual-confirmation correction
+
+- [x] Added forward-only migration `20261207120000_paystack_invoice_owner_confirmation.sql`; successful invoice webhooks now create pending verification records without inserting posted payments/receipts/journals or changing invoice balances/status.
+- [x] Added owner confirmation RPC `reevizit_admin_confirm_paystack_invoice_payment`, locking the pending record and invoking the existing payment processor transactionally only after confirmation.
+- [x] Pending webhook evidence is kept outside the immutable posted event ledger; retries reuse the same pending record. After confirmation, the existing event ledger handles subsequent duplicate notifications.
+- [x] Added admin API list/confirm routes protected by the existing trusted admin session.
+- [x] Added finance UI queue and explicit confirmation prompt.
+- [x] Added `supabase/tests/paystack_owner_confirmation.sql` and wired it into feature database CI.
+- [x] Test covers no webhook-only invoice settlement, no payment/receipt before owner confirmation, repeated pending notification idempotency, owner confirmation exactly once, and audit evidence.
+- [x] Existing financial lifecycle suite passed, including consultation commitment handling. The new interception applies only to invoice attempts; consultation commitments retain the approved flow.
+- [x] GitHub Actions Reevizit checks **#47876992869 (run #475)** passed on commit `ab5a906a3e2ddabe0403bf001fed30235b80b434`: API syntax, API tests, Next.js build, isolated PostgreSQL migrations, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new owner-confirmation test.
+- [ ] Deployed feature environment acceptance remains pending the authorized migration, verified owner admin login and Paystack sandbox credentials/callback setup.
+- [ ] Live Supabase remains untouched; no production deployment, merge, credential changes or live payment activation performed.
