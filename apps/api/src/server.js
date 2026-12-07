@@ -1835,9 +1835,10 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Check the service name, division, slug, summary and price range." } });
       return;
     }
-    const created = await databaseWrite("reevizit_catalogue_services", "POST", payload);
-    const service = created[0];
-    await writeAudit(user.id, "catalogue.service_created", "catalogue_service", service.id, { slug: service.slug, division: service.division });
+    const service = await callAdminRpc("reevizit_admin_create_catalogue_service_audited", {
+      p_payload: payload, p_actor_user_id: user.id,
+      p_metadata: { slug: payload.slug, division: payload.division },
+    });
     sendJson(response, 201, { service });
     return;
   }
@@ -1854,9 +1855,10 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Check the package name, summary, scope and price range." } });
       return;
     }
-    const created = await databaseWrite("reevizit_catalogue_packages", "POST", { ...payload, service_id: serviceId });
-    const item = created[0];
-    await writeAudit(user.id, "catalogue.package_created", "catalogue_package", item.id, { service_id: serviceId });
+    const item = await callAdminRpc("reevizit_admin_create_catalogue_package_audited", {
+      p_service_id: serviceId, p_payload: payload, p_actor_user_id: user.id,
+      p_metadata: { service_id: serviceId },
+    });
     sendJson(response, 201, { package: item });
     return;
   }
@@ -1873,13 +1875,11 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Provide valid package fields to update." } });
       return;
     }
-    const updated = await databaseWrite(`reevizit_catalogue_packages?id=eq.${id}`, "PATCH", { ...payload, updated_at: new Date().toISOString() });
-    if (!updated.length) {
-      sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
-      return;
-    }
-    await writeAudit(user.id, "catalogue.package_updated", "catalogue_package", id, { fields: Object.keys(payload) });
-    sendJson(response, 200, { package: updated[0] });
+    const item = await callAdminRpc("reevizit_admin_update_catalogue_package_audited", {
+      p_package_id: id, p_payload: payload, p_actor_user_id: user.id,
+      p_metadata: { fields: Object.keys(payload) },
+    });
+    sendJson(response, 200, { package: item });
     return;
   }
 
@@ -1895,13 +1895,11 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Provide valid service fields to update." } });
       return;
     }
-    const updated = await databaseWrite(`reevizit_catalogue_services?id=eq.${id}`, "PATCH", { ...payload, updated_at: new Date().toISOString() });
-    if (!updated.length) {
-      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
-      return;
-    }
-    await writeAudit(user.id, "catalogue.service_updated", "catalogue_service", id, { fields: Object.keys(payload) });
-    sendJson(response, 200, { service: updated[0] });
+    const service = await callAdminRpc("reevizit_admin_update_catalogue_service_audited", {
+      p_service_id: id, p_payload: payload, p_actor_user_id: user.id,
+      p_metadata: { fields: Object.keys(payload) },
+    });
+    sendJson(response, 200, { service });
     return;
   }
 
