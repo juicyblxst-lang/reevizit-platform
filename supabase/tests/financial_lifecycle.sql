@@ -163,12 +163,12 @@ begin
 
   v_rejected:=false;
   begin
-    update public.reevizit_payments set status='confirmed' where id=v_payment;
+    update public.reevizit_payments set status='refunded_partially' where id=v_payment;
   exception when sqlstate '55000' then
     v_rejected:=true;
   end;
   if not v_rejected then
-    raise exception 'Refunded payment status was allowed to move backwards';
+    raise exception 'Immutable payment status mutation was not blocked';
   end if;
 
   v_statement:=public.reevizit_admin_import_bank_statement(
@@ -186,7 +186,7 @@ begin
     raise exception 'Bank statement refund matching failed';
   end if;
 
-  -- Complete the remaining refund and verify the one-way partial-to-full status transition.
+  -- Complete the remaining refund while preserving the immutable original payment record.
   v_refund_full:=public.reevizit_admin_record_manual_refund(
     v_payment,300,'bank_transfer','CI-MANUAL-REFUND-2',
     'Automated full refund completion test',now(),v_actor,'ci-manual-refund-0002'
