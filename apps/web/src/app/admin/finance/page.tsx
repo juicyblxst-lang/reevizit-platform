@@ -326,13 +326,13 @@ export default function AdminFinancePage(){
     <section className={styles.financeCard}><h2>Record offline payment</h2>
      <p>Use this for a bank transfer, cash or POS payment already received. It creates a payment record and official receipt, and updates the invoice balance.</p>
      <form className={styles.financeForm} onSubmit={recordManualPayment}>
-      <label>Open invoice<select required value={manualInvoice} onChange={e=>{setManualInvoice(e.target.value);const selected=invoices.find(i=>i.id===e.target.value);if(selected)setManualCurrency(selected.currency);}}><option value="">Choose invoice</option>{invoices.filter(i=>["issued","partially_paid","overdue"].includes(i.status)).map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {i.status} · {money(Number(i.total)-Number(i.amount_paid),i.currency)}</option>)}</select></label>
-      <label>Amount<input required type="number" min="0.01" step="0.01" value={manualAmount} onChange={e=>setManualAmount(e.target.value)}/></label>
-      <label>Currency<select value={manualCurrency} onChange={e=>setManualCurrency(e.target.value)}><option>NGN</option><option>USD</option></select></label>
-      <label>Method<select value={manualMethod} onChange={e=>setManualMethod(e.target.value)}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select></label>
-      <label>Bank / transaction reference<input maxLength={160} value={manualReference} onChange={e=>setManualReference(e.target.value)} placeholder="Optional reference"/></label>
-      <label>Date received<input required type="datetime-local" value={manualReceivedAt} onChange={e=>setManualReceivedAt(e.target.value)}/></label>
-      <label>Internal note<textarea maxLength={2000} value={manualNotes} onChange={e=>setManualNotes(e.target.value)}/></label>
+      <label>Open invoice<select required value={manualInvoice} onChange={e=>{setManualInvoice(e.target.value);setManualPaymentKey(null);const selected=invoices.find(i=>i.id===e.target.value);if(selected)setManualCurrency(selected.currency);}}><option value="">Choose invoice</option>{invoices.filter(i=>["issued","partially_paid","overdue"].includes(i.status)).map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {i.status} · {money(Number(i.total)-Number(i.amount_paid),i.currency)}</option>)}</select></label>
+      <label>Amount<input required type="number" min="0.01" step="0.01" value={manualAmount} onChange={e=>{setManualAmount(e.target.value);setManualPaymentKey(null);}}/></label>
+      <label>Currency<select value={manualCurrency} onChange={e=>{setManualCurrency(e.target.value);setManualPaymentKey(null);}}><option>NGN</option><option>USD</option></select></label>
+      <label>Method<select value={manualMethod} onChange={e=>{setManualMethod(e.target.value);setManualPaymentKey(null);}}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select></label>
+      <label>Bank / transaction reference<input maxLength={160} value={manualReference} onChange={e=>{setManualReference(e.target.value);setManualPaymentKey(null);}} placeholder="Optional reference"/></label>
+      <label>Date received<input required type="datetime-local" value={manualReceivedAt} onChange={e=>{setManualReceivedAt(e.target.value);setManualPaymentKey(null);}}/></label>
+      <label>Internal note<textarea maxLength={2000} value={manualNotes} onChange={e=>{setManualNotes(e.target.value);setManualPaymentKey(null);}}/></label>
       <button className={styles.primaryButton} disabled={busy||!manualInvoice}>Record payment and issue receipt</button>
      </form>
     </section>
