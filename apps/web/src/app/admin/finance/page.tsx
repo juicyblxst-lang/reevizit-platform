@@ -105,6 +105,7 @@ export default function AdminFinancePage(){
  const [statementTo,setStatementTo]=useState(new Date().toISOString().slice(0,10));
  const [statementFilename,setStatementFilename]=useState("");
  const [statementCsv,setStatementCsv]=useState("");
+ const [statementIgnoreNotes,setStatementIgnoreNotes]=useState<Record<string,string>>({});
  const [settlementReference,setSettlementReference]=useState("");
  const [settlementGross,setSettlementGross]=useState("");
  const [settlementFees,setSettlementFees]=useState("");
@@ -178,6 +179,15 @@ export default function AdminFinancePage(){
   await run(async()=>{
    await api("/finance/statement-lines/"+id+"/auto-match",{method:"POST",body:"{}"});
    setNotice("Statement line matched to its exact financial reference.");
+  });
+ }
+ async function ignoreStatementLine(id:string){
+  const reason=(statementIgnoreNotes[id]??"").trim();
+  if(reason.length<5)return;
+  await run(async()=>{
+   await api("/finance/statement-lines/"+id+"/ignore",{method:"POST",body:JSON.stringify({reason})});
+   setStatementIgnoreNotes(current=>{const next={...current};delete next[id];return next;});
+   setNotice("Unrelated statement line ignored with an audit reason.");
   });
  }
  async function recordManualPayment(e:FormEvent){
@@ -285,7 +295,7 @@ export default function AdminFinancePage(){
      <h3>Recent statement imports</h3>
      {bankReconciliation.imports.length===0?<p>No statements imported yet.</p>:<table className={styles.financeTable}><thead><tr><th>Import</th><th>Account</th><th>Period</th><th>Rows</th><th>Imported</th></tr></thead><tbody>{bankReconciliation.imports.map((item:any)=><tr key={item.id}><td>{item.import_reference}</td><td>{item.account_code} · {item.currency}</td><td>{item.statement_from??"—"} to {item.statement_to??"—"}</td><td>{item.row_count}</td><td>{new Date(item.imported_at).toLocaleString()}</td></tr>)}</tbody></table>}
      <h3>Statement lines</h3>
-     {bankReconciliation.lines.length===0?<p>No statement lines yet.</p>:<table className={styles.financeTable}><thead><tr><th>Date</th><th>Direction</th><th>Amount</th><th>Reference</th><th>Match</th></tr></thead><tbody>{bankReconciliation.lines.map((item:any)=><tr key={item.id}><td>{new Date(item.transaction_date).toLocaleDateString()}</td><td>{item.direction}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.reference??"—"}</td><td>{item.match_status==="unmatched"?<button type="button" disabled={busy||!item.reference} onClick={()=>void autoMatchStatementLine(item.id)}>Auto-match</button>:item.match_status}</td></tr>)}</tbody></table>}
+     {bankReconciliation.lines.length===0?<p>No statement lines yet.</p>:<table className={styles.financeTable}><thead><tr><th>Date</th><th>Direction</th><th>Amount</th><th>Reference</th><th>Match</th></tr></thead><tbody>{bankReconciliation.lines.map((item:any)=><tr key={item.id}><td>{new Date(item.transaction_date).toLocaleDateString()}</td><td>{item.direction}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.reference??"—"}</td><td>{item.match_status==="unmatched"?<div className={styles.financeForm}>{item.reference&&<button type="button" disabled={busy} onClick={()=>void autoMatchStatementLine(item.id)}>Auto-match</button>}<input aria-label="Reason for ignoring statement line" placeholder="Reason if unrelated" value={statementIgnoreNotes[item.id]??""} onChange={e=>setStatementIgnoreNotes({...statementIgnoreNotes,[item.id]:e.target.value})}/><button type="button" disabled={busy||(statementIgnoreNotes[item.id]??"").trim().length<5} onClick={()=>void ignoreStatementLine(item.id)}>Ignore</button></div>:item.match_status}</td></tr>)}</tbody></table>}
      <h3>Paystack settlements</h3>
      {bankReconciliation.settlements.length===0?<p>No settlements recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Gross</th><th>Fees</th><th>Net</th><th>Status</th></tr></thead><tbody>{bankReconciliation.settlements.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}</td><td>{money(Number(item.gross_amount),item.currency)}</td><td>{money(Number(item.fees_amount),item.currency)}</td><td>{money(Number(item.net_amount),item.currency)}</td><td>{item.status}</td></tr>)}</tbody></table>}
     </>}
