@@ -107,9 +107,10 @@ These files are present in GitHub but their version is not recorded in the conne
 ## Test strategy established
 
 - `supabase/tests/fixtures/reevizit_schema_baseline.sql` is a schema-only fixture captured from the connected database after its recorded Reevizit migration version `20261206180944`. It contains no production rows, credentials, API keys, or customer records.
-- The new CI database job restores that fixture into an isolated disposable Supabase-compatible PostgreSQL container, then applies every `20261207*.sql` migration in lexical timestamp order and runs `supabase/tests/accounting_invariants.sql` plus `supabase/tests/financial_lifecycle.sql`.
+- The new CI database job restores that fixture into an isolated disposable PostgreSQL 17 instance with pg_cron and minimal Supabase auth/storage stubs, then applies every `20261207*.sql` migration in lexical timestamp order and runs `supabase/tests/accounting_invariants.sql` plus `supabase/tests/financial_lifecycle.sql`.
 - The lifecycle suite exercises manual payment idempotency, receipt/invoice allocation, offline partial refunds, bank statement duplicate protection and matching, same-client held-funds allocation, Paystack settlement journal posting and bank matching, settlement exception closure, commitment-refund blocking, and the scheduled reconciliation entry point. The API unit suite separately covers Paystack settlement reconciliation/matching rules.
-- This validates the incremental December 7 accounting migrations against the observed pre-accounting Reevizit schema. It does **not** prove a clean replay of the missing Stage 7/8 historical migrations.
+- This validates the incremental December 7 accounting migrations against the observed pre-accounting Reevizit schema on PostgreSQL 17. It exercises the real pg_cron extension, but the auth/storage objects are minimal test stubs; this is not a full Supabase managed-service integration test.
+- It does **not** prove a clean replay of the missing Stage 7/8 historical migrations.
 
 ## Required reconciliation before any production migration
 
