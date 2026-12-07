@@ -22,20 +22,31 @@ create or replace function public.reevizit_guard_payment_status_transition()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
+declare
+  v_total_refunded numeric(20,2);
 begin
   if tg_op='UPDATE'
     and (to_jsonb(new)-'status'-'updated_at')=(to_jsonb(old)-'status'-'updated_at')
     and old.status in ('confirmed','refunded_partially')
     and new.status in ('refunded_partially','refunded_fully') then
-    return new;
+
+    select coalesce(sum(r.amount),0) into v_total_refunded
+    from public.reevizit_refunds r
+    where r.payment_id=old.id and r.status='succeeded';
+
+    if (new.status='refunded_partially'
+        and v_total_refunded>0 and v_total_refunded<old.amount_applied)
+      or (new.status='refunded_fully' and v_total_refunded>=old.amount_applied) then
+      return new;
+    end if;
   end if;
 
-  raise exception 'Payment financial records are immutable except for valid refund status transitions'
+  raise exception 'Payment financial records are immutable except for refund status backed by succeeded refunds'
     using errcode='55000';
 end
-$;
-
+$$;
+ 
 drop trigger if exists reevizit_payments_immutable on public.reevizit_payments;
 create trigger reevizit_payments_immutable
 before update or delete on public.reevizit_payments
