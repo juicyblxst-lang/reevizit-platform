@@ -24,6 +24,9 @@ declare
   v_settlement_id uuid;
   v_ingestion_id uuid;
   v_skipped jsonb;
+  v_balance_sheet jsonb;
+  v_aging jsonb;
+  v_cash_flow jsonb;
   v_consultation uuid;
   v_commitment_payment uuid;
   v_allocation_source_invoice uuid;
@@ -350,6 +353,36 @@ begin
   end;
   if not v_rejected then
     raise exception 'Consultation commitment refund was not blocked';
+  end if;
+
+  -- Journal-derived financial statements must balance and keep currencies separate.
+  v_balance_sheet:=public.reevizit_admin_balance_sheet(current_date);
+  if jsonb_typeof(v_balance_sheet->'currencies')<>'array'
+    or jsonb_array_length(v_balance_sheet->'currencies')=0
+    or exists(
+      select 1 from jsonb_array_elements(v_balance_sheet->'currencies') c
+      where coalesce((c->>'balanced')::boolean,false) is not true
+    ) then
+    raise exception 'Balance sheet is not balanced by currency';
+  end if;
+
+  v_aging:=public.reevizit_admin_accounts_receivable_aging(current_date);
+  if jsonb_typeof(v_aging->'currencies')<>'array'
+    or not exists(
+      select 1 from jsonb_array_elements(v_aging->'currencies') c
+      where c->>'currency'='NGN' and (c->>'total')::numeric>=1000
+    ) then
+    raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
+  end if;
+
+  v_cash_flow:=public.reevizit_admin_cash_flow_statement(current_date,current_date);
+  if v_cash_flow->>'basis'<>'posted_journal_cash_accounts'
+    or jsonb_typeof(v_cash_flow->'currencies')<>'array'
+    or not exists(
+      select 1 from jsonb_array_elements(v_cash_flow->'currencies') c
+      where c->>'currency'='NGN' and (c->>'cash_inflows')::numeric>0
+    ) then
+    raise exception 'Cash-flow statement did not report journal-derived NGN activity';
   end if;
 
   -- The scheduled reconciliation entry point must execute and persist its run.
