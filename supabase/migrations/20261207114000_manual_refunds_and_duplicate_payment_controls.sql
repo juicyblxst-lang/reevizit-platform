@@ -26,6 +26,10 @@ as $$
 declare
   v_total_refunded numeric(20,2);
 begin
+  if tg_op='DELETE' then
+    raise exception 'Payment financial records cannot be deleted' using errcode='55000';
+  end if;
+
   if tg_op='UPDATE'
     and (to_jsonb(new)-'status'-'updated_at')=(to_jsonb(old)-'status'-'updated_at')
     and old.status in ('confirmed','refunded_partially')
