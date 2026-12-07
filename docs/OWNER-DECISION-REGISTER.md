@@ -24,15 +24,6 @@ Project lifecycle expansion and the separate Stage 9 security scope are deferred
 
 **Implementation boundary:** The code can be prepared, but no real charge or production activation is permitted without verified merchant configuration and explicit release approval.
 
-### Decision 2 — USDT customer-payment scope
-**Settled rule:** USDT remains a separate accounting currency. It must never silently convert to USD or NGN.
-
-**Why owner input is required:** Customer payment support also requires a provider, network, token contract, precision, settlement destination/custody and confirmation policy.
-
-**Options**
-- A — Exclude USDT from customer payment and invoicing for the initial launch; retain it only as a separate internal accounting currency where appropriate.
-- B — Keep USDT in scope, but defer activation until the owner selects provider/network/token and the amount model supports its precision.
-- C — Select a specific supported provider/network/token and approve a complete implementation plan.
 
 ### Decision 3 — First owner administrator
 **Why owner input is required:** A real owner-controlled email address and account invitation are required. No credentials may be fabricated.
@@ -74,6 +65,8 @@ Final service names, scope, deliverables, exclusions, indicative prices and pack
 Reevizit name, logo, wordmark, typography and visual assets remain provisional. Defer until the brand workstream is reopened.
 
 ## Settled decisions — do not ask the owner to reconfirm
+
+- USDT customer-payment scope: **B — retain customer-facing USDT payment support in scope, but defer activation** until token precision/decimal handling, network and token contract, provider, custody/settlement destination and confirmation policy are resolved and implemented. USDT remains a separate accounting currency; no silent conversion to USD or NGN.
 
 - Consultation commitment is 10%.
 - The consultation commitment is non-refundable under the approved arrangement.
