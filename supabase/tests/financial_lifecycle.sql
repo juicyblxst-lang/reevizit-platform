@@ -82,6 +82,17 @@ begin
     raise exception 'Manual payment retry was not idempotent';
   end if;
 
+  -- Financial fields remain immutable even though controlled refund status changes are allowed.
+  v_rejected:=false;
+  begin
+    update public.reevizit_payments set amount_received=501 where id=v_payment;
+  exception when sqlstate '55000' then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'Payment amount mutation was not blocked';
+  end if;
+
   select count(*) into v_receipt_count from public.reevizit_receipts where payment_id=v_payment;
   select amount_paid into v_amount_paid from public.reevizit_invoices where id=v_invoice;
   if v_receipt_count<>1 or v_amount_paid<>500 then
@@ -139,6 +150,16 @@ begin
   end if;
   if not exists(select 1 from public.reevizit_payments where id=v_payment and status='refunded_partially') then
     raise exception 'Partial refund did not update payment status';
+  end if;
+
+  v_rejected:=false;
+  begin
+    update public.reevizit_payments set status='confirmed' where id=v_payment;
+  exception when sqlstate '55000' then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'Refunded payment status was allowed to move backwards';
   end if;
 
   v_statement:=public.reevizit_admin_import_bank_statement(
