@@ -52,3 +52,33 @@ test("does not import unsuccessful or non-NGN settlements",()=>{
  const usd=reconcilePaystackSettlement({providerSettlement:{...settlement,currency:"USD"},transactions:txs,payments});
  assert.match(usd.reviewReason,/supports Paystack settlements in NGN/);
 });
+
+
+test("matches decimal amounts without floating-point rounding",()=>{
+ const result=reconcilePaystackSettlement({
+  providerSettlement:{...settlement,total_processed:101,effective_amount:99,total_fees:2},
+  transactions:[{id:9004,reference:"REF-C",amount:101,fees:2,currency:"NGN",status:"success"}],
+  payments:[{id:"payment-c",provider_reference:"REF-C",amount_received:"1.01"}],
+ });
+ assert.equal(result.reviewReason,null);
+ assert.deepEqual(result.allocations,[{payment_id:"payment-c",allocated_gross:1.01}]);
+});
+
+test("does not depend on JavaScript-safe Paystack transaction IDs",()=>{
+ const result=reconcilePaystackSettlement({
+  providerSettlement:settlement,
+  transactions:txs.map((tx,index)=>({...tx,id:index===0?9007199254740993:tx.id})),
+  payments,
+ });
+ assert.equal(result.reviewReason,null);
+ assert.equal(result.allocations.length,2);
+ assert.equal("transaction_id" in result.transactionSummaries[0],false);
+});
+
+test("rejects malformed or over-precision local payment amounts",()=>{
+ const malformed=reconcilePaystackSettlement({
+  providerSettlement:{...settlement,total_processed:100000,total_fees:2000,effective_amount:98000},
+  transactions:[txs[0]],payments:[{id:"payment-a",provider_reference:"REF-A",amount_received:"1000.001"}],
+ });
+ assert.match(malformed.reviewReason,/could not be matched/);
+});
