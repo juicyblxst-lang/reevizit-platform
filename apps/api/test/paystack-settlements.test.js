@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reconcilePaystackSettlement } from "../src/paystack-settlements.js";
+import { buildSettlementIndexes, reconcilePaystackSettlement } from "../src/paystack-settlements.js";
 
 const settlement={id:123,status:"success",currency:"NGN",total_processed:150000,total_fees:3000,effective_amount:147000};
 const txs=[
@@ -81,4 +81,23 @@ test("rejects malformed or over-precision local payment amounts",()=>{
   transactions:[txs[0]],payments:[{id:"payment-a",provider_reference:"REF-A",amount_received:"1000.001"}],
  });
  assert.match(malformed.reviewReason,/could not be matched/);
+});
+
+
+test("builds settlement sync indexes from plain loaded row arrays",()=>{
+ const indexes=buildSettlementIndexes({
+  settlements:[{settlement_reference:"PAYSTACK-123"}],
+  allocations:[{payment_id:"payment-a"}],
+  ingestions:[{provider_settlement_id:"123",status:"needs_review"}],
+ });
+ assert.equal(indexes.settlementReferences.has("PAYSTACK-123"),true);
+ assert.equal(indexes.allocatedPaymentIds.has("payment-a"),true);
+ assert.equal(indexes.ingestionByProviderId.get("123").status,"needs_review");
+});
+
+test("settlement sync indexes safely default missing collections to empty arrays",()=>{
+ const indexes=buildSettlementIndexes();
+ assert.equal(indexes.settlementReferences.size,0);
+ assert.equal(indexes.allocatedPaymentIds.size,0);
+ assert.equal(indexes.ingestionByProviderId.size,0);
 });
