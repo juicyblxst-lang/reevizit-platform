@@ -238,3 +238,17 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Source inspection of the schema-only fixture found `reevizit_projects.admin_notes` but no distinct private-notes table/column. The fixture enables RLS on projects and project activity; this alone does not prove owner-only access because API uses a privileged server-side database role. Do not claim private-note authorization verified.
 - [ ] The fixture contains quote-expiry functions but no quote-expiry cron schedule definition. Deployed schedule/worker verification remains outstanding.
 - No production branch, live Supabase, credentials, provider settings, billing or deployments were changed.
+
+
+## Follow-on Stage 7 work
+
+- [x] Added a concurrent quote-revision regression: creates one quote, launches two independent sessions against the same quote row, and asserts committed versions are exactly 2 and 3 with `current_version=3` and three version rows.
+- [x] Wired the quote-revision concurrency test into isolated PostgreSQL CI.
+- [x] Added forward-only migration `20261207121000_daily_quote_expiry_schedule.sql`, scheduling the existing owner-approved expiry function at 02:10 Africa/Lagos daily.
+- [x] Added SQL integration coverage for the named cron job, exact schedule/command, expired issued-quote transition and immutable document-activity evidence.
+- [x] Removed the API's duplicate `project.status_changed` audit insert; the existing project status RPC already writes that exact audit action in the same database transaction as the status update.
+- [x] Reviewed API admin boundary: project list/detail routes execute only after `requireAdmin`; the public inquiry and checkout handlers do not select or return project records. Project private-note visibility is therefore behind the admin API boundary, but full live-role/browser verification remains owner-dependent.
+- [x] Reviewed `.gitignore`, API config, API and web environment examples, Next.js config and server credential use. Actual credential values are not present in the inspected files; service-role and Paystack secrets are read only by API server code, and the web rewrite origin is server-side Next config. This is a scoped source review, not a full Git-history or deployed-build secret scan.
+- [ ] The first quote-revision concurrency CI attempt exposed a test harness issue (psql variable interpolation with `-c`); the script was corrected to use psql stdin. Latest corrected run and quote-expiry test are awaiting CI confirmation.
+- [ ] Remaining audit-atomicity work is not complete: quote, invoice, milestone and project-creation routes still issue separate API audit writes after their database RPCs. Historical function source gaps prevent safe replacement of those functions from the captured schema fixture alone; use transaction-wrapped forward-only RPCs only after validating every affected signature/behavior.
+- [ ] No live cron schedule has been installed; the new schedule exists only in the feature-branch migration pending owner-approved live migration.
