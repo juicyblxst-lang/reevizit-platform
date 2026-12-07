@@ -10,8 +10,6 @@ import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const inquiryRateLimit = new Map();
-const INQUIRY_RATE_WINDOW_MS = 15 * 60 * 1000;
 const INQUIRY_RATE_MAX = 5;
 
 function mapCatalogueService(row, packages = []) {
@@ -93,19 +91,19 @@ function mapDivisionPackage(row, packageServices, services) {
   };
 }
 
-function allowInquirySubmission(email) {
-  const now = Date.now();
-  for (const [key, attempts] of inquiryRateLimit) {
-    const recent = attempts.filter((timestamp) => now - timestamp < INQUIRY_RATE_WINDOW_MS);
-    if (recent.length) inquiryRateLimit.set(key, recent);
-    else inquiryRateLimit.delete(key);
-  }
-  const key = createHmac("sha256", config.supabaseServiceRoleKey).update(email).digest("hex");
-  const recent = inquiryRateLimit.get(key) ?? [];
-  if (recent.length >= INQUIRY_RATE_MAX) return false;
-  recent.push(now);
-  inquiryRateLimit.set(key, recent);
-  return true;
+async function allowInquirySubmission(email) {
+  // Store only a keyed digest, never the customer's email, in the shared database limiter.
+  const emailHash = createHmac("sha256", config.supabaseServiceRoleKey).update(email).digest("hex");
+  const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_consume_inquiry_rate_limit`, {
+    method: "POST",
+    headers: supabaseHeaders(),
+    body: JSON.stringify({ p_email_hash: emailHash }),
+    cache: "no-store",
+  });
+  if (!result.ok) throw new Error("Inquiry rate-limit check failed.");
+  const allowed = await result.json();
+  if (typeof allowed !== "boolean") throw new Error("Inquiry rate-limit response was invalid.");
+  return allowed;
 }
 
 
@@ -711,8 +709,16 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 422, { errors: { packageIds: "Choose packages from the published catalogue." } });
       return true;
     }
-    if (!allowInquirySubmission(validation.value.email)) {
-      sendJson(response, 429, { error: { code: "INQUIRY_RATE_LIMITED", message: "Too many inquiries were submitted for this email. Please try again later." } });
+    let inquiryAllowed;
+    try {
+      inquiryAllowed = await allowInquirySubmission(validation.value.email);
+    } catch {
+      // Fail closed: do not accept a lead when the abuse-control store is unavailable.
+      sendJson(response, 503, { error: { code: "INQUIRY_RATE_LIMIT_UNAVAILABLE", message: "Inquiry submission is temporarily unavailable. Please try again shortly." } });
+      return true;
+    }
+    if (!inquiryAllowed) {
+      sendJson(response, 429, { error: { code: "INQUIRY_RATE_LIMITED", message: "Too many inquiries were submitted for this email. Please try again later." } }, { "retry-after": "900" });
       return true;
     }
     const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_submit_inquiry`, {
