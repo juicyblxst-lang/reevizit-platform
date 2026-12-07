@@ -53,7 +53,10 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] http://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-17 postgresql-17-cron postgresql-client-17
-          sudo pg_createcluster 17 main --start
+          if sudo pg_lsclusters --no-header | grep -q '^17[[:space:]]\+main[[:space:]]'; then
+            sudo pg_dropcluster --stop 17 main
+          fi
+          sudo pg_createcluster 17 main --port=5433 --start
           echo "shared_preload_libraries = 'pg_cron'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
           echo "cron.database_name = 'postgres'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
           sudo pg_ctlcluster 17 main restart
