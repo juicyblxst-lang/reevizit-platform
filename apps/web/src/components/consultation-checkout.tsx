@@ -156,7 +156,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </div>
           <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
           <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
-          <p className="checkout-summary-note checkout-payment-currency-note">Paystack will process this payment in NGN: <strong>{feeNgn}</strong>. The USD display is an equivalent at the reference rate.</p>
+          <p className="checkout-summary-note checkout-payment-currency-note">Paystack charge: <strong>{feeNgn} (NGN)</strong>. {displayCurrency === "USD" ? "USD is shown as an equivalent at the reference rate." : "The amount above is the NGN charge."}</p>
           <div className="checkout-summary-fx"><span>USD / NGN reference</span><strong>{rate.toLocaleString("en-NG", { maximumFractionDigits: 2 })}</strong><small>{catalogue.exchangeRate!.source} · {rateDate}</small></div>
           <p className="checkout-summary-note">The remaining project cost is discussed and quoted after your consultation. This is not a full project payment.</p>
         </aside>
