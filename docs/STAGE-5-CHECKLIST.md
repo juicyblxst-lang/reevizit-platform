@@ -25,9 +25,9 @@
 - [ ] Verify the production API can reach Supabase and complete public catalogue reads and inquiry persistence end to end.
 - [ ] The inquiry rate-limit migration `20261207119000_inquiry_rate_limits.sql` is not applied to live Supabase; the feature inquiry route fails closed until the intended database has the RPC.
 - [ ] Complete admin-authenticated end-to-end tests with the verified owner account and trusted admin claim.
-- [ ] Confirm no secret key is exposed in frontend build artifacts or public environment variables.
+- [x] Targeted public-build scan checks `.next/static` for recognizable Paystack secret keys, Supabase secret keys and service-role JWTs; CI run #533 passed. Source review confirmed web config uses a server-side rewrite origin and API secrets remain in server config. [ ] Full Git-history and deployed-environment secret audit remains open.
 - [ ] Complete historical migration-source recovery/reconciliation described in `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md`.
-- [ ] Verify audit-event writes are transactionally coupled to the business mutations they describe; some API handlers currently write supplemental audit events in a separate database request.
+- [x] Stage 7 quote/project/milestone/invoice mutation routes now use transaction-wrapped audit RPCs; duplicate project-status audit request removed. [ ] Read/operational audit events and other supplemental event handlers remain separate by design or require their own scoped review.
 
 ## Security model
 - Service-role credentials remain server-side only.
