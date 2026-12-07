@@ -271,3 +271,24 @@ begin
     'transaction_id',v_payment.provider_transaction_id,'currency',v_payment.currency,'reused',false);
 end
 $function$;
+
+
+-- Draft journal lines must never affect posted debit/credit totals.
+create or replace view public.reevizit_trial_balance as
+select
+  a.account_code,
+  a.account_name,
+  a.account_type,
+  a.currency,
+  sum(case when j.id is not null then l.debit else 0 end)::numeric(20,2) as debit_total,
+  sum(case when j.id is not null then l.credit else 0 end)::numeric(20,2) as credit_total,
+  case when a.normal_balance='debit'
+    then sum(case when j.id is not null then l.debit-l.credit else 0 end)::numeric(20,2)
+    else sum(case when j.id is not null then l.credit-l.debit else 0 end)::numeric(20,2)
+  end as normal_balance_amount
+from public.reevizit_accounts a
+left join public.reevizit_journal_lines l on l.account_id=a.id
+left join public.reevizit_journal_entries j
+  on j.id=l.journal_entry_id and j.status in ('posted','reversed')
+where a.is_active
+group by a.id,a.account_code,a.account_name,a.account_type,a.currency,a.normal_balance;
