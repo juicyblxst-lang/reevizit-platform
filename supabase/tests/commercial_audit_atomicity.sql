@@ -103,6 +103,13 @@ begin
   );
   v_project_id:=(v_project->>'id')::uuid;
 
+  perform public.reevizit_admin_update_project_status(
+    v_project_id,'in_progress','Owner started the project',v_actor
+  );
+  perform public.reevizit_admin_record_client_acceptance(
+    v_project_id,'Client acceptance recorded by owner',v_actor
+  );
+
   v_milestone:=public.reevizit_admin_create_milestone_audited(
     v_project_id,'First milestone','Audit wrapper test',current_date+7,1,v_actor
   );
@@ -132,6 +139,10 @@ begin
       where action='quote.decision_recorded' and entity_id=v_quote_id::text)<>1
     or (select count(*) from public.reevizit_audit_log
       where action='project.created' and entity_id=v_project_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='project.status_changed' and entity_id=v_project_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='project.client_acceptance_recorded' and entity_id=v_project_id::text)<>1
     or (select count(*) from public.reevizit_audit_log
       where action='project.milestone_created' and entity_id=v_project_id::text)<>1
     or (select count(*) from public.reevizit_audit_log
