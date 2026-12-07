@@ -282,3 +282,7 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Expanded wrapper coverage is being verified in CI run **#541**.
 
 - [x] Corrected the rollback test's PL/pgSQL dollar-quote terminator and dynamic trigger setup. Full GitHub Actions run **#551** passed end-to-end: API syntax/tests, Next.js build, public-build secret scan, PostgreSQL migrations, accounting invariants, document numbering concurrency, quote revision concurrency, quote expiry schedule, full commercial audit wrapper/rollback tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle.
+
+- [x] Full CI run **#551** passed after the commercial wrapper test harness fix; all current wrapper routes were exercised with exactly one audit event and the forced audit failure rolled back the quote revision.
+- [x] Extended the Paystack owner-confirmation test to cover partial payment, overpayment and late payment. Each provider webhook must remain pending with no invoice/payment mutation before owner confirmation; confirmation must then route to the correct open exception, applying only the invoice due amount for overpayment.
+- [ ] The expanded partial/overpayment/late-payment test is awaiting full CI run **#557**.
