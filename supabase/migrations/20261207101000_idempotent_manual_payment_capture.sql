@@ -76,7 +76,7 @@ begin
     end if;
     select * into v_payment from public.reevizit_payments where id=v_request.payment_id;
     select * into v_receipt from public.reevizit_receipts where id=v_request.receipt_id;
-    if not found then
+    if v_payment.id is null or v_receipt.id is null then
       raise exception 'The original manual payment or receipt record is missing'
         using errcode='23503';
     end if;
