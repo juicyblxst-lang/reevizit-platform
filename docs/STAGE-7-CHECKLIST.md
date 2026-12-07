@@ -39,7 +39,7 @@
 - [ ] Responsive, keyboard and accessibility review remains.
 - [x] Transaction-wrapped audit RPCs added for quote create/version/issue/decision, project create, milestone create/update and invoice create/issue; API routes now use them. Existing project status audit remains in its original transaction and its duplicate API write was removed.
 - [x] Audit rollback regression: forcing the general audit insert to fail rolls back the quote revision and document activity (isolated PostgreSQL CI run #527).
-- [x] Transactional audit wrappers passed isolated PostgreSQL CI for quote, project, milestone and invoice mutations. Client-acceptance keeps its existing transactional domain audit plus a distinct API audit action.
+- [x] Transactional audit wrappers passed isolated PostgreSQL CI for quote, project, milestone and invoice mutations. Client-acceptance relies on its existing transactional `project.client_acceptance_recorded` audit event; the duplicate API-level event was removed.
 - [ ] Live private-note role verification and remaining operational acceptance are still open.
 
 ## Stage 8 boundary
