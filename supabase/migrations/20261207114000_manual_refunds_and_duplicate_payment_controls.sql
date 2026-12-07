@@ -213,7 +213,7 @@ create or replace function public.reevizit_process_paystack_refund_event(
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $paystack_refund_event$
 declare
   v_refund public.reevizit_refunds;
   v_payment public.reevizit_payments;
@@ -304,7 +304,7 @@ begin
   ) values('paystack',p_event_id,p_event_type,true,p_payload_hash,'processed',now());
   return jsonb_build_object('status',v_status,'refund_id',v_refund.id);
 end
-$$;
+$paystack_refund_event$;
 
 revoke all on function public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)
   from public,anon,authenticated;
@@ -314,7 +314,7 @@ grant execute on function public.reevizit_process_paystack_refund_event(text,tex
 -- A repeated notification for the exact same provider transaction is an idempotent duplicate.
 -- A second successful transaction using the same checkout reference is captured as held funds
 -- and an open duplicate exception, rather than disappearing from the books.
-do $$
+do $duplicate_payment_guard$
 declare
   v_definition text;
   v_updated text;
@@ -375,4 +375,4 @@ $new_branch$;
   v_updated:=replace(v_updated,v_old,v_new);
   execute v_updated;
 end
-$$;
+$duplicate_payment_guard$;
