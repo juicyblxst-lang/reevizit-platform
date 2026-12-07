@@ -1364,6 +1364,26 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response, 200, { exception: result }); return;
   }
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/manual-refunds"){
+    const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
+    if(!UUID_PATTERN.test(input.payment_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
+      !["bank_transfer","cash","pos","other","crypto"].includes(input.method)||
+      (input.external_reference!=null&&typeof input.external_reference!=="string")||
+      typeof input.reason!=="string"||input.reason.trim().length<3||input.reason.length>1000||
+      !input.refunded_at||!Number.isFinite(Date.parse(input.refunded_at))||
+      typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_MANUAL_REFUND",message:"Check the payment, amount, refund method, reference, reason, refund date and idempotency key."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_record_manual_refund",{
+      p_payment_id:input.payment_id,p_amount:Number(input.amount),p_method:input.method,
+      p_external_reference:input.external_reference??null,p_reason:input.reason.trim(),
+      p_refunded_at:new Date(input.refunded_at).toISOString(),p_actor_user_id:user.id,
+      p_idempotency_key:idempotencyKey,
+    });
+    sendJson(response,result.reused?200:201,result);return;
+  }
+
   const refundMatch = url.pathname.match(/^\/api\/v1\/admin\/payments\/([^/]+)\/refunds$/);
   if (request.method === "POST" && refundMatch) {
     if (!UUID_PATTERN.test(refundMatch[1])) { sendJson(response, 404, { error: { code: "PAYMENT_NOT_FOUND", message: "Payment not found." } }); return; }
