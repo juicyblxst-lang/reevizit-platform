@@ -33,11 +33,16 @@
 - [x] Admin finance and operations interfaces for implemented workflows.
 - [x] Separate NGN, USD and USDT accounting currency treatment; no silent FX conversion.
 
-## Critical owner-decision conflict requiring implementation
-- [ ] **Manual invoice payment confirmation is not yet faithfully implemented for Paystack invoice webhooks.** The current SQL function `reevizit_process_paystack_event` inserts a successful payment, increases `reevizit_invoices.amount_paid`, and can set invoice status to `paid` inside the webhook transaction. This conflicts with the owner's explicit rule that a successful payment notification must not automatically mark an invoice paid.
-- [ ] Implement a reviewed two-step flow: verified provider event is recorded as received/pending owner verification; owner explicitly confirms the payment before invoice balance/status and final accounting allocation are posted. Preserve idempotency, exceptions, receipts and balanced journals. Consultation commitment checkout behavior must be reviewed separately so this change does not break its approved 10% flow.
-- [ ] Add database lifecycle tests proving webhook receipt alone does not settle an invoice and owner confirmation does so exactly once.
-- [ ] Ensure the admin finance UI exposes a clear owner verification action with confirmation and audit evidence.
+## Manual invoice confirmation — implemented and isolated-test verified
+- [x] Added forward-only migration `20261207120000_paystack_invoice_owner_confirmation.sql`: successful Paystack invoice webhooks create a pending verification record and do not create a payment, issue a receipt, post journals, or change invoice amount/status.
+- [x] Added an owner-only admin RPC that locks the pending verification, invokes the existing payment processor inside the same transaction, stores the resulting payment ID and confirmation actor/time, and writes financial activity plus audit evidence.
+- [x] Repeated pending webhook notifications reuse the original pending verification record; after confirmation, the original immutable provider event ledger makes later webhook retries idempotent.
+- [x] Added authenticated admin API endpoints to list pending verifications and confirm a selected record.
+- [x] Added an admin finance queue with amount/reference details and an explicit confirmation prompt before posting.
+- [x] Added `supabase/tests/paystack_owner_confirmation.sql`: verifies webhook-only receipt does not settle invoice/create payment/receipt; repeated webhook reuses pending record; owner confirmation settles exactly once; repeated owner confirmation is idempotent; audit evidence is present.
+- [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and non-refundable controls. The new invoice-only gate deliberately excludes consultation commitments.
+- [x] GitHub Actions Reevizit checks run **#47876992869 (run #475)** passed on feature head `ab5a906a3e2ddabe0403bf001fed30235b80b434`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
+- [ ] Verify the new queue and confirmation flow in the deployed feature environment after the migration is safely applied to the correct database. No live migration has been applied.
 
 ## Automated verification
 - [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
@@ -49,7 +54,7 @@
 - [ ] Paystack sandbox credentials and webhook/callback configuration must be supplied and verified through Render/Paystack dashboards; no secrets in chat or Git.
 - [ ] Full provider sandbox lifecycle testing against the deployed feature API.
 - [ ] Verify consultation terms acceptance evidence through sandbox checkout and admin/payment record review.
-- [ ] Verify the owner payment-confirmation workflow described above.
+- [ ] Verify the owner payment-confirmation workflow in the deployed feature environment after the migration is authorized and applied.
 - [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
 - [ ] Live FX source retrieval/review/override workflow requires end-to-end testing.
 - [ ] USDT provider, network, token contract, custody/settlement destination and confirmation policy remain unresolved.
@@ -60,4 +65,4 @@
 The connected Supabase project is shared with other applications. The December 7 accounting and inquiry-rate-limit migrations were applied only in isolated PostgreSQL CI, not to live Supabase. The isolated CI run is not permission or proof to mutate production.
 
 ## Completion gate
-**Stage 8 source implementation and isolated SQL verification are substantial but incomplete.** The owner's manual payment-confirmation rule is a functional mismatch that must be corrected before payment lifecycle acceptance. Provider sandbox testing, admin verification, USDT precision/provider decisions and safe production migration planning remain outstanding.
+**Stage 8 source implementation and isolated SQL verification are substantial.** The Paystack invoice manual-confirmation mismatch is corrected in the feature branch and covered by isolated PostgreSQL lifecycle tests. Deployed feature-environment verification, provider sandbox testing, owner admin verification, USDT precision/provider decisions and safe production migration planning remain outstanding.
