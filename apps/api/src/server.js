@@ -1190,6 +1190,18 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,{line:result});return;
   }
+  const statementIgnore=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/ignore$/);
+  if(request.method==="POST"&&statementIgnore){
+    if(!UUID_PATTERN.test(statementIgnore[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
+    const input=await readJson(request);
+    if(typeof input.reason!=="string"||input.reason.trim().length<5||input.reason.length>1000){
+      sendJson(response,422,{error:{code:"INVALID_IGNORE_REASON",message:"Provide a reason of at least five characters."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_ignore_statement_line",{
+      p_statement_line_id:statementIgnore[1],p_reason:input.reason.trim(),p_actor_user_id:user.id
+    });
+    sendJson(response,200,{line:result});return;
+  }
   const statementMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/match$/);
   if(request.method==="POST"&&statementMatch){
     if(!UUID_PATTERN.test(statementMatch[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
