@@ -31,7 +31,7 @@ export default async function InquiryPage({
         <article><span>02</span><div><h2>We clarify the work</h2><p>If a conversation is needed, consultation coordination happens through WhatsApp after review. There is no calendar booking step.</p></div></article>
         <article><span>03</span><div><h2>We confirm next steps</h2><p>Any quote or commitment-fee instructions are provided only after the appropriate review and approval.</p></div></article>
       </section>
-      <div className="content-cta"><p>Not sure which division fits?</p><Link className="text-link" href="/#divisions">Explore Design and Technology <span aria-hidden="true">↗</span></Link></div>
+      <div className="content-cta"><p>Not sure which division fits?</p><Link className="text-link" href="/#divisions">Explore Design and Technology <span aria-hidden="true"></span></Link></div>
     </ContentPage>
   );
 }
