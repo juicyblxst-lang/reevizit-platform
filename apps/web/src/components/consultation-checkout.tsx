@@ -25,6 +25,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
+  const [showConsent, setShowConsent] = useState(true);
+  const [consentChecked, setConsentChecked] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -105,6 +107,20 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   return (
     <div className="checkout-standard">
+      {showConsent && (
+        <div className="consent-backdrop">
+          <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
+            <p className="eyebrow">BEFORE YOU PAY</p>
+            <h2 id="checkout-consent-title">Please confirm.</h2>
+            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited. This is not the full project payment.</p>
+            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
+            <div className="consent-actions">
+              <Link className="button button-quiet" href={"/services?currency=" + displayCurrency}>Back to services</Link>
+              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => setShowConsent(false)}>Agree &amp; continue</button>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="checkout-currency-row">
         <span>Display currency</span>
         <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
