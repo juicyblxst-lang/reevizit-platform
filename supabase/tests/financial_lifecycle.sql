@@ -192,8 +192,12 @@ begin
     'Automated full refund completion test',now(),v_actor,'ci-manual-refund-0002'
   );
   select status into v_status from public.reevizit_payments where id=v_payment;
-  if coalesce((v_refund_full->>'reused')::boolean,true) or v_status<>'refunded_fully' then
-    raise exception 'Final refund did not move payment to refunded_fully: result %, status %',v_refund_full,v_status;
+  if coalesce((v_refund_full->>'reused')::boolean,true) or v_status<>'confirmed' then
+    raise exception 'Final refund mutated the immutable original payment: result %, status %',v_refund_full,v_status;
+  end if;
+  if (select coalesce(sum(amount),0) from public.reevizit_refunds
+      where payment_id=v_payment and status='succeeded')<>500 then
+    raise exception 'Full refund amount was not represented by succeeded refund records';
   end if;
   select amount_paid,status into v_amount_paid,v_status
   from public.reevizit_invoices where id=v_invoice;
