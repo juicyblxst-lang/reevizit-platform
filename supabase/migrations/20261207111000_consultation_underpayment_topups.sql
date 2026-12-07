@@ -151,6 +151,7 @@ declare
   v_receipt_number text;
   v_fingerprint text;
   v_status text;
+  v_actor_user_id uuid;
 begin
   if new.status not in ('confirmed','exception_review') or new.amount_received<=0 then
     return new;
@@ -219,6 +220,10 @@ begin
   -- When an admin-created top-up completes a reviewed consultation underpayment,
   -- allocate the earlier held receipt(s) into the commitment liability.
   if new.consultation_id is not null and new.status='confirmed' and new.amount_applied>0 then
+    if new.attempt_id is not null then
+      select created_by into v_actor_user_id
+      from public.reevizit_payment_attempts where id=new.attempt_id;
+    end if;
     select * into v_consultation
     from public.reevizit_consultations
     where id=new.consultation_id;
@@ -275,7 +280,7 @@ begin
           v_prior.payment_id,v_prior.exception_id,v_consultation.id,'NGN',v_allocate,
           'topup-'||v_prior.exception_id::text,v_fingerprint,
           (v_journal->'entry'->>'id')::uuid,v_receipt.id,
-          'Automatically allocated after verified top-up completed the agreed commitment',new.created_by
+          'Automatically allocated after verified top-up completed the agreed commitment',v_actor_user_id
         );
 
         v_status:=case when v_allocate>=v_prior.amount_received then 'resolved' else 'reviewing' end;
@@ -283,7 +288,7 @@ begin
         set status=v_status,
           note=left(coalesce(note,'')||E'\n'||'Held funds allocated after verified commitment top-up. Amount: '||
             v_allocate::text||' NGN.',4000),
-          resolved_by=case when v_status='resolved' then new.created_by else null end,
+          resolved_by=case when v_status='resolved' then v_actor_user_id else null end,
           resolved_at=case when v_status='resolved' then now() else null end
         where id=v_prior.exception_id;
 
@@ -294,7 +299,7 @@ begin
           jsonb_build_object('prior_payment_id',v_prior.payment_id,'topup_payment_id',new.id,
             'exception_id',v_prior.exception_id,'amount',v_allocate,'journal',v_journal,
             'receipt_id',v_receipt.id),
-          new.created_by
+          v_actor_user_id
         );
 
         v_remaining:=v_remaining-v_allocate;
