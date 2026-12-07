@@ -759,3 +759,14 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 }
 
 /* Sticky navigation stays attached to the viewport scrollport. */
+
+/* Precision details and restrained ember interaction */
+.site-shell .eyebrow,
+.site-shell .catalogue-service-topline,
+.site-shell .catalogue-status,
+.site-shell .catalogue-category-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.catalogue-service-card { border-top: 2px solid rgba(255,109,41,0); }
+.catalogue-service-card:hover { border-top-color: #FF6D29; }
+.currency-rate-note { color: #8A8A8A; font-size: 9px; }
