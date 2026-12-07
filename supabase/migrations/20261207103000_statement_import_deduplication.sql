@@ -9,22 +9,28 @@ set account_code=i.account_code
 from public.reevizit_bank_statement_imports i
 where i.id=l.import_id and l.account_code is distinct from i.account_code;
 
+alter table public.reevizit_bank_statement_lines
+  alter column account_code set not null;
+
 create or replace function public.reevizit_set_statement_line_account()
 returns trigger
 language plpgsql
 set search_path = ''
-as $$
+as $
+declare
+  v_account_code text;
 begin
-  select account_code into new.account_code
+  select account_code into v_account_code
   from public.reevizit_bank_statement_imports
   where id=new.import_id;
 
-  if new.account_code is null then
+  if v_account_code is null then
     raise exception 'Statement import account was not found' using errcode='23503';
   end if;
+  new.account_code:=v_account_code;
   return new;
 end
-$$;
+$;
 
 drop trigger if exists reevizit_statement_line_account on public.reevizit_bank_statement_lines;
 create trigger reevizit_statement_line_account
