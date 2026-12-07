@@ -45,7 +45,8 @@ The production service currently does not list the Paystack variables above. Do 
 
 ## Still pending
 - [ ] Verify secret values/configuration in Render without exposing them in chat.
-- [ ] Verify Vercel production and preview API base URLs when access is restored.
+- [x] Verified Vercel feature-branch preview variable is scoped to `feature/branding-catalogue` and points to `https://reevizit-api-catalogue-preview.onrender.com`.
+- [ ] Production `REEVIZIT_API_BASE_URL` exists but is encrypted; its actual destination could not be verified without revealing/decrypting its value. Confirm in Vercel project settings that it points to `https://reevizit-api.onrender.com`.
 - [ ] Create the first real administrator and assign trusted app metadata.
 - [ ] End-to-end sign-in, refresh, logout, inquiry, catalogue and protected admin operation tests.
 - [ ] Verify rate limiting and security behavior against the deployed services.
