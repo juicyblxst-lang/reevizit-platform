@@ -274,7 +274,7 @@ $function$;
 
 
 -- Draft journal lines must never affect posted debit/credit totals.
-create or replace view public.reevizit_trial_balance as
+create or replace view public.reevizit_trial_balance with (security_invoker=true) as
 select
   a.account_code,
   a.account_name,
