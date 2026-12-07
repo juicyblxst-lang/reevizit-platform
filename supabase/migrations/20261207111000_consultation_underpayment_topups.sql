@@ -67,7 +67,7 @@ begin
 
   select coalesce(sum(amount_received),0) into v_received
   from public.reevizit_payments
-  where consultation_id=v_consultation.id
+  where consultation_id=v_consultation.id and provider='paystack' and currency='NGN'
     and status in ('confirmed','exception_review');
 
   v_remaining:=v_consultation.commitment_fee_ngn-v_received;
@@ -219,7 +219,8 @@ begin
 
   -- When an admin-created top-up completes a reviewed consultation underpayment,
   -- allocate the earlier held receipt(s) into the commitment liability.
-  if new.consultation_id is not null and new.status='confirmed' and new.amount_applied>0 then
+  if new.consultation_id is not null and new.provider='paystack' and new.currency='NGN'
+    and new.status='confirmed' and new.amount_applied>0 then
     if new.attempt_id is not null then
       select created_by into v_actor_user_id
       from public.reevizit_payment_attempts where id=new.attempt_id;
@@ -264,9 +265,9 @@ begin
           lpad(nextval('public.reevizit_receipt_ref_seq')::text,6,'0');
 
         insert into public.reevizit_receipts(
-          receipt_number,payment_id,invoice_id,consultation_id,currency,amount
+          receipt_number,payment_id,invoice_id,consultation_id,currency,amount,issued_by
         ) values(
-          v_receipt_number,v_prior.payment_id,null,v_consultation.id,'NGN',v_allocate
+          v_receipt_number,v_prior.payment_id,null,v_consultation.id,'NGN',v_allocate,v_actor_user_id
         ) returning * into v_receipt;
 
         v_fingerprint:=encode(extensions.digest(convert_to(jsonb_build_object(
@@ -296,6 +297,16 @@ begin
           entity_type,entity_id,event_type,metadata,actor_user_id
         ) values(
           'consultation',v_consultation.id,'commitment_topup_held_funds_allocated',
+          jsonb_build_object('prior_payment_id',v_prior.payment_id,'topup_payment_id',new.id,
+            'exception_id',v_prior.exception_id,'amount',v_allocate,'journal',v_journal,
+            'receipt_id',v_receipt.id),
+          v_actor_user_id
+        );
+
+        insert into public.reevizit_audit_log(
+          action,entity_type,entity_id,metadata,actor_user_id
+        ) values(
+          'consultation_topup_held_funds_allocated','consultation',v_consultation.id::text,
           jsonb_build_object('prior_payment_id',v_prior.payment_id,'topup_payment_id',new.id,
             'exception_id',v_prior.exception_id,'amount',v_allocate,'journal',v_journal,
             'receipt_id',v_receipt.id),
