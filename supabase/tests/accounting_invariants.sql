@@ -1,6 +1,7 @@
 -- Run after applying the accounting foundation and receipt-allocation correction migrations.
--- All fixtures are rolled back. This validates balanced posting, immutable posted lines,
--- reversal netting, and correct accounting for unapplied and excess receipts.
+-- All fixtures are rolled back. Validates balanced posting, immutability, reversal netting,
+-- and full accounting of underpaid and overpaid verified receipts.
+
 begin;
 
 do $$
@@ -11,6 +12,18 @@ declare
   v_reversal jsonb;
   v_balance numeric(20,2);
   v_rejected boolean:=false;
+
+  v_under_consultation_id uuid;
+  v_under_payment_id uuid;
+  v_under_reference text:='TEST-UNDER-'||replace(gen_random_uuid()::text,'-','');
+
+  v_over_consultation_id uuid;
+  v_over_payment_id uuid;
+  v_over_reference text:='TEST-OVER-'||replace(gen_random_uuid()::text,'-','');
+
+  v_cash numeric(20,2);
+  v_unapplied numeric(20,2);
+  v_commitment numeric(20,2);
 begin
   v_posted:=public.reevizit_post_journal(
     'accounting_test',v_source,'balanced_test','Accounting invariant test','NGN',
@@ -55,104 +68,82 @@ begin
     raise exception 'Reversal did not net the account to zero: %',v_balance;
   end if;
 
-  -- A verified underpayment held for review must still be recorded as cash received
-  -- against the unapplied-client-funds liability, not disappear from the ledger.
-  declare
-    v_consultation_id uuid:=gen_random_uuid();
-    v_payment_id uuid;
-    v_reference text:='TEST-UNDER-'||replace(gen_random_uuid()::text,'-','');
-    v_cash numeric(20,2);
-    v_unapplied numeric(20,2);
-    v_commitment numeric(20,2);
-  begin
-    insert into public.reevizit_consultations(
-      reference,client_email,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,
-      fx_rate_value,fx_rate_source,fx_rate_observed_at
-    ) values (
-      'TEST-'||replace(gen_random_uuid()::text,'-',''),'accounting-test@example.invalid',
-      100,10,15000,1500,'accounting_invariant_test',now()
-    ) returning id into v_consultation_id;
+  insert into public.reevizit_consultations(
+    reference,client_email,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,
+    fx_rate_value,fx_rate_source,fx_rate_observed_at
+  ) values (
+    'TEST-'||replace(gen_random_uuid()::text,'-',''),'accounting-under@example.invalid',
+    100,10,15000,1500,'accounting_invariant_test',now()
+  ) returning id into v_under_consultation_id;
 
-    insert into public.reevizit_payments(
-      invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
-      currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
-    ) values (
-      null,null,'paystack',null,v_reference,'NGN',12000,0,'exception_review',now(),now(),null,v_consultation_id
-    ) returning id into v_payment_id;
+  insert into public.reevizit_payments(
+    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
+    currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
+  ) values (
+    null,null,'paystack',null,v_under_reference,'NGN',12000,0,'exception_review',now(),now(),null,v_under_consultation_id
+  ) returning id into v_under_payment_id;
 
-    select coalesce(sum(l.debit),0) into v_cash
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='1020';
+  select coalesce(sum(l.debit),0) into v_cash
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_under_payment_id and a.account_code='1020';
 
-    select coalesce(sum(l.credit),0) into v_unapplied
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='2010';
+  select coalesce(sum(l.credit),0) into v_unapplied
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_under_payment_id and a.account_code='2010';
 
-    select coalesce(sum(l.credit),0) into v_commitment
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='2000';
+  select coalesce(sum(l.credit),0) into v_commitment
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_under_payment_id and a.account_code='2000';
 
-    if v_cash<>12000 or v_unapplied<>12000 or v_commitment<>0 then
-      raise exception 'Underpayment accounting incorrect: cash %, unapplied %, commitment %',
-        v_cash,v_unapplied,v_commitment;
-    end if;
-  end;
+  if v_cash<>12000 or v_unapplied<>12000 or v_commitment<>0 then
+    raise exception 'Underpayment accounting incorrect: cash %, unapplied %, commitment %',
+      v_cash,v_unapplied,v_commitment;
+  end if;
 
-  -- An overpayment must split between the applied commitment liability and the
-  -- excess client-funds liability while recording the entire amount received.
-  declare
-    v_consultation_id uuid:=gen_random_uuid();
-    v_payment_id uuid;
-    v_reference text:='TEST-OVER-'||replace(gen_random_uuid()::text,'-','');
-    v_cash numeric(20,2);
-    v_unapplied numeric(20,2);
-    v_commitment numeric(20,2);
-  begin
-    insert into public.reevizit_consultations(
-      reference,client_email,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,
-      fx_rate_value,fx_rate_source,fx_rate_observed_at
-    ) values (
-      'TEST-'||replace(gen_random_uuid()::text,'-',''),'accounting-test@example.invalid',
-      100,10,10000,1000,'accounting_invariant_test',now()
-    ) returning id into v_consultation_id;
+  insert into public.reevizit_consultations(
+    reference,client_email,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,
+    fx_rate_value,fx_rate_source,fx_rate_observed_at
+  ) values (
+    'TEST-'||replace(gen_random_uuid()::text,'-',''),'accounting-over@example.invalid',
+    100,10,10000,1000,'accounting_invariant_test',now()
+  ) returning id into v_over_consultation_id;
 
-    insert into public.reevizit_payments(
-      invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
-      currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
-    ) values (
-      null,null,'paystack',null,v_reference,'NGN',12000,10000,'confirmed',now(),now(),null,v_consultation_id
-    ) returning id into v_payment_id;
+  insert into public.reevizit_payments(
+    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,
+    currency,amount_received,amount_applied,status,received_at,confirmed_at,raw_event_id,consultation_id
+  ) values (
+    null,null,'paystack',null,v_over_reference,'NGN',12000,10000,'confirmed',now(),now(),null,v_over_consultation_id
+  ) returning id into v_over_payment_id;
 
-    select coalesce(sum(l.debit),0) into v_cash
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='1020';
+  select coalesce(sum(l.debit),0) into v_cash
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_over_payment_id and a.account_code='1020';
 
-    select coalesce(sum(l.credit),0) into v_unapplied
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='2010';
+  select coalesce(sum(l.credit),0) into v_unapplied
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_over_payment_id and a.account_code='2010';
 
-    select coalesce(sum(l.credit),0) into v_commitment
-    from public.reevizit_journal_lines l
-    join public.reevizit_journal_entries j on j.id=l.journal_entry_id
-    join public.reevizit_accounts a on a.id=l.account_id
-    where j.source_type='payment' and j.source_id=v_payment_id and a.account_code='2000';
+  select coalesce(sum(l.credit),0) into v_commitment
+  from public.reevizit_journal_lines l
+  join public.reevizit_journal_entries j on j.id=l.journal_entry_id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where j.source_type='payment' and j.source_id=v_over_payment_id and a.account_code='2000';
 
-    if v_cash<>12000 or v_unapplied<>2000 or v_commitment<>10000 then
-      raise exception 'Overpayment accounting incorrect: cash %, unapplied %, commitment %',
-        v_cash,v_unapplied,v_commitment;
-    end if;
-  end;
-
-end $;
+  if v_cash<>12000 or v_unapplied<>2000 or v_commitment<>10000 then
+    raise exception 'Overpayment accounting incorrect: cash %, unapplied %, commitment %',
+      v_cash,v_unapplied,v_commitment;
+  end if;
+end
+$$;
 
 rollback;
