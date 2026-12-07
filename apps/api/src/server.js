@@ -1036,7 +1036,7 @@ async function handleAdminRequest(request, response, url) {
     await auditDocument("finance.export_bundle_requested","finance_export",job.id,{export_reference:job.export_reference,types,date_from:fromDate.toISOString(),date_to:toDate.toISOString()});
     sendJson(response,202,{job:{id:job.id,export_reference:job.export_reference,status:job.status,attempts:job.attempts,created_at:job.created_at}});return;
   }
-  const exportJobMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/export-jobs\\/([0-9a-f-]{36})$/i);
+  const exportJobMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/export-jobs\/([0-9a-f-]{36})$/i);
   if(request.method==="GET"&&exportJobMatch){
     if(!UUID_PATTERN.test(exportJobMatch[1])){sendJson(response,404,{error:{code:"EXPORT_NOT_FOUND",message:"Export not found."}});return;}
     const result=await getFinanceExportJob(config,exportJobMatch[1],user.id);
