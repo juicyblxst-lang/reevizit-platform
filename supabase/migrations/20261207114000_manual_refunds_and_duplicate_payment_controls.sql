@@ -213,7 +213,7 @@ create or replace function public.reevizit_process_paystack_refund_event(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_refund public.reevizit_refunds;
   v_payment public.reevizit_payments;
