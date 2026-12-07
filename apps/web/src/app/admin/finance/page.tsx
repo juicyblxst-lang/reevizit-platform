@@ -282,7 +282,7 @@ export default function AdminFinancePage(){
 
    <section className={styles.financeCard}>
     <h2>Bank statement reconciliation</h2>
-    <p>Import a CSV statement, then match exact amount, currency and reference against receipts, refunds or Paystack settlement deposits.</p>
+    <p>Import a CSV statement, then match exact amount, currency and reference against receipts, refunds or Paystack settlement deposits. Re-imported rows with a bank-supplied external transaction ID are deduplicated per account; rows without one remain available for manual review.</p>
     <form className={styles.financeForm} onSubmit={importStatement}>
      <label>Bank account<select value={statementAccount} onChange={e=>{setStatementAccount(e.target.value);setStatementCurrency(e.target.value==="6010"?"USD":"NGN");}}>
       <option value="1010">Bank · NGN</option><option value="1000">Cash · NGN</option><option value="6010">Bank · USD</option><option value="6000">Cash · USD</option>
