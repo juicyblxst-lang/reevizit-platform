@@ -30,7 +30,8 @@
 ## Outstanding verification and alignment
 - [ ] Verify live authenticated quote/project/invoice workflows after owner admin access is verified.
 - [x] Source review confirms quote decisions, project creation/status, milestones, deliverables and revisions are explicit authenticated admin API actions; no customer portal or automatic customer workflow was added. Live authenticated workflow acceptance remains owner-dependent.
-- [x] Source-level check: project list/detail (including admin_notes) is served only after the shared requireAdmin guard; public inquiry/checkout handlers do not return project records. [ ] Live owner-session verification remains open.
+- [x] Source-level check: project list/detail (including admin_notes) is served only after the shared requireAdmin guard; public inquiry/checkout handlers do not return project records.
+- [ ] Added isolated SQL test for RLS enabled state and no direct SELECT privilege for anon/authenticated roles; await CI run. Live owner-session verification remains open.
 - [x] Project activity is returned ordered by created_at descending; schema fixture has a before-update/delete immutable trigger. Live DB schema equivalence remains part of migration-history recovery.
 - [ ] PDF output has not been visually reviewed against real business records.
 - [x] Concurrent document-number allocation regression test: 32 parallel PostgreSQL sessions assert unique, correctly formatted quote numbers (CI-backed).
