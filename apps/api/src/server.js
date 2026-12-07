@@ -281,7 +281,7 @@ function validPrice(input) {
   const max = input.indicative_price_max;
   const currency = input.indicative_price_currency;
   if (min == null && max == null && currency == null) return true;
-  if (min == null || max == null || !["NGN", "USD"].includes(currency)) return false;
+  if (min == null || max == null || !["NGN", "USD", "USDT"].includes(currency)) return false;
   return Number.isFinite(Number(min)) && Number(min) >= 0 &&
     Number.isFinite(Number(max)) && Number(max) >= Number(min);
 }
@@ -1148,7 +1148,7 @@ async function handleAdminRequest(request, response, url) {
     const input=await readJson(request);
     const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
     if(!UUID_PATTERN.test(input.invoice_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
-      !["NGN","USD"].includes(input.currency)||!["bank_transfer","cash","pos","other"].includes(input.method)||
+      !["NGN","USD","USDT"].includes(input.currency)||!["bank_transfer","cash","pos","other"].includes(input.method)||
       (input.reference!=null&&typeof input.reference!=="string")||
       (input.notes!=null&&typeof input.notes!=="string")||!input.received_at||!Number.isFinite(Date.parse(input.received_at))||
       typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
@@ -1176,7 +1176,7 @@ async function handleAdminRequest(request, response, url) {
     const input=await readJson(request);
     const openingBalance=input.opening_balance==null||input.opening_balance===""?null:Number(input.opening_balance);
     const closingBalance=input.closing_balance==null||input.closing_balance===""?null:Number(input.closing_balance);
-    if(!["NGN","USD"].includes(input.currency)||typeof input.account_code!=="string"||
+    if(!["NGN","USD","USDT"].includes(input.currency)||typeof input.account_code!=="string"||
       !Array.isArray(input.lines)||input.lines.length<1||input.lines.length>10000||
       ((openingBalance===null)!==(closingBalance===null))||
       (openingBalance!==null&&(!Number.isFinite(openingBalance)||Math.round(openingBalance*100)!==openingBalance*100))||
@@ -1265,6 +1265,11 @@ async function handleAdminRequest(request, response, url) {
   }
   if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/expenses") {
     const input = await readJson(request);
+    if (!["NGN", "USD", "USDT"].includes(input.currency) ||
+      !Number.isFinite(Number(input.amount)) || Number(input.amount) <= 0) {
+      sendJson(response, 422, { error: { code: "INVALID_EXPENSE", message: "Choose NGN, USD or USDT and enter a positive amount." } });
+      return;
+    }
     const expense = await callAdminRpc("reevizit_admin_create_expense", {
       p_description: input.description, p_category: input.category, p_currency: input.currency,
       p_amount: input.amount, p_incurred_at: input.incurred_at, p_notes: input.notes ?? null, p_actor_user_id: user.id,
