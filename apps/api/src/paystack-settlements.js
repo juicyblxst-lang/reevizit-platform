@@ -1,6 +1,6 @@
 function toMinorUnits(value) {
  const text=String(value??"");
- if(!/^\\d+(?:\\.\\d{1,2})?$/.test(text))return null;
+ if(!/^\d+(?:\.\d{1,2})?$/.test(text))return null;
  const [whole,fraction=""]=text.split(".");
  const minor=Number(whole)*100+Number(fraction.padEnd(2,"0"));
  return Number.isSafeInteger(minor)?minor:null;
