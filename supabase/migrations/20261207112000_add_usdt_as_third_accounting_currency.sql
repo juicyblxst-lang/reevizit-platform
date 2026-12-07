@@ -57,6 +57,14 @@ alter table public.reevizit_payments
   add constraint reevizit_payments_usdt_invoice_only_check
   check (currency<>'USDT' or consultation_id is null);
 
+-- Existing consultation credit is valued in NGN/USD. USDT invoices may be issued,
+-- but cannot absorb a commitment valued in another currency.
+alter table public.reevizit_invoices
+  drop constraint if exists reevizit_invoices_usdt_no_consultation_credit;
+alter table public.reevizit_invoices
+  add constraint reevizit_invoices_usdt_no_consultation_credit
+  check (currency<>'USDT' or coalesce(consultation_credit_applied,0)=0);
+
 create or replace function public.reevizit_account_code_for_currency(
   p_ngn_account_code text,
   p_currency text
@@ -115,6 +123,10 @@ begin
     when v_expense.currency=''USD'' and p_payment_method=''cash'' then ''6000''
     when v_expense.currency=''NGN'' then ''1010'' else ''6010'' end',
       'case when p_payment_method=''cash'' then public.reevizit_account_code_for_currency(''1000'',v_expense.currency) else public.reevizit_account_code_for_currency(''1010'',v_expense.currency) end');
+
+    v_updated:=replace(v_updated,
+      'if p_consultation_id is not null then',
+      'if p_consultation_id is not null and p_currency in (''NGN'',''USD'') then');
 
     v_updated:=replace(v_updated,
       'p_currency not in (''NGN'',''USD'')',
