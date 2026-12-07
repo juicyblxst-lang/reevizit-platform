@@ -33,7 +33,8 @@
 - [ ] Verify project private notes are owner-only.
 - [ ] Verify project activity history is chronological and immutable where required.
 - [ ] PDF output has not been visually reviewed against real business records.
-- [ ] Concurrency tests for document numbering and simultaneous quote revisions remain outstanding.
+- [x] Concurrent document-number allocation regression test: 32 parallel PostgreSQL sessions assert unique, correctly formatted quote numbers (CI-backed).
+- [ ] Simultaneous quote-revision concurrency test remains outstanding; the SQL function uses a row lock, but the concurrent behavior still needs an isolated regression test.
 - [ ] Quote expiry scheduling must be verified against the deployed schedule/worker.
 - [ ] Responsive, keyboard and accessibility review remains.
 - [ ] Some commercial audit-log writes may occur separately from the transactional business RPC; inspect and standardize before production.
