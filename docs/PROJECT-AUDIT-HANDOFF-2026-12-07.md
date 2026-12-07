@@ -188,3 +188,8 @@ The repository currently has no complete owner security-settings workspace imple
 3. Perform source/build-artifact secret exposure review without displaying secret values.
 4. Audit expiry/reconciliation schedules and add deterministic tests where needed.
 5. Recover missing historical migration sources and prepare a reviewed repair plan; do not fake migration history or blindly push.
+
+
+### Final verification after migration cleanup
+- [x] Removed an unnecessary event-ledger status constraint change; pending receipts remain in their separate verification table, while the immutable event ledger is written only after owner confirmation.
+- [x] Re-ran the complete feature workflow on final code head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: GitHub Actions run **#47877322110 (run #482)** completed successfully, including API syntax/tests, web build and all isolated PostgreSQL suites.
