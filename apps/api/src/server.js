@@ -1174,13 +1174,19 @@ async function handleAdminRequest(request, response, url) {
   }
   if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
     const input=await readJson(request);
+    const openingBalance=input.opening_balance==null||input.opening_balance===""?null:Number(input.opening_balance);
+    const closingBalance=input.closing_balance==null||input.closing_balance===""?null:Number(input.closing_balance);
     if(!["NGN","USD"].includes(input.currency)||typeof input.account_code!=="string"||
-      !Array.isArray(input.lines)||input.lines.length<1||input.lines.length>10000){
-      sendJson(response,422,{error:{code:"INVALID_STATEMENT_IMPORT",message:"Provide a valid account, currency and statement rows."}});return;
+      !Array.isArray(input.lines)||input.lines.length<1||input.lines.length>10000||
+      ((openingBalance===null)!==(closingBalance===null))||
+      (openingBalance!==null&&(!Number.isFinite(openingBalance)||Math.round(openingBalance*100)!==openingBalance*100))||
+      (closingBalance!==null&&(!Number.isFinite(closingBalance)||Math.round(closingBalance*100)!==closingBalance*100))){
+      sendJson(response,422,{error:{code:"INVALID_STATEMENT_IMPORT",message:"Provide a valid account, currency, statement rows and matching optional opening/closing balances."}});return;
     }
     const result=await callAdminRpc("reevizit_admin_import_bank_statement",{
       p_account_code:input.account_code,p_currency:input.currency,p_statement_from:input.statement_from??null,
       p_statement_to:input.statement_to??null,p_source_filename:input.source_filename??null,
+      p_opening_balance:openingBalance,p_closing_balance:closingBalance,
       p_lines:input.lines,p_actor_user_id:user.id,
     });
     sendJson(response,201,{result});return;
