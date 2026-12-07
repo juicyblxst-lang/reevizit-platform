@@ -17,6 +17,10 @@ declare
   v_milestone jsonb;
   v_invoice jsonb;
   v_invoice_id uuid;
+  v_service jsonb;
+  v_service_id uuid;
+  v_package jsonb;
+  v_package_id uuid;
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -133,6 +137,28 @@ begin
     v_actor,current_date+30,0,null
   );
 
+  v_service:=public.reevizit_admin_create_catalogue_service_audited(
+    '{"division":"design","name":"Audit Test Service","slug":"audit-test-service","summary":"Catalogue audit test"}'::jsonb,
+    v_actor,jsonb_build_object('slug','audit-test-service','division','design')
+  );
+  v_service_id:=(v_service->>'id')::uuid;
+  perform public.reevizit_admin_update_catalogue_service_audited(
+    v_service_id,'{"summary":"Updated catalogue audit test"}'::jsonb,
+    v_actor,jsonb_build_object('fields',jsonb_build_array('summary'))
+  );
+
+  v_package:=public.reevizit_admin_create_catalogue_package_audited(
+    v_service_id,
+    '{"name":"Audit Test Package","summary":"Package audit test","scope":["scope"],"deliverables":["deliverable"]}'::jsonb,
+    v_actor,jsonb_build_object('service_id',v_service_id)
+  );
+  v_package_id:=(v_package->>'id')::uuid;
+  perform public.reevizit_admin_update_catalogue_package_audited(
+    v_package_id,
+    jsonb_build_object('status','published','published_at',now()),
+    v_actor,jsonb_build_object('fields',jsonb_build_array('status','published_at'))
+  );
+
   if (select count(*) from public.reevizit_audit_log
       where action='quote.issued' and entity_id=v_quote_id::text)<>1
     or (select count(*) from public.reevizit_audit_log
@@ -150,7 +176,15 @@ begin
     or (select count(*) from public.reevizit_audit_log
       where action='invoice.created')<>2
     or (select count(*) from public.reevizit_audit_log
-      where action='invoice.issued' and entity_id=v_invoice_id::text)<>1 then
+      where action='invoice.issued' and entity_id=v_invoice_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='catalogue.service_created' and entity_id=v_service_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='catalogue.service_updated' and entity_id=v_service_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='catalogue.package_created' and entity_id=v_package_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='catalogue.package_updated' and entity_id=v_package_id::text)<>1 then
     raise exception 'One or more commercial mutation wrappers did not write exactly one audit event';
   end if;
 end
