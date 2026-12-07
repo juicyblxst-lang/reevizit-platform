@@ -107,8 +107,6 @@ export function CatalogueBrowser({
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency);
-  const [showConsent, setShowConsent] = useState(false);
-  const [consentChecked, setConsentChecked] = useState(false);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
   const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
   const grouped = useMemo(() => {
@@ -250,22 +248,9 @@ export function CatalogueBrowser({
 
       <div className="catalogue-selection-bar catalogue-selection-bar-pro">
         <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "10% consultation commitment: " + selectionFeeLabel : "Select a service or launch kit to continue."}</p></div>
-        <button className="button button-dark" type="button" disabled={!selectionCount} onClick={() => { setConsentChecked(false); setShowConsent(true); }}>Continue to checkout</button>
+        <Link className="button button-dark" aria-disabled={!selectionCount} tabIndex={selectionCount ? 0 : -1} href={checkoutHref}>Continue to checkout</Link>
       </div>
-      {showConsent && (
-        <div className="consent-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowConsent(false); }}>
-          <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="consent-title">
-            <p className="eyebrow">BEFORE YOU CONTINUE</p>
-            <h2 id="consent-title">A quick note on the commitment.</h2>
-            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you decide not to proceed, the commitment is forfeited. It is not the full project payment.</p>
-            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
-            <div className="consent-actions">
-              <button className="button button-quiet" type="button" onClick={() => setShowConsent(false)}>Go back</button>
-              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => { window.location.assign(checkoutHref); }}>Agree &amp; continue</button>
-            </div>
-          </section>
-        </div>
-      )}
+
     </div>
   );
 }
