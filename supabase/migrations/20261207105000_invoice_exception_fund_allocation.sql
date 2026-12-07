@@ -105,7 +105,8 @@ begin
 
   if not found or v_payment.invoice_id is null or v_payment.consultation_id is not null
     or v_payment.status not in ('confirmed','exception_review')
-    or v_payment.amount_received<=0 then
+    or v_payment.amount_received<=0
+    or (v_exception.invoice_id is not null and v_exception.invoice_id<>v_payment.invoice_id) then
     raise exception 'Only verified invoice payments can have held funds allocated here'
       using errcode='23514';
   end if;
@@ -129,6 +130,7 @@ begin
   for update;
 
   if not found or v_target_invoice.status not in ('issued','partially_paid','overdue')
+    or v_target_invoice.total is null or v_target_invoice.total<=0
     or v_target_invoice.currency<>v_payment.currency then
     raise exception 'Target invoice must be open and use the payment currency'
       using errcode='23514';
