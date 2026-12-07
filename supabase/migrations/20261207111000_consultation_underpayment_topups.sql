@@ -237,6 +237,7 @@ begin
         from public.reevizit_payments p
         join public.reevizit_payment_exceptions e on e.payment_id=p.id
         where p.consultation_id=new.consultation_id and p.id<>new.id
+          and p.provider='paystack' and p.currency='NGN'
           and p.status='exception_review' and p.amount_applied=0
           and e.exception_type='underpayment' and e.status in ('open','reviewing')
         order by p.received_at,p.created_at
