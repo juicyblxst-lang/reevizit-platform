@@ -177,3 +177,22 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Verify login at `/admin` and confirm protected API access after the claim is set.
 
 **Scope caution:** The Supabase project is shared with other application data. Confirm this is the intended Reevizit Auth project before any privilege mutation.
+
+
+## Repository audit and owner-decision application — 7 December 2026
+
+- [x] Re-read repository metadata, branch list, pull request #1, branch comparison, recent commits and full recursive feature-branch tree (157 entries; GitHub did not mark the tree truncated).
+- [x] Confirmed PR #1 remains open, Draft and unmerged; working branch is `feature/branding-catalogue`, production branch is `main`.
+- [x] Re-read package manifests, feature and production CI workflows, Stage 1–10 checklists, admin handoff, owner decision register, migration reconciliation report, core API/auth/payment/finance modules, related tests and key payment/accounting SQL migrations.
+- [x] Applied recoverable owner requirements to the project documentation; explicitly recorded missing questionnaire transcript segments instead of guessing.
+- [x] Corrected README architecture: existing web/API/Supabase/admin implementation and production/feature environment boundaries.
+- [x] Corrected Stage 4 and Stage 5 stale statements: inquiry limiting is now PostgreSQL-backed, atomic and tested in feature CI; the live RPC migration remains unapplied.
+- [x] Corrected Stage 6 admin status: owner Auth account exists/was confirmed in prior read-only check, but trusted admin role and deployed login still require fresh verification.
+- [x] Corrected Stage 7 to reflect owner-operated manual quote/project workflows; implementation capabilities do not authorize automated client workflows.
+- [x] Corrected Stage 8 to capture the owner's explicit manual invoice payment-confirmation rule.
+- [x] Identified a direct Stage 8 mismatch: current `reevizit_process_paystack_event` SQL can update invoice `amount_paid` and mark an invoice paid from a successful webhook before owner confirmation. This is now a P0 implementation blocker in `docs/STAGE-8-CHECKLIST.md` and `docs/PROJECT-AUDIT-HANDOFF-2026-12-07.md`.
+- [x] Hardened admin cookie parsing to ignore malformed percent-encoded values rather than throw; added a regression test in `apps/api/test/admin-auth.test.js`.
+- [x] Added `docs/PROJECT-AUDIT-HANDOFF-2026-12-07.md` with repository identity, architecture, stage snapshot, findings, next work order and release boundaries.
+- [ ] GitHub Actions run #47873316733 for the cookie hardening commit was still in progress at the last check; verify final result before marking this patch validated.
+- [ ] Continue deeper function-by-function reconciliation of owner decisions against API routes, SQL RPCs and admin UI.
+- [ ] Do not change production, live Supabase, migration history, Auth metadata, credentials, billing or deployment settings without explicit authorization.
