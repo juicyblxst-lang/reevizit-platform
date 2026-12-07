@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { createHash, createHmac } from "node:crypto";
-import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
+import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
@@ -403,6 +403,10 @@ async function handlePublicRequest(request, response, url) {
       return true;
     }
     const input = await readJson(request);
+    if (input.commitmentTermsAccepted !== true || input.commitmentTermsVersion !== CONSULTATION_COMMITMENT_TERMS_VERSION) {
+      sendJson(response, 422, { error: { code: "CONSULTATION_TERMS_REQUIRED", message: "Please review and accept the consultation commitment terms before continuing." } });
+      return true;
+    }
     const serviceIds = input.serviceIds;
     const packageIds = input.packageIds;
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
@@ -427,6 +431,8 @@ async function handlePublicRequest(request, response, url) {
         p_name: name, p_email: email, p_phone: phone || null,
         p_service_ids: serviceIds, p_package_ids: packageIds,
         p_idempotency_key: idempotencyKey,
+        p_commitment_terms_accepted: input.commitmentTermsAccepted,
+        p_commitment_terms_version: input.commitmentTermsVersion,
       }), cache: "no-store",
     });
     const checkoutData = await checkout.json().catch(() => ({}));
