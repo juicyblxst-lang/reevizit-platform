@@ -315,3 +315,6 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Added transactional catalogue service/package create/update wrappers and routed the admin API through them; migration and expanded audit integration test passed in CI run #601.
 - [x] Added `supabase/tests/project_private_note_access.sql` to assert RLS is enabled on projects/activity, `admin_notes` exists, and anon/authenticated roles have no direct SELECT privilege. The shared admin API guard was separately verified in source.
 - [ ] Private-note SQL regression is awaiting the next full CI run.
+
+- [x] Private project-note SQL access test passed in CI run **#612**: project/activity RLS enabled, admin_notes column present, and anon/authenticated direct SELECT denied.
+- [ ] Additional assertion that the immutable project-activity trigger exists is awaiting CI run **#618**.
