@@ -641,11 +641,6 @@ begin
     where id=v_exception.payment_id for update;
 
     if found and v_payment.amount_received>0 then
-      if p_status='dismissed' then
-        raise exception 'An exception with received funds cannot be dismissed; allocate or retain the funds for review'
-          using errcode='23514';
-      end if;
-
       select coalesce(sum(amount),0) into v_allocated
       from public.reevizit_payment_allocations where payment_id=v_payment.id;
 
@@ -654,6 +649,10 @@ begin
 
       v_held:=v_payment.amount_received-v_payment.amount_applied-v_allocated-v_commitment_allocated;
       if v_held>0.01 then
+        if p_status='dismissed' then
+          raise exception 'An exception with unapplied funds cannot be dismissed; allocate or retain the funds for review'
+            using errcode='23514';
+        end if;
         raise exception 'Payment exception still has % % held and unallocated',
           v_held,v_payment.currency using errcode='23514';
       end if;
