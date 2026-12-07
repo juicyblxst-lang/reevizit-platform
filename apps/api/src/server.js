@@ -947,6 +947,21 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
+  const commitmentForfeitMatch=url.pathname.match(/^\/api\/v1\/admin\/consultations\/([^/]+)\/forfeit-commitment$/);
+  if(request.method==="POST"&&commitmentForfeitMatch){
+    if(!UUID_PATTERN.test(commitmentForfeitMatch[1])){
+      sendJson(response,404,{error:{code:"CONSULTATION_NOT_FOUND",message:"Consultation not found."}});return;
+    }
+    const input=await readJson(request);
+    if(typeof input.note!=="string"||input.note.trim().length<5||input.note.length>1000){
+      sendJson(response,422,{error:{code:"INVALID_FORFEITURE_REASON",message:"Provide a reason of at least five characters."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_forfeit_consultation_commitment",{
+      p_consultation_id:commitmentForfeitMatch[1],p_note:input.note.trim(),p_actor_user_id:user.id,
+    });
+    sendJson(response,200,result);return;
+  }
+
   const projectMatch=url.pathname.match(/^\/api\/v1\/admin\/projects(?:\/([^/]+)(?:\/(status|milestones|acceptance|revisions|deliverables))?)?$/);
   if(projectMatch){
     const id=projectMatch[1],action=projectMatch[2];
