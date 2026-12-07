@@ -280,3 +280,5 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Corrected public-build scan to inspect `apps/web/.next/static`; full CI run **#533** passed, including the public build credential scan and all isolated database tests.
 - [x] Expanded `commercial_audit_atomicity.sql` to exercise every new quote/project/milestone/invoice wrapper, including consultation-aware invoice creation, and assert exactly one expected audit event per mutation.
 - [ ] Expanded wrapper coverage is being verified in CI run **#541**.
+
+- [x] Corrected the rollback test's PL/pgSQL dollar-quote terminator and dynamic trigger setup. Full GitHub Actions run **#551** passed end-to-end: API syntax/tests, Next.js build, public-build secret scan, PostgreSQL migrations, accounting invariants, document numbering concurrency, quote revision concurrency, quote expiry schedule, full commercial audit wrapper/rollback tests, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle.
