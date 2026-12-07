@@ -3,6 +3,11 @@ export const CATALOGUE_STATUSES = Object.freeze(["draft", "published", "archived
 export const INQUIRY_INITIAL_STATUS = "pending_review";
 export const CONSULTATION_COMMITMENT_TERMS_VERSION = "consultation-commitment-v1";
 
+export function hasAcceptedConsultationCommitmentTerms(input) {
+  return isRecord(input) && input.commitmentTermsAccepted === true &&
+    input.commitmentTermsVersion === CONSULTATION_COMMITMENT_TERMS_VERSION;
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isRecord(value) {
