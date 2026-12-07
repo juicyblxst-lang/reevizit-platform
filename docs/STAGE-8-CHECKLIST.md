@@ -47,6 +47,7 @@
 
 ## Automated verification
 - [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
+- [x] Isolated SQL test verifies the daily accounting reconciliation cron job, schedule and same-day run-history idempotency; quote-expiry schedule is independently tested as well.
 - [x] Latest checked feature-head run before the current admin-cookie hardening patch: #47839363348, completed successfully.
 - [x] GitHub Actions run #47873316733 passed after the admin-cookie hardening patch; this validates the code change and the feature workflow on that commit.
 - [x] Full feature CI run #551 passed the isolated PostgreSQL migration suite, accounting invariants, financial lifecycle, inquiry rate-limit and commercial audit wrapper tests; API syntax/tests, web build and public-build credential scan also passed.
