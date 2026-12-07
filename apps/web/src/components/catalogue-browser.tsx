@@ -89,16 +89,18 @@ export function CatalogueBrowser({
   packages,
   exchangeRate,
   selectedDivision,
+  initialCurrency,
 }: {
   services: PublicService[];
   packages: PublicPackage[];
   exchangeRate: ExchangeRate;
   selectedDivision: "all" | "design" | "technology";
+  initialCurrency: DisplayCurrency;
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
-  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>("USD");
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency);
   const [showConsent, setShowConsent] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
