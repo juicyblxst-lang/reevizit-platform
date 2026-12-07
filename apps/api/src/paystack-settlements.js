@@ -1,3 +1,14 @@
+export function buildSettlementIndexes({settlements=[],allocations=[],ingestions=[]}={}){
+ const settlementRows=Array.isArray(settlements)?settlements:[];
+ const allocationRows=Array.isArray(allocations)?allocations:[];
+ const ingestionRows=Array.isArray(ingestions)?ingestions:[];
+ return {
+  settlementReferences:new Set(settlementRows.map(row=>row.settlement_reference)),
+  allocatedPaymentIds:new Set(allocationRows.map(row=>row.payment_id)),
+  ingestionByProviderId:new Map(ingestionRows.map(row=>[String(row.provider_settlement_id),row])),
+ };
+}
+
 function toMinorUnits(value) {
  const text=String(value??"");
  if(!/^\d+(?:\.\d{1,2})?$/.test(text))return null;
