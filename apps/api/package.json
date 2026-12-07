@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/finance-exports.js && node --check src/config.js && node --check src/admin-auth.js && node --check src/payment-security.js",
+    "check": "node --check src/server.js && node --check src/finance-exports.js && node --check src/paystack-settlements.js && node --check src/config.js && node --check src/admin-auth.js && node --check src/payment-security.js",
     "test": "node --test"
   }
 }
