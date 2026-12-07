@@ -102,7 +102,7 @@ These files are present in GitHub but their version is not recorded in the conne
 
 - Database history records Stage 9 financial reconciliation as `20261205080930`; the branch file is `20261205080900_stage_9_financial_reconciliation_report.sql`.
 - Database history records Branding Catalogue as `20261205120405`; the branch file is `20261205120000_branding_catalogue.sql`.
-- Main added `20261206001300_restore_existing_refund_policy_for_commitments.sql` independently. The feature branch has a different blob at the same path/version. The feature branch also has the later `20261206001400_route_consultation_refund_requests_to_manual_review.sql`, which restores the strict consultation-commitment refund protection after the general refund function definition. Do not resolve this by accepting `main` blindly.
+- Main added `20261206001300_restore_existing_refund_policy_for_commitments.sql` independently. The feature-branch copy has now been aligned byte-for-byte with the main copy, removing the same-path content conflict. The feature branch must retain the later `20261206001400_route_consultation_refund_requests_to_manual_review.sql` and the December 7 manual-refund guard, which keep consultation commitment refunds outside all supported refund workflows. Do not drop those later protections during any future merge/rebase.
 
 ## Test strategy established
 
