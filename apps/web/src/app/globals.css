@@ -1284,3 +1284,65 @@ body:has(.site-shell) {
     gap: 10px;
   }
 }
+
+
+/* Consultation checkout: concise copy and branded controls */
+.site-shell .checkout-currency-row {
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+.site-shell .checkout-currency-row .currency-switcher {
+  gap: 0;
+  color: #F3F3F0;
+}
+.site-shell .checkout-currency-row .currency-switcher select {
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 38px 0 16px;
+  border: 1px solid rgba(255,109,41,.52);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255,109,41,.16), rgba(255,255,255,.045)), #201a1f;
+  color: #F3F3F0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 5px 20px rgba(255,109,41,.08);
+  cursor: pointer;
+}
+.site-shell .checkout-email-field {
+  display: grid;
+  gap: 10px;
+  color: #F3F3F0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .045em;
+}
+.site-shell .checkout-email-field input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 17px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 13px;
+  background: radial-gradient(circle at 100% 0%, rgba(255,109,41,.075), transparent 42%), rgba(13,11,14,.72);
+  color: #F3F3F0;
+  font: 500 14px/1.4 var(--font-body);
+  letter-spacing: .01em;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.24), 0 1px 0 rgba(255,255,255,.04);
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.site-shell .checkout-email-field input::placeholder { color: #777078; }
+.site-shell .checkout-email-field input:focus {
+  outline: none;
+  border-color: rgba(255,109,41,.82);
+  background: linear-gradient(120deg, rgba(255,109,41,.07), transparent 58%), rgba(13,11,14,.82);
+  box-shadow: 0 0 0 3px rgba(255,109,41,.12), 0 0 28px rgba(255,109,41,.08), inset 0 1px 3px rgba(0,0,0,.24);
+}
+.site-shell .checkout-summary-fx,
+.site-shell .checkout-trust-row,
+.site-shell .checkout-secure-caption { display: none; }
+@media (max-width: 680px) {
+  .site-shell .checkout-currency-row { margin-bottom: 16px; }
+  .site-shell .checkout-currency-row .currency-switcher select { min-height: 40px; }
+  .site-shell .checkout-email-field input { min-height: 52px; font-size: 16px; }
+}
