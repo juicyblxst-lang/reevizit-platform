@@ -78,6 +78,7 @@ export default function AdminFinancePage(){
  const [reconciliationRuns,setReconciliationRuns]=useState<ReconciliationRun[]>([]);
  const [cashFlow,setCashFlow]=useState<CashFlowReport|null>(null);
  const [settlementSync,setSettlementSync]=useState<{settlements_found:number;results:Array<{provider_settlement_id:string;settlement_reference:string;status:string;transaction_count?:number;matched_count?:number;unmatched_count?:number;review_reason?:string}>}|null>(null);
+ const [settlementReviewReasons,setSettlementReviewReasons]=useState<Record<string,string>>({});
  const [fxRate,setFxRate]=useState("");
  const [fxSource,setFxSource]=useState("");
  const [fxObserved,setFxObserved]=useState(new Date().toISOString().slice(0,16));
@@ -194,6 +195,15 @@ export default function AdminFinancePage(){
    const recorded=result.results?.filter((item:any)=>item.status==="recorded").length??0;
    const review=result.results?.filter((item:any)=>item.status==="needs_review").length??0;
    setNotice("Paystack sync complete: "+recorded+" settlement(s) recorded; "+review+" require review.");
+  });
+ }
+ async function skipSettlementIngestion(id:string){
+  const reason=(settlementReviewReasons[id]??"").trim();
+  if(reason.length<5)return;
+  await run(async()=>{
+   await api("/finance/paystack-settlement-ingestions/"+id+"/skip",{method:"POST",body:JSON.stringify({reason})});
+   setSettlementReviewReasons(current=>{const next={...current};delete next[id];return next;});
+   setNotice("Settlement exception closed as skipped. No accounting entry was created.");
   });
  }
  async function recordSettlement(e:FormEvent){
@@ -406,7 +416,7 @@ export default function AdminFinancePage(){
      <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void syncPaystackSettlements()}>Sync Paystack settlements for selected date range</button>
      {settlementSync&&<div className={styles.detailSection}><p>Provider settlements found: {settlementSync.settlements_found}</p>{settlementSync.results.length>0&&<table className={styles.financeTable}><thead><tr><th>Provider settlement</th><th>Status</th><th>Transactions</th><th>Matched</th><th>Review reason</th></tr></thead><tbody>{settlementSync.results.map((item:any)=><tr key={item.provider_settlement_id}><td>{item.settlement_reference}</td><td>{item.status.replaceAll("_"," ")}</td><td>{item.transaction_count??"—"}</td><td>{item.matched_count??"—"}</td><td>{item.review_reason??"—"}</td></tr>)}</tbody></table>}</div>}
      <h3>Settlement ingestion history</h3>
-     {bankReconciliation.settlement_ingestions.length===0?<p>No Paystack settlement imports have been run yet.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Provider status</th><th>Gross</th><th>Fees</th><th>Net</th><th>Matched / total</th><th>Import status</th><th>Review</th></tr></thead><tbody>{bankReconciliation.settlement_ingestions.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}<br/>{item.settled_at?new Date(item.settled_at).toLocaleDateString():"—"}</td><td>{item.provider_status}</td><td>{item.gross_amount==null?"—":money(Number(item.gross_amount),item.currency)}</td><td>{item.fees_amount==null?"—":money(Number(item.fees_amount),item.currency)}</td><td>{item.net_amount==null?"—":money(Number(item.net_amount),item.currency)}</td><td>{item.matched_count} / {item.transaction_count}</td><td>{item.status.replaceAll("_"," ")}</td><td>{item.review_reason??"—"}</td></tr>)}</tbody></table>}
+     {bankReconciliation.settlement_ingestions.length===0?<p>No Paystack settlement imports have been run yet.</p>:<table className={styles.financeTable}><thead><tr><th>Settlement</th><th>Provider status</th><th>Gross</th><th>Fees</th><th>Net</th><th>Matched / total</th><th>Import status</th><th>Review / action</th></tr></thead><tbody>{bankReconciliation.settlement_ingestions.map((item:any)=><tr key={item.id}><td>{item.settlement_reference}<br/>{item.settled_at?new Date(item.settled_at).toLocaleDateString():"—"}</td><td>{item.provider_status}</td><td>{item.gross_amount==null?"—":money(Number(item.gross_amount),item.currency)}</td><td>{item.fees_amount==null?"—":money(Number(item.fees_amount),item.currency)}</td><td>{item.net_amount==null?"—":money(Number(item.net_amount),item.currency)}</td><td>{item.matched_count} / {item.transaction_count}</td><td>{item.status.replaceAll("_"," ")}</td><td>{item.review_reason??"—"}{item.status==="needs_review"&&<div className={styles.financeForm}><input aria-label={"Reason to skip "+item.settlement_reference} maxLength={1000} placeholder="Reason for closing this exception" value={settlementReviewReasons[item.id]??""} onChange={e=>setSettlementReviewReasons(current=>({...current,[item.id]:e.target.value}))}/><button type="button" disabled={busy||(settlementReviewReasons[item.id]??"").trim().length<5} onClick={()=>void skipSettlementIngestion(item.id)}>Close as skipped</button></div>}</td></tr>)}</tbody></table>}
      <h3>Manual settlement entry (fallback)</h3>
      <form className={styles.financeForm} onSubmit={recordSettlement}>
       <label>Settlement reference<input required maxLength={160} value={settlementReference} onChange={e=>setSettlementReference(e.target.value)}/></label>
