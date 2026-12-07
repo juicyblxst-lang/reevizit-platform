@@ -40,6 +40,7 @@
 - [x] Added authenticated admin API endpoints to list pending verifications and confirm a selected record.
 - [x] Added an admin finance queue with amount/reference details and an explicit confirmation prompt before posting.
 - [x] Added `supabase/tests/paystack_owner_confirmation.sql`: verifies webhook-only receipt does not settle invoice/create payment/receipt; repeated webhook reuses pending record; owner confirmation settles exactly once; repeated owner confirmation is idempotent; audit evidence is present.
+- [ ] Expanded `supabase/tests/paystack_owner_confirmation.sql` to verify partial, overpayment and late receipts remain pending before owner confirmation and then route to the correct exception; overpayment applies only the amount due. Awaiting CI run #561.
 - [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and non-refundable controls. The new invoice-only gate deliberately excludes consultation commitments.
 - [x] GitHub Actions Reevizit checks run **#47877322110 (run #482)** passed on feature head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
 - [ ] Verify the new queue and confirmation flow in the deployed feature environment after the migration is safely applied to the correct database. No live migration has been applied.
@@ -48,6 +49,7 @@
 - [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
 - [x] Latest checked feature-head run before the current admin-cookie hardening patch: #47839363348, completed successfully.
 - [x] GitHub Actions run #47873316733 passed after the admin-cookie hardening patch; this validates the code change and the feature workflow on that commit.
+- [x] Full feature CI run #551 passed the isolated PostgreSQL migration suite, accounting invariants, financial lifecycle, inquiry rate-limit and commercial audit wrapper tests; API syntax/tests, web build and public-build credential scan also passed.
 - [ ] This is not a clean replay of missing historical Stage 7/8 migrations and not a managed Supabase production integration test.
 
 ## Still outstanding
