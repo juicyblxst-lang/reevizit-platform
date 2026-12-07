@@ -16,6 +16,7 @@
 - [x] Trial balance, profit and loss, balance sheet and accounts-receivable ageing.
 - [x] Verified cash receipts, unapplied/excess client-funds liabilities and controlled allocations.
 - [x] Consultation credit allocation, underpayment top-ups, non-refundable commitment controls and explicit forfeiture accounting.
+- [x] Versioned consultation commitment acceptance is now required by the API and checkout RPC; the accepted terms version and timestamp are persisted on the payment attempt.
 - [x] Manual invoice payment capture with idempotency.
 - [x] Manual/offline invoice refund capture with amount limits, actor/reason/reference audit and balanced posting.
 - [x] Consultation commitment refunds blocked through the supported refund paths.
@@ -43,6 +44,7 @@
 ## Still outstanding
 - [ ] Paystack merchant readiness, sandbox credentials, webhook secret, fee schedule, allowed payment methods and Nigeria account capability require owner/provider verification.
 - [ ] Full provider sandbox lifecycle testing against the deployed API.
+- [ ] Verify the persisted consultation commitment acceptance evidence through a real sandbox checkout and admin/payment record review.
 - [ ] Production API secret values and webhook URL verification.
 - [ ] First real admin account and authenticated end-to-end finance workflow verification.
 - [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
