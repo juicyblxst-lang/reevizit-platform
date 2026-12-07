@@ -57,6 +57,12 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   return min === max ? currency(min, displayCurrency) : currency(min, displayCurrency) + " – " + currency(max, displayCurrency);
 }
 
+function formatCommitment(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
+  if (!price) return null;
+  const amount = convertAmount(price.min * 0.1, price.currency, displayCurrency, exchangeRate);
+  return amount === null ? "10% to start · rate unavailable" : "10% to start · " + currency(amount, displayCurrency);
+}
+
 function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   const prices = item.includedServices.map((service) => service.indicativePrice);
   if (!prices.length || prices.some((price) => !price)) return null;
@@ -119,6 +125,16 @@ export function CatalogueBrowser({
   params.set("currency", displayCurrency);
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
   const selectionCount = selectedIds.length + selectedPackageIds.length;
+  const selectedItems = [
+    ...visibleServices.filter((service) => selectedIds.includes(service.id)),
+    ...visiblePackages.filter((item) => selectedPackageIds.includes(item.id)),
+  ];
+  const selectionStartingUsd = selectedItems.reduce((sum, item) => sum + (item.indicativePrice?.min ?? 0), 0);
+  const selectionFeeUsd = Math.round(selectionStartingUsd * 10) / 100;
+  const selectionFeeNgn = exchangeRate?.rate ? Math.round((selectionFeeUsd * exchangeRate.rate) / 100) * 100 : null;
+  const selectionFeeLabel = displayCurrency === "USD"
+    ? currency(selectionFeeUsd, "USD")
+    : selectionFeeNgn === null ? "Rate unavailable" : currency(selectionFeeNgn, "NGN");
 
   function toggleService(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 20 ? [...current, id] : current);
@@ -164,7 +180,7 @@ export function CatalogueBrowser({
                   <h3>{service.name}</h3>
                   <p className="catalogue-best-for">{service.summary}</p>
                   <div className="catalogue-service-price">
-                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
+                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
                   </div>
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
                     {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
@@ -209,7 +225,7 @@ export function CatalogueBrowser({
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
+                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
                   </div>
                   {waitlist ? (
                     <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>
@@ -228,7 +244,7 @@ export function CatalogueBrowser({
       )}
 
       <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-        <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "Your selection is ready." : "Select a service or launch kit to continue."}</p></div>
+        <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "10% consultation commitment: " + selectionFeeLabel : "Select a service or launch kit to continue."}</p></div>
         <button className="button button-dark" type="button" disabled={!selectionCount} onClick={() => { setConsentChecked(false); setShowConsent(true); }}>Continue to checkout</button>
       </div>
       {showConsent && (
