@@ -135,3 +135,14 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Add `PAYSTACK_WEBHOOK_SECRET` only if the selected Paystack sandbox webhook signing flow requires a separate signing secret; otherwise the current signature verifier supports the legacy HMAC signature using the Paystack secret key.
 - [ ] Confirm callback URL routes to the feature preview website and configure the Paystack dashboard webhook URL to the feature API webhook endpoint.
 - [ ] Run end-to-end sandbox checkout, verify, webhook, duplicate/retry and failure cases. No real charges or production activation.
+
+## Owner decision 2 — USDT customer-payment scope (7 December 2026)
+
+- [x] Owner selected **B — keep USDT customer payment support in scope, defer activation**.
+- [x] USDT remains a separate accounting currency; no silent conversion to USD or NGN.
+- [x] Customer-facing USDT payment support remains a planned product capability, not an activated payment method.
+- [x] Activation is blocked until token/network identity and precision, provider integration, custody/settlement destination and confirmation policy are explicitly resolved and implemented.
+- [x] Existing live-schema inspection found inspected payment-related monetary columns use numeric scale 2; this does not faithfully support token-level sub-cent amounts. Do not activate USDT against the current amount model.
+- [ ] Design and test a precision-safe amount representation and all affected payment, receipt, journal, allocation and reconciliation paths before activation.
+- [ ] Obtain owner approval for a specific provider, network, token contract/asset identifier and custody/settlement arrangement before provider implementation or activation.
+- [ ] No USDT provider, network, token contract, custody model or credentials are selected by this decision.
