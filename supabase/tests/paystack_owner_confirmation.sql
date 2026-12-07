@@ -98,8 +98,15 @@ begin
     'CI-OWNER-CONFIRM-REF-1','CI-OWNER-CONFIRM-TXN-1',
     1000,'NGN',now(),true
   );
-  if v_duplicate->>'status'<>'duplicate_event' then
-    raise exception 'Repeated pending webhook event was not deduplicated';
+  if v_duplicate->>'status'<>'pending_verification'
+    or (v_duplicate->>'verification_id')::uuid<>v_verification then
+    raise exception 'Repeated pending webhook did not reuse the original verification record';
+  end if;
+  select count(*) into v_payment_count
+  from public.reevizit_paystack_invoice_verifications
+  where provider_event_id='CI-OWNER-CONFIRM-EVENT-1';
+  if v_payment_count<>1 then
+    raise exception 'Repeated pending webhook created duplicate verification records';
   end if;
 
   v_confirmation:=public.reevizit_admin_confirm_paystack_invoice_payment(
