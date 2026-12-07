@@ -64,7 +64,7 @@ Other database-recorded Reevizit migrations have a same-name or likely logical c
 
 ## Latest validation result
 
-Latest feature-branch head: `0753e962d3c977abc2137d4cf4f8e9371255aa65`.
+Validated implementation/test commit: `0753e962d3c977abc2137d4cf4f8e9371255aa65`. The follow-up report-only commit does not change application or migration code.
 
 GitHub Actions run #229 completed successfully on that exact commit:
 
