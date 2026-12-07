@@ -16,12 +16,12 @@ declare
   v_refund jsonb;
   v_refund_repeat jsonb;
   v_refund_full jsonb;
-  v_paystack_refund jsonb;
-  v_paystack_refund_id uuid;
-  v_paystack_refund_reference text;
-  v_refund_event jsonb;
-  v_refund_event_repeat jsonb;
-  v_refund_event_count integer;
+  v_ps_refund_req jsonb;
+  v_ps_refund_id uuid;
+  v_ps_refund_id_text text;
+  v_ps_event_result jsonb;
+  v_ps_event_retry jsonb;
+  v_ps_event_result_count integer;
   v_refund_id uuid;
   v_statement jsonb;
   v_import_id uuid;
@@ -373,37 +373,37 @@ begin
   end if;
 
   -- Process a verified Paystack refund event and prove event/refund idempotency.
-  v_paystack_refund:=public.reevizit_admin_create_paystack_refund(
+  v_ps_refund_req:=public.reevizit_admin_create_paystack_refund(
     v_settlement_payment,100,'Automated Paystack refund webhook test',
     v_actor,'ci-paystack-refund-0001'
   );
-  v_paystack_refund_id:=(v_paystack_refund->'refund'->>'id')::uuid;
-  v_paystack_refund_reference:='CI-PS-REFUND-ID-1';
-  if v_paystack_refund_id is null or coalesce((v_paystack_refund->>'reused')::boolean,true) then
+  v_ps_refund_id:=(v_ps_refund_req->'refund'->>'id')::uuid;
+  v_ps_refund_id_text:='CI-PS-REFUND-ID-1';
+  if v_ps_refund_id is null or coalesce((v_ps_refund_req->>'reused')::boolean,true) then
     raise exception 'Paystack refund request was not created';
   end if;
 
-  v_refund_event:=public.reevizit_process_paystack_refund_event(
+  v_ps_event_result:=public.reevizit_process_paystack_refund_event(
     'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
   );
-  if v_refund_event->>'status'<>'succeeded' then
-    raise exception 'Verified Paystack refund event did not succeed: %',v_refund_event;
+  if v_ps_event_result->>'status'<>'succeeded' then
+    raise exception 'Verified Paystack refund event did not succeed: %',v_ps_event_result;
   end if;
 
-  v_refund_event_repeat:=public.reevizit_process_paystack_refund_event(
+  v_ps_event_retry:=public.reevizit_process_paystack_refund_event(
     'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
   );
-  if v_refund_event_repeat->>'status'<>'duplicate_event' then
+  if v_ps_event_retry->>'status'<>'duplicate_event' then
     raise exception 'Repeated Paystack refund event was not deduplicated';
   end if;
 
-  v_refund_event_repeat:=public.reevizit_process_paystack_refund_event(
+  v_ps_event_retry:=public.reevizit_process_paystack_refund_event(
     'CI-REFUND-EVENT-2','refund.processed',repeat('b',64),
-    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
   );
-  if v_refund_event_repeat->>'status'<>'succeeded' then
+  if v_ps_event_retry->>'status'<>'succeeded' then
     raise exception 'Second notification for an already-succeeded refund was not idempotent';
   end if;
 
@@ -416,10 +416,10 @@ begin
     where id=v_settlement_payment and status='confirmed') then
     raise exception 'Paystack refund webhook mutated the immutable original payment';
   end if;
-  select count(*) into v_refund_event_count
+  select count(*) into v_ps_event_result_count
   from public.reevizit_journal_entries
-  where source_type='refund' and source_id=v_paystack_refund_id and status='posted';
-  if v_refund_event_count<>1 then
+  where source_type='refund' and source_id=v_ps_refund_id and status='posted';
+  if v_ps_event_result_count<>1 then
     raise exception 'Repeated Paystack refund notifications posted duplicate journals';
   end if;
 
