@@ -122,3 +122,16 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] After credentials are configured, deploy the feature API only, run the Paystack sandbox checkout/verify/webhook/duplicate/retry test matrix, and capture non-secret evidence.
 - [ ] Production Render service remains on `main`; do not add Paystack live keys or enable live payment mode.
 
+## Paystack sandbox decision — implementation and deployment verification
+
+- [x] Owner selected sandbox-first testing; production payment activation remains disabled.
+- [x] Added strict startup mode validation: `PAYSTACK_MODE` accepts only `test` or `live`; a configured secret key must match the selected mode's `sk_test_` or `sk_live_` prefix. Default mode is `test`.
+- [x] Added config unit tests for test/live matching, mismatched key rejection and unsupported mode rejection.
+- [x] GitHub Actions run **#47837492664 (run #408)** passed both validation and database jobs on the feature head, including API tests, web production build, isolated migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
+- [x] Render feature API deployment for code commit `7c8dceb1cf3b4674b68b88d219878addd3a5d9a7` reached `live`.
+- [x] Render feature API deployment for the subsequent documentation head is being tracked separately; no production service was changed.
+- [x] Read the feature service's environment-variable names only: `PAYSTACK_SECRET_KEY`, `PAYSTACK_MODE` and `PAYSTACK_CALLBACK_URL` exist; `PAYSTACK_WEBHOOK_SECRET` is not currently listed. Secret values were not retrieved or displayed.
+- [ ] Confirm a valid sandbox secret is configured in the preview service. Render does not expose secret values through the read-only environment-variable listing.
+- [ ] Add `PAYSTACK_WEBHOOK_SECRET` only if the selected Paystack sandbox webhook signing flow requires a separate signing secret; otherwise the current signature verifier supports the legacy HMAC signature using the Paystack secret key.
+- [ ] Confirm callback URL routes to the feature preview website and configure the Paystack dashboard webhook URL to the feature API webhook endpoint.
+- [ ] Run end-to-end sandbox checkout, verify, webhook, duplicate/retry and failure cases. No real charges or production activation.
