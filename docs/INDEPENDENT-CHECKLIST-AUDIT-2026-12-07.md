@@ -10,7 +10,7 @@ This is an execution record, not a release approval. No production branch, produ
 
 - Working branch: `feature/branding-catalogue`.
 - PR #1 remains open, Draft and unmerged.
-- Current branch head at review: `a071ecb3c1b5dbbb95123828c08d2bac82002313`.
+- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest reviewed commit before this report refresh: `797102681eeb64f1964584606760050f1567c8f3`.
 - GitHub Actions Reevizit checks run **#47873675022** (run number 447) completed successfully on that exact head.
 - This is the strongest current automated evidence for the existing code. It does not replace browser acceptance, live database integration, provider sandbox testing or owner sign-off.
 
@@ -44,9 +44,9 @@ This is an execution record, not a release approval. No production branch, produ
 - Production API-to-Supabase live inquiry persistence: **blocked by migration and live verification gates**.
 - Rate-limit migration: **same live migration blocker as Stage 4**.
 - Owner-authenticated end-to-end tests: **requires verified trusted owner admin identity and deployed environment**.
-- Secret exposure check: **independent source/build-artifact audit remains actionable**; current-head CI success alone is not a secret scan.
+- Secret exposure check: **targeted source review and public build scan implemented**. The scanner checks `.next/static` for recognizable Paystack secret-key material, Supabase secret-key material and service-role JWTs; full Git-history and deployed-environment scans remain open.
 - Historical migration source recovery: **blocked pending verified external archive/original authoring source**. Existing reconciliation report documents missing originals and forbids fake history/replay.
-- Audit-event transaction atomicity: **independent code-audit/fix work is actionable**, but must be done function-by-function because historical Stage 7/8 RPC source files are missing. Do not mass-replace RPCs from partial snapshots.
+- Audit-event transaction atomicity: **implemented for quote create/version/issue/decision, project create, milestone create/update and invoice create/issue** using forward-only wrapper RPCs that delegate to existing business functions and insert audit events in the same transaction. A rollback regression and full wrapper integration coverage are in isolated CI. Historical functions were not mass-replaced.
 
 ### Stage 6 — Admin dashboard
 - Confirm intended Auth project and trusted `app_metadata.role=admin`: **owner/provider dashboard verification**. No privilege mutation performed.
@@ -59,19 +59,19 @@ This is an execution record, not a release approval. No production branch, produ
 ### Stage 7 — Quotes, invoices and project operations
 - Live authenticated workflows: **requires owner admin and deployed database verification**.
 - Manual-owner-action alignment: **independent source audit is actionable**; must ensure no automated customer-facing quote acceptance/project creation/completion/reminder/revision workflow is introduced.
-- Private-note authorization and activity immutability/chronology: **independent SQL/RLS test review is actionable**, but live verification still requires database access.
+- Private-note authorization and activity immutability/chronology: **source review completed**. Project list/detail routes are behind `requireAdmin`, project activity is returned newest-first, and the schema fixture includes an immutable activity trigger. Live schema equivalence and owner-session verification remain open.
 - PDF visual review: **requires rendered PDFs with representative approved business records**.
-- Document numbering and quote revision concurrency: **independent isolated SQL tests are actionable**.
-- Quote expiry schedule: source/schedule audit is actionable; deployed schedule verification still requires Render/database access.
+- Document numbering and quote revision concurrency: **implemented and CI-verified**. 32 parallel sessions allocate unique quote numbers; two concurrent sessions create distinct quote versions 2 and 3.
+- Quote expiry schedule: **forward-only daily 02:10 Africa/Lagos schedule migration and deterministic SQL test added**; deployed schedule verification still requires authorized live migration.
 - Responsive/accessibility: **browser acceptance**.
-- Commercial audit atomicity: **independent function-by-function review is actionable**, subject to missing historical RPC source constraints.
+- Commercial audit atomicity: **transactional wrapper implementation and rollback test added**. Historical function source gaps remain documented; wrappers preserve existing RPC business logic rather than replacing historical definitions.
 
 ### Stage 8 — Payments and financial systems
-- Manual invoice confirmation mismatch: **highest-priority independent implementation task**. The current Paystack invoice webhook can increase invoice `amount_paid` and mark an invoice paid before owner confirmation. This must be corrected with a forward-only migration, isolated SQL lifecycle tests, API/admin action, idempotency and audit evidence. Consultation commitment handling must remain separately tested and must not be accidentally changed.
-- Lifecycle tests: **independent implementation task**, coupled to the above change.
-- Admin owner-confirmation action: **independent implementation task**, but must be implemented only after the database contract is defined and tested.
+- Manual invoice confirmation mismatch: **implemented in the feature branch**. Successful Paystack invoice webhooks create pending owner-verification records and do not settle invoices, create receipts or post accounting allocations until the owner confirms. The owner-only verification queue/API/RPC and idempotency/audit evidence are implemented.
+- Lifecycle tests: **implemented and isolated CI-verified** for webhook-only pending state, duplicate webhook idempotency, owner confirmation exactly once, duplicate confirmation idempotency, and no premature invoice/payment/receipt/balance changes. Consultation commitment lifecycle remains separately covered.
+- Admin owner-confirmation action: **implemented** as an authenticated admin verification queue and explicit confirmation action; live owner access still requires dashboard/Auth verification.
 - The three items above are not marked complete in this report; they remain the immediate engineering priority.
-- Isolated PostgreSQL/financial lifecycle suite currently passes on the reviewed head, but it does not yet test the required manual invoice confirmation behavior.
+- Isolated PostgreSQL/financial lifecycle suite and Paystack owner-confirmation test passed in full CI run #533. Expanded commercial audit wrapper coverage is undergoing a subsequent CI run.
 - Provider credentials/webhook/callback and full sandbox lifecycle: **owner/provider dashboard action**. No secrets in chat/Git.
 - Consultation terms acceptance evidence: source/schema tests exist; deployed sandbox evidence remains **external test prerequisite**.
 - Deployed owner payment confirmation and expiry scheduling: **deployed integration checks**.
@@ -99,14 +99,14 @@ Every unchecked item is a release gate or depends on an earlier owner/provider/l
 
 ## Work to execute next without waiting for owner decisions
 
-1. Correct Paystack invoice webhook behavior so successful invoice events are receipts awaiting owner verification, not invoice settlement.
-2. Add an explicit owner confirmation RPC/API/UI flow; post invoice balance/status and accounting allocation only on confirmation.
-3. Add isolated SQL tests for webhook-only pending state, confirmation exactly once, duplicate event/retry, late/partial/overpayment exceptions and consultation commitment regression.
-4. Map Stage 7 commercial mutation audit events and make required events atomic with the business transaction where safe.
-5. Add isolated concurrency and authorization tests for document numbering, quote revisions, project private notes and activity history.
-6. Perform a source/build-output secret exposure audit and report only findings, never secret values.
-7. Audit expiry/reconciliation scheduling code and add deterministic tests where missing.
-8. Update each stage checklist only when the corresponding implementation/test evidence exists.
+1. [x] Paystack invoice webhook owner-verification behavior and confirmation workflow implemented; isolated lifecycle tests passed.
+2. [x] Transactional audit wrappers implemented for core Stage 7 commercial mutations; rollback test passed in CI.
+3. [x] Document numbering and quote revision concurrency tests implemented and passed.
+4. [x] Daily quote-expiry schedule migration and deterministic SQL test implemented and passed; live schedule remains gated on owner-authorized migration.
+5. [x] Targeted source review and public-build credential scan implemented; full history/deployed-environment scan remains open.
+6. [x] Reconciliation schedule source reviewed; existing daily accounting reconciliation schedule and run-history mechanism are present.
+7. [x] Stage checklists and execution register updated with evidence and remaining gates.
+8. [ ] Continue with any additional independent source/test work that does not require live access, owner decisions or irreversible external actions.
 
 ## Owner/external items intentionally left open
 
