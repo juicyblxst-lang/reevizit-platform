@@ -123,11 +123,11 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download official receipt <span aria-hidden="true">↓</span></a>}
       {whatsappUrl ? (
         <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-          Continue to WhatsApp <span aria-hidden="true">↗</span>
+          Continue to WhatsApp <span aria-hidden="true"></span>
         </a>
       ) : (
         <a className="button button-dark" href={"https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.")} target="_blank" rel="noopener noreferrer">
-          Contact Reevizit on WhatsApp <span aria-hidden="true">↗</span>
+          Contact Reevizit on WhatsApp <span aria-hidden="true"></span>
         </a>
       )}
       <small>WhatsApp will open with your receipt and selected services ready. Review the message and tap Send to reach our team.</small>
