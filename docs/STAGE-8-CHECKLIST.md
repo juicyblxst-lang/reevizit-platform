@@ -3,12 +3,13 @@
 ## Approved commercial and accounting rules
 - NGN and USD are separate accounting currencies.
 - USDT is a separate third accounting currency; it must not silently convert into USD or NGN.
-- Paystack is the intended NGN provider; merchant readiness and sandbox/production credentials must be verified before activation.
-- Consultation commitment is non-refundable under the approved arrangement and is credited to the project if it proceeds; forfeiture is explicit and audited.
-- Payment confirmation comes from verified provider events and reconciliation, never a browser redirect.
+- Paystack is the intended NGN provider; owner selected sandbox-first testing. Production charges remain disabled.
+- Consultation commitment is 10%, non-refundable under the agreed arrangement and credited to the project if it proceeds; forfeiture is explicit and audited.
+- Owner manually verifies payment and manually confirms/updates invoice settlement. A successful provider notification must not, by itself, mark an invoice paid.
 - Duplicate, late, partial, overpaid, underpaid, wrong-currency and unmatched receipts remain visible and are not silently allocated.
 - Held client funds remain liabilities until explicitly allocated or otherwise resolved under approved policy.
 - Corrections use compensating entries; posted ledger records are immutable.
+- Owner manually handles refunds, external payment capture, follow-up and payout operations.
 
 ## Implemented in feature branch
 - [x] Double-entry chart of accounts and currency-specific account namespaces.
@@ -16,10 +17,10 @@
 - [x] Trial balance, profit and loss, balance sheet and accounts-receivable ageing.
 - [x] Verified cash receipts, unapplied/excess client-funds liabilities and controlled allocations.
 - [x] Consultation credit allocation, underpayment top-ups, non-refundable commitment controls and explicit forfeiture accounting.
-- [x] Versioned consultation commitment acceptance is now required by the API and checkout RPC; the accepted terms version and timestamp are persisted on the payment attempt.
+- [x] Versioned consultation commitment acceptance is required by the API and checkout RPC; accepted terms version and timestamp are persisted on the payment attempt.
 - [x] Manual invoice payment capture with idempotency.
 - [x] Manual/offline invoice refund capture with amount limits, actor/reason/reference audit and balanced posting.
-- [x] Consultation commitment refunds blocked through the supported refund paths.
+- [x] Consultation commitment refunds blocked through supported refund paths.
 - [x] Paystack payment initialization and HMAC-SHA512 webhook signature verification.
 - [x] Duplicate webhook idempotency, distinct duplicate transaction handling and late/expired payment exceptions.
 - [x] Paystack refund event handling and refund ledger adjustments.
@@ -27,34 +28,36 @@
 - [x] Paystack settlement ingestion, matching and review register.
 - [x] Balanced settlement journal posting: net to bank, fee to processing expense and gross out of Paystack clearing.
 - [x] Daily reconciliation schedule at 02:00 Africa/Lagos.
-- [x] Journal-derived cash-flow reporting with ledger-derived opening/closing balances clearly distinguished from verified bank balances.
+- [x] Journal-derived cash-flow reporting with ledger-derived opening/closing balances distinguished from verified bank balances.
 - [x] Finance export jobs persisted in Supabase, worker processing, retry/backoff, stale-worker recovery, private Storage artifacts and expiring signed downloads.
-- [x] Admin finance and operations interfaces for the implemented workflows.
+- [x] Admin finance and operations interfaces for implemented workflows.
 - [x] Separate NGN, USD and USDT accounting currency treatment; no silent FX conversion.
 
+## Critical owner-decision conflict requiring implementation
+- [ ] **Manual invoice payment confirmation is not yet faithfully implemented for Paystack invoice webhooks.** The current SQL function `reevizit_process_paystack_event` inserts a successful payment, increases `reevizit_invoices.amount_paid`, and can set invoice status to `paid` inside the webhook transaction. This conflicts with the owner's explicit rule that a successful payment notification must not automatically mark an invoice paid.
+- [ ] Implement a reviewed two-step flow: verified provider event is recorded as received/pending owner verification; owner explicitly confirms the payment before invoice balance/status and final accounting allocation are posted. Preserve idempotency, exceptions, receipts and balanced journals. Consultation commitment checkout behavior must be reviewed separately so this change does not break its approved 10% flow.
+- [ ] Add database lifecycle tests proving webhook receipt alone does not settle an invoice and owner confirmation does so exactly once.
+- [ ] Ensure the admin finance UI exposes a clear owner verification action with confirmation and audit evidence.
+
 ## Automated verification
-- [x] GitHub Actions run #47830976870 (run #351) passed API syntax checks, API unit tests and the Next.js production build on feature head `a80b28456ed677aca50846fd18b5abde76a1383c`.
-- [x] The same run passed isolated PostgreSQL 17 with pg_cron startup.
-- [x] Schema-only Reevizit baseline fixture restored in disposable CI database.
-- [x] All December 7 accounting migrations applied in order in that isolated database.
-- [x] Accounting invariant SQL passed.
-- [x] Financial lifecycle integration SQL passed.
-- [ ] This is not a clean replay of the missing original Stage 7/8 migration history and is not a managed Supabase production integration test.
+- [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
+- [x] Latest checked feature-head run before the current admin-cookie hardening patch: #47839363348, completed successfully.
+- [ ] Re-run CI on the latest code after the admin-cookie hardening patch.
+- [ ] This is not a clean replay of missing historical Stage 7/8 migrations and not a managed Supabase production integration test.
 
 ## Still outstanding
-- [ ] Paystack merchant readiness, sandbox credentials, webhook secret, fee schedule, allowed payment methods and Nigeria account capability require owner/provider verification.
-- [ ] Full provider sandbox lifecycle testing against the deployed API.
-- [ ] Verify the persisted consultation commitment acceptance evidence through a real sandbox checkout and admin/payment record review.
-- [ ] Production API secret values and webhook URL verification.
-- [ ] First real admin account and authenticated end-to-end finance workflow verification.
+- [ ] Paystack sandbox credentials and webhook/callback configuration must be supplied and verified through Render/Paystack dashboards; no secrets in chat or Git.
+- [ ] Full provider sandbox lifecycle testing against the deployed feature API.
+- [ ] Verify consultation terms acceptance evidence through sandbox checkout and admin/payment record review.
+- [ ] Verify the owner payment-confirmation workflow described above.
 - [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
-- [ ] Automatic NFEM FX source ingestion is not configured; manual observations/overrides and issue-time snapshots exist.
-- [ ] USDT provider, network, token contract, destination and confirmation policy remain undecided.
-- [ ] **USDT precision limitation (live schema verified read-only 7 December 2026):** the live Reevizit payment, receipt, refund, invoice, expense, payment-attempt and consultation monetary columns inspected use numeric scale 2; FX-rate fields use higher precision. Token-level sub-cent USDT amounts cannot be represented faithfully. Do not enable production USDT payments until the selected token/network precision is confirmed and amount validation, allocation, journal posting, reports and exports are upgraded consistently.
+- [ ] Live FX source retrieval/review/override workflow requires end-to-end testing.
+- [ ] USDT provider, network, token contract, custody/settlement destination and confirmation policy remain unresolved.
+- [ ] **USDT precision limitation:** inspected live payment-related amount columns use numeric scale 2. Token-level sub-cent amounts cannot be represented faithfully. Do not activate USDT payments until precision-safe amount handling is implemented consistently.
 - [ ] Production migration-history reconciliation and a separately approved live migration plan remain required.
 
 ## Live database boundary
-The connected Supabase project currently records 44 migrations total: four belonging to other applications and 40 Reevizit migrations through `20261206180944`. The December 7 accounting migrations are not applied to live Supabase. The isolated CI run is evidence for incremental SQL compatibility against the captured schema-only baseline, not permission or proof to mutate production. A separate read-only `information_schema.columns` query confirmed the current live schema's inspected payment-related monetary columns use scale 2.
+The connected Supabase project is shared with other applications. The December 7 accounting and inquiry-rate-limit migrations were applied only in isolated PostgreSQL CI, not to live Supabase. The isolated CI run is not permission or proof to mutate production.
 
 ## Completion gate
-**Stage 8 implementation and isolated SQL verification have passed; production payment readiness has not.** Sign-off requires provider readiness, deployed API configuration, admin-authenticated end-to-end testing, USDT precision/provider decisions if crypto remains in scope, and an approved safe production migration plan.
+**Stage 8 source implementation and isolated SQL verification are substantial but incomplete.** The owner's manual payment-confirmation rule is a functional mismatch that must be corrected before payment lifecycle acceptance. Provider sandbox testing, admin verification, USDT precision/provider decisions and safe production migration planning remain outstanding.
