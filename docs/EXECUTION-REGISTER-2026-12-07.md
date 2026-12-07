@@ -292,3 +292,6 @@ Continue independent repository audits, documentation, code corrections and auto
 
 - [x] Expanded Paystack owner-confirmation cases for partial, overpayment and late payments passed in full CI run **#561**. Webhook-only state remains untouched until owner confirmation; after confirmation each case follows the expected exception behavior.
 - [x] Full GitHub Actions run **#561** completed successfully: API syntax/tests, Next.js production build, public-build credential scan, schema restore, all December 7 migrations, accounting invariants, document-number and quote-revision concurrency, quote-expiry schedule, commercial audit rollback/wrapper tests, financial lifecycle, inquiry rate limits, and Paystack owner-confirmation including partial/overpayment/late exceptions.
+
+- [x] Added `supabase/tests/scheduling_controls.sql` to verify the daily accounting reconciliation cron job is present with the approved Lagos-local schedule, and that repeated same-day execution reuses one reconciliation-history row.
+- [ ] Reconciliation schedule regression is pending the next full CI run.
