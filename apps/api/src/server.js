@@ -1383,6 +1383,49 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response, 201, { refund: refund.refund, provider_status: providerStatus ?? "pending" }); return;
   }
 
+  const consultationTopupMatch=url.pathname.match(/^\/api\/v1\/admin\/consultations\/([^/]+)\/payment-topup-attempts$/);
+  if(request.method==="POST"&&consultationTopupMatch){
+    if(!UUID_PATTERN.test(consultationTopupMatch[1])){sendJson(response,404,{error:{code:"CONSULTATION_NOT_FOUND",message:"Consultation not found."}});return;}
+    if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack server credentials are not configured."}});return;}
+    const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
+    if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_TOPUP_ATTEMPT",message:"Provide a valid idempotency key."}});return;
+    }
+    const created=await callAdminRpc("reevizit_admin_create_paystack_consultation_topup",{
+      p_consultation_id:consultationTopupMatch[1],p_idempotency_key:idempotencyKey,p_actor_user_id:user.id,
+    });
+    if(created.reused&&created.attempt.checkout_url){
+      sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
+    }
+    if(created.reused&&created.attempt.status!=="created"){
+      sendJson(response,409,{error:{code:"TOPUP_ATTEMPT_NOT_REUSABLE",message:"This top-up attempt has already been processed. Create a new attempt."}});return;
+    }
+    try{
+      const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
+        method:"POST",
+        headers:{authorization:"Bearer "+config.paystackSecretKey,"content-type":"application/json"},
+        body:JSON.stringify({
+          email:created.email,amount:String(Math.round(Number(created.attempt.amount)*100)),currency:"NGN",
+          reference:created.attempt.provider_reference,
+          metadata:{consultation_id:consultationTopupMatch[1],attempt_id:created.attempt.id,environment:config.paystackMode,topup:true},
+        }),cache:"no-store",
+      });
+      const providerPayload=await initialized.json().catch(()=>({}));
+      if(!initialized.ok||providerPayload.status!==true||typeof providerPayload.data?.authorization_url!=="string"){
+        await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"});
+        sendJson(response,502,{error:{code:"PAYSTACK_TOPUP_INITIALIZATION_FAILED",message:"Paystack could not initialize this top-up. Try a new attempt."}});return;
+      }
+      const attempt=await callAdminRpc("reevizit_admin_finalize_paystack_attempt",{
+        p_attempt_id:created.attempt.id,p_checkout_url:providerPayload.data.authorization_url,
+      });
+      sendJson(response,201,{attempt,checkout_url:providerPayload.data.authorization_url,reused:false});return;
+    }catch(error){
+      await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"}).catch(()=>{});
+      throw error;
+    }
+  }
+
   const paymentAttemptMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-attempts$/);
   if (request.method === "POST" && paymentAttemptMatch) {
     if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
