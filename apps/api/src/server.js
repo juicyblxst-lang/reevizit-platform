@@ -1271,6 +1271,22 @@ async function handleAdminRequest(request, response, url) {
     const result = await databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100");
     sendJson(response, 200, { exceptions: result.data }); return;
   }
+  const exceptionAllocationMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)\/allocate$/);
+  if(request.method==="POST"&&exceptionAllocationMatch){
+    if(!UUID_PATTERN.test(exceptionAllocationMatch[1])){sendJson(response,404,{error:{code:"EXCEPTION_NOT_FOUND",message:"Payment exception not found."}});return;}
+    const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
+    if(!UUID_PATTERN.test(input.target_invoice_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
+      typeof input.note!=="string"||input.note.trim().length<5||input.note.length>1000||
+      typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_EXCEPTION_ALLOCATION",message:"Check the target invoice, amount, reason and idempotency key."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_allocate_payment_exception",{
+      p_exception_id:exceptionAllocationMatch[1],p_target_invoice_id:input.target_invoice_id,
+      p_amount:Number(input.amount),p_note:input.note.trim(),p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
+    });
+    sendJson(response,result.reused?200:201,result);return;
+  }
   const exceptionMatch = url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)$/);
   if (request.method === "POST" && exceptionMatch) {
     if (!UUID_PATTERN.test(exceptionMatch[1])) { sendJson(response, 404, { error: { code: "EXCEPTION_NOT_FOUND", message: "Payment exception not found." } }); return; }
