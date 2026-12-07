@@ -20,6 +20,17 @@ declare
   v_payment_count integer;
   v_receipt_count integer;
   v_event_status text;
+  v_case record;
+  v_case_project uuid;
+  v_case_invoice uuid;
+  v_case_attempt uuid;
+  v_case_event jsonb;
+  v_case_confirmation jsonb;
+  v_case_payment uuid;
+  v_case_exception text;
+  v_case_amount_paid numeric(18,2);
+  v_case_invoice_status text;
+  v_case_payment_count integer;
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -157,7 +168,90 @@ begin
   ) then
     raise exception 'Owner confirmation audit event is missing';
   end if;
+
+  -- Partial, overpayment and late provider receipts must remain pending until
+  -- the owner confirms; confirmation then routes them to the existing exception logic.
+  for v_case in
+    select * from (values
+      ('partial',500::numeric,interval '1 hour','underpayment'),
+      ('overpayment',1200::numeric,interval '1 hour','overpayment'),
+      ('late',1000::numeric,interval '-1 hour','expired_invoice')
+    ) as cases(case_name,received_amount,expires_after,expected_exception)
+  loop
+    insert into public.reevizit_projects(
+      project_number,client_name,client_email,title,status
+    ) values (
+      'CI-PROJ-'||replace(gen_random_uuid()::text,'-',''),
+      'Owner Exception Client','owner-exception-'||v_case.case_name||'@example.invalid',
+      'Owner exception test '||v_case.case_name,'awaiting_payment'
+    ) returning id into v_case_project;
+
+    insert into public.reevizit_invoices(
+      invoice_number,project_id,currency,subtotal,discount,amount_paid,status
+    ) values (
+      'CI-INV-'||replace(gen_random_uuid()::text,'-',''),
+      v_case_project,'NGN',1000,0,0,'draft'
+    ) returning id into v_case_invoice;
+
+    update public.reevizit_invoices set status='issued',issued_at=now()
+    where id=v_case_invoice;
+
+    insert into public.reevizit_payment_attempts(
+      invoice_id,consultation_id,provider,provider_reference,idempotency_key,
+      currency,amount,status,expires_at,created_by
+    ) values (
+      v_case_invoice,null,'paystack','CI-OWNER-CASE-'||upper(v_case.case_name),
+      'ci-owner-case-attempt-'||v_case.case_name,'NGN',1000,'pending',
+      now()+v_case.expires_after,v_actor
+    ) returning id into v_case_attempt;
+
+    v_case_event:=public.reevizit_process_paystack_event(
+      'CI-OWNER-CASE-EVENT-'||upper(v_case.case_name),
+      'charge.success',repeat('e',64),
+      'CI-OWNER-CASE-'||upper(v_case.case_name),
+      'CI-OWNER-CASE-TXN-'||upper(v_case.case_name),
+      v_case.received_amount,'NGN',now(),true
+    );
+
+    if v_case_event->>'status'<>'pending_verification' then
+      raise exception '% webhook did not wait for owner verification: %',v_case.case_name,v_case_event;
+    end if;
+
+    select amount_paid,status into v_case_amount_paid,v_case_invoice_status
+    from public.reevizit_invoices where id=v_case_invoice;
+    select count(*) into v_case_payment_count
+    from public.reevizit_payments where attempt_id=v_case_attempt;
+    if v_case_amount_paid<>0 or v_case_invoice_status<>'issued' or v_case_payment_count<>0 then
+      raise exception '% webhook changed invoice/payment state before owner confirmation',v_case.case_name;
+    end if;
+
+    v_case_confirmation:=public.reevizit_admin_confirm_paystack_invoice_payment(
+      (v_case_event->>'verification_id')::uuid,v_actor
+    );
+    v_case_payment:=(v_case_confirmation->>'payment_id')::uuid;
+    if v_case_confirmation->>'status'<>'exception_review' or v_case_payment is null then
+      raise exception '% confirmation did not route to exception review: %',v_case.case_name,v_case_confirmation;
+    end if;
+
+    select exception_type into v_case_exception
+    from public.reevizit_payment_exceptions
+    where payment_id=v_case_payment and status='open';
+    if v_case_exception<>v_case.expected_exception then
+      raise exception '% confirmation expected exception %, got %',
+        v_case.case_name,v_case.expected_exception,v_case_exception;
+    end if;
+
+    select amount_paid,status into v_case_amount_paid,v_case_invoice_status
+    from public.reevizit_invoices where id=v_case_invoice;
+    if v_case.case_name='overpayment' then
+      if v_case_amount_paid<>1000 or v_case_invoice_status<>'paid' then
+        raise exception 'Confirmed overpayment did not apply only the invoice due amount';
+      end if;
+    elsif v_case_amount_paid<>0 or v_case_invoice_status<>'issued' then
+      raise exception 'Confirmed % exception incorrectly changed invoice balance',v_case.case_name;
+    end if;
+  end loop;
 end
-$$;
+$;
 
 rollback;
