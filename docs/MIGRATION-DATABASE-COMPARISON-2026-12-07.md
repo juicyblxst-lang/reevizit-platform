@@ -237,3 +237,24 @@ Only after explicit owner approval:
 The current evidence is enough to write the plan, but not enough to certify production schema equivalence or authorize live DDL. The remaining technical work is the full object-level manifest/diff and a reviewed set of narrow forward repairs. The remaining owner/operator input is confirmation of the exact production backup/PITR recovery point and approval of a production change window after the dry run.
 
 No live database change has been made by this report.
+
+
+## Additional live object-catalogue check
+
+A second read-only PostgreSQL catalogue query returned the following Reevizit-prefixed object counts:
+
+| Object type | Live count |
+|---|---:|
+| Constraints | 209 |
+| Indexes (including indexes backing constraints) | 91 |
+| RLS policies | 0 |
+| Routines/functions | 44 |
+| Sequences | 3 |
+| Non-internal triggers | 11 |
+| Views | 0 |
+
+The schema-only fixture contains 29 Reevizit tables, 45 explicit `CREATE INDEX` statements, 0 policy declarations, 44 Reevizit function definitions, 3 Reevizit sequences, and 11 trigger declarations. The live routine/sequence/trigger counts and the absence of RLS policy declarations agree with the fixture's object counts. The index counts are not directly comparable: the live `pg_indexes` count includes indexes automatically created for primary-key/unique constraints, whereas the fixture's 45 count counts explicit `CREATE INDEX` statements only. A name-and-definition-level index comparison is still required.
+
+**Security interpretation:** all 29 Reevizit tables report RLS enabled, and the catalogue query returned no policies for those tables. That means ordinary roles subject to RLS receive no row access through those tables unless access is mediated by an appropriately privileged server-side path. This may be intentional because the application routes privileged operations through its server/service-role layer, but it must be verified against the actual API role and grants before calling the integration safe. Do not "fix" this by adding broad `anon` or `authenticated` policies. Confirm the server never exposes the service-role credential and that each exposed RPC has narrowly scoped execute grants.
+
+This adds evidence that the current schema-only fixture is a useful structural baseline. It still does not prove the live definitions and grants are identical: function bodies, overloads, owners, security modes, search paths, execute grants, trigger definitions, index definitions, and role/table grants must be diffed by object identity and definition before any live repair.
