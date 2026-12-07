@@ -15,7 +15,11 @@
 - [x] Confirmed feature preview API environment additionally lists Paystack callback, mode and secret variable names. Values and validity were not inspected.
 - [x] Confirmed live Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.6, and read its migration history without changing the database.
 - [x] Rechecked Supabase security and performance advisor findings. No shared policies, functions, settings or indexes were changed.
-- [x] Verified current feature-head CI run #47819932842 passed API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, December 7 accounting migrations, accounting invariants and financial lifecycle tests.
+- [x] Verified current feature-head CI run #47830976870 (run #351) passed API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, December 7 accounting migrations, accounting invariants and financial lifecycle tests.
+- [x] Audited Paystack settlement sync and found a concrete runtime defect: the history loader returned plain arrays while the sync handler treated three arrays as PostgREST `{ data }` envelopes.
+- [x] Fixed settlement history indexing by introducing a tested pure helper and using it in the sync handler.
+- [x] Added regression tests for populated and empty settlement history collections; CI run #47830976870 passed on the commit containing the fix and tests.
+- [x] Re-read live Supabase monetary column precision with read-only `information_schema` queries; inspected payment-related monetary fields use numeric scale 2, confirming the USDT sub-cent precision blocker.
 - [x] Corrected Stage 1, 2 and 3 checklists to reflect current CI build evidence and retain browser/owner acceptance as outstanding.
 - [x] Corrected Stage 6 checklist to record the two existing Render API services and the real admin/live-verification blockers.
 - [x] Corrected Stage 7 checklist to remove stale claims that Render services do not exist and preserve genuine operational blockers.
@@ -39,7 +43,7 @@
 
 ### Admin and deployment
 - First real owner administrator is not created/verified.
-- Vercel deployment verification is blocked by the reported build-rate limit.
+- Vercel has a READY preview deployment for an earlier feature commit (`28cc215`); a deployment for the current settlement-fix commit has not yet been found. Do not equate the earlier preview with the current feature head.
 - Render environment variable names are visible; secret values and exact runtime configuration have not been verified.
 - Browser-based visual and end-to-end acceptance remains outstanding.
 
