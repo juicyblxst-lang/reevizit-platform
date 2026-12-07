@@ -5,6 +5,18 @@ export function readConfig(env = process.env) {
     throw new Error("PORT must be an integer between 1 and 65535.");
   }
 
+  const paystackMode = env.PAYSTACK_MODE ?? "test";
+  if (!["test", "live"].includes(paystackMode)) {
+    throw new Error("PAYSTACK_MODE must be either test or live.");
+  }
+  const paystackSecretKey = env.PAYSTACK_SECRET_KEY ?? "";
+  if (paystackSecretKey) {
+    const expectedPrefix = paystackMode === "test" ? "sk_test_" : "sk_live_";
+    if (!paystackSecretKey.startsWith(expectedPrefix)) {
+      throw new Error("PAYSTACK_SECRET_KEY does not match PAYSTACK_MODE.");
+    }
+  }
+
   return Object.freeze({
     appName: "Reevizit API",
     environment: env.NODE_ENV ?? "development",
@@ -14,10 +26,10 @@ export function readConfig(env = process.env) {
     supabaseUrl: (env.SUPABASE_URL ?? "").replace(/\/$/, ""),
     supabaseAnonKey: env.SUPABASE_ANON_KEY ?? "",
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
-    paystackSecretKey: env.PAYSTACK_SECRET_KEY ?? "",
+    paystackSecretKey,
     paystackWebhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? "",
     paystackCallbackUrl: env.PAYSTACK_CALLBACK_URL ?? "",
-    paystackMode: env.PAYSTACK_MODE === "live" ? "live" : "test",
+    paystackMode,
     adminAccessCookie: "reevizit_admin_access",
     adminRefreshCookie: "reevizit_admin_refresh",
   });
