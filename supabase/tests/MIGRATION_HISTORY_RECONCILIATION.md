@@ -62,6 +62,25 @@ Other database-recorded Reevizit migrations have a same-name or likely logical c
 - Current branch comparison: feature is ahead of main and **0 commits behind**. Pull request #1 is still open and draft; it has not been merged.
 - The feature branch retains the later consultation-refund routing protection and the December 7 manual-refund guard. Consultation commitment payments remain non-refundable through the supported invoice refund workflows.
 
+## Latest validation result
+
+Latest feature-branch head: `0753e962d3c977abc2137d4cf4f8e9371255aa65`.
+
+GitHub Actions run #229 completed successfully on that exact commit:
+
+- API syntax check: passed.
+- API unit tests: passed.
+- Web production build: passed.
+- Isolated PostgreSQL 17 startup with pg_cron: passed.
+- Schema-only baseline restore: passed.
+- All December 7 accounting migrations applied in order: passed.
+- Accounting invariant tests: passed.
+- Financial lifecycle integration tests: passed.
+
+The lifecycle suite includes the verified Paystack commitment-payment webhook path, manual partial and full refunds, Paystack refund webhook idempotency, preservation of immutable payment rows, bank statement matching, held-funds allocation, settlement journal posting, commitment-refund rejection, commitment forfeiture, financial statements, and the 02:00 Africa/Lagos cron schedule.
+
+The connected Supabase project was rechecked after CI: migration history remains at `20261206180944`, with 44 recorded migrations and no Supabase development branches. No production state was changed.
+
 ## Isolated database validation
 
 A schema-only fixture, `supabase/tests/fixtures/reevizit_schema_baseline.sql`, was captured from the connected database at its recorded Reevizit state through `20261206180944`. It contains no production rows, customer data, credentials, or API keys.
