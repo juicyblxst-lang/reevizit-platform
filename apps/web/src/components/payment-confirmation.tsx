@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
@@ -89,25 +88,17 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">✓</span>
       <p className="eyebrow">PAYMENT CONFIRMED</p>
-      <h2>Your consultation commitment is secured.</h2>
-      <p>We’ve confirmed your consultation commitment payment. Send your receipt to our team on WhatsApp so we can arrange your consultation. If we agree to proceed with a project, this payment will be credited toward the agreed project budget.</p>
+      <h2>Payment successful.</h2>
+      <p>Your consultation is secured. Next, send your receipt to our team on WhatsApp to arrange your consultation.</p>
       {result.receipt ? (
         <section className="checkout-card" aria-label="Payment receipt">
           <div className="checkout-card-heading">
-            <span className="checkout-step-number">✓</span>
-            <div><h2>Payment receipt</h2><p>Your verified payment details</p></div>
+            <div><h2>Payment receipt</h2></div>
           </div>
           <div className="checkout-summary-math">
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            {result.receipt.invoiceNumber && <div><span>Invoice number</span><strong>{result.receipt.invoiceNumber}</strong></div>}
             <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
-            {result.receipt.commitmentFeeUsd != null && <div><span>Commitment credit if project proceeds</span><strong>{formatMoney(result.receipt.commitmentFeeUsd, "USD")}</strong></div>}
-            {result.receipt.startingValueUsd != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueUsd, "USD")}</strong></div>}
-            <div><span>Payment method</span><strong>Paystack</strong></div>
-            <div><span>Payment status</span><strong>PAID</strong></div>
             {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
-            {result.receipt.projectNumber && <div><span>Project</span><strong>{result.receipt.projectNumber}</strong></div>}
-            {result.receipt.consultationReference && <div><span>Consultation reference</span><strong>{result.receipt.consultationReference}</strong></div>}
             <div><span>Payment reference</span><strong>{result.reference}</strong></div>
           </div>
           {(result.receipt.packages.length > 0 || result.receipt.services.length > 0) && (
@@ -120,18 +111,14 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       ) : (
         <p>Your payment is verified. Your receipt details are still being prepared; you can still contact the team using your payment reference.</p>
       )}
-      {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download official receipt</a>}
-      {whatsappUrl ? (
-        <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-          Continue to WhatsApp <span aria-hidden="true"></span>
-        </a>
-      ) : (
-        <a className="button button-dark" href={"https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.")} target="_blank" rel="noopener noreferrer">
-          Contact Reevizit on WhatsApp <span aria-hidden="true"></span>
-        </a>
-      )}
-      <small>WhatsApp will open with your receipt and selected services ready. Review the message and tap Send to reach our team.</small>
-      <Link className="checkout-confirmation-back" href="/">Back to Reevizit</Link>
+      <div className="checkout-confirmation-actions">
+        {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download receipt</a>}
+        {whatsappUrl ? (
+          <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+        ) : (
+          <a className="button button-dark" href={"https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.")} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+        )}
+      </div>
     </div>
   );
   const pending = result.status === "processing" || result.status === "review_required" || result.status === "error";
