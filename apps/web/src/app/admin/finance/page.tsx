@@ -7,6 +7,7 @@ type CurrencySummary = {currency:string;received:number;refunded:number;expenses
 type Expense = {id:string;expense_reference:string;description:string;category:string;currency:string;amount:number;incurred_at:string;payment_status?:string;payment_method?:string|null};
 type Exception = {id:string;exception_type:string;status:string;currency:string|null;amount_difference:number|null;note:string|null;created_at:string;invoice_id:string|null;payment_id:string|null;consultation_id?:string|null;commitment_allocated_amount?:number;held_amount?:number|null};
 type Payment = {id:string;provider:string;provider_reference:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount_received:number;amount_applied:number;status:string;received_at:string};
+type PaystackVerification = {id:string;provider_event_id:string;event_type:string;provider_reference:string;provider_transaction_id:string|null;amount:number;currency:string;received_at:string;created_at:string};
 type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount:number;issued_at:string};
 type Consultation = {id:string;reference:string;client_email:string;payment_status:string;credit_status:string;commitment_fee_usd:number;commitment_fee_ngn:number;starting_value_usd:number};
 type Refund = {id:string;payment_id:string;provider:string;provider_refund_reference?:string|null;payment_method?:string|null;external_reference?:string|null;currency:string;amount:number;status:string;reason:string;created_at:string;resolved_at?:string|null};
@@ -67,6 +68,7 @@ export default function AdminFinancePage(){
  const [exceptions,setExceptions]=useState<Exception[]>([]);
  const [invoices,setInvoices]=useState<any[]>([]);
  const [payments,setPayments]=useState<Payment[]>([]);
+ const [paystackVerifications,setPaystackVerifications]=useState<PaystackVerification[]>([]);
  const [receipts,setReceipts]=useState<Receipt[]>([]);
  const [consultations,setConsultations]=useState<Consultation[]>([]);
  const [refunds,setRefunds]=useState<Refund[]>([]);
@@ -144,11 +146,11 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true);
 
  const load=useCallback(async()=>{
-  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData,reportData,cashFlowData]=await Promise.all([
+  const [finance,expenseData,exceptionData,invoiceData,paymentData,receiptData,refundData,fxData,reconciliationData,consultationData,accountingData,bankData,reconciliationRunData,reportData,cashFlowData,verificationData]=await Promise.all([
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
-   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to)),api("/finance/cash-flow?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to))
+   api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/refunds"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to)),api("/finance/cash-flow?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)),api("/finance/paystack-verifications")
   ]);
-  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);setCashFlow(cashFlowData.report??null);
+  setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setPaystackVerifications(verificationData.verifications??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);setCashFlow(cashFlowData.report??null);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  useEffect(()=>{
@@ -263,6 +265,16 @@ export default function AdminFinancePage(){
    setNotice("Statement line manually matched to the selected verified record.");
   });
  }
+ async function confirmPaystackVerification(item:PaystackVerification){
+  const approved=window.confirm("Confirm receipt of "+money(Number(item.amount),item.currency)+" for reference "+item.provider_reference+"? This will post the payment to the invoice and accounting ledger.");
+  if(!approved)return;
+  await run(async()=>{
+   await api("/finance/paystack-verifications/"+item.id+"/confirm",{method:"POST",body:"{}"});
+   setPaystackVerifications(current=>current.filter(row=>row.id!==item.id));
+   await load();
+   setNotice("Paystack receipt confirmed by owner and posted to the invoice ledger.");
+  });
+ }
  async function recordManualPayment(e:FormEvent){
   e.preventDefault();
   const idempotencyKey=manualPaymentKey??crypto.randomUUID();
@@ -371,6 +383,13 @@ export default function AdminFinancePage(){
   <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, refunds, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p></div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
+  <section className={styles.financeCard}>
+   <h2>Paystack receipts awaiting owner confirmation</h2>
+   <p>A successful provider webhook is recorded as evidence only. It does not settle an invoice or issue a receipt until you verify and confirm it here.</p>
+   {paystackVerifications.length===0?<p>No invoice payments are awaiting confirmation.</p>:<table className={styles.financeTable}><thead><tr><th>Received</th><th>Reference</th><th>Provider transaction</th><th>Amount</th><th>Action</th></tr></thead><tbody>
+    {paystackVerifications.map(item=><tr key={item.id}><td>{new Date(item.received_at).toLocaleString()}</td><td>{item.provider_reference}</td><td>{item.provider_transaction_id??"—"}</td><td>{money(Number(item.amount),item.currency)}</td><td><button type="button" disabled={busy} onClick={()=>void confirmPaystackVerification(item)}>Verify and confirm</button></td></tr>)}
+   </tbody></table>}
+  </section>
   <section className={styles.financeCard}>
    <h2>Reporting period</h2><div className={styles.financeActions}><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setNotice("Finance summary refreshed.");})}>Refresh</button></div>
    <div className={styles.financeActions}><a href={"/api/v1/admin/finance/export?type=payments&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export payments CSV</a><a href={"/api/v1/admin/finance/export?type=refunds&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export refunds CSV</a><a href={"/api/v1/admin/finance/export?type=expenses&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString().slice(0,10))}>Export expenses CSV</a><a href={"/api/v1/admin/finance/export?type=invoices&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export invoices CSV</a><a href={"/api/v1/admin/finance/export?type=receipts&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export receipts CSV</a><button type="button" disabled={busy} onClick={()=>void createFinanceExportBundle()}>Generate full ZIP export</button></div>{exportJob&&<p role="status">Export {exportJob.job.export_reference}: {exportJob.job.status.replaceAll("_"," ")} · Attempt {exportJob.job.attempts}/3 {exportJob.download_url&&exportJob.job.status==="completed"?<>· <a href={exportJob.download_url}>Download ZIP</a></>:null}{exportJob.job.status==="failed"?" · Processing failed after three attempts. Create a new export to retry.":null}{exportJob.job.status==="completed"&&exportJob.job.expires_at?" · Expires "+new Date(exportJob.job.expires_at).toLocaleString():null}</p>}
