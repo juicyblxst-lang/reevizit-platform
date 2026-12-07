@@ -22,7 +22,11 @@
 - [x] Re-read live Supabase monetary column precision with read-only `information_schema` queries; inspected payment-related monetary fields use numeric scale 2, confirming the USDT sub-cent precision blocker.
 - [x] Created a proposed Stage 10 release-readiness checklist without inventing Stage 9 scope.
 - [x] Created an owner decision register that separates genuine approval gates from settled decisions.
-- [x] Verified GitHub Actions run #47831401442 (run #357) passed on latest feature head `478dc135563582bb390f9515cf1174ef89fe3b41`.
+- [x] Verified GitHub Actions run #47831401442 (run #357) passed on the documentation/decision-register head `478dc135563582bb390f9515cf1174ef89fe3b41`.
+- [x] Fixed the consultation checkout consent gap: the API now rejects checkout without explicit acceptance of the current versioned terms; the database records the accepted terms version and timestamp on the payment attempt.
+- [x] Added a forward-only migration to add the acceptance evidence columns and replace the old checkout RPC signature; added a database invariant to verify the new schema/signature and removal of the legacy signature.
+- [x] Added a shared terms-version constant and validator, web/API integration and unit tests.
+- [x] The first build caught missing TypeScript declarations for the shared exports; corrected the declarations. Final GitHub Actions run #47832321544 (run #384) passed API syntax, API tests, web build, isolated PostgreSQL migration, accounting invariants and financial lifecycle tests.
 - [x] Confirmed Render feature API deployment for code-fix commit `a80b28456ed677aca50846fd18b5abde76a1383c` reached `live`; later documentation-only commits are queued for deployment.
 - [x] Checked Vercel preview for the current feature head. Existing READY preview is for older commit `28cc215`; no deployment exists for current head.
 - [x] Attempted a feature-preview-only Vercel deployment. Vercel rejected deployment creation with HTTP 402 `api-deployments-free-per-day` rate limit and a 24-hour retry window. No plan, billing or project setting was changed.
@@ -49,7 +53,7 @@
 
 ### Admin and deployment
 - First real owner administrator is not created/verified.
-- Vercel has a READY preview deployment for an earlier feature commit (`28cc215`); no deployment for the current feature head exists. Manual preview deployment is blocked by Vercel's API deployment free-per-day quota (HTTP 402; retry after 24 hours). Do not change billing or plan settings automatically.
+- Vercel has a READY preview deployment for earlier feature commit `e2c23bf` (not current head). No deployment for the current feature head exists. Manual preview deployment is blocked by Vercel's API deployment free-per-day quota (HTTP 402; retry after 24 hours). Do not change billing or plan settings automatically.
 - Render environment variable names are visible; secret values and exact runtime configuration have not been verified.
 - Browser-based visual and end-to-end acceptance remains outstanding.
 
