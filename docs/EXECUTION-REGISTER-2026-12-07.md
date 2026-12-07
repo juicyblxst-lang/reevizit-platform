@@ -276,3 +276,7 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] GitHub Actions run **#527** database job passed: schema restore, all December 7 migrations, accounting invariants, 32-way document numbering, concurrent quote revisions, daily quote expiry schedule, transactional commercial audit rollback, financial lifecycle, inquiry rate limits and Paystack owner-confirmation tests.
 - [x] Run **#527** API syntax, API tests and Next.js build passed. Its only failure was the newly added public-build scan pointing at the wrong workspace directory; the scanner path was corrected to `apps/web/.next/static`.
 - [ ] Final full CI run after the scanner path correction is pending; do not call the security guard complete until it passes.
+
+- [x] Corrected public-build scan to inspect `apps/web/.next/static`; full CI run **#533** passed, including the public build credential scan and all isolated database tests.
+- [x] Expanded `commercial_audit_atomicity.sql` to exercise every new quote/project/milestone/invoice wrapper, including consultation-aware invoice creation, and assert exactly one expected audit event per mutation.
+- [ ] Expanded wrapper coverage is being verified in CI run **#541**.
