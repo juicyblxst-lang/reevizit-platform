@@ -252,3 +252,10 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] The first quote-revision concurrency CI attempt exposed a test harness issue (psql variable interpolation with `-c`); the script was corrected to use psql stdin. Latest corrected run and quote-expiry test are awaiting CI confirmation.
 - [ ] Remaining audit-atomicity work is not complete: quote, invoice, milestone and project-creation routes still issue separate API audit writes after their database RPCs. Historical function source gaps prevent safe replacement of those functions from the captured schema fixture alone; use transaction-wrapped forward-only RPCs only after validating every affected signature/behavior.
 - [ ] No live cron schedule has been installed; the new schedule exists only in the feature-branch migration pending owner-approved live migration.
+
+
+## Public-build credential guard
+
+- [x] Added `scripts/check-public-build-secrets.mjs`, which recursively scans generated `.next/static` assets for recognizable Paystack secret-key material, Supabase secret-key material and JWTs whose decoded role is `service_role`.
+- [x] Wired the check immediately after the web production build in GitHub Actions.
+- [ ] Latest CI run must pass before this guard is marked verified. This is a targeted client-build guard, not a substitute for a full repository/history secret scanner or deployed-environment audit.
