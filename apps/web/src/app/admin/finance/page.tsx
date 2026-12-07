@@ -15,6 +15,7 @@ type Reconciliation = {status:string;generated_at:string;summary:Record<string,n
 type Accounting = {integrity?:{status:string;generated_at:string;ledger_enabled_at:string;checks:Record<string,number>;currency_balances:Array<{currency:string;debits:number;credits:number;difference:number;balanced:boolean}>};trial_balance:Array<{account_code:string;account_name:string;account_type:string;currency:string;debit_total:number;credit_total:number;normal_balance_amount:number}>;profit_and_loss:Array<{currency:string;revenue:number;expenses:number;net_income:number}>;journals:Array<{id:string;entry_number:string;source_type:string;source_event:string;description:string;currency:string;status:string;effective_at:string}>};
 type BankReconciliation = {imports:any[];lines:any[];settlements:any[]};
 type ReconciliationRun = {id:string;reconciliation_day:string;run_at:string;status:string;report:Record<string,any>};
+type FinanceExportJob = {id:string;export_reference:string;status:string;attempts:number;file_name?:string|null;file_size_bytes?:number|null;expires_at?:string|null;error_code?:string|null;created_at:string;completed_at?:string|null};
 
 async function api(path:string,init:RequestInit={}) {
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -128,6 +129,7 @@ export default function AdminFinancePage(){
  const [forfeitNotes,setForfeitNotes]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [exportJob,setExportJob]=useState<{job:FinanceExportJob;download_url:string|null}|null>(null);
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
 
@@ -139,11 +141,29 @@ export default function AdminFinancePage(){
   setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setRefunds(refundData.refunds??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
+ useEffect(()=>{
+  if(!exportJob||!["queued","running"].includes(exportJob.job.status))return;
+  const timer=setInterval(()=>{api("/finance/export-jobs/"+exportJob.job.id).then(result=>setExportJob(result)).catch(e=>setError(e.message));},4000);
+  return()=>clearInterval(timer);
+ },[exportJob?.job.id,exportJob?.job.status]);
+
  async function run(action:()=>Promise<void>){
   setBusy(true);setError("");setNotice("");
   try{await action();await load();}
   catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
   finally{setBusy(false);}
+ }
+
+ async function createFinanceExportBundle(){
+  await run(async()=>{
+   const result=await api("/finance/export-jobs",{method:"POST",body:JSON.stringify({
+    types:["payments","refunds","expenses","invoices","receipts"],
+    from:new Date(from+"T00:00:00.000Z").toISOString(),
+    to:new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString()
+   })});
+   setExportJob({job:result.job,download_url:null});
+   setNotice("Finance export queued. You can leave this page while the ZIP is generated.");
+  });
  }
  async function addExpense(e:FormEvent){
   e.preventDefault();
@@ -305,7 +325,7 @@ export default function AdminFinancePage(){
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
   <section className={styles.financeCard}>
    <h2>Reporting period</h2><div className={styles.financeActions}><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setNotice("Finance summary refreshed.");})}>Refresh</button></div>
-   <div className={styles.financeActions}><a href={"/api/v1/admin/finance/export?type=payments&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export payments CSV</a><a href={"/api/v1/admin/finance/export?type=refunds&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export refunds CSV</a><a href={"/api/v1/admin/finance/export?type=expenses&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString().slice(0,10))}>Export expenses CSV</a><a href={"/api/v1/admin/finance/export?type=invoices&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export invoices CSV</a><a href={"/api/v1/admin/finance/export?type=receipts&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export receipts CSV</a></div>
+   <div className={styles.financeActions}><a href={"/api/v1/admin/finance/export?type=payments&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export payments CSV</a><a href={"/api/v1/admin/finance/export?type=refunds&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export refunds CSV</a><a href={"/api/v1/admin/finance/export?type=expenses&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString().slice(0,10))}>Export expenses CSV</a><a href={"/api/v1/admin/finance/export?type=invoices&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export invoices CSV</a><a href={"/api/v1/admin/finance/export?type=receipts&from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())}>Export receipts CSV</a><button type="button" disabled={busy} onClick={()=>void createFinanceExportBundle()}>Generate full ZIP export</button></div>{exportJob&&<p role="status">Export {exportJob.job.export_reference}: {exportJob.job.status.replaceAll("_"," ")} · Attempt {exportJob.job.attempts}/3 {exportJob.download_url&&exportJob.job.status==="completed"?<>· <a href={exportJob.download_url}>Download ZIP</a></>:null}{exportJob.job.status==="failed"?" · Processing failed after three attempts. Create a new export to retry.":null}{exportJob.job.status==="completed"&&exportJob.job.expires_at?" · Expires "+new Date(exportJob.job.expires_at).toLocaleString():null}</p>}
   </section>
   {loading?<p className={styles.emptyState}>Loading financial records…</p>:<>
    {reconciliation&&<section className={styles.financeCard} aria-live="polite">
