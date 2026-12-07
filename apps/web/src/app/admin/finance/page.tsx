@@ -301,7 +301,7 @@ export default function AdminFinancePage(){
 
  return <main className={styles.dashboard}><section className={styles.main}>
   <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
-  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, refunds, expenses, outstanding invoices and payment exceptions. NGN and USD remain separate.</p></div></div>
+  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, refunds, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p></div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
   <section className={styles.financeCard}>
    <h2>Reporting period</h2><div className={styles.financeActions}><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setNotice("Finance summary refreshed.");})}>Refresh</button></div>
