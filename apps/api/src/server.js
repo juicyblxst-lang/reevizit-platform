@@ -5,7 +5,7 @@ import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
 import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
-import { reconcilePaystackSettlement } from "./paystack-settlements.js";
+import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-settlements.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
@@ -1265,10 +1265,9 @@ async function handleAdminRequest(request, response, url) {
       loadAllRows("reevizit_paystack_settlement_payments?select=payment_id&order=payment_id.asc",20000,"settlement allocation"),
       loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&order=imported_at.asc",10000,"settlement ingestion"),
     ]);
-    // loadAllRows returns plain arrays, not PostgREST { data } envelopes.
-    const settlementReferences=new Set(existingSettlements.map(row=>row.settlement_reference));
-    const allocatedPaymentIds=new Set(existingAllocations.map(row=>row.payment_id));
-    const ingestionByProviderId=new Map(existingIngestions.map(row=>[String(row.provider_settlement_id),row]));
+    const {settlementReferences,allocatedPaymentIds,ingestionByProviderId}=buildSettlementIndexes({
+      settlements:existingSettlements,allocations:existingAllocations,ingestions:existingIngestions,
+    });
     const results=[];
     for(const providerSettlement of settlementRows){
       const providerId=String(providerSettlement.id??"");
