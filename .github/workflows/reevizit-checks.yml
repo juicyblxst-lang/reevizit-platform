@@ -35,6 +35,9 @@ jobs:
       - name: Build web application
         run: npm run build:web
 
+      - name: Scan public build assets for server credentials
+        run: node scripts/check-public-build-secrets.mjs
+
   database:
     runs-on: ubuntu-latest
     steps:
