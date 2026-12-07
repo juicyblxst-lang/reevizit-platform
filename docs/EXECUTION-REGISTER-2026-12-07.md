@@ -269,3 +269,10 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Updated API mutation routes to call the transactional wrappers and removed their now-redundant second-request audit writes.
 - [x] Added an isolated rollback test: an intentional audit insert failure during quote revision must roll back the version row, quote current_version and document activity together.
 - [ ] New CI run must pass before the wrappers are considered verified. Historical migration source gaps remain; wrappers deliberately delegate to the currently captured RPC contracts rather than replacing the historical function bodies.
+
+
+## CI verification results
+
+- [x] GitHub Actions run **#527** database job passed: schema restore, all December 7 migrations, accounting invariants, 32-way document numbering, concurrent quote revisions, daily quote expiry schedule, transactional commercial audit rollback, financial lifecycle, inquiry rate limits and Paystack owner-confirmation tests.
+- [x] Run **#527** API syntax, API tests and Next.js build passed. Its only failure was the newly added public-build scan pointing at the wrong workspace directory; the scanner path was corrected to `apps/web/.next/static`.
+- [ ] Final full CI run after the scanner path correction is pending; do not call the security guard complete until it passes.
