@@ -98,6 +98,7 @@ export default function AdminFinancePage(){
  const [manualReference,setManualReference]=useState("");
  const [manualReceivedAt,setManualReceivedAt]=useState(new Date().toISOString().slice(0,16));
  const [manualNotes,setManualNotes]=useState("");
+ const [manualPaymentKey,setManualPaymentKey]=useState<string|null>(null);
  const [statementAccount,setStatementAccount]=useState("1010");
  const [statementCurrency,setStatementCurrency]=useState("NGN");
  const [statementFrom,setStatementFrom]=useState(new Date().toISOString().slice(0,10));
@@ -181,11 +182,14 @@ export default function AdminFinancePage(){
  }
  async function recordManualPayment(e:FormEvent){
   e.preventDefault();
+  const idempotencyKey=manualPaymentKey??crypto.randomUUID();
+  setManualPaymentKey(idempotencyKey);
   await run(async()=>{
-   await api("/finance/manual-payments",{method:"POST",body:JSON.stringify({
+   await api("/finance/manual-payments",{method:"POST",headers:{"idempotency-key":idempotencyKey},body:JSON.stringify({
     invoice_id:manualInvoice,amount:Number(manualAmount),currency:manualCurrency,method:manualMethod,
     reference:manualReference||null,received_at:new Date(manualReceivedAt).toISOString(),notes:manualNotes||null
    })});
+   setManualPaymentKey(null);
    setManualAmount("");setManualReference("");setManualNotes("");
    setNotice("Manual payment recorded and official receipt issued.");
   });
