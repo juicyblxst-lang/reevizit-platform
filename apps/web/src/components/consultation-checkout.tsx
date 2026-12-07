@@ -103,7 +103,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const displayTotalMin = money(convertAmount(selected.totalMin, "USD", displayCurrency, rate), displayCurrency);
   const displayTotalMax = money(convertAmount(selected.totalMax, "USD", displayCurrency, rate), displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
-  const rateDate = new Date(catalogue.exchangeRate!.observedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div className="checkout-standard">
@@ -122,8 +121,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>
       )}
       <div className="checkout-currency-row">
-        <span>Display currency</span>
-        <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
+        <label className="currency-switcher"><span className="visually-hidden">Currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}>
             <option value="USD">USD ($)</option>
             <option value="NGN">NGN (₦)</option>
@@ -136,7 +134,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Your payment email</h2><p>Enter the email address you want attached to your Paystack payment and receipt.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Payment email</h2></div></div>
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
           </section>
           <section className="checkout-card">
@@ -150,7 +148,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               <span aria-hidden="true">⌑</span>
               <p>You’ll continue to Paystack’s secure payment page, where the available payment options will be shown for your transaction.</p>
             </div>
-            <div className="checkout-trust-row"><span>✓ Secure payment</span><span>✓ Payment confirmation</span><span>✓ No full project payment</span></div>
+
           </section>
 
           <section className="checkout-reassurance checkout-reassurance-standard">
@@ -160,7 +158,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
             {submitting ? "Connecting to Paystack…" : "Pay securely"} 
           </button>
-          <p className="checkout-secure-caption">You’ll review and complete your payment on Paystack. Reevizit does not store your card details.</p>
+
         </div>
 
         <aside className="checkout-summary-card">
@@ -172,9 +170,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </div>
           <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
           <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
-          <p className="checkout-summary-note checkout-payment-currency-note">Paystack charge: <strong>{feeNgn} (NGN)</strong>. {displayCurrency === "USD" ? "USD is shown as an equivalent at the reference rate." : "The amount above is the NGN charge."}</p>
-          <div className="checkout-summary-fx"><span>USD / NGN reference</span><strong>{rate.toLocaleString("en-NG", { maximumFractionDigits: 2 })}</strong><small>{catalogue.exchangeRate!.source} · {rateDate}</small></div>
-          <p className="checkout-summary-note">The remaining project cost is discussed and quoted after your consultation. This is not a full project payment.</p>
+          <p className="checkout-summary-note checkout-payment-currency-note">Paystack charges {feeNgn} in NGN.</p>
         </aside>
       </form>
     </div>
