@@ -103,3 +103,9 @@ The following decisions are specifically retrievable from the later owner questi
 - Do not infer answers for missing transcript sections.
 - Apply known decisions to existing implementation only where the relevant feature exists and can be safely implemented.
 - Keep all production, shared database, secret, payment activation, merge and deployment boundaries intact.
+
+
+## Catalogue approval — 7 December 2026
+- The owner has approved the current Reevizit service catalogue as a provisional working baseline.
+- This approval is not a freeze: service records, descriptions, packages, pricing, deliverables and other catalogue fields must remain editable through the existing authorized admin catalogue workflow.
+- The owner expects to make further changes. Do not treat today's approval as final commercial content approval or as authorization to publish fabricated services/prices.
