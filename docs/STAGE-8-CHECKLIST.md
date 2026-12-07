@@ -32,7 +32,7 @@
 - [x] Separate NGN, USD and USDT accounting currency treatment; no silent FX conversion.
 
 ## Automated verification
-- [x] GitHub Actions run #47819932842 passed API syntax checks, API unit tests and the Next.js production build on feature head `9d64f9a11363978fcab4e5a6148845a2de0009a5`.
+- [x] GitHub Actions run #47830976870 (run #351) passed API syntax checks, API unit tests and the Next.js production build on feature head `a80b28456ed677aca50846fd18b5abde76a1383c`.
 - [x] The same run passed isolated PostgreSQL 17 with pg_cron startup.
 - [x] Schema-only Reevizit baseline fixture restored in disposable CI database.
 - [x] All December 7 accounting migrations applied in order in that isolated database.
@@ -48,11 +48,11 @@
 - [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
 - [ ] Automatic NFEM FX source ingestion is not configured; manual observations/overrides and issue-time snapshots exist.
 - [ ] USDT provider, network, token contract, destination and confirmation policy remain undecided.
-- [ ] **USDT precision limitation:** current payment, receipt, journal-line and allocation amount columns/functions still use two decimal places. Token-level sub-cent USDT amounts cannot be represented faithfully. Do not enable production USDT payments until the selected token/network precision is confirmed and amount validation, allocation, reports and exports are upgraded consistently.
+- [ ] **USDT precision limitation (live schema verified read-only 7 December 2026):** the live Reevizit payment, receipt, refund, invoice, expense, payment-attempt and consultation monetary columns inspected use numeric scale 2; FX-rate fields use higher precision. Token-level sub-cent USDT amounts cannot be represented faithfully. Do not enable production USDT payments until the selected token/network precision is confirmed and amount validation, allocation, journal posting, reports and exports are upgraded consistently.
 - [ ] Production migration-history reconciliation and a separately approved live migration plan remain required.
 
 ## Live database boundary
-The connected Supabase project currently records 44 migrations total: four belonging to other applications and 40 Reevizit migrations through `20261206180944`. The December 7 accounting migrations are not applied to live Supabase. The isolated CI run is evidence for incremental SQL compatibility against the captured schema-only baseline, not permission or proof to mutate production.
+The connected Supabase project currently records 44 migrations total: four belonging to other applications and 40 Reevizit migrations through `20261206180944`. The December 7 accounting migrations are not applied to live Supabase. The isolated CI run is evidence for incremental SQL compatibility against the captured schema-only baseline, not permission or proof to mutate production. A separate read-only `information_schema.columns` query confirmed the current live schema's inspected payment-related monetary columns use scale 2.
 
 ## Completion gate
 **Stage 8 implementation and isolated SQL verification have passed; production payment readiness has not.** Sign-off requires provider readiness, deployed API configuration, admin-authenticated end-to-end testing, USDT precision/provider decisions if crypto remains in scope, and an approved safe production migration plan.
