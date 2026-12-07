@@ -32,7 +32,7 @@ export default function HomePage() {
             <Link className="rv-discipline-link" href="/services?division=design">
               <span className="rv-discipline-number">01 / DESIGN</span>
               <strong>Design</strong>
-              <span className="rv-discipline-arrow" aria-hidden="true">↗</span>
+              <span className="rv-discipline-arrow" aria-hidden="true">+</span>
             </Link>
             <Link className="rv-discipline-link" href="/services?division=technology">
               <span className="rv-discipline-number">02 / TECHNOLOGY</span>
