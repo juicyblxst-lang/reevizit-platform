@@ -3,6 +3,12 @@
 -- an authenticated owner explicitly confirms it. Consultation commitments retain their
 -- existing automatic confirmation behavior and are deliberately excluded here.
 
+alter table public.reevizit_payment_events
+  drop constraint if exists reevizit_payment_events_processing_status_check;
+alter table public.reevizit_payment_events
+  add constraint reevizit_payment_events_processing_status_check
+  check (processing_status in ('received','processed','ignored','failed','review_required','pending_verification'));
+
 create table if not exists public.reevizit_paystack_invoice_verifications (
   id uuid primary key default gen_random_uuid(),
   provider_event_id text not null unique,
