@@ -51,6 +51,7 @@ function formatPrice(price: PublicService["indicativePrice"], exchangeRate: Exch
 
 export default async function ServicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ currency?: string }>;
