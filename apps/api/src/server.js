@@ -1285,8 +1285,30 @@ async function handleAdminRequest(request, response, url) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/exceptions") {
-    const result = await databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100");
-    sendJson(response, 200, { exceptions: result.data }); return;
+    const [exceptionResult,paymentResult,allocationResult,commitmentAllocationResult]=await Promise.all([
+      databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100"),
+      databaseGet("reevizit_payments?select=id,amount_received,amount_applied,consultation_id&limit=500"),
+      databaseGet("reevizit_payment_allocations?select=payment_id,amount&limit=1000"),
+      databaseGet("reevizit_consultation_commitment_allocations?select=payment_id,amount&limit=500"),
+    ]);
+    const paymentsById=new Map(paymentResult.data.map(payment=>[payment.id,payment]));
+    const allocatedByPayment=new Map();
+    for(const allocation of allocationResult.data){
+      allocatedByPayment.set(allocation.payment_id,(allocatedByPayment.get(allocation.payment_id)??0)+Number(allocation.amount));
+    }
+    const commitmentByPayment=new Map();
+    for(const allocation of commitmentAllocationResult.data){
+      commitmentByPayment.set(allocation.payment_id,(commitmentByPayment.get(allocation.payment_id)??0)+Number(allocation.amount));
+    }
+    const exceptions=exceptionResult.data.map(exception=>{
+      const payment=exception.payment_id?paymentsById.get(exception.payment_id):null;
+      const allocated=payment?allocatedByPayment.get(payment.id)??0:0;
+      const commitmentAllocated=payment?commitmentByPayment.get(payment.id)??0:0;
+      return {...exception,consultation_id:payment?.consultation_id??null,
+        commitment_allocated_amount:commitmentAllocated,
+        held_amount:payment?Math.max(Number(payment.amount_received)-Number(payment.amount_applied)-allocated-commitmentAllocated,0):null};
+    });
+    sendJson(response,200,{exceptions});return;
   }
   const consultationCommitmentAllocationMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/exceptions\/([^/]+)\/allocate-commitment$/);
   if(request.method==="POST"&&consultationCommitmentAllocationMatch){
@@ -1411,7 +1433,7 @@ async function handleAdminRequest(request, response, url) {
     const id=invoiceMatch[1],action=invoiceMatch[2];
     if(request.method==="GET"&&!id){
       const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
-      const query=new URLSearchParams({select:"*",order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const query=new URLSearchParams({select:"*,project:reevizit_projects(client_email,consultation_id)",order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
       const result=await databaseGet(`reevizit_invoices?${query}`,{prefer:"count=exact"});
       sendJson(response,200,{invoices:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
     }
