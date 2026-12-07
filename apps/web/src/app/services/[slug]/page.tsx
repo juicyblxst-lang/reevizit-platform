@@ -34,27 +34,30 @@ async function getPublishedService(slug: string): Promise<PublicService | null |
   }
 }
 
-function formatPrice(price: PublicService["indicativePrice"], exchangeRate: ExchangeRate) {
+function formatPrice(price: PublicService["indicativePrice"], exchangeRate: ExchangeRate, displayCurrency: "USD" | "NGN") {
   if (!price) return null;
-  const usd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-  if (price.min !== price.max) {
-    const symbol = price.currency === "NGN" ? "₦" : "$";
-    return symbol + usd.format(price.min) + " – " + symbol + usd.format(price.max);
-  }
-  if (price.currency === "USD" && price.min === price.max) {
-    const naira = exchangeRate ? " · ₦" + new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(Math.round((price.min * exchangeRate.rate) / 100) * 100) : " · NGN rate unavailable";
-    return "$" + usd.format(price.min) + naira;
-  }
-  const symbol = price.currency === "NGN" ? "₦" : "$";
-  return symbol + usd.format(price.min) + " – " + symbol + usd.format(price.max);
+  const convert = (value: number) => {
+    if (price.currency === displayCurrency) return value;
+    if (!exchangeRate?.rate) return null;
+    const converted = price.currency === "USD" ? value * exchangeRate.rate : value / exchangeRate.rate;
+    return displayCurrency === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
+  };
+  const min = convert(price.min);
+  const max = convert(price.max);
+  if (min === null || max === null) return new Intl.NumberFormat(price.currency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: price.currency, maximumFractionDigits: 0 }).format(price.min) + " (rate unavailable)";
+  const format = (value: number) => new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(value);
+  return min === max ? format(min) : format(min) + " – " + format(max);
 }
 
 export default async function ServicePage({
   params,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ currency?: string }>;
 }) {
   const { slug } = await params;
+  const { currency } = await searchParams;
+  const displayCurrency = currency === "NGN" ? "NGN" : "USD";
   const service = await getPublishedService(slug);
   if (service === null) notFound();
 
@@ -72,13 +75,18 @@ export default async function ServicePage({
       title={<>{service.name}<br /><em>Made purposeful.</em></>}
       intro={service.summary}
     >
+      <nav className="service-currency-switcher" aria-label="Display currency">
+        <span>Display currency</span>
+        <Link aria-current={displayCurrency === "USD" ? "true" : undefined} href={"?currency=USD"}>USD ($)</Link>
+        <Link aria-current={displayCurrency === "NGN" ? "true" : undefined} href={"?currency=NGN"}>NGN (₦)</Link>
+      </nav>
       {service.description && <p className="service-description">{service.description}</p>}
       {service.deliverables?.length ? <section className="service-detail-section"><p className="eyebrow">DELIVERABLES</p><ul>{service.deliverables.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
       {service.exclusions?.length ? <section className="service-detail-section"><p className="eyebrow">NOT INCLUDED</p><ul>{service.exclusions.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
       {service.process?.length ? <section className="service-detail-section"><p className="eyebrow">HOW IT WORKS</p><ol>{service.process.map((item, index) => <li key={index + "-" + item}>{item}</li>)}</ol></section> : null}
-      {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>Indicative price: {formatPrice(item.indicativePrice, service.exchangeRate ?? null)}</small>}</article>)}</section> : null}
-      {service.indicativePrice && <p className="service-price-note">{service.indicativePrice.min === service.indicativePrice.max ? "Listed price: " : "Indicative project range: "}{formatPrice(service.indicativePrice, service.exchangeRate ?? null)}. {service.indicativePrice.note ?? "Final pricing is confirmed after review."} This is not a binding quote.</p>}
-      <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id)}>Continue to consultation checkout <span aria-hidden="true">↗</span></Link> : <Link className="button button-dark" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>}</div>
+      {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>{formatPrice(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)}</small>}</article>)}</section> : null}
+      {service.indicativePrice && <p className="service-price-note">{formatPrice(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)}. {service.indicativePrice.note ?? "Final pricing is confirmed during consultation."}</p>}
+      <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id) + "&currency=" + displayCurrency}>Continue to consultation checkout <span aria-hidden="true">↗</span></Link> : <Link className="button button-dark" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>}</div>
     </ContentPage>
   );
 }
