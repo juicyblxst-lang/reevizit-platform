@@ -252,7 +252,7 @@ $old$;
   values('paystack',p_event_id,p_event_type,true,p_payload_hash,'review_required',now());
   return jsonb_build_object('status','duplicate_payment_held','payment_id',v_payment.id);
  end if;
-$old$;
+$new$;
 
   if position(v_old in v_definition)=0 then
     raise exception 'Could not locate the expected duplicate-payment branch in Paystack event processor';
