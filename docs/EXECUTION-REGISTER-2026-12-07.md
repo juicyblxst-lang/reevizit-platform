@@ -320,3 +320,10 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Additional assertion that the immutable project-activity trigger exists is awaiting CI run **#618**.
 
 - [x] Expanded private-note access test now also asserts the project-activity immutable trigger exists; full CI run **#618** passed, including the access test, all commercial/catalogue audit tests and all prior regression suites.
+
+
+## Owner decisions recorded — 7 December 2026
+- Catalogue: owner approved the current catalogue as a provisional baseline. It must remain editable; this is not a permanent freeze or final approval of every commercial detail.
+- Admin verification: explicitly left with the owner. No account, role, credential or authentication mutation was performed; live admin verification remains open.
+- Migration archive: searched the ChatGPT Library and available prior project context for Reevizit SQL migrations, schema dumps, database exports and source archives. The only Reevizit archive found was `reevizit-platform-stage-1.zip` (14,022 bytes, uploaded 4 Dec 2026); inspection shows 34 early-stage source/document files and no `supabase/migrations`, SQL dump, backup or migration history. The available project handoff files document the migration mismatch but are not original migration sources. No verified personal archive containing the missing Stage 7/8/9 SQL was found. No historical migration was reconstructed or marked recovered.
+- Stages 6–9 review: Stage 6 implementation is present; trusted owner login/protected API verification remains owner-held and is intentionally not performed. Stage 7 implementation and transactional audit/concurrency/access tests are present; live authenticated workflow and PDF visual acceptance remain open. Stage 8 payment/accounting implementation and isolated PostgreSQL lifecycle tests are present; sandbox credentials/provider acceptance, live migration, live reconciliation, and USDT precision/provider decisions remain open. Stage 9 remains unscoped/unapproved; no speculative workflow was created.
