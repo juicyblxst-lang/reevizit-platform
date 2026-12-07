@@ -196,7 +196,7 @@ export function CatalogueBrowser({
                     </div>
                   )}
                   {waitlist ? (
-                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>
+                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist </Link>
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
@@ -231,7 +231,7 @@ export function CatalogueBrowser({
                     {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
                   </div>
                   {waitlist ? (
-                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist <span aria-hidden="true">↗</span></Link>
+                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist </Link>
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
