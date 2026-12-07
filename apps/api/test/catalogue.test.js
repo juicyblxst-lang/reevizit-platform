@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   DIVISIONS,
   INQUIRY_INITIAL_STATUS,
+  CONSULTATION_COMMITMENT_TERMS_VERSION,
+  hasAcceptedConsultationCommitmentTerms,
   validateInquirySubmission,
   listPublicServices,
   findPublicServiceBySlug,
@@ -102,4 +104,13 @@ test("public service projection excludes private fields and unpublished packages
   assert.equal(result.internalCost, undefined);
   assert.deepEqual(result.packages.map((item) => item.id), ["pkg-public"]);
   assert.equal(result.packages[0].adminMargin, undefined);
+});
+
+
+test("consultation commitment acceptance requires the exact current terms version",()=>{
+ assert.equal(CONSULTATION_COMMITMENT_TERMS_VERSION,"consultation-commitment-v1");
+ assert.equal(hasAcceptedConsultationCommitmentTerms({commitmentTermsAccepted:true,commitmentTermsVersion:CONSULTATION_COMMITMENT_TERMS_VERSION}),true);
+ assert.equal(hasAcceptedConsultationCommitmentTerms({commitmentTermsAccepted:false,commitmentTermsVersion:CONSULTATION_COMMITMENT_TERMS_VERSION}),false);
+ assert.equal(hasAcceptedConsultationCommitmentTerms({commitmentTermsAccepted:true,commitmentTermsVersion:"old-version"}),false);
+ assert.equal(hasAcceptedConsultationCommitmentTerms(null),false);
 });
