@@ -15,9 +15,10 @@ export default async function PaymentConfirmationPage({
   const reference = params.reference ?? params.trxref ?? "";
   return (
     <ContentPage
-      eyebrow="PAYMENT CONFIRMATION"
-      title={<>One moment.<br /><em>We’re checking your payment.</em></>}
-      intro="Your payment is only marked complete after Paystack verification and Reevizit records the confirmation."
+      eyebrow=""
+      title=""
+      intro=""
+      className="payment-confirmation-page"
     >
       <PaymentConfirmation reference={reference} />
     </ContentPage>
