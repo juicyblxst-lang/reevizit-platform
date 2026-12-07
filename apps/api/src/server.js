@@ -824,7 +824,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  const paystackVerificationMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/paystack-verifications\\/([0-9a-f-]{36})\\/confirm$/i);
+  const paystackVerificationMatch = url.pathname.match(/^\/api\/v1\/admin\/finance\/paystack-verifications\/([0-9a-f-]{36})\/confirm$/i);
   if (request.method === "POST" && paystackVerificationMatch) {
     if (!UUID_PATTERN.test(paystackVerificationMatch[1])) {
       sendJson(response, 404, { error: { code: "PAYMENT_VERIFICATION_NOT_FOUND", message: "Payment verification record not found." } });
