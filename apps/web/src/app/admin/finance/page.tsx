@@ -8,7 +8,7 @@ type Expense = {id:string;expense_reference:string;description:string;category:s
 type Exception = {id:string;exception_type:string;status:string;currency:string|null;amount_difference:number|null;note:string|null;created_at:string;invoice_id:string|null};
 type Payment = {id:string;provider:string;provider_reference:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount_received:number;amount_applied:number;status:string;received_at:string};
 type Receipt = {id:string;receipt_number:string;payment_id:string;invoice_id:string|null;consultation_id:string|null;currency:string;amount:number;issued_at:string};
-type Consultation = {id:string;reference:string;client_email:string;payment_status:string;credit_status:string;commitment_fee_usd:number;starting_value_usd:number};
+type Consultation = {id:string;reference:string;client_email:string;payment_status:string;credit_status:string;commitment_fee_usd:number;commitment_fee_ngn:number;starting_value_usd:number};
 type Refund = {id:string;payment_id:string;provider:string;currency:string;amount:number;status:string;reason:string;created_at:string};
 type FxRate = {id:string;rate:number;source:string;observed_at:string;recorded_at:string;is_admin_override:boolean};
 type Reconciliation = {status:string;generated_at:string;summary:Record<string,number>;discrepancies:Array<{type:string;reference:string;currency:string;recorded_amount:number;expected_amount:number;detail:string}>};
@@ -112,6 +112,7 @@ export default function AdminFinancePage(){
  const [expenseReferences,setExpenseReferences]=useState<Record<string,string>>({});
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [exceptionNotes,setExceptionNotes]=useState<Record<string,string>>({});
+ const [forfeitNotes,setForfeitNotes]=useState<Record<string,string>>({});
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
@@ -210,6 +211,16 @@ export default function AdminFinancePage(){
  }
  async function resolveException(id:string,status:"resolved"|"dismissed"){
   await run(async()=>{await api("/finance/exceptions/"+id,{method:"POST",body:JSON.stringify({status,note:exceptionNotes[id]??""})});setNotice("Exception updated.");});
+ }
+ async function forfeitCommitment(item:Consultation){
+  const note=(forfeitNotes[item.id]??"").trim();
+  if(note.length<5)return;
+  if(!window.confirm("Forfeit this non-refundable commitment and recognize it as income? This action is permanent."))return;
+  await run(async()=>{
+   await api("/consultations/"+item.id+"/forfeit-commitment",{method:"POST",body:JSON.stringify({note})});
+   setForfeitNotes(current=>{const next={...current};delete next[item.id];return next;});
+   setNotice("Commitment forfeiture recorded in the accounting ledger.");
+  });
  }
 
  return <main className={styles.dashboard}><section className={styles.main}>
@@ -340,6 +351,7 @@ export default function AdminFinancePage(){
    <section className={styles.financeCard}><h2>Refund register</h2>{refunds.length===0?<p>No refunds recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody>{refunds.map(refund=><tr key={refund.id}><td>{refund.payment_id}</td><td>{money(Number(refund.amount),refund.currency)}</td><td>{refund.status}</td><td>{refund.reason}</td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Receipts</h2>{receipts.length===0?<p>No receipts issued.</p>:<table className={styles.financeTable}><thead><tr><th>Receipt</th><th>Invoice / Consultation</th><th>Amount</th><th>Date</th><th>File</th></tr></thead><tbody>{receipts.map(receipt=><tr key={receipt.id}><td>{receipt.receipt_number}</td><td>{receipt.invoice_id??(consultations.find(item=>item.id===receipt.consultation_id)?.reference??'Consultation')}</td><td>{money(Number(receipt.amount),receipt.currency)}</td><td>{new Date(receipt.issued_at).toLocaleDateString()}</td><td><a href={"/api/v1/admin/receipts/"+receipt.id+"/pdf"} target="_blank" rel="noreferrer">PDF ↗</a></td></tr>)}</tbody></table>}</section>
    <section className={styles.financeCard}><h2>Payment exceptions</h2>{exceptions.length===0?<p>No payment exceptions recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Type</th><th>Difference</th><th>Status</th><th>Created</th><th>Review</th></tr></thead><tbody>{exceptions.map(item=><tr key={item.id}><td>{item.exception_type.replaceAll("_"," ")}</td><td>{item.amount_difference==null?"—":money(Number(item.amount_difference),item.currency??"NGN")}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.status==="open"||item.status==="reviewing"?<div className={styles.financeForm}><input aria-label="Resolution note" placeholder="Required resolution note" value={exceptionNotes[item.id]??""} onChange={e=>setExceptionNotes({...exceptionNotes,[item.id]:e.target.value})}/><div className={styles.financeActions}><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"resolved")}>Resolve</button><button type="button" disabled={busy||!(exceptionNotes[item.id]??"").trim()} onClick={()=>void resolveException(item.id,"dismissed")}>Dismiss</button></div></div>:"—"}</td></tr>)}</tbody></table>}</section>
+   <section className={styles.financeCard}><h2>Consultation commitments</h2><p>Commitments are non-refundable. If a project proceeds, the commitment is credited against its agreed price. Forfeiture is an explicit accounting action, not an automatic expiry.</p>{consultations.length===0?<p>No consultation commitments recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference / Client</th><th>Payment</th><th>Commitment</th><th>Credit status</th><th>Forfeiture</th></tr></thead><tbody>{consultations.map(item=><tr key={item.id}><td>{item.reference}<br/>{item.client_email}</td><td>{item.payment_status}</td><td>{money(Number(item.commitment_fee_ngn),"NGN")}<br/>USD {Number(item.commitment_fee_usd).toFixed(2)} credit value</td><td>{item.credit_status}</td><td>{item.payment_status==="paid"&&item.credit_status==="available"?<div className={styles.financeForm}><input aria-label={"Forfeiture reason "+item.reference} placeholder="Reason for forfeiture" value={forfeitNotes[item.id]??""} onChange={e=>setForfeitNotes({...forfeitNotes,[item.id]:e.target.value})}/><button type="button" disabled={busy||(forfeitNotes[item.id]??"").trim().length<5} onClick={()=>void forfeitCommitment(item)}>Forfeit commitment</button></div>:item.credit_status==="applied"?"Credited to project":item.credit_status==="forfeited"?"Forfeited":"Not eligible"}</td></tr>)}</tbody></table>}</section>
 
    <section className={styles.financeCard}><h2>Expense register</h2>{expenses.length===0?<p>No expenses recorded.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Accounting status</th><th>Action</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id}><td>{item.expense_reference}</td><td>{item.description}</td><td>{item.category}</td><td>{item.incurred_at}</td><td>{money(Number(item.amount),item.currency)}</td><td>{item.payment_status??"unrecorded"}</td><td>{item.payment_status==="unrecorded"||item.payment_status==="unpaid"?<div className={styles.financeForm}>{item.payment_status==="unrecorded"&&<button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"unpaid")}>Record as unpaid</button>}<select aria-label="Expense payment method" value={expenseMethods[item.id]??"bank_transfer"} onChange={e=>setExpenseMethods({...expenseMethods,[item.id]:e.target.value})}><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select><input aria-label="Expense payment reference" placeholder="Payment reference" value={expenseReferences[item.id]??""} onChange={e=>setExpenseReferences({...expenseReferences,[item.id]:e.target.value})}/><button type="button" disabled={busy} onClick={()=>void updateExpenseStatus(item.id,"paid")}>Record as paid</button></div>:"—"}</td></tr>)}</tbody></table>}</section>
   </>}
