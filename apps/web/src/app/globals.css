@@ -756,3 +756,6 @@ body { font-family: var(--font-body); }
   .consent-actions .button { width: 100%; justify-content: center; }
   .checkout-currency-row { justify-content: space-between; }
 }
+
+/* Keep sticky navigation attached to the viewport scrollport. */
+.site-shell { overflow: clip; }
