@@ -4,6 +4,7 @@ import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug 
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
+import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
@@ -1023,42 +1024,48 @@ async function handleAdminRequest(request, response, url) {
     }
   }
 
-  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/export") {
-    const type = url.searchParams.get("type");
-    const from = url.searchParams.get("from");
-    const to = url.searchParams.get("to");
-    const fromDate = from ? new Date(from) : null;
-    const toDate = to ? new Date(to) : null;
-    if (!["payments","refunds","expenses","invoices","receipts"].includes(type) || !fromDate || !toDate ||
-        !Number.isFinite(fromDate.getTime()) || !Number.isFinite(toDate.getTime()) || fromDate >= toDate) {
-      sendJson(response, 422, { error: { code: "INVALID_EXPORT_REQUEST", message: "Choose a supported financial export and a valid date range." } }); return;
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/export-jobs"){
+    const input=await readJson(request),types=Array.isArray(input.types)?[...new Set(input.types)]:[];
+    const fromDate=input.from?new Date(input.from):null,toDate=input.to?new Date(input.to):null;
+    const supported=["payments","refunds","expenses","invoices","receipts"];
+    if(!types.length||types.length>5||types.some(type=>!supported.includes(type))||!fromDate||!toDate||
+      !Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>=toDate||toDate-fromDate>366*86400000){
+      sendJson(response,422,{error:{code:"INVALID_EXPORT_REQUEST",message:"Choose valid export types and a date range no longer than one year."}});return;
     }
-    const configs = {
-      payments: { table: "reevizit_payments", date: "received_at", columns: ["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"], headers: ["Reference","Provider","Currency","Received","Applied","Status","Received at"] },
-      refunds: { table: "reevizit_refunds", date: "created_at", columns: ["provider_refund_reference","payment_id","currency","amount","status","reason","created_at","resolved_at"], headers: ["Refund reference","Payment ID","Currency","Amount","Status","Reason","Created at","Resolved at"] },
-      expenses: { table: "reevizit_expenses", date: "incurred_at", columns: ["expense_reference","description","category","currency","amount","incurred_at"], headers: ["Expense reference","Description","Category","Currency","Amount","Incurred at"] },
-      invoices: { table: "reevizit_invoices", date: "issued_at", columns: ["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"], headers: ["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"] },
-      receipts: { table: "reevizit_receipts", date: "issued_at", columns: ["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"], headers: ["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"] },
-    };
-    const cfg = configs[type];
-    const rows = [];
-    for (let offset = 0; offset < 10000; offset += 1000) {
-      const startBound = type === "expenses" ? fromDate.toISOString().slice(0,10) : fromDate.toISOString();
-      const endBound = type === "expenses" ? toDate.toISOString().slice(0,10) : toDate.toISOString();
-      const query = new URLSearchParams({
-        select: cfg.columns.join(","),
-        and: "(" + cfg.date + ".gte." + startBound + "," + cfg.date + ".lt." + endBound + ")",
-        order: cfg.date + ".asc",
-        limit: "1000",
-        offset: String(offset),
-      });
-      const result = await databaseGet(cfg.table + "?" + query.toString());
-      rows.push(...result.data.map((item) => cfg.columns.map((column) => item[column] ?? "")));
-      if (result.data.length < 1000) break;
+    const job=await createFinanceExportJob(config,user.id,types,fromDate,toDate);
+    await auditDocument("finance.export_bundle_requested","finance_export",job.id,{export_reference:job.export_reference,types,date_from:fromDate.toISOString(),date_to:toDate.toISOString()});
+    sendJson(response,202,{job:{id:job.id,export_reference:job.export_reference,status:job.status,created_at:job.created_at}});return;
+  }
+  const exportJobMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/export-jobs\\/([0-9a-f-]{36})$/i);
+  if(request.method==="GET"&&exportJobMatch){
+    if(!UUID_PATTERN.test(exportJobMatch[1])){sendJson(response,404,{error:{code:"EXPORT_NOT_FOUND",message:"Export not found."}});return;}
+    const result=await getFinanceExportJob(config,exportJobMatch[1],user.id);
+    if(!result){sendJson(response,404,{error:{code:"EXPORT_NOT_FOUND",message:"Export not found."}});return;}
+    sendJson(response,200,result);return;
+  }
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/export"){
+    const type=url.searchParams.get("type"),from=url.searchParams.get("from"),to=url.searchParams.get("to");
+    const fromDate=from?new Date(from):null,toDate=to?new Date(to):null;
+    const supported=["payments","refunds","expenses","invoices","receipts"];
+    if(!supported.includes(type)||!fromDate||!toDate||!Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>=toDate){
+      sendJson(response,422,{error:{code:"INVALID_EXPORT_REQUEST",message:"Choose a supported financial export and a valid date range."}});return;
     }
-    await auditDocument("finance.exported", "finance_export", null, { type, from: fromDate.toISOString(), to: toDate.toISOString(), rows: rows.length });
-    sendCsv(response, "reevizit-" + type + "-" + fromDate.toISOString().slice(0,10) + "-to-" + toDate.toISOString().slice(0,10) + ".csv", cfg.headers, rows);
-    return;
+    const cfg={
+      payments:{table:"reevizit_payments",date:"received_at",columns:["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Reference","Provider","Currency","Received","Applied","Status","Received at"]},
+      refunds:{table:"reevizit_refunds",date:"created_at",columns:["provider_refund_reference","payment_id","currency","amount","status","reason","created_at","resolved_at"],headers:["Refund reference","Payment ID","Currency","Amount","Status","Reason","Created at","Resolved at"]},
+      expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
+      invoices:{table:"reevizit_invoices",date:"issued_at",columns:["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
+      receipts:{table:"reevizit_receipts",date:"issued_at",columns:["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
+    }[type];
+    const rows=[];
+    for(let offset=0;offset<10000;offset+=1000){
+      const a=type==="expenses"?fromDate.toISOString().slice(0,10):fromDate.toISOString(),b=type==="expenses"?toDate.toISOString().slice(0,10):toDate.toISOString();
+      const q=new URLSearchParams({select:cfg.columns.join(","),and:"("+cfg.date+".gte."+a+","+cfg.date+".lt."+b+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)});
+      const result=await databaseGet(cfg.table+"?"+q);rows.push(...result.data.map(item=>cfg.columns.map(column=>item[column]??"")));
+      if(result.data.length<1000)break;
+    }
+    await auditDocument("finance.exported","finance_export",null,{type,from:fromDate.toISOString(),to:toDate.toISOString(),rows:rows.length});
+    sendCsv(response,"reevizit-"+type+"-"+fromDate.toISOString().slice(0,10)+"-to-"+toDate.toISOString().slice(0,10)+".csv",cfg.headers,rows);return;
   }
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/fx-rates") {
@@ -1822,11 +1829,11 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(config.port, "0.0.0.0", () => {
+const stopFinanceExportWorker=startFinanceExportWorker(config);\n\nserver.listen(config.port, "0.0.0.0", () => {
   console.log(`${config.appName} listening on port ${config.port}`);
 });
 
-function shutdown(signal) {
+function shutdown(signal) {\n  stopFinanceExportWorker();
   console.log(`${signal} received; closing API server.`);
   server.close((error) => {
     if (error) {
