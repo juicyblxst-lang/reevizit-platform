@@ -142,7 +142,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
-            {submitting ? "Connecting to Paystack…" : "Pay securely"} <span aria-hidden="true">↗</span>
+            {submitting ? "Connecting to Paystack…" : "Pay securely"} 
           </button>
           <p className="checkout-secure-caption">You’ll review and complete your payment on Paystack. Reevizit does not store your card details.</p>
         </div>
