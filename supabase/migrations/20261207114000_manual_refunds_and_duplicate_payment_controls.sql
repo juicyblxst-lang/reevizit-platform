@@ -216,7 +216,7 @@ begin
   select pg_get_functiondef('public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamptz,boolean)'::regprocedure)
     into v_definition;
 
-  v_old:=$old$
+  v_old:=$old_branch$
  if v_existing.id is not null then
   insert into public.reevizit_payment_exceptions(invoice_id,payment_id,attempt_id,exception_type,status,amount_difference,currency,note)
   values(v_attempt.invoice_id,v_existing.id,v_attempt.id,'duplicate','open',p_amount,p_currency,'Provider transaction or reference was already recorded.');
@@ -225,9 +225,9 @@ begin
   values('paystack',p_event_id,p_event_type,true,p_payload_hash,'review_required',now());
   return jsonb_build_object('status','duplicate_payment');
  end if;
-$old$;
+$old_branch$;
 
-  v_new:=$new$
+  v_new:=$new_branch$
  if v_existing.id is not null then
   if v_existing.provider_transaction_id=p_transaction_id
     and v_existing.provider_reference=p_reference
@@ -252,7 +252,7 @@ $old$;
   values('paystack',p_event_id,p_event_type,true,p_payload_hash,'review_required',now());
   return jsonb_build_object('status','duplicate_payment_held','payment_id',v_payment.id);
  end if;
-$new$;
+$new_branch$;
 
   if position(v_old in v_definition)=0 then
     raise exception 'Could not locate the expected duplicate-payment branch in Paystack event processor';
