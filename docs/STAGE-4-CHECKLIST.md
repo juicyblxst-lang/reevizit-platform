@@ -42,3 +42,9 @@
 
 ## Completion gate
 The source-level catalogue/inquiry workflow and distributed rate-limit implementation are present and CI-checked. Live database migration, deployed runtime and owner acceptance remain open.
+
+
+## Owner review — 7 December 2026
+- [x] Owner approved the current catalogue as a provisional working baseline.
+- [x] Catalogue remains open for future owner edits; approval does not lock service/package records or freeze descriptions and pricing.
+- [ ] Owner's later catalogue revisions remain possible and should be made through the existing admin editing workflow.
