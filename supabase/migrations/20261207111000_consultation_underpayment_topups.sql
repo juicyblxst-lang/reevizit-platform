@@ -453,6 +453,14 @@ begin
       using errcode='23514';
   end if;
 
+  insert into public.reevizit_consultation_commitment_allocation_requests(
+    idempotency_key,request_fingerprint,exception_id,consultation_id,total_allocated,
+    remaining_held,created_by
+  ) values(
+    p_idempotency_key,v_fingerprint,v_exception.id,v_consultation.id,
+    v_remaining,0,p_actor_user_id
+  );
+
   for v_payment in
     select p.id,p.amount_received,p.amount_applied,p.currency,p.received_at,e.id as exception_id,
       coalesce((select sum(a.amount) from public.reevizit_consultation_commitment_allocations a
@@ -564,13 +572,9 @@ begin
   from public.reevizit_payments p
   where p.consultation_id=v_consultation.id and p.status in ('confirmed','exception_review');
 
-  insert into public.reevizit_consultation_commitment_allocation_requests(
-    idempotency_key,request_fingerprint,exception_id,consultation_id,total_allocated,
-    remaining_held,created_by
-  ) values(
-    p_idempotency_key,v_fingerprint,v_exception.id,v_consultation.id,
-    v_total_allocated,v_held_total,p_actor_user_id
-  );
+  update public.reevizit_consultation_commitment_allocation_requests
+  set total_allocated=v_total_allocated,remaining_held=v_held_total
+  where idempotency_key=p_idempotency_key;
 
   select coalesce(jsonb_agg(to_jsonb(a) order by a.created_at),'[]'::jsonb)
   into v_allocations
