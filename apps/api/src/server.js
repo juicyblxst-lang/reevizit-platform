@@ -1392,12 +1392,13 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response,200,{report});return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
-    const [imports,lines,settlements]=await Promise.all([
+    const [imports,lines,settlements,settlementIngestions]=await Promise.all([
       databaseGet("reevizit_bank_statement_imports?select=*&order=imported_at.desc&limit=50"),
       databaseGet("reevizit_bank_statement_lines?select=*&order=transaction_date.desc&limit=200"),
       databaseGet("reevizit_paystack_settlements?select=*&order=settled_at.desc&limit=100"),
+      databaseGet("reevizit_paystack_settlement_ingestions?select=*&order=imported_at.desc&limit=100"),
     ]);
-    sendJson(response,200,{imports:imports.data,lines:lines.data,settlements:settlements.data});return;
+    sendJson(response,200,{imports:imports.data,lines:lines.data,settlements:settlements.data,settlement_ingestions:settlementIngestions.data});return;
   }
   const statementAutoMatch=url.pathname.match(/^\/api\/v1\/admin\/finance\/statement-lines\/([^/]+)\/auto-match$/);
   if(request.method==="POST"&&statementAutoMatch){
