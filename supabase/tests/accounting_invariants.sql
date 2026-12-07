@@ -236,4 +236,27 @@ begin
 end
 $;
 
+
+-- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
+do $
+declare
+  v_cash_flow jsonb;
+begin
+  if to_regclass('public.reevizit_paystack_settlement_ingestions') is null then
+    raise exception 'Paystack settlement ingestion register is missing';
+  end if;
+  if to_regprocedure('public.reevizit_admin_cash_flow_statement(date,date)') is null then
+    raise exception 'Cash-flow statement function is missing';
+  end if;
+  v_cash_flow:=public.reevizit_admin_cash_flow_statement(current_date-30,current_date);
+  if v_cash_flow->>'basis'<>'posted_journal_cash_accounts'
+    or jsonb_typeof(v_cash_flow->'currencies')<>'array'
+    or jsonb_typeof(v_cash_flow->'categories')<>'array'
+    or jsonb_typeof(v_cash_flow->'monthly')<>'array'
+    or coalesce(v_cash_flow->>'opening_balance_note','')='' then
+    raise exception 'Cash-flow report is missing required ledger-derived sections';
+  end if;
+end
+$;
+
 rollback;
