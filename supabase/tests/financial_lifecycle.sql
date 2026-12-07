@@ -16,6 +16,12 @@ declare
   v_refund jsonb;
   v_refund_repeat jsonb;
   v_refund_full jsonb;
+  v_paystack_refund jsonb;
+  v_paystack_refund_id uuid;
+  v_paystack_refund_reference text;
+  v_refund_event jsonb;
+  v_refund_event_repeat jsonb;
+  v_refund_event_count integer;
   v_refund_id uuid;
   v_paystack_refund jsonb;
   v_paystack_refund_id uuid;
@@ -368,6 +374,57 @@ begin
     raise exception 'Paystack settlement bank statement matching failed';
   end if;
 
+  -- Process a verified Paystack refund event and prove event/refund idempotency.
+  v_paystack_refund:=public.reevizit_admin_create_paystack_refund(
+    v_settlement_payment,100,'Automated Paystack refund webhook test',
+    v_actor,'ci-paystack-refund-0001'
+  );
+  v_paystack_refund_id:=(v_paystack_refund->'refund'->>'id')::uuid;
+  v_paystack_refund_reference:=v_paystack_refund->'refund'->>'provider_refund_reference';
+  if v_paystack_refund_id is null or coalesce((v_paystack_refund->>'reused')::boolean,true) then
+    raise exception 'Paystack refund request was not created';
+  end if;
+
+  v_refund_event:=public.reevizit_process_paystack_refund_event(
+    'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
+    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+  );
+  if v_refund_event->>'status'<>'succeeded' then
+    raise exception 'Verified Paystack refund event did not succeed: %',v_refund_event;
+  end if;
+
+  v_refund_event_repeat:=public.reevizit_process_paystack_refund_event(
+    'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
+    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+  );
+  if v_refund_event_repeat->>'status'<>'duplicate_event' then
+    raise exception 'Repeated Paystack refund event was not deduplicated';
+  end if;
+
+  v_refund_event_repeat:=public.reevizit_process_paystack_refund_event(
+    'CI-REFUND-EVENT-2','refund.processed',repeat('b',64),
+    'CI-PS-REF-1',v_paystack_refund_reference,100,'NGN','processed'
+  );
+  if v_refund_event_repeat->>'status'<>'succeeded' then
+    raise exception 'Second notification for an already-succeeded refund was not idempotent';
+  end if;
+
+  select amount_paid,status into v_amount_paid,v_status
+  from public.reevizit_invoices where id=v_invoice_two;
+  if v_amount_paid<>200 or v_status<>'partially_paid' then
+    raise exception 'Paystack refund webhook did not update invoice balance exactly once';
+  end if;
+  if not exists(select 1 from public.reevizit_payments
+    where id=v_settlement_payment and status='confirmed') then
+    raise exception 'Paystack refund webhook mutated the immutable original payment';
+  end if;
+  select count(*) into v_refund_event_count
+  from public.reevizit_journal_entries
+  where source_type='refund' and source_id=v_paystack_refund_id and status='posted';
+  if v_refund_event_count<>1 then
+    raise exception 'Repeated Paystack refund notifications posted duplicate journals';
+  end if;
+
   -- A verified Paystack refund webhook updates the refund and invoice,
   -- never the immutable original payment record.
   v_paystack_refund:=public.reevizit_admin_create_paystack_refund(
@@ -484,7 +541,7 @@ begin
   if jsonb_typeof(v_aging->'currencies')<>'array'
     or not exists(
       select 1 from jsonb_array_elements(v_aging->'currencies') c
-      where c->>'currency'='NGN' and (c->>'total')::numeric>=1300
+      where c->>'currency'='NGN' and (c->>'total')::numeric>=1400
     ) then
     raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
   end if;
