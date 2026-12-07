@@ -191,9 +191,9 @@ begin
     v_payment,300,'bank_transfer','CI-MANUAL-REFUND-2',
     'Automated full refund completion test',now(),v_actor,'ci-manual-refund-0002'
   );
-  if coalesce((v_refund_full->>'reused')::boolean,true)
-    or not exists(select 1 from public.reevizit_payments where id=v_payment and status='refunded_fully') then
-    raise exception 'Final refund did not move payment to refunded_fully';
+  select status into v_status from public.reevizit_payments where id=v_payment;
+  if coalesce((v_refund_full->>'reused')::boolean,true) or v_status<>'refunded_fully' then
+    raise exception 'Final refund did not move payment to refunded_fully: result %, status %',v_refund_full,v_status;
   end if;
   select amount_paid,status into v_amount_paid,v_status
   from public.reevizit_invoices where id=v_invoice;
