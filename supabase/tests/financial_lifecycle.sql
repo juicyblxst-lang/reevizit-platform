@@ -15,6 +15,7 @@ declare
   v_receipt_count integer;
   v_refund jsonb;
   v_refund_repeat jsonb;
+  v_refund_full jsonb;
   v_refund_id uuid;
   v_paystack_refund jsonb;
   v_paystack_refund_id uuid;
@@ -183,6 +184,21 @@ begin
   if not exists(select 1 from public.reevizit_bank_statement_lines
     where id=v_statement_line and match_status='matched' and matched_refund_id=v_refund_id) then
     raise exception 'Bank statement refund matching failed';
+  end if;
+
+  -- Complete the remaining refund and verify the one-way partial-to-full status transition.
+  v_refund_full:=public.reevizit_admin_record_manual_refund(
+    v_payment,300,'bank_transfer','CI-MANUAL-REFUND-2',
+    'Automated full refund completion test',now(),v_actor,'ci-manual-refund-0002'
+  );
+  if coalesce((v_refund_full->>'reused')::boolean,true)
+    or not exists(select 1 from public.reevizit_payments where id=v_payment and status='refunded_fully') then
+    raise exception 'Final refund did not move payment to refunded_fully';
+  end if;
+  select amount_paid,status into v_amount_paid,v_status
+  from public.reevizit_invoices where id=v_invoice;
+  if v_amount_paid<>0 or v_status<>'issued' then
+    raise exception 'Full refund did not restore the invoice balance';
   end if;
 
   -- Allocate held overpayment funds to another open invoice for the same client.
@@ -464,7 +480,7 @@ begin
   if jsonb_typeof(v_aging->'currencies')<>'array'
     or not exists(
       select 1 from jsonb_array_elements(v_aging->'currencies') c
-      where c->>'currency'='NGN' and (c->>'total')::numeric>=1000
+      where c->>'currency'='NGN' and (c->>'total')::numeric>=1300
     ) then
     raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
   end if;
