@@ -35,6 +35,12 @@ missing_allocations as (
     where j.source_type='payment_allocation' and j.source_id=a.id
       and j.source_event='held_funds_allocated' and j.status in ('posted','reversed'))
 ),
+missing_commitment_allocations as (
+  select count(*)::integer count from public.reevizit_consultation_commitment_allocations a
+  where not exists(select 1 from public.reevizit_journal_entries j
+    where j.source_type='consultation_commitment_allocation' and j.source_id=a.exception_id
+      and j.source_event='commitment_funds_allocated' and j.status in ('posted','reversed'))
+),
 missing_invoices as (
   select count(*)::integer count from public.reevizit_invoices i cross join control c
   where i.status='issued' and i.issued_at>=c.ledger_enabled_at
@@ -143,6 +149,7 @@ select jsonb_build_object(
       or (select count from unposted)>0
       or (select count from missing_payments)>0
       or (select count from missing_allocations)>0
+      or (select count from missing_commitment_allocations)>0
       or (select count from missing_invoices)>0
       or (select count from missing_refunds)>0
       or (select count from missing_expenses)>0
@@ -159,6 +166,7 @@ select jsonb_build_object(
     'unposted_journals',(select count from unposted),
     'payments_missing_journal',(select count from missing_payments),
     'allocations_missing_journal',(select count from missing_allocations),
+    'commitment_allocations_missing_journal',(select count from missing_commitment_allocations),
     'invoices_missing_journal',(select count from missing_invoices),
     'refunds_missing_journal',(select count from missing_refunds),
     'expenses_missing_journal',(select count from missing_expenses),
