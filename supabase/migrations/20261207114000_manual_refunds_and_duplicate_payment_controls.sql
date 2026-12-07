@@ -122,7 +122,6 @@ declare
   v_reference text;
   v_reserved numeric(20,2);
   v_invoice public.reevizit_invoices;
-  v_total_refunded numeric(20,2);
 begin
   if p_payment_id is null or p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
     or p_method is null or p_method not in ('bank_transfer','cash','pos','other','crypto')
@@ -199,12 +198,6 @@ begin
       updated_at=now()
   where id=v_payment.invoice_id;
 
-  select coalesce(sum(amount),0) into v_total_refunded
-  from public.reevizit_refunds where payment_id=p_payment_id and status='succeeded';
-  update public.reevizit_payments
-  set status=case when v_total_refunded>=amount_applied then 'refunded_fully' else 'refunded_partially' end
-  where id=p_payment_id;
-
   insert into public.reevizit_financial_activity(entity_type,entity_id,event_type,metadata,actor_user_id)
   values('refund',v_refund.id,'manual_refund_recorded',
     jsonb_build_object('payment_id',v_payment.id,'invoice_id',v_payment.invoice_id,
@@ -228,6 +221,119 @@ revoke all on function public.reevizit_admin_record_manual_refund(uuid,numeric,t
 grant execute on function public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)
   to service_role;
 revoke all on function public.reevizit_account_for_refund() from public,anon,authenticated;
+
+-- Verified provider refund events update the refund and invoice records only.
+-- The original verified payment is immutable; refund state is derived from refund records.
+create or replace function public.reevizit_process_paystack_refund_event(
+  p_event_id text,
+  p_event_type text,
+  p_payload_hash text,
+  p_transaction_reference text,
+  p_refund_reference text,
+  p_amount numeric,
+  p_currency text,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_refund public.reevizit_refunds;
+  v_payment public.reevizit_payments;
+  v_status text;
+  v_already_succeeded boolean;
+begin
+  if length(coalesce(p_event_id,'')) not between 1 and 240
+    or length(coalesce(p_payload_hash,''))<>64
+    or length(coalesce(p_transaction_reference,'')) not between 1 and 200
+    or p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
+    or p_currency<>'NGN'
+    or p_status not in ('pending','processing','processed','failed','needs-attention') then
+    raise exception 'Invalid refund webhook envelope' using errcode='22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('paystack-event:'||p_event_id,0));
+  if exists(select 1 from public.reevizit_payment_events
+    where provider='paystack' and provider_event_id=p_event_id) then
+    return jsonb_build_object('status','duplicate_event');
+  end if;
+
+  select * into v_payment from public.reevizit_payments
+  where provider='paystack' and provider_reference=p_transaction_reference
+  for update;
+  if not found then
+    insert into public.reevizit_payment_events(
+      provider,provider_event_id,event_type,signature_valid,payload_hash,processing_status,processed_at
+    ) values('paystack',p_event_id,p_event_type,true,p_payload_hash,'ignored',now());
+    insert into public.reevizit_payment_exceptions(exception_type,status,note,currency)
+    values('unmatched','open','Verified Paystack refund event did not match a payment reference.','NGN');
+    return jsonb_build_object('status','unmatched_refund');
+  end if;
+
+  select * into v_refund from public.reevizit_refunds
+  where payment_id=v_payment.id
+    and (p_refund_reference is null or provider_refund_id is null or provider_refund_id=p_refund_reference)
+    and amount=p_amount and status in ('requested','processing','succeeded','failed')
+  order by created_at asc limit 1
+  for update;
+  if not found then
+    insert into public.reevizit_payment_events(
+      provider,provider_event_id,event_type,signature_valid,payload_hash,processing_status,processed_at
+    ) values('paystack',p_event_id,p_event_type,true,p_payload_hash,'ignored',now());
+    insert into public.reevizit_payment_exceptions(invoice_id,payment_id,exception_type,status,currency,note)
+    values(v_payment.invoice_id,v_payment.id,'unmatched','open','NGN',
+      'Verified Paystack refund event did not match a pending refund request.');
+    return jsonb_build_object('status','unmatched_refund');
+  end if;
+
+  v_already_succeeded:=v_refund.status='succeeded';
+  v_status:=case p_status
+    when 'processed' then 'succeeded'
+    when 'failed' then 'failed'
+    when 'needs-attention' then 'processing'
+    when 'pending' then 'requested'
+    else 'processing'
+  end;
+  if v_refund.status='succeeded' then v_status:='succeeded'; end if;
+  if v_refund.status='failed' and v_status<>'succeeded' then v_status:='failed'; end if;
+
+  update public.reevizit_refunds
+  set status=v_status,
+    provider_refund_id=coalesce(provider_refund_id,p_refund_reference),
+    resolved_by=case when v_status in ('succeeded','failed') then coalesce(resolved_by,requested_by) else resolved_by end,
+    resolved_at=case when v_status in ('succeeded','failed') then coalesce(resolved_at,now()) else resolved_at end
+  where id=v_refund.id
+  returning * into v_refund;
+
+  if v_status='succeeded' and not v_already_succeeded then
+    update public.reevizit_invoices
+    set amount_paid=greatest(amount_paid-v_refund.amount,0),
+      status=case when greatest(amount_paid-v_refund.amount,0)=0
+        then case when due_date is not null and due_date<current_date then 'overdue' else 'issued' end
+        when greatest(amount_paid-v_refund.amount,0)<total then 'partially_paid' else 'paid' end,
+      updated_at=now()
+    where id=v_refund.invoice_id;
+
+    insert into public.reevizit_financial_activity(
+      entity_type,entity_id,event_type,metadata,actor_user_id
+    ) values('refund',v_refund.id,'refund_processed',
+      jsonb_build_object('payment_id',v_payment.id,'invoice_id',v_payment.invoice_id,
+        'amount',v_refund.amount,'currency',v_refund.currency),
+      v_refund.requested_by);
+  end if;
+
+  insert into public.reevizit_payment_events(
+    provider,provider_event_id,event_type,signature_valid,payload_hash,processing_status,processed_at
+  ) values('paystack',p_event_id,p_event_type,true,p_payload_hash,'processed',now());
+  return jsonb_build_object('status',v_status,'refund_id',v_refund.id);
+end
+$;
+
+revoke all on function public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)
+  from public,anon,authenticated;
+grant execute on function public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)
+  to service_role;
 
 -- A repeated notification for the exact same provider transaction is an idempotent duplicate.
 -- A second successful transaction using the same checkout reference is captured as held funds
