@@ -41,7 +41,7 @@
 - [x] Added an admin finance queue with amount/reference details and an explicit confirmation prompt before posting.
 - [x] Added `supabase/tests/paystack_owner_confirmation.sql`: verifies webhook-only receipt does not settle invoice/create payment/receipt; repeated webhook reuses pending record; owner confirmation settles exactly once; repeated owner confirmation is idempotent; audit evidence is present.
 - [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and non-refundable controls. The new invoice-only gate deliberately excludes consultation commitments.
-- [x] GitHub Actions Reevizit checks run **#47876992869 (run #475)** passed on feature head `ab5a906a3e2ddabe0403bf001fed30235b80b434`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
+- [x] GitHub Actions Reevizit checks run **#47877322110 (run #482)** passed on feature head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
 - [ ] Verify the new queue and confirmation flow in the deployed feature environment after the migration is safely applied to the correct database. No live migration has been applied.
 
 ## Automated verification
