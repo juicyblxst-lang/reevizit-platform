@@ -1,3 +1,16 @@
+-- The settlement match target was referenced by the original RPC but its FK column
+-- was missing from the statement-line table.
+alter table public.reevizit_bank_statement_lines
+  add column if not exists matched_settlement_id uuid
+  references public.reevizit_paystack_settlements(id);
+
+alter table public.reevizit_bank_statement_lines
+  drop constraint if exists reevizit_statement_line_one_match;
+
+alter table public.reevizit_bank_statement_lines
+  add constraint reevizit_statement_line_one_match
+  check (num_nonnulls(matched_payment_id,matched_refund_id,matched_settlement_id)<=1);
+
 -- Tighten manual statement matching to verified financial events only.
 
 create or replace function public.reevizit_admin_match_statement_line(
