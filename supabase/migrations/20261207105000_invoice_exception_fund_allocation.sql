@@ -298,6 +298,14 @@ begin
     p_actor_user_id
   );
 
+  insert into public.reevizit_audit_log(
+    action,entity_type,entity_id,metadata,actor_user_id
+  ) values (
+    'payment_exception_'||p_status,'payment_exception',v_exception.id::text,
+    jsonb_build_object('payment_id',v_exception.payment_id,'exception_type',v_exception.exception_type,'note',btrim(p_note)),
+    p_actor_user_id
+  );
+
   return to_jsonb(v_exception);
 end
 $function$;
