@@ -289,3 +289,6 @@ Continue independent repository audits, documentation, code corrections and auto
 
 - [x] The first expanded Paystack test attempt exposed the same single-dollar DO-block terminator issue; corrected the test file. No product code change was needed for that test-harness failure.
 - [ ] Re-run the expanded Paystack partial/overpayment/late-payment cases in CI run **#561**.
+
+- [x] Expanded Paystack owner-confirmation cases for partial, overpayment and late payments passed in full CI run **#561**. Webhook-only state remains untouched until owner confirmation; after confirmation each case follows the expected exception behavior.
+- [x] Run **#561** database job passed every isolated migration, accounting, concurrency, expiry, audit, financial lifecycle, inquiry rate-limit and Paystack owner-confirmation test. API syntax/tests passed; the web build/credential scan were still running at the time of this register update.
