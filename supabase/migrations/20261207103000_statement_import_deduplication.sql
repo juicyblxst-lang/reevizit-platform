@@ -16,7 +16,7 @@ create or replace function public.reevizit_set_statement_line_account()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 declare
   v_account_code text;
 begin
@@ -30,7 +30,7 @@ begin
   new.account_code:=v_account_code;
   return new;
 end
-$;
+$$;
 
 drop trigger if exists reevizit_statement_line_account on public.reevizit_bank_statement_lines;
 create trigger reevizit_statement_line_account
