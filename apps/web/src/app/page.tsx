@@ -18,7 +18,7 @@ export default function HomePage() {
             <h1 id="rv-hero-title">Creative work.<br /><em>Engineered well.</em></h1>
             <p className="rv-hero-intro">We build brands, digital experiences and technology that move businesses forward.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="#what-we-do">Explore what we do <span aria-hidden="true">↗</span></Link>
+              <Link className="button button-dark" href="#what-we-do">Explore what we do </Link>
             </div>
           </div>
           <div className="rv-hero-glow" aria-hidden="true"><span className="rv-hero-orb" /><span className="rv-hero-ring" /></div>
