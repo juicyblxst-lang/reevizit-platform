@@ -1,39 +1,32 @@
 # Stage 2 — Visual Foundation and Website Structure
 
 ## Status
-**Implementation scope complete; visual acceptance and browser/build verification remain open carry-forward items.** Stage 3 is authorized to proceed without misrepresenting these checks as passed.
+**Implementation complete; CI production build verified.** Owner visual acceptance and real-browser review remain open.
 
 ## Implemented
-- [x] Replace the Stage 1 status screen with a structured company-homepage composition.
-- [x] Add a responsive site header with desktop navigation, accessible mobile disclosure navigation and a project CTA.
-- [x] Add a hero section and abstract, CSS-built brand artwork.
-- [x] Establish the two approved business divisions: Design and Technology.
-- [x] Add a simple four-step approach section.
-- [x] Add a contact CTA band and a site footer, without presenting unconfigured contact details as live.
-- [x] Define shared color, spacing, typography and layout tokens in global CSS.
-- [x] Add application metadata, social preview defaults and a provisional SVG favicon.
-- [x] Add keyboard skip navigation, visible focus treatment and reduced-motion handling.
-- [x] Keep the implementation dependency-free beyond the existing Next.js/React stack.
-- [x] Review source structure and confirm the placeholder mail link was removed.
+- [x] Structured homepage composition.
+- [x] Responsive site header, desktop navigation, accessible mobile disclosure navigation and project CTA.
+- [x] Hero section and abstract brand artwork.
+- [x] Design and Technology divisions.
+- [x] Approach section, contact CTA and footer.
+- [x] Shared color, spacing, typography and layout tokens.
+- [x] Application metadata, social preview defaults and provisional SVG favicon.
+- [x] Skip navigation, visible focus treatment and reduced-motion handling.
+- [x] Source review confirming removal of the placeholder mail link.
+- [x] Current feature-branch Next.js production build passed in GitHub Actions run #47819932842.
 
 ## Provisional design decisions
-- Dark ink, warm off-white, muted neutral surfaces and a lime accent are temporary working colors.
-- The text-based Reevizit mark and geometric hero artwork are placeholders, not approved logo assets.
-- System typography is used for now; no external font service is required.
-- Copy and service labels are starter content to be reviewed before the public website is finalized.
-- The Abuja/global line is positioning copy, not a verified office address or service-area promise.
+- Dark ink, warm off-white, neutral surfaces and lime accent remain working colors.
+- Text-based Reevizit mark and geometric hero artwork remain provisional, not final logo assets.
+- System typography remains in use; no external font service is required.
+- Copy and service labels remain subject to owner review.
+- Abuja/global positioning copy is not a verified office address or service-area promise.
 
-## Carry-forward review items
-- [ ] Owner acceptance of visual direction and page hierarchy.
-- [ ] Owner confirmation or revision of palette, typography, navigation labels and division presentation.
-- [ ] Replace placeholder wordmark/artwork with approved brand assets when available.
-- [ ] Browser-check desktop, tablet and mobile layouts after frontend dependencies can be installed.
-- [ ] Run the frontend production build when package registry access is available.
-
-These items are deliberately not marked passed. Stage 2's planned implementation is complete; Stage 3 can proceed while these design and environment-dependent checks remain visible.
+## Remaining acceptance
+- [ ] Owner approval of visual direction, page hierarchy, palette, typography and division presentation.
+- [ ] Replace provisional wordmark/artwork when final assets are supplied and approved.
+- [ ] Browser-check desktop, tablet and mobile layouts.
+- [ ] Keyboard and accessibility review in a real browser.
 
 ## Scope boundary
-This stage established the visual system and homepage structure only. Detailed service catalogue data, packages, functional inquiry workflow, database, admin dashboard, payments and operational business workflows remain in their later approved stages.
-
-
-The latest local production-build attempt stopped before compilation because the Next.js executable was not installed (`next: not found`). The earlier dependency installation attempt timed out against the package registry. This is an environment/dependency blocker, not a passing build.
+This stage established the visual system and homepage structure. It does not establish final brand approval or production readiness.
