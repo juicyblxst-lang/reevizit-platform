@@ -344,6 +344,19 @@ begin
   ) returning id into v_commitment_payment;
 
   begin
+    perform public.reevizit_admin_create_paystack_refund(
+      v_commitment_payment,100,'Commitment refund must be rejected',v_actor,
+      'ci-commitment-paystack-refund-1'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'Consultation commitment Paystack refund was not blocked';
+  end if;
+
+  v_rejected:=false;
+  begin
     perform public.reevizit_admin_record_manual_refund(
       v_commitment_payment,100,'bank_transfer','CI-COMMIT-REFUND',
       'Must be rejected',now(),v_actor,'ci-commitment-refund-0001'
