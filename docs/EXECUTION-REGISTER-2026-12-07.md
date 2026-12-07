@@ -318,3 +318,5 @@ Continue independent repository audits, documentation, code corrections and auto
 
 - [x] Private project-note SQL access test passed in CI run **#612**: project/activity RLS enabled, admin_notes column present, and anon/authenticated direct SELECT denied.
 - [ ] Additional assertion that the immutable project-activity trigger exists is awaiting CI run **#618**.
+
+- [x] Expanded private-note access test now also asserts the project-activity immutable trigger exists; full CI run **#618** passed, including the access test, all commercial/catalogue audit tests and all prior regression suites.
