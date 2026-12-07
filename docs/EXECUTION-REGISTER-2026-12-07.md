@@ -1,0 +1,56 @@
+# Reevizit independent execution register
+
+**Updated:** 7 December 2026  
+**Working branch:** `feature/branding-catalogue`  
+**Production branch:** `main`  
+**Rule:** This register records only work actually performed and evidence actually observed. Code present is not the same as live operational acceptance.
+
+## Completed in this execution pass
+
+- [x] Re-read current repository metadata, default branch and draft PR #1.
+- [x] Confirmed `main` remains the production branch and the feature branch remains separate.
+- [x] Confirmed Render production API service exists on `main` and feature API service exists on `feature/branding-catalogue`.
+- [x] Read Render environment-variable names for both services without retrieving or exposing secret values.
+- [x] Confirmed production API environment lists Supabase URL, anon key, service-role key, CORS allowlist and NODE_ENV variable names.
+- [x] Confirmed feature preview API environment additionally lists Paystack callback, mode and secret variable names. Values and validity were not inspected.
+- [x] Confirmed live Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.6, and read its migration history without changing the database.
+- [x] Rechecked Supabase security and performance advisor findings. No shared policies, functions, settings or indexes were changed.
+- [x] Verified current feature-head CI run #47819932842 passed API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, December 7 accounting migrations, accounting invariants and financial lifecycle tests.
+- [x] Corrected Stage 1, 2 and 3 checklists to reflect current CI build evidence and retain browser/owner acceptance as outstanding.
+- [x] Corrected Stage 6 checklist to record the two existing Render API services and the real admin/live-verification blockers.
+- [x] Corrected Stage 7 checklist to remove stale claims that Render services do not exist and preserve genuine operational blockers.
+- [x] Rewrote Stage 8 checklist to include December 7 accounting implementation and isolated PostgreSQL verification, while retaining production/provider blockers and the USDT precision limitation.
+- [x] Updated the admin access handoff with the actual Render service split and observed environment-variable names, without exposing secret values.
+- [x] Preserved production branch and live Supabase project: no merge, deployment, live migration, data mutation, account creation or billing change was performed.
+
+## Verified current blockers
+
+### Migration source recovery
+- Live Supabase has 44 migration records total: 4 for other applications and 40 Reevizit records through `20261206180944`.
+- The feature branch contains 47 migration files, but the migration-history report records only one exact version/file match, 15 likely logical counterparts under different timestamps/names, and 24 Reevizit history entries without original source files or clear counterparts.
+- A schema-only baseline fixture was captured for CI. The December 7 incremental migrations passed against that fixture.
+- The CI test is not a clean replay of missing Stage 7/8 historical migrations and is not a full managed Supabase integration test.
+- No fake migration history entries, replayed renamed historical migrations or production schema changes are authorized.
+
+### Payment/accounting
+- Paystack configuration variable names exist on the preview service, but their values, merchant readiness and sandbox lifecycle are not verified.
+- Production API service currently does not list Paystack environment-variable names.
+- USDT remains a separate accounting currency. Current amount columns/functions use two decimal places, so token-level sub-cent amounts are not faithfully supported. Do not activate USDT payments before precision is resolved.
+
+### Admin and deployment
+- First real owner administrator is not created/verified.
+- Vercel deployment verification is blocked by the reported build-rate limit.
+- Render environment variable names are visible; secret values and exact runtime configuration have not been verified.
+- Browser-based visual and end-to-end acceptance remains outstanding.
+
+## Not done / intentionally awaiting authorization
+- No merge or production release.
+- No live Supabase migration or migration-history repair.
+- No shared Supabase security changes.
+- No provider credentials, USDT provider/network or token invented.
+- No owner admin account or password created.
+- No production service environment variables changed.
+- No new paid infrastructure created.
+
+## Execution policy
+Continue independent repository audits, documentation, code corrections and automated tests on the feature branch. Stop and request a decision before live database mutation, production configuration changes, payment activation, shared-resource security changes, merging or production deployment.
