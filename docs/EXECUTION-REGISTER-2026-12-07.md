@@ -109,3 +109,16 @@ Continue independent repository audits, documentation, code corrections and auto
 - PR #1 remains Draft and unmerged.
 - GitHub Actions run #399 passed; the Vercel check remains failed with the free deployment/build-rate-limit response.
 - No live Supabase migration, production merge, production deployment, credential change, owner-account creation or billing change was performed.
+
+## Owner decision 1 — Paystack merchant activation
+
+- [x] Owner selected **B — sandbox first** on 7 December 2026.
+- [x] Production payments remain disabled; no live merchant credential or production payment activation is authorized.
+- [x] Confirmed feature API already declares the environment keys `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_MODE`; values were not inspected.
+- [x] Audited payment checkout, verification, webhook and settlement paths. Existing code sends Paystack requests through the provider API and validates webhook signatures; full end-to-end provider acceptance still requires owner-supplied sandbox credentials and a verified test callback.
+- [x] Added startup validation: Paystack mode must be exactly `test` or `live`; a configured secret key must have the matching `sk_test_` or `sk_live_` prefix. The default remains `test`.
+- [x] Added unit tests for default test mode, matching test/live keys, mismatched key rejection and invalid mode rejection.
+- [ ] Sandbox credentials and a test webhook secret still need to be supplied through the Render Dashboard or another approved secret-entry channel. Do not paste secrets into GitHub, source files, chat or execution registers.
+- [ ] After credentials are configured, deploy the feature API only, run the Paystack sandbox checkout/verify/webhook/duplicate/retry test matrix, and capture non-secret evidence.
+- [ ] Production Render service remains on `main`; do not add Paystack live keys or enable live payment mode.
+
