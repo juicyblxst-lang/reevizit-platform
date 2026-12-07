@@ -188,4 +188,52 @@ begin
 end
 $$;
 
+
+-- Refund and provider-event controls are present after the complete finance migration set.
+do $
+declare
+  v_manual_refund_definition text;
+  v_paystack_definition text;
+  v_provider_constraint text;
+begin
+  if to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is null then
+    raise exception 'Offline refund RPC is missing';
+  end if;
+  if not exists(
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='reevizit_refunds'
+      and t.tgname='reevizit_refunds_accounting_post' and not t.tgisinternal
+  ) then
+    raise exception 'Refund accounting trigger is missing';
+  end if;
+
+  select pg_get_functiondef('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)'::regprocedure)
+    into v_manual_refund_definition;
+  if position('v_payment.consultation_id is not null' in v_manual_refund_definition)=0
+    or position('request_fingerprint' in v_manual_refund_definition)=0 then
+    raise exception 'Offline refund RPC does not enforce commitment protection and idempotency';
+  end if;
+
+  select pg_get_functiondef('public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamptz,boolean)'::regprocedure)
+    into v_paystack_definition;
+  if position('duplicate_transaction_notification' in v_paystack_definition)=0
+    or position('duplicate_payment_held' in v_paystack_definition)=0
+    or position('expired_invoice' in v_paystack_definition)=0 then
+    raise exception 'Paystack duplicate/late-payment handling is incomplete';
+  end if;
+
+  select pg_get_constraintdef(oid) into v_provider_constraint
+  from pg_constraint
+  where conrelid='public.reevizit_refunds'::regclass
+    and conname='reevizit_refunds_provider_check';
+  if v_provider_constraint is null
+    or position('manual_bank_transfer' in v_provider_constraint)=0
+    or position('manual_cash' in v_provider_constraint)=0 then
+    raise exception 'Manual refund providers are not enabled';
+  end if;
+end
+$;
+
 rollback;
