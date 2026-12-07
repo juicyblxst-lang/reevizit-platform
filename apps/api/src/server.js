@@ -1829,11 +1829,14 @@ const server = createServer(async (request, response) => {
   }
 });
 
-const stopFinanceExportWorker=startFinanceExportWorker(config);\n\nserver.listen(config.port, "0.0.0.0", () => {
+const stopFinanceExportWorker=startFinanceExportWorker(config);
+
+server.listen(config.port, "0.0.0.0", () => {
   console.log(`${config.appName} listening on port ${config.port}`);
 });
 
-function shutdown(signal) {\n  stopFinanceExportWorker();
+function shutdown(signal) {
+  stopFinanceExportWorker();
   console.log(`${signal} received; closing API server.`);
   server.close((error) => {
     if (error) {
