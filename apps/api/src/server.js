@@ -1386,7 +1386,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,{from:fromDate.toISOString(),to:toDate.toISOString(),settlements_found:settlementRows.length,results});return;
   }
-  const settlementIngestionSkip=url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/paystack-settlement-ingestions\\/([^/]+)\\/skip$/);
+  const settlementIngestionSkip=url.pathname.match(/^\/api\/v1\/admin\/finance\/paystack-settlement-ingestions\/([^/]+)\/skip$/);
   if(request.method==="POST"&&settlementIngestionSkip){
     if(!UUID_PATTERN.test(settlementIngestionSkip[1])){sendJson(response,404,{error:{code:"SETTLEMENT_INGESTION_NOT_FOUND",message:"Settlement ingestion not found."}});return;}
     const input=await readJson(request);
