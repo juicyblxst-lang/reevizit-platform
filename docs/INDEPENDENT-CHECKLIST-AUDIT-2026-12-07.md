@@ -70,8 +70,8 @@ This is an execution record, not a release approval. No production branch, produ
 - Manual invoice confirmation mismatch: **implemented in the feature branch**. Successful Paystack invoice webhooks create pending owner-verification records and do not settle invoices, create receipts or post accounting allocations until the owner confirms. The owner-only verification queue/API/RPC and idempotency/audit evidence are implemented.
 - Lifecycle tests: **implemented and isolated CI-verified** for webhook-only pending state, duplicate webhook idempotency, owner confirmation exactly once, duplicate confirmation idempotency, no premature invoice/payment/receipt/balance changes, and partial/overpayment/late-payment exception handling after confirmation. Consultation commitment lifecycle remains separately covered.
 - Admin owner-confirmation action: **implemented** as an authenticated admin verification queue and explicit confirmation action; live owner access still requires dashboard/Auth verification.
-- The three items above are not marked complete in this report; they remain the immediate engineering priority.
-- Isolated PostgreSQL/financial lifecycle suite and Paystack owner-confirmation test passed in full CI run #533. Expanded commercial audit wrapper coverage is undergoing a subsequent CI run.
+- These three implementation items are complete in the feature branch. Deployment, trusted owner login and provider sandbox acceptance remain external gates.
+- Full GitHub Actions run #618 passed API syntax/tests, web build, public-build credential scan, isolated migrations, accounting invariants, schedule tests, private-note/activity access, document and quote concurrency, expiry, commercial/catalogue audit wrappers, financial lifecycle, inquiry rate limits and Paystack owner-confirmation exception cases.
 - Provider credentials/webhook/callback and full sandbox lifecycle: **owner/provider dashboard action**. No secrets in chat/Git.
 - Consultation terms acceptance evidence: source/schema tests exist; deployed sandbox evidence remains **external test prerequisite**.
 - Deployed owner payment confirmation and expiry scheduling: **deployed integration checks**.
@@ -99,14 +99,14 @@ Every unchecked item is a release gate or depends on an earlier owner/provider/l
 
 ## Work to execute next without waiting for owner decisions
 
-1. [x] Paystack invoice webhook owner-verification behavior and confirmation workflow implemented; isolated lifecycle tests passed.
-2. [x] Transactional audit wrappers implemented for core Stage 7 commercial mutations; rollback test passed in CI.
-3. [x] Document numbering and quote revision concurrency tests implemented and passed.
-4. [x] Daily quote-expiry schedule migration and deterministic SQL test implemented and passed; live schedule remains gated on owner-authorized migration.
-5. [x] Targeted source review and public-build credential scan implemented; full history/deployed-environment scan remains open.
-6. [x] Reconciliation schedule source reviewed; existing daily accounting reconciliation schedule and run-history mechanism are present, with a deterministic cron configuration and same-day idempotency test passing in run #583.
-7. [x] Stage checklists and execution register updated with evidence and remaining gates.
-8. [ ] Continue with any additional independent source/test work that does not require live access, owner decisions or irreversible external actions.
+1. [x] Paystack invoice webhook owner-verification behavior and confirmation workflow implemented, including partial/overpayment/late exception tests.
+2. [x] Transactional audit wrappers implemented for quote/project/milestone/invoice and catalogue service/package mutations; rollback and exactly-once audit tests passed.
+3. [x] Document numbering, quote revision concurrency, project private-note direct access and project-activity immutability tests implemented and passed.
+4. [x] Daily quote-expiry and daily accounting-reconciliation schedules verified by deterministic SQL tests.
+5. [x] Targeted source review and public-build credential scan implemented and passed; full Git-history and deployed-environment scans remain external/unverified.
+6. [x] Stage checklists, execution register, independent audit and handoff refreshed with verified evidence and owner/external gates.
+7. [x] Latest full CI run #618 passed all API, web, security-scan and isolated database checks.
+8. [x] No further independent code/test task remains in the current checklist that can be completed safely without crossing owner, live-environment or migration-history gates.
 
 ## Owner/external items intentionally left open
 
