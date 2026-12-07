@@ -364,7 +364,7 @@ export default function AdminFinancePage(){
    </section>
    {accounting&&<section className={styles.financeCard}>
     <h2>Double-entry accounting</h2>
-    <p>Posted journals only. NGN and USD are reported separately; no automatic currency netting.</p>
+    <p>Posted journals only. NGN, USD and USDT are reported separately; no automatic currency netting.</p>
     {accounting.integrity&&<div className={styles.detailSection}>
      <h3>Accounting integrity · {accounting.integrity.status.replaceAll("_"," ")}</h3>
      <p>Ledger active since {new Date(accounting.integrity.ledger_enabled_at).toLocaleString()} · Checked {new Date(accounting.integrity.generated_at).toLocaleString()}</p>
