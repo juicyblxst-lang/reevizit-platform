@@ -12,6 +12,11 @@ declare
   v_current_version integer;
   v_version_count integer;
   v_audit_count integer;
+  v_project jsonb;
+  v_project_id uuid;
+  v_milestone jsonb;
+  v_invoice jsonb;
+  v_invoice_id uuid;
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -85,7 +90,58 @@ begin
     raise exception 'Failed audit insert left partial quote revision state: version %, rows %, audit %',
       v_current_version,v_version_count,v_audit_count;
   end if;
+
+  -- Exercise the remaining transactional wrappers end-to-end.
+  perform public.reevizit_admin_issue_quote_audited(v_quote_id,v_actor);
+  perform public.reevizit_admin_record_quote_decision_audited(
+    v_quote_id,'accepted','whatsapp','Accepted in CI',v_actor
+  );
+
+  v_project:=public.reevizit_admin_create_project_from_quote_audited(
+    v_quote_id,'Audit wrapper project',current_date+14,v_actor
+  );
+  v_project_id:=(v_project->>'id')::uuid;
+
+  v_milestone:=public.reevizit_admin_create_milestone_audited(
+    v_project_id,'First milestone','Audit wrapper test',current_date+7,1,v_actor
+  );
+  perform public.reevizit_admin_update_milestone_audited(
+    (v_milestone->>'id')::uuid,'in_progress',current_date+8,v_actor
+  );
+
+  v_invoice:=public.reevizit_admin_create_invoice_audited(
+    v_project_id,v_quote_id,'NGN',
+    '[{"description":"Invoice line","quantity":1,"unit_price":150}]'::jsonb,
+    v_actor,current_date+30,0
+  );
+  v_invoice_id:=(v_invoice->'invoice'->>'id')::uuid;
+  perform public.reevizit_admin_issue_invoice_audited(v_invoice_id,v_actor);
+
+  -- The consultation-aware wrapper must preserve its existing return shape and
+  -- create the same single invoice event when no consultation credit is supplied.
+  v_invoice:=public.reevizit_admin_create_invoice_with_consultation_audited(
+    v_project_id,v_quote_id,'NGN',
+    '[{"description":"Consultation-aware invoice line","quantity":1,"unit_price":50}]'::jsonb,
+    v_actor,current_date+30,0,null
+  );
+
+  if (select count(*) from public.reevizit_audit_log
+      where action='quote.issued' and entity_id=v_quote_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='quote.decision_recorded' and entity_id=v_quote_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='project.created' and entity_id=v_project_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='project.milestone_created' and entity_id=v_project_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='project.milestone_updated' and entity_id=v_project_id::text)<>1
+    or (select count(*) from public.reevizit_audit_log
+      where action='invoice.created')<>2
+    or (select count(*) from public.reevizit_audit_log
+      where action='invoice.issued' and entity_id=v_invoice_id::text)<>1 then
+    raise exception 'One or more commercial mutation wrappers did not write exactly one audit event';
+  end if;
 end
-$$;
+$;
 
 rollback;
