@@ -49,6 +49,18 @@ function formatPrice(price: PublicService["indicativePrice"], exchangeRate: Exch
   return min === max ? format(min) : format(min) + " – " + format(max);
 }
 
+function formatCommitment(price: PublicService["indicativePrice"], exchangeRate: ExchangeRate, displayCurrency: "USD" | "NGN") {
+  if (!price) return null;
+  const tenPercent = price.min * 0.1;
+  if (price.currency === displayCurrency) {
+    return new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(displayCurrency === "NGN" ? Math.round(tenPercent / 100) * 100 : tenPercent);
+  }
+  if (!exchangeRate?.rate) return "rate unavailable";
+  const converted = price.currency === "USD" ? tenPercent * exchangeRate.rate : tenPercent / exchangeRate.rate;
+  const rounded = displayCurrency === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
+  return new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(rounded);
+}
+
 export default async function ServicePage({
   params,
   searchParams,
@@ -85,8 +97,8 @@ export default async function ServicePage({
       {service.deliverables?.length ? <section className="service-detail-section"><p className="eyebrow">DELIVERABLES</p><ul>{service.deliverables.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
       {service.exclusions?.length ? <section className="service-detail-section"><p className="eyebrow">NOT INCLUDED</p><ul>{service.exclusions.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
       {service.process?.length ? <section className="service-detail-section"><p className="eyebrow">HOW IT WORKS</p><ol>{service.process.map((item, index) => <li key={index + "-" + item}>{item}</li>)}</ol></section> : null}
-      {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>{formatPrice(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)}</small>}</article>)}</section> : null}
-      {service.indicativePrice && <p className="service-price-note">{formatPrice(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)}. {service.indicativePrice.note ?? "Final pricing is confirmed during consultation."}</p>}
+      {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>{formatPrice(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)} · 10% to start {formatCommitment(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)}</small>}</article>)}</section> : null}
+      {service.indicativePrice && <p className="service-price-note">{formatPrice(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)} · 10% consultation commitment: {formatCommitment(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)}. {service.indicativePrice.note ?? "Final pricing is confirmed during consultation."}</p>}
       <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id) + "&currency=" + displayCurrency}>Continue to consultation checkout </Link> : <Link className="button button-dark" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist </Link>}</div>
     </ContentPage>
   );
