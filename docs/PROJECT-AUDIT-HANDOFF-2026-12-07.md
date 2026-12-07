@@ -94,19 +94,15 @@ The owner reports 199 answers. The current personal-context retrieval does not c
 
 ## Critical findings from code review
 
-### P0 — Payment confirmation policy mismatch
+### P0 — Paystack invoice confirmation policy mismatch (corrected in feature branch)
 The owner's settled rule is that a successful provider notification must not automatically mark an invoice paid; the owner manually verifies and confirms/updates the invoice.
 
-However, the current SQL implementation of `reevizit_process_paystack_event` processes successful invoice webhooks by inserting a payment, increasing `reevizit_invoices.amount_paid`, and potentially setting invoice status to `paid` inside the webhook transaction. This is a direct business-rule mismatch.
+**Feature-branch correction is implemented and isolated-test verified.** Migration `20261207120000_paystack_invoice_owner_confirmation.sql` intercepts successful invoice webhooks and stores a pending verification envelope outside the immutable posted payment/event ledger. It does not create a payment/receipt/journal or change invoice balance/status. An owner-authenticated admin API and finance UI expose the pending queue and an explicit confirmation action. The owner confirmation RPC replays the existing payment processor transactionally, then stores confirmation actor/time and audit evidence. Consultation commitment payments remain on their existing flow.
 
-Required correction:
-1. Record the verified provider event and received funds as pending owner verification/exception, without settling the invoice.
-2. Add an explicit owner confirmation action with confirmation prompt and audit trail.
-3. Only on owner confirmation should invoice balances/status and final accounting allocation be posted.
-4. Preserve exact-event idempotency, distinct duplicate detection, late/partial/overpayment handling, and held-funds liability treatment.
-5. Review consultation commitment checkout separately; do not break its approved 10% flow or automatically assume it follows invoice rules.
-6. Add SQL integration tests proving webhook-only receipt does not settle an invoice and owner confirmation settles exactly once.
-This is the highest-priority functional correction before payment lifecycle acceptance.
+- New integration test: `supabase/tests/paystack_owner_confirmation.sql`.
+- GitHub Actions Reevizit checks run **#47876992869 (run #475)** passed on feature head `ab5a906a3e2ddabe0403bf001fed30235b80b434`, including API syntax/tests, web build, isolated migrations, accounting invariants, financial lifecycle, inquiry rate limits and owner-confirmation lifecycle tests.
+- Still required: deployed feature-environment verification after the migration is authorized and applied to the correct database; Paystack sandbox checkout/webhook acceptance; live migration-source reconciliation and owner admin verification.
+- No live Supabase migration, production deployment or production change was performed.
 
 ### P0 — Historical database migration-source gap
 The shared Supabase project was last documented with 44 migration records: 4 belonging to other apps and 40 Reevizit records through `20261206180944`. Feature branch has 47 migration files, with one exact version/file match, 15 likely logical counterparts under different timestamps/names, and 24 history records without original source files/clear counterparts.
@@ -170,3 +166,25 @@ The repository currently has no complete owner security-settings workspace imple
 - `main`, production Vercel and production Render remain untouched.
 - No live Supabase migration, data mutation, migration-history repair, Auth metadata mutation, payment activation, credential changes, plan/billing change or new paid infrastructure was performed.
 - All future agents must read this file, `docs/OWNER-DECISION-REGISTER.md`, `docs/EXECUTION-REGISTER-2026-12-07.md` and `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md` before continuing.
+
+
+## Latest independent execution — Paystack invoice owner confirmation
+
+- [x] Added forward-only migration `20261207120000_paystack_invoice_owner_confirmation.sql`.
+- [x] Successful Paystack invoice webhook events now create a pending verification envelope only; no payment row, receipt, journal or invoice balance/status mutation occurs before owner confirmation.
+- [x] Pending receipts are held outside the immutable payment-event ledger. Repeated notifications reuse the pending record; after owner confirmation the original processor writes the provider event and subsequent retries are idempotent.
+- [x] Added service-role-only RPC `reevizit_admin_confirm_paystack_invoice_payment`; API requires an authenticated Reevizit admin session and passes the verified actor ID.
+- [x] Added API GET pending-verifications and POST confirm endpoints.
+- [x] Added admin finance queue with reference/transaction/amount and explicit browser confirmation prompt.
+- [x] Added isolated lifecycle test for no webhook-only settlement, pending retry idempotency, exactly-once owner confirmation, receipt/payment uniqueness and audit evidence.
+- [x] Existing financial lifecycle integration test still passes, including consultation commitment payment/refund restrictions; the new invoice-only interception excludes consultation commitments.
+- [x] GitHub Actions run **#47876992869 (run #475)** passed on commit `ab5a906a3e2ddabe0403bf001fed30235b80b434`.
+- [ ] Run the new owner queue and confirmation flow in a deployed feature environment after authorized migration application and trusted owner admin verification.
+- [ ] Do not apply the migration to shared live Supabase, deploy production, merge PR #1 or enable Paystack live mode without explicit authorization.
+
+## Next independent work
+1. Continue function-by-function audit-event atomicity mapping and safe fixes where original RPC source is available.
+2. Add Stage 7 quote/document numbering concurrency and private-note authorization tests.
+3. Perform source/build-artifact secret exposure review without displaying secret values.
+4. Audit expiry/reconciliation schedules and add deterministic tests where needed.
+5. Recover missing historical migration sources and prepare a reviewed repair plan; do not fake migration history or blindly push.
