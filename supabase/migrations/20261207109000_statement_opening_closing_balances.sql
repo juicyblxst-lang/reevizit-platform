@@ -36,6 +36,7 @@ begin
     or ((p_opening_balance is null)<>(p_closing_balance is null))
     or (p_opening_balance is not null and p_opening_balance<>round(p_opening_balance,2))
     or (p_closing_balance is not null and p_closing_balance<>round(p_closing_balance,2))
+    or ((p_opening_balance is not null or p_closing_balance is not null) and p_statement_to is null)
     or (p_statement_from is not null and p_statement_to is not null and p_statement_to<p_statement_from) then
     raise exception 'Invalid bank statement import' using errcode='22023';
   end if;
