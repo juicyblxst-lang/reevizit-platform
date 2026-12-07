@@ -52,7 +52,7 @@ Project lifecycle expansion and the separate Stage 9 security scope are deferred
 
 **Future caveat:** The owner intends to switch to **B** later: the owner creates the account directly in Supabase Auth, then the implementation verifies and assigns the trusted administrator role. Treat this as a planned future transition, not current authorization. Do not switch automatically; obtain explicit owner confirmation when the owner is ready.
 
-**Immediate outstanding input:** Owner must provide the exact email address to invite.
+**Immediate status:** Owner supplied the invitation email address in chat on 7 December 2026. The address is intentionally not copied into repository documentation. Invitation is pending because the connected Supabase tools do not expose an Auth admin invitation action; no invitation has been sent.
 
 ### Decision 4 — Production database migration strategy
 **Why owner input is required:** The shared live Supabase project has historical migration-source gaps. Production migration-history repair can affect Reevizit and must not be guessed.
