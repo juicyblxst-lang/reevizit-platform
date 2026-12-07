@@ -10,7 +10,7 @@ This is an execution record, not a release approval. No production branch, produ
 
 - Working branch: `feature/branding-catalogue`.
 - PR #1 remains open, Draft and unmerged.
-- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest verified full CI code commit: `eb6698652511499e1e83e8374ec904adecb22a4a` (run #561).
+- Current working branch contains the follow-on implementation recorded in `docs/EXECUTION-REGISTER-2026-12-07.md`; latest verified full CI code commit: `66e68cdf09f321687685b3d588641024bc12b7d9` (run #583).
 - GitHub Actions Reevizit checks run **#47873675022** (run number 447) completed successfully on that exact head.
 - This is the strongest current automated evidence for the existing code. It does not replace browser acceptance, live database integration, provider sandbox testing or owner sign-off.
 
@@ -104,7 +104,7 @@ Every unchecked item is a release gate or depends on an earlier owner/provider/l
 3. [x] Document numbering and quote revision concurrency tests implemented and passed.
 4. [x] Daily quote-expiry schedule migration and deterministic SQL test implemented and passed; live schedule remains gated on owner-authorized migration.
 5. [x] Targeted source review and public-build credential scan implemented; full history/deployed-environment scan remains open.
-6. [x] Reconciliation schedule source reviewed; existing daily accounting reconciliation schedule and run-history mechanism are present.
+6. [x] Reconciliation schedule source reviewed; existing daily accounting reconciliation schedule and run-history mechanism are present, with a deterministic cron configuration and same-day idempotency test passing in run #583.
 7. [x] Stage checklists and execution register updated with evidence and remaining gates.
 8. [ ] Continue with any additional independent source/test work that does not require live access, owner decisions or irreversible external actions.
 
