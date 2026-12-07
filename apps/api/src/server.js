@@ -1049,7 +1049,7 @@ async function handleAdminRequest(request, response, url) {
     if(request.method==="POST"&&id&&action==="acceptance"){
       const input=await readJson(request);
       const project=await callAdminRpc("reevizit_admin_record_client_acceptance",{p_project_id:id,p_note:input.note??null,p_actor_user_id:user.id});
-      await auditDocument("project.acceptance_recorded","project",id,{});
+      // The database RPC writes project.client_acceptance_recorded atomically with the acceptance update.
       sendJson(response,200,{project});return;
     }
     if(request.method==="POST"&&id&&action==="revisions"){
