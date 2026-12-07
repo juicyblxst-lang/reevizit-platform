@@ -338,3 +338,11 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] USDT precision, supported network/token contract, custody/settlement destination and confirmation policy remain owner decisions. No precision migration or payment activation is being guessed or enabled.
 - [ ] Manual offline payment capture currently exposes bank transfer, cash, POS and other methods. The supported USDT-specific capture method/provider and verification workflow should be made explicit once the owner selects the USDT settlement method and network.
 - [x] No live Supabase migration, DML, payment, refund, production deployment or merge was performed during this review.
+
+
+## Shared-schema isolation correction — 7 December 2026
+
+- [x] Code review found that the USDT currency-extension migration used `pg_get_functiondef` to scan every function in the shared `public` schema. Its text replacements could therefore alter unrelated Known or AgentForge routines if their function bodies happened to contain matching currency expressions.
+- [x] Restricted that function-rewrite loop to routine names prefixed `reevizit_` in commit `8d68895d22d4c5668597c0f77355ce5217701243`. The migration's table/constraint operations were already limited to an explicit Reevizit table list.
+- [x] This is a source-level safety repair only. The migration has not been run against live Supabase, and no shared application routine was changed in the live project.
+- [ ] A complete clean isolated CI run on the corrected migration is still required. The current Vercel status is rate-limited; no preview deployment is being treated as verified.
