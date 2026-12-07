@@ -42,7 +42,7 @@
 ## Automated verification
 - [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
 - [x] Latest checked feature-head run before the current admin-cookie hardening patch: #47839363348, completed successfully.
-- [ ] Re-run CI on the latest code after the admin-cookie hardening patch.
+- [x] GitHub Actions run #47873316733 passed after the admin-cookie hardening patch; this validates the code change and the feature workflow on that commit.
 - [ ] This is not a clean replay of missing historical Stage 7/8 migrations and not a managed Supabase production integration test.
 
 ## Still outstanding
