@@ -45,6 +45,13 @@ returns setof public.reevizit_finance_export_jobs
 language plpgsql security definer set search_path='' as $$
 declare v_job public.reevizit_finance_export_jobs;
 begin
+  -- Recover leases left behind by a crashed or restarted API worker.
+  update public.reevizit_finance_export_jobs
+  set status=case when attempts>=max_attempts then 'failed' else 'queued' end,
+      available_at=now()+interval '30 seconds',
+      error_code='WORKER_LEASE_EXPIRED',updated_at=now()
+  where status='running' and started_at<now()-interval '30 minutes';
+
   select * into v_job
   from public.reevizit_finance_export_jobs
   where status='queued' and available_at<=now() and attempts<max_attempts
