@@ -27,7 +27,7 @@
 - [ ] Complete admin-authenticated end-to-end tests with the verified owner account and trusted admin claim.
 - [x] Targeted public-build scan checks `.next/static` for recognizable Paystack secret keys, Supabase secret keys and service-role JWTs; CI run #533 passed. Source review confirmed web config uses a server-side rewrite origin and API secrets remain in server config. [ ] Full Git-history and deployed-environment secret audit remains open.
 - [ ] Complete historical migration-source recovery/reconciliation described in `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md`.
-- [x] Stage 7 quote/project/milestone/invoice mutation routes now use transaction-wrapped audit RPCs; duplicate project-status audit request removed. [ ] Read/operational audit events and other supplemental event handlers remain separate by design or require their own scoped review.
+- [x] Stage 7 quote/project/milestone/invoice mutation routes and Stage 4 catalogue CRUD routes now use transaction-wrapped audit RPCs; duplicate project status and acceptance audit requests removed. [ ] Read/operational and finance-ingestion audit events remain separate by design or require their own scoped review.
 
 ## Security model
 - Service-role credentials remain server-side only.
