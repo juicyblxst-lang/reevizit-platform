@@ -282,6 +282,17 @@ begin
   update public.reevizit_invoices set amount_paid=300,status='paid',updated_at=now()
   where id=v_invoice_two;
 
+  v_rejected:=false;
+  begin
+    update public.reevizit_payments set status='refunded_partially'
+    where id=v_settlement_payment;
+  exception when sqlstate '55000' then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'Payment refund status changed without a succeeded refund record';
+  end if;
+
   v_settlement:=public.reevizit_admin_record_paystack_settlement(
     'CI-SETTLEMENT-1',300,10,now(),'CI-BANK-SETTLEMENT-1',
     jsonb_build_array(jsonb_build_object('payment_id',v_settlement_payment,'allocated_gross',300)),
