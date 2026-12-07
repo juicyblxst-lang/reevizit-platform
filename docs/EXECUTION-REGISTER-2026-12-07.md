@@ -224,3 +224,17 @@ Continue independent repository audits, documentation, code corrections and auto
 - [ ] Live Supabase remains untouched; no production deployment, merge, credential changes or live payment activation performed.
 
 - [x] Final clean migration version verified on feature head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`; GitHub Actions **#47877322110 (run #482)** completed successfully across validation and database jobs.
+
+
+## Latest independent execution — Stage 7 document-number concurrency
+
+- [x] Re-read the current Stage 7 checklist and schema baseline before making changes.
+- [x] Confirmed the document-number allocator uses a single atomic counter upsert keyed by document type and year; no implementation rewrite was needed.
+- [x] Added `supabase/tests/document_numbering_concurrency.sh`: launches 32 independent PostgreSQL sessions against the same quote/year counter and asserts every returned quote number is correctly formatted and unique.
+- [x] Added the concurrency regression to the feature PostgreSQL CI workflow.
+- [x] Updated Stage 7 checklist to distinguish completed document-number concurrency coverage from the still-open simultaneous quote-revision test.
+- [ ] CI run **#493** is in progress on commit `556eda120e9aaf80415e08ac68a3d209138f71bc`; do not mark the test verified until the database job completes successfully.
+- [ ] Quote-revision concurrency test, private project-note authorization review, audit atomicity, quote-expiry schedule verification and source/build-output secret exposure audit remain open.
+- [ ] Source inspection of the schema-only fixture found `reevizit_projects.admin_notes` but no distinct private-notes table/column. The fixture enables RLS on projects and project activity; this alone does not prove owner-only access because API uses a privileged server-side database role. Do not claim private-note authorization verified.
+- [ ] The fixture contains quote-expiry functions but no quote-expiry cron schedule definition. Deployed schedule/worker verification remains outstanding.
+- No production branch, live Supabase, credentials, provider settings, billing or deployments were changed.
