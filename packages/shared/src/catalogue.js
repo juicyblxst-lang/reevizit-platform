@@ -1,6 +1,7 @@
 export const DIVISIONS = Object.freeze(["design", "technology"]);
 export const CATALOGUE_STATUSES = Object.freeze(["draft", "published", "archived", "disabled"]);
 export const INQUIRY_INITIAL_STATUS = "pending_review";
+export const CONSULTATION_COMMITMENT_TERMS_VERSION = "consultation-commitment-v1";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
