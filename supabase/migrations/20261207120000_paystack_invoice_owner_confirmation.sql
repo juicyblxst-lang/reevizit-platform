@@ -64,7 +64,7 @@ begin
    ) values (
     p_event_id,p_event_type,p_payload_hash,p_reference,p_transaction_id,
     p_amount,p_currency,coalesce(p_received_at,now())
-   );
+   ) on conflict (provider_event_id) do nothing;
    return jsonb_build_object(
     'status','pending_verification',
     'verification_id',(select id from public.reevizit_paystack_invoice_verifications
