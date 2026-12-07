@@ -259,4 +259,24 @@ begin
 end
 $;
 
+-- Settlement review closure is available and remains separate from accounting posting.
+do $
+begin
+  if to_regprocedure('public.reevizit_admin_skip_paystack_settlement_ingestion(uuid,text,uuid)') is null then
+    raise exception 'Settlement ingestion review closure function is missing';
+  end if;
+  if not exists(
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_paystack_settlement_ingestions'
+      and column_name='reviewed_by'
+  ) or not exists(
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_paystack_settlement_ingestions'
+      and column_name='reviewed_at'
+  ) then
+    raise exception 'Settlement ingestion review metadata is missing';
+  end if;
+end
+$;
+
 rollback;
