@@ -295,3 +295,6 @@ Continue independent repository audits, documentation, code corrections and auto
 
 - [x] Added `supabase/tests/scheduling_controls.sql` to verify the daily accounting reconciliation cron job is present with the approved Lagos-local schedule, and that repeated same-day execution reuses one reconciliation-history row.
 - [ ] Reconciliation schedule regression is pending the next full CI run.
+
+- [x] Full CI run **#579** passed after removing the duplicate API-level project-acceptance audit: project status and client acceptance audit events were both exercised and asserted exactly once in the database; API syntax/tests, web build and public-build credential scan also passed.
+- [ ] The new daily accounting reconciliation schedule/history idempotency test is pending full CI run **#583**.
