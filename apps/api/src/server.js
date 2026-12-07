@@ -1133,6 +1133,17 @@ async function handleAdminRequest(request, response, url) {
     const result=await databaseGet("reevizit_accounting_reconciliation_runs?select=id,reconciliation_day,run_at,status,report&order=run_at.desc&limit=90");
     sendJson(response,200,{runs:result.data});return;
   }
+  if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/accounting/reports"){
+    const asOf=url.searchParams.get("as_of")??"";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(asOf)||!Number.isFinite(Date.parse(asOf))){
+      sendJson(response,422,{error:{code:"INVALID_REPORT_DATE",message:"Choose a valid reporting date."}});return;
+    }
+    const [balanceSheet,receivablesAging]=await Promise.all([
+      callAdminRpc("reevizit_admin_balance_sheet",{p_as_of:asOf}),
+      callAdminRpc("reevizit_admin_accounts_receivable_aging",{p_as_of:asOf}),
+    ]);
+    sendJson(response,200,{balance_sheet:balanceSheet,receivables_aging:receivablesAging});return;
+  }
   if (request.method === "POST" && url.pathname === "/api/v1/admin/finance/manual-payments") {
     const input=await readJson(request);
     const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
