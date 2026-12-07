@@ -106,7 +106,7 @@ export function CatalogueBrowser({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
-  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency);
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
   const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
   const grouped = useMemo(() => {
@@ -161,9 +161,10 @@ export function CatalogueBrowser({
         <label className="currency-switcher">Display currency
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
             <option value="USD">USD ($)</option>
-            <option value="NGN">NGN (₦)</option>
+            <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
           </select>
         </label>
+        {displayCurrency === "NGN" && exchangeRate && <small className="currency-rate-note">{exchangeRate.source}</small>}
       </div>
 
       {grouped.map(([category, items]) => (
