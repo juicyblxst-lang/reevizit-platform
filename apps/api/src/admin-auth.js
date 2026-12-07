@@ -1,9 +1,19 @@
 function parseCookies(header = "") {
-  return Object.fromEntries(header.split(";").map((part) => {
+  const cookies = {};
+  for (const part of header.split(";")) {
     const index = part.indexOf("=");
-    if (index < 0) return ["", ""];
-    return [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
-  }).filter(([key]) => key));
+    if (index < 0) continue;
+    const key = part.slice(0, index).trim();
+    if (!key) continue;
+    try {
+      cookies[key] = decodeURIComponent(part.slice(index + 1).trim());
+    } catch {
+      // Ignore malformed cookie values rather than letting attacker-controlled
+      // percent-encoding abort the entire admin request.
+      continue;
+    }
+  }
+  return cookies;
 }
 
 function cookie(name, value, { secure, maxAge = 60 * 60 * 24 * 30 } = {}) {
