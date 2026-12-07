@@ -164,3 +164,16 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Kept the email address out of repository files and commit history.
 - [ ] Send the Supabase Auth invitation and verify delivery/creation. The connected Supabase integration exposes project/database operations but no Auth admin invite action; do not claim an invitation was sent.
 - [ ] After the invite is accepted, verify the authenticated user identity and assign only the intended trusted administrator role using the repository's approved authorization mechanism. Do not grant admin privileges based only on an email string or user-editable metadata.
+
+
+## Account already exists — verified; trusted admin claim pending (7 December 2026)
+
+- [x] Owner supplied Supabase Auth details for the selected email; the account already exists and the dashboard shows it as confirmed.
+- [x] Read-only database verification confirmed the provided user ID/email pair and a confirmed email timestamp.
+- [x] Inspected the feature branch's `apps/api/src/admin-auth.js`: Reevizit accepts only trusted `app_metadata.role === "admin"` or `app_metadata.roles` containing `"admin"`.
+- [x] Read-only Auth metadata inspection confirmed the current account does not have either admin claim.
+- [x] No invitation sent (not needed), no Auth metadata changed, and no role granted.
+- [ ] Set the trusted admin claim through Supabase Auth Admin API / dashboard only after verifying the exact project and using a supported Auth Admin operation. The connected Supabase toolset does not expose an Auth Admin update-user action; direct SQL edits to `auth.users` are not used as a workaround.
+- [ ] Verify login at `/admin` and confirm protected API access after the claim is set.
+
+**Scope caution:** The Supabase project is shared with other application data. Confirm this is the intended Reevizit Auth project before any privilege mutation.
