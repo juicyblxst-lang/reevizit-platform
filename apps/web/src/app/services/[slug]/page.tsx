@@ -70,7 +70,6 @@ export default async function ServicePage({
 }) {
   const { slug } = await params;
   const { currency } = await searchParams;
-  const displayCurrency = currency === "NGN" ? "NGN" : "USD";
   const service = await getPublishedService(slug);
   if (service === null) notFound();
 
@@ -82,6 +81,7 @@ export default async function ServicePage({
     );
   }
 
+  const displayCurrency = currency === "NGN" && service.exchangeRate?.rate ? "NGN" : "USD";
   return (
     <ContentPage
       eyebrow={"SERVICE / " + (service.category ?? service.division).toUpperCase()}
@@ -91,7 +91,7 @@ export default async function ServicePage({
       <nav className="service-currency-switcher" aria-label="Display currency">
         <span>Display currency</span>
         <Link aria-current={displayCurrency === "USD" ? "true" : undefined} href={"?currency=USD"}>USD ($)</Link>
-        <Link aria-current={displayCurrency === "NGN" ? "true" : undefined} href={"?currency=NGN"}>NGN (₦)</Link>
+        {service.exchangeRate?.rate ? <Link aria-current={displayCurrency === "NGN" ? "true" : undefined} href={"?currency=NGN"}>NGN (₦)</Link> : null}
       </nav>
       {service.description && <p className="service-description">{service.description}</p>}
       {service.deliverables?.length ? <section className="service-detail-section"><p className="eyebrow">DELIVERABLES</p><ul>{service.deliverables.map((item) => <li key={item}>{item}</li>)}</ul></section> : null}
