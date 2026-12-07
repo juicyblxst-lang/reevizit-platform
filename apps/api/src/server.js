@@ -1217,20 +1217,35 @@ async function handleAdminRequest(request, response, url) {
     if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack settlement sync requires the server-side secret key."}});return;}
     const input=await readJson(request);
     const now=new Date();
-    const fromDate=input.from?new Date(input.from+"T00:00:00.000Z"):new Date(now.getTime()-30*86400000);
-    const toDate=input.to?new Date(input.to+"T23:59:59.999Z"):now;
-    if(!Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>toDate||
-      toDate.getTime()-fromDate.getTime()>90*86400000){
-      sendJson(response,422,{error:{code:"INVALID_SETTLEMENT_SYNC_RANGE",message:"Choose a valid date range no longer than 90 days."}});return;
+    const parseDay=(value,endOfDay=false)=>{
+      if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return null;
+      const parsed=new Date(value+(endOfDay?"T23:59:59.999Z":"T00:00:00.000Z"));
+      return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value?parsed:null;
+    };
+    const fromDate=input.from?parseDay(input.from):new Date(now.getTime()-30*86400000);
+    const toDate=input.to?parseDay(input.to,true):now;
+    if(!fromDate||!toDate||fromDate>toDate||toDate.getTime()-fromDate.getTime()>90*86400000){
+      sendJson(response,422,{error:{code:"INVALID_SETTLEMENT_SYNC_RANGE",message:"Choose real calendar dates no more than 90 days apart."}});return;
     }
     const paystackGet=async(path)=>{
       const result=await fetch("https://api.paystack.co"+path,{
         headers:{authorization:"Bearer "+config.paystackSecretKey},
-        cache:"no-store",
+        cache:"no-store",signal:AbortSignal.timeout(15000),
       });
       const payload=await result.json().catch(()=>({}));
       if(!result.ok||payload.status!==true)throw new Error("Paystack settlement data could not be retrieved.");
       return payload;
+    };
+    const loadAllRows=async(path,maxRows,label)=>{
+      const rows=[];
+      for(let offset=0;offset<maxRows;offset+=1000){
+        const page=await databaseGet(path+"&limit=1000&offset="+offset);
+        rows.push(...page.data);
+        if(page.data.length<1000)return rows;
+      }
+      const probe=await databaseGet(path+"&limit=1&offset="+maxRows);
+      if(probe.data.length)throw new Error("The "+label+" history exceeds the safe sync limit. Narrow the date range or reconcile older records first.");
+      return rows;
     };
     const settlementRows=[];
     for(let page=1;page<=10;page++){
@@ -1244,16 +1259,11 @@ async function handleAdminRequest(request, response, url) {
       if(page>=pageCount)break;
     }
 
-    const eligiblePayments=[];
-    for(let offset=0;offset<5000;offset+=1000){
-      const result=await databaseGet("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review,refunded_partially,refunded_fully)&order=received_at.asc&limit=1000&offset="+offset);
-      eligiblePayments.push(...result.data);
-      if(result.data.length<1000)break;
-    }
-    const [existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
-      databaseGet("reevizit_paystack_settlements?select=id,settlement_reference&limit=5000"),
-      databaseGet("reevizit_paystack_settlement_payments?select=payment_id&limit=10000"),
-      databaseGet("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&limit=5000"),
+    const [eligiblePayments,existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
+      loadAllRows("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review,refunded_partially,refunded_fully)&order=received_at.asc",20000,"Paystack payment"),
+      loadAllRows("reevizit_paystack_settlements?select=id,settlement_reference&order=settled_at.asc",10000,"settlement"),
+      loadAllRows("reevizit_paystack_settlement_payments?select=payment_id&order=payment_id.asc",20000,"settlement allocation"),
+      loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&order=imported_at.asc",10000,"settlement ingestion"),
     ]);
     const settlementReferences=new Set(existingSettlements.data.map(row=>row.settlement_reference));
     const allocatedPaymentIds=new Set(existingAllocations.data.map(row=>row.payment_id));
@@ -1348,6 +1358,19 @@ async function handleAdminRequest(request, response, url) {
       needs_review:results.filter(item=>item.status==="needs_review").length,
     });
     sendJson(response,200,{from:fromDate.toISOString(),to:toDate.toISOString(),settlements_found:settlementRows.length,results});return;
+  }
+  const settlementIngestionSkip=url.pathname.match(/^\\/api\\/v1\\/admin\\/finance\\/paystack-settlement-ingestions\\/([^/]+)\\/skip$/);
+  if(request.method==="POST"&&settlementIngestionSkip){
+    if(!UUID_PATTERN.test(settlementIngestionSkip[1])){sendJson(response,404,{error:{code:"SETTLEMENT_INGESTION_NOT_FOUND",message:"Settlement ingestion not found."}});return;}
+    const input=await readJson(request);
+    if(typeof input.reason!=="string"||input.reason.trim().length<5||input.reason.length>1000){
+      sendJson(response,422,{error:{code:"INVALID_REVIEW_REASON",message:"Provide a review reason of at least five characters."}});return;
+    }
+    const result=await callAdminRpc("reevizit_admin_skip_paystack_settlement_ingestion",{
+      p_ingestion_id:settlementIngestionSkip[1],p_reason:input.reason.trim(),p_actor_user_id:user.id,
+    });
+    await writeAudit(user.id,"paystack_settlement_ingestion_skipped","paystack_settlement_ingestion",settlementIngestionSkip[1],{reason:input.reason.trim()});
+    sendJson(response,200,{ingestion:result});return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/cash-flow"){
     const from=url.searchParams.get("from")??"",to=url.searchParams.get("to")??"";
