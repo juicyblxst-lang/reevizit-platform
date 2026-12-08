@@ -348,21 +348,36 @@ begin
 end
 $$;
 
--- A recorded Paystack settlement must transfer gross clearing into net bank cash plus fees.
-do $$
+-- A recorded Paystack settlement must have exactly one journal writer: its AFTER INSERT trigger.
+do $
 declare
   v_settlement_function text;
+  v_trigger_function text;
 begin
   select pg_get_functiondef(
     'public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid)'::regprocedure
   ) into v_settlement_function;
+  select pg_get_functiondef(
+    'public.reevizit_account_for_paystack_settlement()'::regprocedure
+  ) into v_trigger_function;
 
-  if position('reevizit_post_journal' in v_settlement_function)=0
-    or position('paystack_settlement' in v_settlement_function)=0
-    or position('1010' in v_settlement_function)=0
-    or position('5010' in v_settlement_function)=0
-    or position('1020' in v_settlement_function)=0 then
-    raise exception 'Paystack settlement does not post the bank, fee and clearing journal';
+  if position('reevizit_post_journal' in v_settlement_function)>0 then
+    raise exception 'Settlement RPC must not duplicate the journal written by its insert trigger';
+  end if;
+  if position('reevizit_post_journal' in v_trigger_function)=0
+    or position('paystack_settlement' in v_trigger_function)=0
+    or position('1010' in v_trigger_function)=0
+    or position('5010' in v_trigger_function)=0
+    or position('1020' in v_trigger_function)=0 then
+    raise exception 'Paystack settlement accounting trigger does not post bank, fee and clearing lines';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.reevizit_paystack_settlements'::regclass
+      and tgfoid='public.reevizit_account_for_paystack_settlement()'::regprocedure
+      and not tgisinternal and tgenabled<>'D'
+  ) then
+    raise exception 'Paystack settlement accounting trigger is missing or disabled';
   end if;
 
   if position('refunded_partially' in v_settlement_function)=0
@@ -370,7 +385,7 @@ begin
     raise exception 'Verified refunded payments cannot be assigned to their original settlement';
   end if;
 end
-$$;
+$;
 
 rollback;
 
