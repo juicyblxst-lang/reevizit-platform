@@ -43,3 +43,17 @@ Supabase currently permits two active Free projects per user across Free organiz
 6. Continue Reevizit schema work only within the Reevizit-owned objects and reviewed shared project settings.
 
 This provides operational separation without a paid upgrade or risky cross-project data movement. It is not a claim that the old legacy objects have been physically removed from the Reevizit Supabase database.
+
+
+## Important correction — older AgentForge service
+
+A second, older Render service named `AgentForge` is still present and active. It runs repository `juicyblxst-lang/AgentForge` and has `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` environment keys. Its inspected source explicitly reads/writes `agentforge_executions`; its provider worker calls `claim_agentforge_worker_lease`. Therefore the earlier AgentForge V2 finding does **not** prove that every AgentForge deployment is independent of Supabase.
+
+The Render connector deliberately returns environment-variable names only, so the actual `SUPABASE_URL` value for this older service cannot be read in this audit. The Reevizit Supabase project contains the matching legacy AgentForge objects and one worker-lease row, but this alone does not prove the older service points to this exact project.
+
+**Current isolation status:**
+- Known has a separate Supabase project; exact Known service URL-to-project mapping still needs dashboard confirmation.
+- AgentForge V2 uses its Render `DATABASE_URL` Postgres store.
+- The older AgentForge service still uses Supabase persistence; its project target is unverified and may be the Reevizit project.
+
+Do not claim complete AgentForge isolation until the old service's `SUPABASE_URL` project reference is checked. If it points to the Reevizit project, a no-new-project option is to move the AgentForge persistence objects and required lease state into the existing Known project, then repoint the older AgentForge service. That would intentionally place Known and the older AgentForge service in one Supabase project while keeping Reevizit separate. This requires a backup of both projects, review of the exact schema/RPC, and an owner-approved Render secret update. No migration or environment change has been made.
