@@ -256,3 +256,16 @@ The Supabase organization is on the Free plan. Supabase's current backup guidanc
 The pg_cron extension is absent live. Installing it is a shared project-level infrastructure change required by the daily accounting and quote-expiry schedules. The broad grant on all tables in the shared `cron` schema was removed from the feature migration; only schema USAGE for `postgres` remains.
 
 **No live DDL, data, migration-ledger, extension, settings, secrets or payment state was changed during this comparison.**
+
+
+## Final verification update — 8 December 2026
+
+The accounting schedule migration was narrowed to remove the broad `GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA cron TO postgres`; the Reevizit schedule retains only `USAGE` on the cron schema. GitHub Actions **run #770** passed on commit `ab48e4f93a751c8d3c0511a035c280ff77eed4bc` after that change. Both the application validation and isolated PostgreSQL database jobs passed, including the full December 7/8 migration chain and all configured SQL lifecycle, permission, scheduling, concurrency and audit tests.
+
+The exact 32-migration candidate list is in `docs/LIVE-SUPABASE-FORWARD-REPAIR-BATCH-2026-12-08.md`. The document also records the pre-apply row-count snapshot for all 29 live Reevizit tables.
+
+The full schema comparison and isolated test are complete. The live apply is **not** complete: the organization is on the Free plan and no full logical backup plus successful restore test has been verified. Supabase's backup guidance recommends maintaining logical exports for Free projects; automatic daily backups are provided for Pro, Team and Enterprise. The schema-only fixture is not a backup. Do not apply the 32-migration candidate batch until the shared database—including Known and AgentForge data—has a verified off-site backup/restore path.
+
+The `20261208090508` source remains unrecovered. Its live runtime effect is superseded by the verified `20261208090607` checkout repair, but its historical provenance is not resolved. Preserve the ledger row and do not fabricate or replay it.
+
+No live schema, data, migration history, extension, settings, secrets or payment state was changed by this final verification.
