@@ -123,3 +123,12 @@ The Render feature-preview service is configured for automatic deployment from `
 **Live Paystack: not enabled.**  
 **Production API: not changed.**  
 **Live Supabase: not changed.**
+
+
+## 8 December follow-up — historical cutover and idempotency
+
+- Owner confirmed all 14 existing confirmed Paystack payments are sandbox/test transactions. Their operational records remain unchanged and are excluded from automatic ledger backfill. A zero opening balance applies only to these sandbox records; actual cash, bank, clearing, receivable and client-funds opening balances must still be established from real statements before live accounting is considered complete.
+- Added a journal idempotency hardening migration as the 33rd forward migration. It rejects same-source/event retries whose description, currency, metadata or journal lines differ; exact retries reuse the original journal. Null source IDs are serialized and deduplicated by source type/event.
+- Added regression tests to the accounting invariant SQL. These tests still require a passing CI run before migration application.
+- The connected Supabase tools do not provide a logical database export/download or isolated restore action, and the database connection credential is not available to this execution. A free client-side PostgreSQL 17 backup/restore runbook is committed at `docs/SHARED-SUPABASE-LOGICAL-BACKUP-RUNBOOK-2026-12-08.md`.
+- **No backup has been obtained or restore-verified. No live Supabase DDL has been applied. No production Paystack configuration has changed.** The 33-migration batch remains blocked until backup evidence is provided and restore verification passes.
