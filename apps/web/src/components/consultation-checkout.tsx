@@ -29,6 +29,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [consentError, setConsentError] = useState("");
   const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
@@ -119,10 +120,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <p className="eyebrow">BEFORE YOU PAY</p>
             <h2 id="checkout-consent-title">Please confirm.</h2>
             <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited.</p>
-            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
+            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> I understand and agree.</label>
+            {consentError && <p className="consent-validation" role="alert">{consentError}</p>}
             <div className="consent-actions">
               <Link className="button button-quiet" href={backHref}>Back to services</Link>
-              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => setShowConsent(false)}>Agree &amp; continue</button>
+              <button className="button button-dark" type="button" onClick={() => { if (!consentChecked) { setConsentError("Please tick the box to confirm you understand the commitment terms."); return; } setConsentError(""); setShowConsent(false); }}>Agree &amp; continue</button>
             </div>
           </section>
         </div>,
