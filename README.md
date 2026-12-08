@@ -82,6 +82,7 @@ The feature-branch GitHub Actions workflow also starts an isolated PostgreSQL 17
 - `docs/ACCEPTED-BASELINE-V2.md` — owner-accepted V2 design and customer-journey baseline; preserve it when building forward.
 - `docs/REPOSITORY-AUDIT-2026-12-08.md` — current repository audit, evidence boundaries, blockers and next execution order.
 - `docs/INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md` — owner-supplied infrastructure plan mapped to source evidence, existing decisions, gaps and safe next steps.
+- `docs/COMPLETE-PROJECT-AUDIT-AND-HANDOFF-2026-12-08.md` — complete stage-by-stage project audit, settled decisions, evidence boundaries and new-chat continuation instructions.
 - `docs/OWNER-DECISION-REGISTER.md` — settled owner decisions and genuine approval gates.
 - `docs/EXECUTION-REGISTER-2026-12-07.md` — work performed and evidence observed.
 - `docs/STAGE-1-CHECKLIST.md` through `docs/STAGE-10-CHECKLIST.md` — stage status and acceptance gates.
