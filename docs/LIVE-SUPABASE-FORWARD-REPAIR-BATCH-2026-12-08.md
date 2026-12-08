@@ -155,3 +155,45 @@ Captured read-only on 8 December 2026 before any candidate live migration. These
 - The 33-migration batch has **not** been applied to live Supabase. The idempotency migration is feature-branch source only until backup/restore verification is complete.
 - The available Supabase connector has no logical export/download or restore action, and no database connection credential is available in this execution. Added `docs/SHARED-SUPABASE-LOGICAL-BACKUP-RUNBOOK-2026-12-08.md` for a free client-side PostgreSQL 17 custom-format dump and isolated restore verification. The backup has **not** been obtained or verified.
 - Therefore the live DDL gate remains closed. Do not apply any of the 33 migrations until the full shared-database dump is supplied and the isolated restore evidence passes.
+
+
+## 8 December execution update — migration-history exception, settlement fix and CI
+
+### Historical migration version 20261208090508
+
+The live migration ledger currently contains:
+- `20261208084137` — `record_consultation_terms_acceptance`
+- `20261208090508` — `fix_generated_invoice_total_checkout`
+- `20261208090607` — `fix_consultation_invoice_generated_total`
+
+The original source file for `20261208090508` is not present in the feature branch and has not been reconstructed. This is now treated as a **closed historical-source exception**, not a reason to block forward work:
+- Preserve the existing migration-history row; do not delete, edit, fabricate or replay it.
+- Read-only live inspection confirms `reevizit_invoices.total` is generated as `subtotal - discount - consultation_credit_applied`.
+- Read-only live inspection of the current eight-argument consultation checkout RPC confirms its invoice insert omits the generated `total` column.
+- The accepted terms version and acceptance timestamp columns are present.
+- The later source-controlled migration `20261208090607_fix_consultation_invoice_generated_total.sql` is also recorded in the live ledger and verifies/rebuilds the checkout RPC against its current signature.
+
+Proceed using the verified current schema and later forward-only migrations. Do not recreate the missing historical file merely to make filenames line up.
+
+### Settlement journal defect
+
+CI exposed that Paystack settlement journal posting had two writers:
+- An `AFTER INSERT` trigger on `reevizit_paystack_settlements` already posted the canonical journal.
+- The settlement RPC also called `reevizit_post_journal`, attempting a second journal with different memo/metadata values for the same source/event.
+
+The settlement RPC now relies on the trigger as the single journal writer. The accounting invariant now asserts the trigger exists and is enabled, the trigger function posts the bank/fees/clearing lines, and the RPC does not issue a duplicate journal. The cash-flow lifecycle test now uses Africa/Lagos reporting dates, matching the report's documented timezone.
+
+### CI verification
+
+GitHub Actions run **#828** on commit `7986ac1288cf6db451cd9021cb011822b08c8569` passed both jobs:
+- API syntax, API tests, web production build and public-build secret scan.
+- PostgreSQL 17 baseline restore and all December 7/8 candidate migrations in isolation.
+- Accounting invariants, journal idempotency, schedules, permissions, sequence grants, concurrency, commercial audit atomicity, financial lifecycle, inquiry rate limits and Paystack owner-confirmation tests.
+
+This is isolated CI evidence, not a live migration or a production release.
+
+### Current live database read-only check
+
+The current live database still has no Reevizit chart-of-accounts or journal tables. The 14 confirmed legacy Paystack payments, their 14 payment events and 14 receipts remain present; the confirmed NGN payment total remains ₦742,000. Those 14 payments remain owner-confirmed sandbox transactions and must not be backfilled into the new ledger.
+
+No accounting migration from the candidate batch was applied by this execution. The full logical backup and isolated restore verification remain outstanding. Keep live DDL closed until that backup is produced and verified.
