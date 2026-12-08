@@ -127,3 +127,87 @@ The historical mismatch described above remains unresolved. Two specifically sco
 The current feature branch also contains the source file for the second repair. CI previously applied only `20261207*.sql`; the workflow has now been updated to apply `20261208*.sql` after the December 7 sequence in isolated PostgreSQL. The first CI run exercising that new step is pending as of this update.
 
 Do not infer that the remaining historical Stage 7/8/9 source gaps, the inquiry-rate-limit migration or the December 7 accounting migrations have been applied live. Do not run a blind migration push or manipulate Supabase migration history.
+
+
+## Update — 8 December 2026, fresh read-only repair pass
+
+**Inspected feature head:** `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd`  
+**Supabase project:** `dddrsrplpvkncndpvxsn` (shared project; PostgreSQL 17.6)  
+**Reevizit CI:** run #758 passed on the inspected feature head.
+
+### Current live migration ledger
+
+A fresh `list_migrations` and direct read-only query of `supabase_migrations.schema_migrations` agree:
+
+- 47 total rows.
+- 43 Reevizit rows.
+- 4 rows owned by the other applications sharing this project.
+- Latest Reevizit version: `20261208090607` — `fix_consultation_invoice_generated_total`.
+
+The earlier 44-total/40-Reevizit snapshot is historical and is superseded by this observation. The three newer Reevizit entries are:
+
+| Live version | Recorded name | Source relationship |
+|---|---|---|
+| `20261208084137` | `record_consultation_terms_acceptance` | Corresponds to tracked `20261207118000_record_consultation_terms_acceptance.sql`; recorded timestamp differs |
+| `20261208090508` | `fix_generated_invoice_total_checkout` | No exact source file at this version/name is present in the current feature branch; relationship to the earlier missing `20261206165223` entry is unresolved |
+| `20261208090607` | `fix_consultation_invoice_generated_total` | Tracked source exists at `supabase/migrations/20261208090607_fix_consultation_invoice_generated_total.sql` |
+
+Do not infer that the 20261208090508 row is equivalent to either checkout repair merely because the names are similar. Preserve it as an unresolved provenance item pending evidence.
+
+The 24 original missing historical source bodies listed above remain unrecovered. The new 20261208090508 observation is an additional source-mapping exception; it does not reduce or replace that historical list.
+
+### Fresh live Reevizit object inventory
+
+Read-only PostgreSQL catalog queries returned:
+
+| Object | Current count |
+|---|---:|
+| Tables | 29 |
+| Columns | 462 |
+| Constraints | 209 (29 primary, 42 foreign, 17 unique, 121 check) |
+| Indexes | 91 |
+| Routines | 44 |
+| Non-internal triggers | 11 |
+| RLS policies | 0 |
+| Extensions | 5 |
+
+All 29 Reevizit tables report RLS enabled. The inspected table-grant inventory showed grants to `postgres` and `service_role`; no ordinary `anon` or `authenticated` table grants appeared. This supports the intended server/service-role access model, but does not complete the function execute-grant/default-privilege audit.
+
+The five installed extensions are `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, and `uuid-ossp`. `pg_cron` is not installed and no `cron.job` relation is present. This matters because the pending daily-accounting migration installs pg_cron and schedules reconciliation, while the pending daily-quote-expiry migration expects `cron.job` and calls `cron.schedule`.
+
+The existing schema-only fixture was previously compared with live state for 29/29 Reevizit table names and matching column-name sets; its recorded object counts also agree for tables, routines, sequences, triggers and absence of policy declarations. This is still not a complete definition-level equivalence proof. Current live counts do not substitute for comparing every constraint/index definition, function body/hash, overload, owner, security mode, search path, execute grant, trigger definition, default privilege, extension configuration and scheduled job.
+
+### Confirmed missing live capabilities relevant to release
+
+Fresh read-only checks confirmed:
+
+- `public.reevizit_inquiry_rate_limits` is absent.
+- `public.reevizit_consume_inquiry_rate_limit(text)` is absent.
+- `public.reevizit_cleanup_inquiry_rate_limits()` is absent.
+- `public.reevizit_paystack_invoice_verifications` is absent.
+- `public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid)` is absent.
+- The current live refund-provider check still permits only `paystack` and `crypto_manual`; the pending manual-refund migration extends that constraint.
+- `pg_cron` is absent; daily reconciliation and quote-expiry scheduling are not established.
+
+The corresponding feature migrations are present and are applied by the isolated CI workflow, but they are not present in the live migration ledger. In particular, the feature's inquiry route is designed to fail closed until the rate-limit RPC exists, and the invoice Paystack webhook must not be treated as owner-confirmed settlement until the verification queue/RPC is installed and verified.
+
+### Repair decision and execution boundary
+
+The faithful repair remains **forward-only baseline reconciliation**, not historical SQL fabrication:
+
+1. Keep all existing migration-ledger rows unchanged, including the four other-application rows.
+2. Do not manufacture the 24 missing historical SQL bodies or pretend the unexplained 20261208090508 source has been recovered.
+3. Use the captured schema-only fixture only as an isolated test starting point, with its provenance and known limitations explicit. It is not a full backup and is not a complete fresh-project baseline certification.
+4. Finish the full live-vs-fixture manifest comparison before proposing live DDL.
+5. Apply only new, reviewed forward migrations after preconditions, backup/PITR, staging and owner approval are established.
+6. Restore migration discipline for all future schema changes; never manually edit `supabase_migrations.schema_migrations`.
+
+No live database DDL, data, migration-history, settings, extension, secret or payment state was changed in this pass.
+
+### Staging cost and availability
+
+The connected project currently has no Supabase development branches. A fresh Supabase branch cost quote returned **US$0.01344/hour**. No branch was created and no recurring cost was incurred. A separate staging database remains unestablished until the owner explicitly accepts this cost or chooses another isolated target.
+
+### Current payment-readiness implication
+
+The database is **not ready for live Paystack settlement**. The owner-confirmation migration, accounting/reconciliation migrations, manual refund controls and related forward changes remain unapplied to the live database. A green isolated CI run is necessary evidence, not production schema equivalence or production authorization.
