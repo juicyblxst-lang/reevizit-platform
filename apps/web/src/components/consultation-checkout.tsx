@@ -99,6 +99,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const rate = catalogue.exchangeRate!.rate;
   const totalUsd = selected.totalMin === selected.totalMax ? money(selected.totalMin, "USD") : money(selected.totalMin, "USD") + " – " + money(selected.totalMax, "USD");
   const feeUsd = money(selected.feeUsd, "USD");
+  const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
   const displayTotalMin = money(convertAmount(selected.totalMin, "USD", displayCurrency, rate), displayCurrency);
   const displayTotalMax = money(convertAmount(selected.totalMax, "USD", displayCurrency, rate), displayCurrency);
