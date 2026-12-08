@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { parsePaystackChargeEvent, verifyPaystackSignature } from "../src/payment-security.js";
+import { classifyPaystackTransactionStatus, parsePaystackChargeEvent, verifyPaystackSignature } from "../src/payment-security.js";
 
 const raw = Buffer.from('{"event":"charge.success","data":{"id":123,"domain":"test","reference":"RVZPAY-test-123","amount":500000,"currency":"NGN","status":"success"}}');
 const secret = "sk_test_signing_secret";
@@ -63,4 +63,16 @@ test("rejects stale and duplicate timestamped Paystack signatures", () => {
   const current = Math.floor(now / 1000);
   const currentDigest = createHmac("sha512", "whsec_test_secret").update(String(current)+".").update(raw).digest("hex");
   assert.equal(verifyPaystackSignature(raw, { "paystack-signature": `t=${current},t=${current},v1=whk_test:${currentDigest}` }, { webhookSecret: "whsec_test_secret", now }), false);
+});
+
+
+test("classifies Paystack verification statuses without treating pending as failure", () => {
+  for (const status of ["ongoing", "pending", "processing", "queued"]) {
+    assert.equal(classifyPaystackTransactionStatus(status), "pending");
+  }
+  assert.equal(classifyPaystackTransactionStatus("success"), "success");
+  assert.equal(classifyPaystackTransactionStatus("failed"), "failed");
+  assert.equal(classifyPaystackTransactionStatus("abandoned"), "failed");
+  assert.equal(classifyPaystackTransactionStatus("reversed"), "reversed");
+  assert.equal(classifyPaystackTransactionStatus("unknown-provider-state"), "unknown");
 });
