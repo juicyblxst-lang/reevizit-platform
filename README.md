@@ -80,7 +80,8 @@ The feature-branch GitHub Actions workflow also starts an isolated PostgreSQL 17
 ## Source-of-truth project documents
 
 - `docs/ACCEPTED-BASELINE-V2.md` — owner-accepted V2 design and customer-journey baseline; preserve it when building forward.
-- `docs/REPOSITORY-AUDIT-2026-12-08.md` — current repository audit, evidence boundaries, blockers and next execution order.\n- `docs/INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md` — owner-supplied infrastructure plan mapped to source evidence, existing decisions, gaps and safe next steps.
+- `docs/REPOSITORY-AUDIT-2026-12-08.md` — current repository audit, evidence boundaries, blockers and next execution order.
+- `docs/INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md` — owner-supplied infrastructure plan mapped to source evidence, existing decisions, gaps and safe next steps.
 - `docs/OWNER-DECISION-REGISTER.md` — settled owner decisions and genuine approval gates.
 - `docs/EXECUTION-REGISTER-2026-12-07.md` — work performed and evidence observed.
 - `docs/STAGE-1-CHECKLIST.md` through `docs/STAGE-10-CHECKLIST.md` — stage status and acceptance gates.
