@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
@@ -28,6 +29,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -107,7 +113,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   return (
     <div className="checkout-standard">
-      {showConsent && (
+      {showConsent && portalReady && createPortal(
         <div className="consent-backdrop">
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
             <p className="eyebrow">BEFORE YOU PAY</p>
@@ -119,7 +125,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => setShowConsent(false)}>Agree &amp; continue</button>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
       <div className="checkout-currency-row">
         <label className="currency-switcher"><span className="visually-hidden">Currency</span>
