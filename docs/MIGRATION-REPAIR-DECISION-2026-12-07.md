@@ -41,3 +41,18 @@ The live migration ledger ends at `20261206180944`. The December 7 feature migra
 ## Status
 
 This document records the safe repair decision and execution guardrails. It does not claim that a full object-level manifest has been completed, that the production schema is fully equivalent to the repository, or that any production repair has been applied.
+
+
+## Execution update — 8 December 2026
+
+A fresh read-only inspection was performed against the connected project after the earlier repair decision. The live ledger now contains 47 total rows: 43 Reevizit and 4 other-application rows, latest Reevizit version `20261208090607`. The earlier 44/40 count in this document is historical and superseded. The current reconciliation is maintained in `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md`.
+
+The original missing Stage 7/8/9 SQL was not recovered from the current repository or the previously inspected project archive. The faithful decision remains not to invent original SQL or rewrite history. The repair method is to preserve the live ledger, establish a fully compared current-state baseline, and use narrowly scoped forward-only migrations.
+
+Fresh live checks found the Reevizit object inventory at 29 tables, 462 columns, 209 constraints, 91 indexes, 44 routines and 11 non-internal triggers. All Reevizit tables have RLS enabled; no Reevizit RLS policies exist, and the inspected table grants are limited to `postgres` and `service_role`. `pg_cron` is not installed. The inquiry rate-limit objects and Paystack invoice owner-confirmation queue/RPC are absent from live.
+
+The live ledger also contains `20261208090508` / `fix_generated_invoice_total_checkout`, for which no exact source file exists in the current feature branch. Its relationship to the earlier missing `20261206165223` record remains unresolved. The tracked `20261208090607` repair source is present and recorded live.
+
+Reevizit CI run #758 passed on feature head `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd`, applying the forward migration set and tests in isolated PostgreSQL. This does not establish live schema equivalence.
+
+No live database mutation was performed. A Supabase development-branch quote was US$0.01344/hour; no branch was created. The complete manifest comparison, isolated staging, backup/PITR verification and approved change window remain prerequisites before live DDL.
