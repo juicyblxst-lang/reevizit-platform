@@ -6,6 +6,7 @@ const liveEnv = {
   PAYSTACK_MODE: "live",
   PAYSTACK_LIVE_ENABLED: "true",
   PAYSTACK_SECRET_KEY: "sk_live_example",
+  PAYSTACK_WEBHOOK_SECRET: "webhook_signing_secret_example",
   PAYSTACK_CALLBACK_URL: "https://reevizit.vercel.app/checkout/confirmation",
   CORS_ALLOWED_ORIGINS: "https://reevizit.vercel.app,https://admin.reevizit.vercel.app",
 };
@@ -53,6 +54,13 @@ test("rejects live mode without a live secret", () => {
   assert.throws(
     () => readConfig({ ...liveEnv, PAYSTACK_SECRET_KEY: "" }),
     /requires a valid live secret key/
+  );
+});
+
+test("rejects live mode without the modern webhook signing secret", () => {
+  assert.throws(
+    () => readConfig({ ...liveEnv, PAYSTACK_WEBHOOK_SECRET: "" }),
+    /requires PAYSTACK_WEBHOOK_SECRET/
   );
 });
 
