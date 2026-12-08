@@ -1,7 +1,7 @@
 # Stage 2 — Visual Foundation and Website Structure
 
 ## Status
-**Implementation complete; CI production build verified.** Owner visual acceptance and real-browser review remain open.
+**V2 ACCEPTED BY OWNER — 8 December 2026.** The current Reevizit visual system and customer-facing journey are the accepted baseline. See `docs/ACCEPTED-BASELINE-V2.md`.
 
 ## Implemented
 - [x] Structured homepage composition.
@@ -16,14 +16,14 @@
 - [x] Current feature-branch Next.js production build passed in GitHub Actions run #47819932842.
 
 ## Provisional design decisions
-- Dark ink, warm off-white, neutral surfaces and lime accent remain working colors.
-- Text-based Reevizit mark and geometric hero artwork remain provisional, not final logo assets.
-- System typography remains in use; no external font service is required.
-- Copy and service labels remain subject to owner review.
+- Accepted V2 uses the current charcoal/obsidian surfaces, warm copper/ember accent, Manrope typography, current text-based mark and abstract hero treatment.
+- The accepted V2 page hierarchy, catalogue and checkout layouts should be preserved; future work is additive unless the owner explicitly approves a redesign.
+- The wordmark/artwork may still be replaced later if final brand assets are supplied and approved; this does not invalidate the accepted V2 layout and visual language.
+- Copy, service/package content and commercial details remain editable through the approved workflows.
 - Abuja/global positioning copy is not a verified office address or service-area promise.
 
 ## Remaining acceptance
-- [ ] Owner approval of visual direction, page hierarchy, palette, typography and division presentation.
+- [x] Owner approval of V2 visual direction, page hierarchy, palette, typography and customer journey (recorded in `docs/ACCEPTED-BASELINE-V2.md`).
 - [ ] Replace provisional wordmark/artwork when final assets are supplied and approved.
 - [ ] Browser-check desktop, tablet and mobile layouts.
 - [ ] Keyboard and accessibility review in a real browser.
