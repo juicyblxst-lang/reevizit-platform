@@ -1,0 +1,125 @@
+# Paystack live-payment readiness — 8 December 2026
+
+## Executive decision
+
+**Do not enable real charges yet.** The application-side Paystack path has passed isolated tests and has additional live-mode safeguards, but the live database still has no double-entry ledger or Paystack invoice owner-confirmation queue, and the current historical payment rows cannot be classified as test versus live from stored data.
+
+No paid Supabase plan, paid staging branch, or paid backup product has been enabled. No production API environment variables, production secrets, live Paystack dashboard settings, live database schema, or live payment state have been changed.
+
+## Source-code snapshot
+
+Pre-transition snapshot: `78fdb9f3ceadc282c6268a40ac50160a892fb69c` on `feature/branding-catalogue`, documented in `docs/PAYSTACK-LIVE-TRANSITION-SNAPSHOT-2026-12-08.md`.
+
+Current feature branch at the time of this readiness review: `1f4a6a8bb69b38955484750f4ee5de4b77c5fc27`.
+
+The feature PR remains Draft, open and unmerged. The Render production API service remains on `main`; no production deployment was triggered by this work.
+
+## Finance and database assessment
+
+### What is well designed in the feature implementation
+
+- Currency-separated chart of accounts for NGN and USD, with USDT added as an independent third currency; no automatic cross-currency netting.
+- Debit/credit journals must balance within one currency before posting.
+- Posted journal entries and lines are immutable; corrections use reversing journals.
+- Journal posting uses a unique source/event key and transaction-scoped advisory lock.
+- Payment and successful-refund triggers post accounting entries.
+- Paystack receipts enter clearing accounts; settlements, fees and unmatched items have dedicated reconciliation workflows.
+- Manual payment/refund operations use idempotency keys and request fingerprints.
+- Underpayment, overpayment, duplicate, late and unmatched payment cases are represented as exceptions.
+- Successful invoice webhooks are queued for owner confirmation rather than immediately marking the invoice paid.
+- Isolated PostgreSQL tests cover accounting invariants, lifecycle cases, permissions, concurrency, schedules and Paystack owner confirmation.
+
+### What is not live yet
+
+The connected Supabase project currently has 29 Reevizit tables and the existing operational payment/invoice records, but these objects are absent:
+
+- `reevizit_accounts`
+- `reevizit_journal_entries`
+- `reevizit_journal_lines`
+- `reevizit_paystack_invoice_verifications`
+- `reevizit_inquiry_rate_limits`
+- `reevizit_paystack_settlements`
+
+Therefore the existing operational payment records are not yet posted to a live double-entry ledger. The tested accounting migrations are not installed in the live project.
+
+### Existing payment records and cutover issue
+
+A read-only aggregate query returned:
+
+- 14 Paystack payment records marked `confirmed`, all NGN, totalling ₦742,000.
+- 11 invoice payments totalling ₦679,600.
+- 3 consultation commitment payments totalling ₦62,400.
+- 14 Paystack `charge.success` event rows marked processed.
+- 11 invoices currently marked paid; 3 consultations paid and one consultation pending.
+
+The live schema does not persist the Paystack `domain` (test/live) on the historical payment, event or attempt rows. The payment-event table stores a payload hash, not the original event payload; the inspected attempt `provider_payload` values are empty. Thus these existing rows cannot be reliably classified as sandbox or real-money transactions from the database alone.
+
+Do not backfill them into the new ledger as real receipts without verifying their Paystack environment and settlement status. A cutover decision is required:
+- If all 14 are sandbox/test transactions, preserve them as legacy operational test records and begin accounting from an agreed live cutover date.
+- If any are real, reconcile each against Paystack settlement records and the bank statement before recording opening balances.
+
+The accounting foundation migration does not automatically backfill historical payment rows into journals. Opening balances and the ledger cutover date must be explicit and reconciled.
+
+### Database efficiency and security checks
+
+The live-vs-baseline definition comparison found:
+- 29/29 table names match.
+- All 331 baseline column definitions match, plus two live terms-acceptance columns.
+- 209/209 constraint definitions match.
+- 45/45 explicit index definitions match.
+- 11/11 trigger definitions match.
+- All 29 Reevizit tables have RLS enabled and no browser-role table grants; Reevizit is using the server/service-role access model.
+
+Supabase database checks completed with no critical findings. The shared project does have warnings:
+- `public.handle_new_user()` is a SECURITY DEFINER function executable by anon/authenticated.
+- `public.set_updated_at` has a mutable search_path.
+- 17 RLS initialization-plan performance warnings were reported on other shared-project tables.
+- Reevizit tables with RLS enabled and no policies are consistent with the current service-role-only design; do not add broad public policies.
+
+These shared-project warnings have not been changed because the database is shared with Known and AgentForge.
+
+## Paystack hardening implemented on the feature branch
+
+The feature API now enforces:
+
+1. Test mode remains the default.
+2. Live mode requires both `PAYSTACK_MODE=live` and a separate `PAYSTACK_LIVE_ENABLED=true` flag.
+3. Live mode requires an `sk_live_` secret key.
+4. Live mode requires a Paystack webhook signing secret.
+5. Live mode requires a fixed HTTPS callback URL whose origin is in `CORS_ALLOWED_ORIGINS`.
+6. Transaction verification checks the Paystack response domain against the configured environment.
+7. Webhook events must include a valid `domain` of `test` or `live`, and it must match the configured environment.
+8. Live mode accepts the modern timestamped `Paystack-Signature` header only; the deprecated `X-Paystack-Signature` fallback remains available only outside live mode.
+9. Signature verification uses the raw body and a five-minute timestamp tolerance.
+
+Paystack's current documentation recommends the modern `Paystack-Signature` header and marks `X-Paystack-Signature` deprecated. The webhook guide also describes delivery retries when the endpoint does not acknowledge with HTTP 200. See:
+- https://paystack.com/docs/v2/developer-tools/integration/webhooks
+- https://paystack.com/docs/payments/webhooks/
+
+## Verification evidence
+
+- GitHub Actions run #770 passed the full isolated database migration suite on the narrowed cron-grant change.
+- GitHub Actions run #772 passed after the strict Paystack domain check and live-mode callback gate.
+- GitHub Actions run #773 passed after live-mode enforcement of the modern timestamped webhook signature and the corresponding API tests.
+- The API tests, web build, public-build secret scan and isolated PostgreSQL database tests passed on the latest tested feature commit.
+
+The Render feature-preview service is configured for automatic deployment from `feature/branding-catalogue`; the latest code deployment was still in progress at the time this document was prepared. The production Render service `reevizit-api` is configured to deploy from `main` and currently has no Paystack environment-variable keys configured. Secret values were not read or exposed.
+
+## Next steps before real charges
+
+1. Confirm whether the 14 existing confirmed Paystack records are all sandbox/test transactions.
+2. Complete the agreed forward-only database migration batch on live Supabase, including the accounting engine and invoice owner-confirmation controls. No paid staging branch is required; the batch already passed in isolated PostgreSQL. The shared database is on the Free plan, so no managed staging branch has been created.
+3. Verify post-migration ledger invariants, account chart, sequence permissions, cron jobs, payment/refund triggers and owner-confirmation behavior in the live database.
+4. Record an explicit ledger cutover date and opening balances, or formally start at zero after confirming historical payments are sandbox-only.
+5. Configure the production Render service with live Paystack credentials through the Render Dashboard. Never paste secrets into GitHub or chat. Required variables: `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, `PAYSTACK_SECRET_KEY=sk_live_…`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL`, and a production allowlist containing that callback origin.
+6. Configure the live webhook in the Paystack Dashboard to `https://reevizit-api.onrender.com/api/v1/webhooks/paystack` and subscribe to the required charge/refund events. Keep the test and live dashboard environments distinct.
+7. Deploy the reviewed feature code to the production API only after the database and environment are ready. Run a low-value owner-controlled live transaction, verify it server-side, confirm the correct journal, then reconcile the Paystack settlement to the bank.
+8. Keep live refunds and owner confirmation manual until their live workflows are separately accepted.
+
+## Current status
+
+**Application-side Paystack safeguards: implemented and isolated-test passed.**  
+**Finance design: strong foundation, with live ledger cutover and historical payment classification still open.**  
+**Live Paystack: not enabled.**  
+**Production API: not changed.**  
+**Live Supabase: not changed.**
