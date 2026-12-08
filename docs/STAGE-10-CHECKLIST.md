@@ -16,7 +16,8 @@ The approved infrastructure direction and source-to-plan status mapping are main
 - [ ] Stage 9 requirements and exclusions recovered and approved.
 - [ ] Stage 1–8 scope and acceptance criteria reviewed by the owner.
 - [x] V2 public visual direction and customer journey accepted by the owner; see `docs/ACCEPTED-BASELINE-V2.md`.
-- [x] Owner-supplied wordmark and symbol favicon are integrated in source; official orange `#FF912A` is applied across the website accent system.\n- [ ] Verify final brand rendering in the deployed Preview across desktop/mobile; approve service copy, catalogue/package definitions and commercial terms.
+- [x] Owner-supplied wordmark and symbol favicon are integrated in source; official orange `#FF912A` is applied across the website accent system.
+- [ ] Verify final brand rendering in the deployed Preview across desktop/mobile; approve service copy, catalogue/package definitions and commercial terms.
 - [ ] No unresolved high-severity customer journey defects.
 
 ### 2. Source and database integrity
@@ -89,7 +90,7 @@ The approved infrastructure direction and source-to-plan status mapping are main
 - USDT token-level precision is unsupported by the current two-decimal amount model.
 - Vercel preview for the current feature head is not verified; an earlier preview exists.
 - Deployed end-to-end customer and admin workflows are not verified.
-- Final service/package content, commercial approval and final brand assets remain outstanding. The V2 visual baseline itself is accepted.
+- Owner-supplied wordmark, symbol favicon and official orange `#FF912A` are integrated in source; deployed Preview appearance still needs browser acceptance. Final service/package content and commercial approval remain outstanding. The V2 visual baseline itself is accepted.
 
 ## Completion rule
 Every gate must be backed by a test result, deployment observation, reviewed artifact or explicit owner approval. Mark each sub-item only when evidence exists. A release must never be inferred from a green CI run.
