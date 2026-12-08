@@ -8,6 +8,8 @@ do $$
 declare
   v_source uuid:=gen_random_uuid();
   v_posted jsonb;
+  v_retry jsonb;
+  v_conflict boolean:=false;
   v_entry_id uuid;
   v_reversal jsonb;
   v_balance numeric(20,2);
@@ -33,6 +35,73 @@ begin
     ),now(),null,'{"test":true}'::jsonb
   );
   v_entry_id:=(v_posted->'entry'->>'id')::uuid;
+
+  -- Exact retry must reuse the original journal.
+  v_retry:=public.reevizit_post_journal(
+    'accounting_test',v_source,'balanced_test','Accounting invariant test','NGN',
+    jsonb_build_array(
+      jsonb_build_object('account_code','1000','debit',1250,'credit',0,'memo','test debit'),
+      jsonb_build_object('account_code','4000','debit',0,'credit',1250,'memo','test credit')
+    ),now(),null,'{"test":true}'::jsonb
+  );
+  if coalesce((v_retry->>'reused')::boolean,false) is not true
+    or (v_retry->'entry'->>'id')::uuid<>v_entry_id then
+    raise exception 'Exact journal retry did not reuse the original entry';
+  end if;
+
+  -- Same source/event with different accounting payload must fail closed.
+  begin
+    perform public.reevizit_post_journal(
+      'accounting_test',v_source,'balanced_test','Accounting invariant test','NGN',
+      jsonb_build_array(
+        jsonb_build_object('account_code','1000','debit',1250,'credit',0,'memo','changed memo'),
+        jsonb_build_object('account_code','4000','debit',0,'credit',1250,'memo','test credit')
+      ),now(),null,'{"test":true}'::jsonb
+    );
+  exception when unique_violation then
+    v_conflict:=true;
+  end;
+  if not v_conflict then
+    raise exception 'Conflicting journal retry was silently accepted';
+  end if;
+
+  -- Null source IDs still deduplicate by source_type/source_event.
+  v_retry:=public.reevizit_post_journal(
+    'accounting_null_source_test',null,'balanced_test','Null-source idempotency test','NGN',
+    jsonb_build_array(
+      jsonb_build_object('account_code','1000','debit',1250,'credit',0,'memo','test debit'),
+      jsonb_build_object('account_code','4000','debit',0,'credit',1250,'memo','test credit')
+    ),now(),null,'{"test":true}'::jsonb
+  );
+  if coalesce((v_retry->>'reused')::boolean,false) then
+    raise exception 'Unexpected first null-source journal was reused';
+  end if;
+  v_retry:=public.reevizit_post_journal(
+    'accounting_null_source_test',null,'balanced_test','Null-source idempotency test','NGN',
+    jsonb_build_array(
+      jsonb_build_object('account_code','1000','debit',1250,'credit',0,'memo','test debit'),
+      jsonb_build_object('account_code','4000','debit',0,'credit',1250,'memo','test credit')
+    ),now(),null,'{"test":true}'::jsonb
+  );
+  if coalesce((v_retry->>'reused')::boolean,false) is not true then
+    raise exception 'Null-source exact retry did not reuse the original entry';
+  end if;
+
+  v_conflict:=false;
+  begin
+    perform public.reevizit_post_journal(
+      'accounting_null_source_test',null,'balanced_test','Null-source idempotency test','NGN',
+      jsonb_build_array(
+        jsonb_build_object('account_code','1000','debit',1250,'credit',0,'memo','changed memo'),
+        jsonb_build_object('account_code','4000','debit',0,'credit',1250,'memo','test credit')
+      ),now(),null,'{"test":true}'::jsonb
+    );
+  exception when unique_violation then
+    v_conflict:=true;
+  end;
+  if not v_conflict then
+    raise exception 'Conflicting null-source journal retry was silently accepted';
+  end if;
   if (v_posted->>'debits')::numeric<>(v_posted->>'credits')::numeric then
     raise exception 'Balanced journal totals differ';
   end if;
