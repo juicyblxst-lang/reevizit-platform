@@ -197,3 +197,8 @@ This is isolated CI evidence, not a live migration or a production release.
 The current live database still has no Reevizit chart-of-accounts or journal tables. The 14 confirmed legacy Paystack payments, their 14 payment events and 14 receipts remain present; the confirmed NGN payment total remains ₦742,000. Those 14 payments remain owner-confirmed sandbox transactions and must not be backfilled into the new ledger.
 
 No accounting migration from the candidate batch was applied by this execution. The full logical backup and isolated restore verification remain outstanding. Keep live DDL closed until that backup is produced and verified.
+
+
+### Latest verification after Paystack callback hardening
+
+GitHub Actions run **#840** also passed both validation and database jobs on code commit `1e67cf509122721237a9c670a481e73265100c32`. The API test suite now covers Paystack pending, failed, abandoned, reversed and unknown verification states. The full PostgreSQL 17 migration suite again passed, including the single-writer settlement journal invariant and the complete financial lifecycle. Live DDL remains gated only by the verified full backup/restore requirement and the pre-apply live-state reconciliation.
