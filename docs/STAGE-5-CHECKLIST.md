@@ -8,6 +8,30 @@
 - Production Render API and feature-preview Render API services both exist.
 - Do not treat historical infrastructure observations as proof that current secrets, deployment commits or runtime behavior are valid; re-verify before release.
 
+## Infrastructure architecture and operations
+
+The detailed mapping of the owner-supplied infrastructure plan to repository evidence is maintained in [Infrastructure Plan and Audit — 8 December 2026](INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md). This section records the checklist-level decisions and gates; it does not create a new architecture or override the owner decision register.
+
+### Architecture baseline
+- [x] Vercel is the web-hosting target; Render runs the Node.js API; Supabase provides PostgreSQL, Auth and private Storage; Paystack is the payment provider; GitHub is source control and CI.
+- [x] The web app routes same-origin `/api/v1/*` requests through `REEVIZIT_API_BASE_URL` (`apps/web/next.config.ts`).
+- [x] API-side Supabase service-role and Paystack credentials are read by server config only (`apps/api/src/config.js`); Paystack mode/key prefix is checked and defaults to test.
+- [x] GitHub Actions feature CI validates API syntax/tests, Next.js build, public build-secret scan and isolated PostgreSQL 17/pg_cron migrations/tests.
+- [x] Feature branch Vercel Git auto-deployment is disabled in `vercel.json`; feature Preview is manually triggered while GitHub Actions CI remains enabled.
+- [ ] Verify exact deployed Vercel/Render commit and API rewrite target for Production and Preview before release.
+- [ ] Verify Preview and Production use separate Supabase databases and environment-specific credentials. Two Render services are documented, but a separate staging database is not established by repository evidence.
+- [ ] Verify live Vercel, Render and Supabase plan/billing states in provider dashboards. The supplied plan's $20/$7/$25 amounts are estimates, not verified invoices or authorization to upgrade.
+- [ ] Verify ownership, DNS, HTTPS, renewal and registrar control for preferred `reevizit.co`; the documented production URL remains `reevizit.vercel.app` until verified.
+
+### Operations and recovery
+- [ ] Implement independent encrypted database backups using owner-approved retention: daily 30 days and monthly 12 months. The 30-day-only target in the supplied plan does not supersede the longer owner decision.
+- [ ] Test restoration into an isolated target and obtain explicit owner approval before any restore that could overwrite live data.
+- [ ] Define free-platform health checks and owner-only critical alerts for web/API/database/payment/webhook/reconciliation/backup/resource failures.
+- [ ] Document and verify Vercel/Render rollback and database forward-repair procedures.
+- [ ] Add a committed npm workspace lockfile and use `npm ci` in CI after a separate dependency-reproducibility change is reviewed.
+- [ ] Select an email provider only if a specific approved transactional/admin email use case requires it; do not introduce automatic inquiry emails or replace the manual WhatsApp operating model.
+- [ ] Keep Cloudflare R2 as an unevaluated backup-storage candidate, not a selected provider; no paid service is authorized by this plan.
+
 ## Implemented in feature branch
 - [x] Namespaced Reevizit data model for catalogue, packages, inquiries, selected-service snapshots, activity and audit records.
 - [x] API server uses server-only Supabase service-role credentials for database access.
