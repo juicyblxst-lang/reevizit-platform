@@ -66,3 +66,21 @@ The December 7 accounting and inquiry-rate-limit migrations were applied only in
 
 ## Completion gate
 The database foundation and API integration are implemented and CI-checked. Stage 5 is not operationally signed off until the migration-history issue is safely resolved, deployed API connectivity and inquiry persistence are verified, and admin session operations are tested with the owner account.
+
+
+## Migration provenance repair — fresh execution update (8 December 2026)
+
+- [x] Re-read the live migration ledger and confirmed 47 total rows: 43 Reevizit and 4 other-application rows, latest Reevizit version `20261208090607`.
+- [x] Re-read the live Reevizit object inventory: 29 tables, 462 columns, 209 constraints, 91 indexes, 44 routines and 11 non-internal triggers.
+- [x] Confirmed all 29 Reevizit tables have RLS enabled; the live Reevizit policy count is zero and inspected table grants are limited to `postgres` and `service_role`.
+- [x] Confirmed live absence of the inquiry rate-limit table/RPC, Paystack invoice owner-confirmation table/RPC and pg_cron extension.
+- [x] Confirmed feature CI run #758 passed on feature head `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd`.
+- [ ] Recover or explicitly retain as unresolved the original 24 historical SQL source gaps; do not fabricate source files.
+- [ ] Resolve the unexplained live migration record `20261208090508` / `fix_generated_invoice_total_checkout`; no exact source file exists in the feature branch.
+- [ ] Complete full definition-level manifest comparison: constraints, indexes, routine definitions/overloads/owners/security/search paths/execute grants, triggers, table/default grants, extensions, scheduled jobs, storage objects and relevant types.
+- [ ] Establish an isolated staging database. A Supabase branch quote is US$0.01344/hour; no branch was created and no recurring cost was incurred.
+- [ ] Confirm a restorable backup/PITR recovery point and test restore before live DDL.
+- [ ] Prepare and review the exact forward-only payment/accounting migration batch, including pg_cron prerequisites and pre/postconditions.
+- [ ] Apply approved forward migrations only after isolated staging and explicit owner authorization; never rewrite the historical migration ledger.
+
+The selected repair method is **preserve historical rows + establish a verified current-state baseline + apply reviewed forward-only migrations**. It is not a reconstruction of missing historical SQL. No live DDL or data was changed in this execution pass.
