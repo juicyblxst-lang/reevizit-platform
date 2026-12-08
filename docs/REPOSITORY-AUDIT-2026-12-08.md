@@ -48,7 +48,7 @@ The repository includes:
 - Isolated PostgreSQL tests for accounting invariants, financial lifecycle, audit atomicity, private project-note access, reference-sequence permissions, concurrent document numbering and quote revisions, expiry schedules, inquiry rate limits and Paystack owner-confirmation behavior.
 - A public-build scan for recognizable provider/database secrets in generated browser assets.
 
-Reevizit CI and general CI passed on the accepted V2 code head before the documentation-only audit updates (runs #697/#698). The CI workflow was then extended to apply the December 8 forward-repair migration in isolated PostgreSQL; run #707 was in progress at the time of this report. Do not call that additional migration step verified until the run completes successfully.
+Reevizit CI and general CI passed on the accepted V2 code head before the documentation-only audit updates (runs #697/#698). The CI workflow was extended to apply the December 8 forward-repair migration in isolated PostgreSQL. Reevizit run #707 and PR run #708 both completed successfully; general PR CI run #434 also passed on workflow commit `924fae9c08c5374020d28d9f1c90907dd21e6b09`. Both API/web validation and the database job passed, including the new December 8 forward-repair step. A subsequent documentation-only head (`c9f8ad647e54f10823d8998ca4796f381da20c3c`) has Reevizit run #717 and general CI run #439 in progress at the time of this update.
 
 ## Findings and remaining work
 
@@ -89,7 +89,7 @@ Manual browser acceptance is still required for all public routes, catalogue sel
 
 ### Medium — CI coverage gap corrected; pending run
 
-The previous database CI applied `20261207*.sql` only, excluding the live checkout repair migration `20261208090607*.sql`. The workflow now applies `20261208*.sql` after the December 7 migrations. The first run exercising this change (#707) must pass before it is marked verified.
+The previous database CI applied `20261207*.sql` only, excluding the live checkout repair migration `20261208090607*.sql`. The workflow now applies `20261208*.sql` after the December 7 migrations. This change passed in Reevizit run #707 and PR run #708, with general CI #434 also successful on the same workflow commit.
 
 ### Medium — dependency reproducibility
 
