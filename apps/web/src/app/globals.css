@@ -1807,3 +1807,29 @@ body:has(.site-shell)::before {
   font-size:12px;
   line-height:1.5;
 }
+
+
+/* Accepted Reevizit wordmark assets — shared navigation and footer */
+.site-shell .brand {
+  gap: 0;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+
+.site-shell .brand-wordmark {
+  display: block;
+  width: clamp(112px, 12vw, 142px);
+  height: auto;
+  max-height: 30px;
+  object-fit: contain;
+}
+
+.site-shell .footer-brand .brand-wordmark {
+  width: 128px;
+  max-height: 27px;
+}
+
+@media (max-width: 520px) {
+  .site-shell .brand-wordmark { width: 116px; max-height: 25px; }
+  .site-shell .footer-brand .brand-wordmark { width: 116px; max-height: 25px; }
+}
