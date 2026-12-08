@@ -14,7 +14,6 @@ export default function HomePage() {
       <main id="main-content">
         <section className="rv-hero rv-hero-minimal" aria-labelledby="rv-hero-title">
           <div className="rv-hero-copy">
-            <p className="eyebrow">REEVIZIT / DESIGN &amp; TECHNOLOGY</p>
             <h1 id="rv-hero-title">Creative work.<br /><em>Engineered well.</em></h1>
             <p className="rv-hero-intro">We build brands, digital experiences and technology that move businesses forward.</p>
             <div className="hero-actions">
