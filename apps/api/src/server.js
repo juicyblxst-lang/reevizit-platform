@@ -577,7 +577,7 @@ async function handlePublicRequest(request, response, url) {
       return true;
     }
     if (transactionStatus === "reversed") {
-      sendJson(response, 409, { status: "review_required", error: { code: "PAYMENT_REVERSED_REVIEW_REQUIRED", message: "Paystack reports this transaction as reversed. Reevizit must review it before changing the payment record." } });
+      sendJson(response, 200, { status: "review_required", message: "Paystack reports this transaction as reversed. Reevizit must review it before changing the payment record." });
       return true;
     }
     if (transactionStatus === "unknown") {
