@@ -36,6 +36,14 @@ export function verifyPaystackSignature(rawBody, headers, options = {}) {
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 }
 
+export function classifyPaystackTransactionStatus(status) {
+  if (status === "success") return "success";
+  if (status === "failed" || status === "abandoned") return "failed";
+  if (["ongoing", "pending", "processing", "queued"].includes(status)) return "pending";
+  if (status === "reversed") return "reversed";
+  return "unknown";
+}
+
 export function parsePaystackChargeEvent(event) {
   if (!event || typeof event !== "object" || !["charge.success", "charge.failed"].includes(event.event)) return null;
   const data = event.data;
