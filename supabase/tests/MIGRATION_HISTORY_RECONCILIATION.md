@@ -211,3 +211,48 @@ The connected project currently has no Supabase development branches. A fresh Su
 ### Current payment-readiness implication
 
 The database is **not ready for live Paystack settlement**. The owner-confirmation migration, accounting/reconciliation migrations, manual refund controls and related forward changes remain unapplied to the live database. A green isolated CI run is necessary evidence, not production schema equivalence or production authorization.
+
+
+## Update — 8 December 2026, full definition-level baseline comparison
+
+**Feature head at start of comparison:** `4133a8aa3cef3c940dcc54d3d7cc00f47871a72c`  
+**Live project:** `dddrsrplpvkncndpvxsn`, PostgreSQL 17.6.1  
+**Latest CI at that head:** run #764 passed.
+
+The schema-only fixture `supabase/tests/fixtures/reevizit_schema_baseline.sql` was compared with the live PostgreSQL catalog at definition level for table columns, constraints, explicit indexes and triggers:
+
+- 29/29 Reevizit table names match.
+- All 331 baseline column definitions match. The live schema has exactly two additional columns on `reevizit_payment_attempts`: `commitment_terms_version` and `commitment_terms_accepted_at`.
+- All 209 constraint names and definitions match.
+- All 45 explicit non-constraint index names and definitions match. The live total of 91 indexes also includes 46 indexes backing primary-key/unique constraints.
+- All 11 non-internal trigger names and definitions match.
+- All 29 Reevizit tables have RLS enabled; there are zero Reevizit policies.
+- There are 44 Reevizit routines live. The 43 routines whose signatures remain unchanged have bodies matching the fixture. The remaining routine is the expected replacement of the six-argument consultation checkout with the eight-argument terms-acceptance version.
+- The live checkout routine no longer inserts into generated `reevizit_invoices.total`; the database computes the generated total.
+
+The live routine inventory is owned by `postgres`, uses an empty search_path configuration, and inspected execute grants are limited to `postgres` and `service_role`. The three Reevizit reference sequences still grant USAGE to `anon` and `authenticated`; the pending `20261207125000_restrict_reevizit_reference_sequence_privileges.sql` migration is the intended scoped correction. Do not alter schema-wide default privileges.
+
+### 20261208090508 disposition
+
+The live ledger contains both `20261206165223` and `20261208090508` under the name `fix_generated_invoice_total_checkout`. Neither timestamped SQL source file is present on the current feature branch or `main`; the available GitHub path-history query returned no recoverable commit for the old timestamped path.
+
+The current generated-total behavior is repaired and verified by the tracked, live-applied `20261208090607_fix_consultation_invoice_generated_total.sql`. Therefore classify `20261208090508` as **historical source unrecovered; runtime defect superseded by the verified 20261208090607 repair**. Preserve the ledger row, do not invent its source, do not replay it, and do not claim provenance has been recovered.
+
+### Prepared forward-only batch
+
+A new execution plan, `docs/LIVE-SUPABASE-FORWARD-REPAIR-BATCH-2026-12-08.md`, enumerates the 32 tracked December 7 migrations absent from the live ledger, in timestamp order. It explicitly excludes:
+
+- `20261207118000`, already applied live as `20261208084137`;
+- `20261208090607`, already applied live;
+- `20261208090508`, whose source is unrecovered;
+- historical migrations and timestamp-renamed counterparts.
+
+The CI workflow restored the schema-only fixture into isolated PostgreSQL 17 with pg_cron, applied the December 7 and December 8 migration files in order, and ran accounting, scheduling, permission, concurrency, audit atomicity, inquiry-rate-limit and Paystack owner-confirmation tests. Run #764 passed on commit `4133a8a`. The subsequent narrowing of the cron schema grant is a code change after that run and requires a fresh CI pass.
+
+### Live apply remains blocked
+
+The Supabase organization is on the Free plan. Supabase's current backup guidance states that automatic daily backups are provided on Pro, Team and Enterprise plans; Free projects should maintain their own logical exports. No full shared-database logical backup or restore test was verified in this task. The schema-only fixture is not a backup. Do not apply the candidate batch to the shared live project until a full backup including other applications is created and its restore is verified.
+
+The pg_cron extension is absent live. Installing it is a shared project-level infrastructure change required by the daily accounting and quote-expiry schedules. The broad grant on all tables in the shared `cron` schema was removed from the feature migration; only schema USAGE for `postgres` remains.
+
+**No live DDL, data, migration-ledger, extension, settings, secrets or payment state was changed during this comparison.**
