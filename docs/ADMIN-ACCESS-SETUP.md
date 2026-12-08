@@ -9,7 +9,7 @@ This is the deployment handoff for the Stage 6 admin workspace. Never commit sec
 - Production Render environment variable names currently include `CORS_ALLOWED_ORIGINS`, `NODE_ENV`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_URL`.
 - Preview Render environment variable names additionally include `PAYSTACK_CALLBACK_URL`, `PAYSTACK_MODE` and `PAYSTACK_SECRET_KEY`.
 - Only variable names were inspected. Secret values, correctness, expiry and provider account readiness have not been verified.
-- The Vercel project exists, but deployment/preview verification is currently blocked by the reported build-rate limit.
+- Production and preview API routing were verified in the 8 December execution record. Current preview deployment commit must still be checked in Vercel before treating it as current.
 
 ## Render API environment
 Required server-side values:
@@ -28,12 +28,12 @@ The production service currently does not list the Paystack variables above. Do 
 - `REEVIZIT_API_BASE_URL`: server-side base URL of the matching Reevizit API service, without a trailing slash. The Next.js rewrite proxies same-origin `/api/v1/*` requests to this service.
 - Confirm the production value targets the production API and the feature preview value targets the feature API. Vercel access is currently rate-limited; verify when available.
 
-## Create the first administrator
-1. Use Authentication → Users in the confirmed Reevizit Supabase project.
-2. Invite/create the owner's account using a real owner-controlled email address. Do not create a fabricated user or password.
-3. Set trusted app metadata `role=admin` (or `roles` containing `admin`). Never use user-editable metadata for authorization.
-4. Require a strong unique password and enable MFA when supported.
-5. Verify sign-in at `/admin`; a user without the trusted admin claim must receive 403 and no admin session cookie.
+## Owner administrator — current status
+- The owner's Auth account already exists and was previously read-only verified as email-confirmed. Do not create a duplicate account or send another invitation.
+- The owner later reported setting the trusted admin role, but the current repository evidence does not include a fresh successful login and protected API test.
+- Verify the active Auth project is the intended Reevizit project, then confirm `app_metadata.role=admin` (or `app_metadata.roles` containing `admin`) through the supported Supabase Auth Admin/dashboard path.
+- Never use editable `user_metadata` for authorization and do not mutate `auth.users` directly with SQL.
+- Verify sign-in at `/admin`, session refresh, logout and a protected admin API operation. A non-admin must receive 403 and no admin session cookie.
 
 ## Security notes
 - The API verifies the Supabase user through Auth on admin session checks and trusts only `app_metadata`.
@@ -46,7 +46,7 @@ The production service currently does not list the Paystack variables above. Do 
 ## Still pending
 - [ ] Verify secret values/configuration in Render without exposing them in chat.
 - [x] Verified Vercel feature-branch preview variable is scoped to `feature/branding-catalogue` and points to `https://reevizit-api-catalogue-preview.onrender.com`.
-- [ ] Production `REEVIZIT_API_BASE_URL` exists but is encrypted; its actual destination could not be verified without revealing/decrypting its value. Confirm in Vercel project settings that it points to `https://reevizit-api.onrender.com`.
-- [ ] Create the first real administrator and assign trusted app metadata.
+- [x] Execution record confirms production `REEVIZIT_API_BASE_URL` resolves to `https://reevizit-api.onrender.com` and the branch-scoped preview variable resolves to `https://reevizit-api-catalogue-preview.onrender.com`. Re-verify if environment settings change.
+- [ ] Verify the existing owner's trusted admin claim and complete fresh deployed login/protected API tests.
 - [ ] End-to-end sign-in, refresh, logout, inquiry, catalogue and protected admin operation tests.
 - [ ] Verify rate limiting and security behavior against the deployed services.
