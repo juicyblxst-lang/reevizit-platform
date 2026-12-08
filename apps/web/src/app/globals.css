@@ -1680,3 +1680,68 @@ body:has(.site-shell)::before {
 @media (max-width:680px) {
   .site-shell .rv-discipline-arrow { right:20px; bottom:20px; }
 }
+
+
+/* Checkout consent is portalled to document.body so it is never trapped by
+   page stacking contexts or animated/filtered ancestors. */
+.consent-backdrop {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  background:rgba(0,0,0,.76);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.consent-backdrop .consent-dialog {
+  width:min(100%,520px);
+  max-height:calc(100dvh - 48px);
+  overflow-y:auto;
+  padding:clamp(24px,4vw,38px);
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:20px;
+  color:#F3F3F0;
+  background:radial-gradient(circle at 100% 0%,rgba(196,123,90,.1),transparent 42%),rgba(32,27,32,.96);
+  box-shadow:0 30px 100px rgba(0,0,0,.56),inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter:blur(28px) saturate(140%);
+  -webkit-backdrop-filter:blur(28px) saturate(140%);
+}
+@media (max-width:680px) {
+  .consent-backdrop {
+    display:grid;
+    place-items:center;
+    padding:16px 14px calc(16px + env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .consent-backdrop .consent-dialog {
+    width:min(100%,480px);
+    max-width:480px;
+    max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));
+    margin:auto;
+    padding:22px 19px;
+    border-radius:20px;
+  }
+  .consent-backdrop .consent-actions {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:stretch;
+    gap:10px;
+  }
+  .consent-backdrop .consent-actions .button {
+    display:flex;
+    width:100%;
+    min-width:0;
+    min-height:48px;
+    justify-content:center;
+    align-items:center;
+    padding:10px 12px;
+    text-align:center;
+    white-space:normal;
+  }
+}
+@media (max-width:380px) {
+  .consent-backdrop .consent-actions { grid-template-columns:1fr; }
+}
