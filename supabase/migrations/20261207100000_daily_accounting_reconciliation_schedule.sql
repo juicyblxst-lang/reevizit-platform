@@ -4,7 +4,6 @@
 create extension if not exists pg_cron with schema pg_catalog;
 
 grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
 
 create table if not exists public.reevizit_accounting_reconciliation_runs (
   id uuid primary key default gen_random_uuid(),
