@@ -20,6 +20,7 @@ export function readConfig(env = process.env) {
   const allowedOrigins = (env.CORS_ALLOWED_ORIGINS ?? "http://localhost:3000")
     .split(",").map((origin) => origin.trim()).filter(Boolean);
   const paystackCallbackUrl = env.PAYSTACK_CALLBACK_URL ?? "";
+  const paystackWebhookSecret = (env.PAYSTACK_WEBHOOK_SECRET ?? "").trim();
   const paystackLiveEnabled = env.PAYSTACK_LIVE_ENABLED === "true";
 
   // Live payments require two independent opt-ins and a fixed HTTPS callback
@@ -31,7 +32,7 @@ export function readConfig(env = process.env) {
     if (!paystackSecretKey || !paystackSecretKey.startsWith("sk_live_")) {
       throw new Error("Live Paystack mode requires a valid live secret key.");
     }
-    if (!(env.PAYSTACK_WEBHOOK_SECRET ?? "")) {
+    if (!paystackWebhookSecret) {
       throw new Error("Live Paystack mode requires PAYSTACK_WEBHOOK_SECRET for modern webhook signatures.");
     }
     let callback;
@@ -57,7 +58,7 @@ export function readConfig(env = process.env) {
     supabaseAnonKey: env.SUPABASE_ANON_KEY ?? "",
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
     paystackSecretKey,
-    paystackWebhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? "",
+    paystackWebhookSecret,
     paystackCallbackUrl,
     paystackMode,
     paystackLiveEnabled,
