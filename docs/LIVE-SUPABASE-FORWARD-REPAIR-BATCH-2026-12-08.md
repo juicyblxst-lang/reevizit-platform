@@ -144,3 +144,14 @@ Captured read-only on 8 December 2026 before any candidate live migration. These
 | `reevizit_quotes` | 0 | `reevizit_receipts` | 14 |
 | `reevizit_refunds` | 0 | | |
 
+
+
+## 8 December follow-up — idempotency hardening and backup gate
+
+- Added candidate migration `20261208093000_harden_journal_idempotency.sql` as migration 33, to run after the original 32-migration batch.
+- It wraps the existing journal-posting implementation and checks the full semantic retry payload (description, currency, metadata, ordered account/debit/credit/memo lines) before reusing an existing source/event journal. A changed payload raises a unique-violation conflict. Null source IDs are serialized and deduplicated by source type/event instead of bypassing the existing partial unique index.
+- The previous implementation is retained as a private internal function; the service-role public entry point performs the conflict check. No historical posted journal is rewritten.
+- Added regression assertions to `supabase/tests/accounting_invariants.sql` for exact retries, conflicting retries, and null-source retries; also added standalone `supabase/tests/journal_idempotency.sql`.
+- The 33-migration batch has **not** been applied to live Supabase. The idempotency migration is feature-branch source only until backup/restore verification is complete.
+- The available Supabase connector has no logical export/download or restore action, and no database connection credential is available in this execution. Added `docs/SHARED-SUPABASE-LOGICAL-BACKUP-RUNBOOK-2026-12-08.md` for a free client-side PostgreSQL 17 custom-format dump and isolated restore verification. The backup has **not** been obtained or verified.
+- Therefore the live DDL gate remains closed. Do not apply any of the 33 migrations until the full shared-database dump is supplied and the isolated restore evidence passes.
