@@ -115,3 +115,15 @@ This proves the incremental December 7 migrations can be applied to the observed
 Do not manually insert/update `supabase_migrations.schema_migrations` rows, do not replay the branch's timestamp-renamed files against production, and do not run `db push` against the live project as a shortcut.
 
 Last verified against the connected project and feature branch: 2026-12-07.
+
+
+## Update — 8 December 2026
+
+The historical mismatch described above remains unresolved. Two specifically scoped forward repairs have since been applied to the connected shared Supabase project and must be treated as explicit exceptions, not as evidence that the historical migration ledger has been reconciled:
+
+1. `20261207118000_record_consultation_terms_acceptance.sql` was applied and recorded by Supabase as `20261208084137` / `record_consultation_terms_acceptance`. The eight-argument public consultation checkout RPC and terms-acceptance columns/grants were verified.
+2. `20261208090607_fix_consultation_invoice_generated_total.sql` was applied to repair the checkout RPC's attempt to insert into the generated `reevizit_invoices.total` column. The updated RPC was exercised inside a transaction and rolled back; no persistent test consultation or payment was created.
+
+The current feature branch also contains the source file for the second repair. CI previously applied only `20261207*.sql`; the workflow has now been updated to apply `20261208*.sql` after the December 7 sequence in isolated PostgreSQL. The first CI run exercising that new step is pending as of this update.
+
+Do not infer that the remaining historical Stage 7/8/9 source gaps, the inquiry-rate-limit migration or the December 7 accounting migrations have been applied live. Do not run a blind migration push or manipulate Supabase migration history.
