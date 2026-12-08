@@ -2026,7 +2026,11 @@ const server = createServer(async (request, response) => {
         sendJson(response, 503, { error: { code: "PAYSTACK_WEBHOOK_NOT_CONFIGURED", message: "Payment webhook verification is not configured." } }); return;
       }
       const rawBody = await readRawBody(request);
-      if (!verifyPaystackSignature(rawBody, request.headers, { webhookSecret: config.paystackWebhookSecret, secretKey: config.paystackSecretKey })) {
+      if (!verifyPaystackSignature(rawBody, request.headers, {
+        webhookSecret: config.paystackWebhookSecret,
+        secretKey: config.paystackSecretKey,
+        requireModern: config.paystackMode === "live",
+      })) {
         sendJson(response, 401, { error: { code: "INVALID_WEBHOOK_SIGNATURE", message: "Webhook signature verification failed." } }); return;
       }
       let event;
