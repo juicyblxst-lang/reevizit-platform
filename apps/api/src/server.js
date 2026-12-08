@@ -567,7 +567,7 @@ async function handlePublicRequest(request, response, url) {
     const data = payload.data;
     const transactionId = String(data.id ?? "");
     const amountKobo = Number(data.amount);
-    if (!transactionId || !Number.isSafeInteger(amountKobo) || amountKobo <= 0 || data.currency !== "NGN" || data.reference !== reference) {
+    if (!transactionId || !Number.isSafeInteger(amountKobo) || amountKobo <= 0 || data.currency !== "NGN" || data.domain !== config.paystackMode || data.reference !== reference) {
       sendJson(response, 422, { error: { code: "PAYMENT_VERIFICATION_INVALID", message: "The payment details did not match this checkout." } });
       return true;
     }
@@ -2067,6 +2067,9 @@ const server = createServer(async (request, response) => {
           sendJson(response, 200, { received: true, ignored: true }); return;
         }
         sendJson(response, 400, { error: { code: "INVALID_PAYMENT_EVENT", message: "Payment event is malformed or uses an unsupported currency." } }); return;
+      }
+      if (parsedEvent.domain !== config.paystackMode) {
+        sendJson(response, 400, { error: { code: "PAYMENT_ENVIRONMENT_MISMATCH", message: "The payment event belongs to a different Paystack environment." } }); return;
       }
       const reference = parsedEvent.reference;
       const transactionId = parsedEvent.transactionId;
