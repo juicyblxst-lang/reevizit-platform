@@ -6,11 +6,16 @@ import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.
 import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
 import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
 import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-settlements.js";
+import { parseCbnUsdNgnCentralRate } from "./cbn-rates.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INQUIRY_RATE_MAX = 5;
+let cbnFxRefreshPromise = null;
+let cbnFxRefreshLastAttemptAt = 0;
+const CBN_FX_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const CBN_FX_MAX_AGE_MS = 36 * 60 * 60 * 1000;
 
 function mapCatalogueService(row, packages = []) {
   return {
@@ -258,6 +263,53 @@ async function databaseWrite(path, method, body) {
   return payload;
 }
 
+async function getCurrentPublicFxRate() {
+  const result = await databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at,is_admin_override&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1");
+  const current = result.data[0] ?? null;
+  const now = Date.now();
+  const currentObservedAt = current?.observed_at ? Date.parse(current.observed_at) : NaN;
+  const currentFresh = Number.isFinite(currentObservedAt) &&
+    now - currentObservedAt >= 0 && now - currentObservedAt <= CBN_FX_MAX_AGE_MS &&
+    Number(current.rate) > 0;
+  const toPublicRate = (row) => row ? ({
+    baseCurrency: row.base_currency, quoteCurrency: row.quote_currency,
+    rate: Number(row.rate), source: row.source, observedAt: row.observed_at,
+  }) : null;
+
+  if (current?.is_admin_override) return currentFresh ? toPublicRate(current) : null;
+  if (currentFresh && now - cbnFxRefreshLastAttemptAt < CBN_FX_REFRESH_INTERVAL_MS) return toPublicRate(current);
+  if (cbnFxRefreshPromise) return cbnFxRefreshPromise;
+  if (now - cbnFxRefreshLastAttemptAt < CBN_FX_REFRESH_INTERVAL_MS) return currentFresh ? toPublicRate(current) : null;
+
+  cbnFxRefreshLastAttemptAt = now;
+  cbnFxRefreshPromise = (async () => {
+    try {
+      const response = await fetch("https://www.cbn.gov.ng/api/GetAllExchangeRates?format=json", {
+        headers: { accept: "application/json", "user-agent": "Reevizit/1.0" },
+        cache: "no-store", signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw new Error("CBN exchange-rate feed is unavailable.");
+      const published = parseCbnUsdNgnCentralRate(await response.json());
+      if (!published) throw new Error("CBN exchange-rate feed did not contain a valid USD central rate.");
+      const existingDate = String(current?.source ?? "").match(/published (\d{4}-\d{2}-\d{2})/i)?.[1] ?? null;
+      if (existingDate && published.rateDate < existingDate) return currentFresh ? toPublicRate(current) : null;
+
+      const observedAt = new Date().toISOString();
+      const source = "Central Bank of Nigeria official USD/NGN central reference rate (published " + published.rateDate + ")";
+      await databaseWrite("reevizit_exchange_rates", "POST", {
+        base_currency: "USD", quote_currency: "NGN", rate: published.rate,
+        source, observed_at: observedAt, is_admin_override: false,
+      });
+      return { baseCurrency: "USD", quoteCurrency: "NGN", rate: published.rate, source, observedAt };
+    } catch {
+      return currentFresh ? toPublicRate(current) : null;
+    } finally {
+      cbnFxRefreshPromise = null;
+    }
+  })();
+  return cbnFxRefreshPromise;
+}
+
 async function databaseUpsert(path, conflictColumn, body) {
   const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}?on_conflict=${encodeURIComponent(conflictColumn)}`, {
     method: "POST",
@@ -346,23 +398,16 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/catalogue") {
-    const [services, packages, packageServices, rates] = await Promise.all([
+    const [services, packages, packageServices, latestRate] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,display_order.asc,name.asc"),
       databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
       databaseGet("reevizit_catalogue_package_services?select=package_id,service_id"),
-      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
+      getCurrentPublicFxRate(),
     ]);
     const mapped = services.data.map((item) => mapCatalogueService(item, packages.data));
     const divisionPackages = packages.data
       .filter((item) => item.division === "design" || item.division === "technology")
       .map((item) => mapDivisionPackage(item, packageServices.data, services.data));
-    const latestRate = rates.data[0] ? {
-      baseCurrency: rates.data[0].base_currency,
-      quoteCurrency: rates.data[0].quote_currency,
-      rate: Number(rates.data[0].rate),
-      source: rates.data[0].source,
-      observedAt: rates.data[0].observed_at,
-    } : null;
     sendJson(response, 200, {
       services: listPublicServices(mapped),
       packages: divisionPackages,
@@ -374,23 +419,16 @@ async function handlePublicRequest(request, response, url) {
   const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
   if (request.method === "GET" && serviceMatch) {
     const slug = decodeURIComponent(serviceMatch[1]);
-    const [services, packages, rates] = await Promise.all([
+    const [services, packages, latestRate] = await Promise.all([
       databaseGet("reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq." + encodeURIComponent(slug) + "&limit=1"),
       databaseGet("reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc"),
-      databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1"),
+      getCurrentPublicFxRate(),
     ]);
     const service = services.data[0] ? findPublicServiceBySlug([mapCatalogueService(services.data[0], packages.data)], slug) : null;
     if (!service) {
       sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
       return true;
     }
-    const latestRate = rates.data[0] ? {
-      baseCurrency: rates.data[0].base_currency,
-      quoteCurrency: rates.data[0].quote_currency,
-      rate: Number(rates.data[0].rate),
-      source: rates.data[0].source,
-      observedAt: rates.data[0].observed_at,
-    } : null;
     sendJson(response, 200, { service, exchangeRate: latestRate });
     return true;
   }
