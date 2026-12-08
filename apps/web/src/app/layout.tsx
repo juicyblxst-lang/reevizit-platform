@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@reevizit/shared";
 import "./globals.css";
+import "./motion.css";
 
 export const metadata: Metadata = {
   title: {
