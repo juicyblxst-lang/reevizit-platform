@@ -79,6 +79,17 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply December 8 forward repairs in order
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261208*.sql; do
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run accounting invariants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accounting_invariants.sql
         env:
