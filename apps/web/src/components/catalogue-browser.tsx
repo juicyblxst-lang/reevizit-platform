@@ -202,7 +202,7 @@ export function CatalogueBrowser({
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
                       <span>{isSelected ? "Added to selection" : "Select this service"}</span>
-                      <span aria-hidden="true">{isSelected ? "✓" : "+"}</span>
+                      <span className={"catalogue-selection-indicator" + (isSelected ? " is-selected" : "")} aria-hidden="true">{isSelected ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg> : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}</span>
                     </label>
                   )}
                 </article>

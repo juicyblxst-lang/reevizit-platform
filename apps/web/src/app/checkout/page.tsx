@@ -19,8 +19,8 @@ export default async function CheckoutPage({
   return (
     <ContentPage
       eyebrow="REEVIZIT / CHECKOUT"
-      title={<>One step<br /><em>from starting.</em></>}
-      intro="Your selection is ready. Complete your details to secure the consultation."
+      title={<>Secure your<br /><em>consultation.</em></>}
+      intro="Your selection is ready. Enter your details to secure your consultation."
       backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
       backLabel="Back to selection"
       backIconOnly
