@@ -9,9 +9,9 @@ export const metadata = {
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ services?: string; packages?: string; currency?: string }>;
+  searchParams: Promise<{ services?: string; packages?: string; currency?: string; division?: string }>;
 }) {
-  const { services, packages, currency } = await searchParams;
+  const { services, packages, currency, division } = await searchParams;
   const initialServiceIds = Array.from(new Set((services ?? "").split(",").filter(Boolean)));
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
@@ -19,8 +19,11 @@ export default async function CheckoutPage({
   return (
     <ContentPage
       eyebrow="REEVIZIT / CHECKOUT"
-      title={<>Secure your<br /><em>consultation.</em></>}
-      intro="Enter your details and complete payment."
+      title={<>One step<br /><em>from starting.</em></>}
+      intro="Your selection is ready. Complete your details to secure the consultation."
+      backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
+      backLabel="Back to selection"
+      className="checkout-page"
     >
       <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} />
     </ContentPage>

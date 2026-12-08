@@ -121,6 +121,7 @@ export function CatalogueBrowser({
   if (selectedIds.length) params.set("services", selectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
   params.set("currency", displayCurrency);
+  if (selectedDivision !== "all") params.set("division", selectedDivision);
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
   const selectionCount = selectedIds.length + selectedPackageIds.length;
   const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));

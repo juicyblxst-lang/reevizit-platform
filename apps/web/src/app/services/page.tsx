@@ -45,9 +45,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <SiteHeader />
       <main className="services-page">
         <div className="services-page-heading">
-          <Link className="page-back-link" href="/">← Back to home</Link>
-          <p className="eyebrow">REEVIZIT / CATALOGUE</p>
-          <h1>What’re you <em>looking for?</em></h1>
+          <Link className="catalogue-back" href="/" aria-label="Back to home" title="Back to home"><span aria-hidden="true">↖</span></Link>
+          <p className="eyebrow">REEVIZIT / SERVICES</p>
+          <h1>Ideas into <em>something real.</em></h1>
+          <p className="services-page-intro">Explore what we can create together. Choose a service to see what’s included and start a conversation.</p>
         </div>
         <nav className="catalogue-filters" aria-label="Filter services by division">
           <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>

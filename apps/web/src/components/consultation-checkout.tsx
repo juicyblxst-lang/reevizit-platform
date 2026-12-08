@@ -121,13 +121,16 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
         </div>
       )}
-      <div className="checkout-currency-row">
+      <div className="checkout-topline">
+        <Link className="checkout-back-control" href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency} aria-label="Back to selected services" title="Back to selected services"><span aria-hidden="true">↖</span></Link>
+        <div className="checkout-currency-row">
         <label className="currency-switcher"><span className="visually-hidden">Currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}>
             <option value="USD">USD ($)</option>
             <option value="NGN">NGN (₦)</option>
           </select>
         </label>
+        </div>
       </div>
       <div className="checkout-steps" aria-label="Checkout progress">
         <span className="is-complete"><i>1</i> Your selection</span><span className="is-current"><i>2</i> Payment</span><span><i>3</i> Confirmation</span>
@@ -163,7 +166,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>
 
         <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Order summary</h2><Link href={"/services?currency=" + displayCurrency}>Edit</Link></div>
+          <div className="checkout-summary-title"><h2>Order summary</h2><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">Your selected services</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
