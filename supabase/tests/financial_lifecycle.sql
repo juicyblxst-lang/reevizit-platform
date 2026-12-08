@@ -513,7 +513,10 @@ begin
     raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
   end if;
 
-  v_cash_flow:=public.reevizit_admin_cash_flow_statement(current_date,current_date);
+  v_cash_flow:=public.reevizit_admin_cash_flow_statement(
+    (now() at time zone 'Africa/Lagos')::date,
+    (now() at time zone 'Africa/Lagos')::date
+  );
   if v_cash_flow->>'basis'<>'posted_journal_cash_accounts'
     or jsonb_typeof(v_cash_flow->'currencies')<>'array'
     or not exists(
