@@ -4,7 +4,7 @@
 - Reevizit uses the existing shared Supabase project `dddrsrplpvkncndpvxsn`, region `eu-west-1`, PostgreSQL 17.6; the last recorded status was `ACTIVE_HEALTHY`.
 - Reevizit tables are namespaced with `reevizit_`; other applications share this database and must remain isolated.
 - Initial Stage 5 foundation migration is recorded in Supabase.
-- The last documented live migration history contains 44 records total: 4 for other applications and 40 Reevizit records through `20261206180944`.
+- The last documented live migration-history snapshot contained 44 records total: 4 for other applications and 40 Reevizit records through `20261206180944`. A later, narrowly scoped checkout repair migration (`20261208090607_fix_consultation_invoice_generated_total.sql`) and the consultation-terms migration were applied as explicitly recorded exceptions; this does not resolve the broader history mismatch.
 - Production Render API and feature-preview Render API services both exist.
 - Do not treat historical infrastructure observations as proof that current secrets, deployment commits or runtime behavior are valid; re-verify before release.
 
@@ -23,7 +23,7 @@
 ## Still outstanding
 - [ ] Verify live production and preview environment values without disclosing secrets.
 - [ ] Verify the production API can reach Supabase and complete public catalogue reads and inquiry persistence end to end.
-- [ ] The inquiry rate-limit migration `20261207119000_inquiry_rate_limits.sql` is not applied to live Supabase; the feature inquiry route fails closed until the intended database has the RPC.
+- [ ] The inquiry rate-limit migration `20261207119000_inquiry_rate_limits.sql` remains unapplied to live Supabase; the feature inquiry route fails closed until the intended database has the RPC.
 - [ ] Complete admin-authenticated end-to-end tests with the verified owner account and trusted admin claim.
 - [x] Targeted public-build scan checks `.next/static` for recognizable Paystack secret keys, Supabase secret keys and service-role JWTs; CI run #533 passed. Source review confirmed web config uses a server-side rewrite origin and API secrets remain in server config. [ ] Full Git-history and deployed-environment secret audit remains open.
 - [ ] Complete historical migration-source recovery/reconciliation described in `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md`.
@@ -38,7 +38,7 @@
 - Do not alter shared Known/AgentForge objects without a scoped impact review and owner approval.
 
 ## Live database and migration boundary
-The December 7 accounting and inquiry-rate-limit migrations were applied only in isolated PostgreSQL CI. They have not been applied to the live Supabase project. Historical Stage 7/8 source migration gaps and timestamp/name mismatches remain. Do not fake migration history, replay renamed files or run a blind `db push`.
+The December 7 accounting and inquiry-rate-limit migrations were applied only in isolated PostgreSQL CI. The consultation-terms migration (`20261207118000`) and generated-invoice-total repair (`20261208090607`) are specifically documented live exceptions. They do not authorize applying the remaining feature migrations. Historical Stage 7/8 source migration gaps and timestamp/name mismatches remain. Do not fake migration history, replay renamed files or run a blind `db push`.
 
 ## Completion gate
 The database foundation and API integration are implemented and CI-checked. Stage 5 is not operationally signed off until the migration-history issue is safely resolved, deployed API connectivity and inquiry persistence are verified, and admin session operations are tested with the owner account.
