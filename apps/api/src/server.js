@@ -435,10 +435,15 @@ async function handlePublicRequest(request, response, url) {
     });
     const checkoutData = await checkout.json().catch(() => ({}));
     if (!checkout.ok) {
-      const validation = checkout.status === 400 || checkout.status === 404;
-      sendJson(response, validation ? 422 : 503, {
-        error: { code: validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
-          message: validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again." },
+      const schemaOutdated = checkoutData.code === "PGRST202" || /could not find the function .*schema cache/i.test(String(checkoutData.message ?? ""));
+      const validation = !schemaOutdated && (checkout.status === 400 || checkout.status === 404);
+      sendJson(response, schemaOutdated ? 503 : validation ? 422 : 503, {
+        error: {
+          code: schemaOutdated ? "CONSULTATION_CHECKOUT_SCHEMA_OUTDATED" : validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
+          message: schemaOutdated
+            ? "Secure checkout is temporarily unavailable while the payment setup is updated. Please try again shortly or contact us."
+            : validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again.",
+        },
       });
       return true;
     }

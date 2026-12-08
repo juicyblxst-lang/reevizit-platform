@@ -252,3 +252,6 @@ $function$;
 
 revoke all on function public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text) from public, anon, authenticated;
 grant execute on function public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text) to service_role;
+
+-- Make the new eight-argument RPC visible to the Supabase Data API immediately.
+notify pgrst, 'reload schema';

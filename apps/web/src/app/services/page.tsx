@@ -45,8 +45,9 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <SiteHeader />
       <main className="services-page">
         <div className="services-page-heading">
+          <Link className="page-back-link" href="/">← Back to home</Link>
           <p className="eyebrow">REEVIZIT / CATALOGUE</p>
-          <h1>Choose your <em>service.</em></h1>
+          <h1>What’re you <em>looking for?</em></h1>
         </div>
         <nav className="catalogue-filters" aria-label="Filter services by division">
           <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>

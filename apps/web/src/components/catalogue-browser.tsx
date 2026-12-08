@@ -158,13 +158,12 @@ export function CatalogueBrowser({
     <div className="catalogue-browser catalogue-professional">
       <div className="catalogue-controls">
         <p>{selectedDivision === "all" ? "All services" : selectedDivision === "design" ? "Design services" : "Technology services"}</p>
-        <label className="currency-switcher">Display currency
+        <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
             <option value="USD">USD ($)</option>
             <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
           </select>
         </label>
-        {displayCurrency === "NGN" && exchangeRate && <small className="currency-rate-note">{exchangeRate.source}</small>}
       </div>
 
       {grouped.map(([category, items]) => (
@@ -180,11 +179,11 @@ export function CatalogueBrowser({
               const isExpanded = expanded.includes(service.id);
               return (
                 <article className={"catalogue-service-card" + (isSelected ? " is-selected" : "")} key={service.id}>
-                  <div className="catalogue-service-topline"><span>{service.category}</span>{waitlist ? <span className="catalogue-status catalogue-status-waitlist">Coming soon</span> : <span className="catalogue-status">Available</span>}</div>
+                  <div className="catalogue-service-topline"><span>{service.category}</span>{!waitlist && <span className="catalogue-status">Available</span>}</div>
                   <h3>{service.name}</h3>
                   <p className="catalogue-best-for">{service.summary}</p>
                   <div className="catalogue-service-price">
-                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>Coming soon</strong><small>Waitlist open · pricing announced at launch</small></>}
+                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
                     {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
@@ -197,7 +196,7 @@ export function CatalogueBrowser({
                     </div>
                   )}
                   {waitlist ? (
-                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist </Link>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
@@ -224,15 +223,15 @@ export function CatalogueBrowser({
               const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
                 <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
-                  <div className="catalogue-service-topline"><span>DESIGN LAUNCH KIT</span>{waitlist ? <span className="catalogue-status catalogue-status-waitlist">Waitlist open</span> : <span className="catalogue-status catalogue-status-saving">Save 10%</span>}</div>
+                  <div className="catalogue-service-topline"><span>DESIGN LAUNCH KIT</span>{!waitlist && <span className="catalogue-status catalogue-status-saving">Save 10%</span>}</div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>Coming soon</strong><small>Pricing unlocks when all included services launch</small></>}
+                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
-                    <Link className="catalogue-service-action catalogue-waitlist-action" href={"/inquiry?packages=" + encodeURIComponent(item.id)}>Join the waitlist </Link>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />

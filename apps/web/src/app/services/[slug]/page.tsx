@@ -84,12 +84,14 @@ export default async function ServicePage({
   const displayCurrency = currency === "NGN" && service.exchangeRate?.rate ? "NGN" : "USD";
   return (
     <ContentPage
+      backHref="/services"
+      backLabel="Back to services"
       eyebrow={"SERVICE / " + (service.category ?? service.division).toUpperCase()}
       title={<>{service.name}<br /><em>Made purposeful.</em></>}
       intro={service.summary}
     >
       <nav className="service-currency-switcher" aria-label="Display currency">
-        <span>Display currency</span>
+        <span className="visually-hidden">Display currency</span>
         <Link aria-current={displayCurrency === "USD" ? "true" : undefined} href={"?currency=USD"}>USD ($)</Link>
         {service.exchangeRate?.rate ? <Link aria-current={displayCurrency === "NGN" ? "true" : undefined} href={"?currency=NGN"}>NGN (₦)</Link> : null}
       </nav>
@@ -99,7 +101,7 @@ export default async function ServicePage({
       {service.process?.length ? <section className="service-detail-section"><p className="eyebrow">HOW IT WORKS</p><ol>{service.process.map((item, index) => <li key={index + "-" + item}>{item}</li>)}</ol></section> : null}
       {service.packages?.length ? <section className="catalogue-grid" aria-label="Published packages">{service.packages.map((item) => <article className="catalogue-card" key={item.id ?? item.name}><h2>{item.name}</h2><p>{item.summary}</p>{item.deliverables?.length ? <ul>{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul> : null}{item.indicativePrice && <small>{formatPrice(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)} · 10% to start {formatCommitment(item.indicativePrice, service.exchangeRate ?? null, displayCurrency)}</small>}</article>)}</section> : null}
       {service.indicativePrice && <p className="service-price-note">{formatPrice(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)} · 10% consultation commitment: {formatCommitment(service.indicativePrice, service.exchangeRate ?? null, displayCurrency)}. {service.indicativePrice.note ?? "Final pricing is confirmed during consultation."}</p>}
-      <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id) + "&currency=" + displayCurrency}>Continue to consultation checkout </Link> : <Link className="button button-dark" href={"/inquiry?services=" + encodeURIComponent(service.id)}>Join the waitlist </Link>}</div>
+      <div className="content-cta"><p>Ready to discuss this service?</p>{service.indicativePrice ? <Link className="button button-dark" href={"/checkout?services=" + encodeURIComponent(service.id) + "&currency=" + displayCurrency}>Continue to consultation checkout </Link> : <button className="button button-dark catalogue-waitlist-action" type="button" disabled aria-disabled="true">Join the waitlist</button>}</div>
     </ContentPage>
   );
 }

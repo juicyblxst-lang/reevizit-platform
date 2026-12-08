@@ -99,7 +99,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const rate = catalogue.exchangeRate!.rate;
   const totalUsd = selected.totalMin === selected.totalMax ? money(selected.totalMin, "USD") : money(selected.totalMin, "USD") + " – " + money(selected.totalMax, "USD");
   const feeUsd = money(selected.feeUsd, "USD");
-  const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
   const displayTotalMin = money(convertAmount(selected.totalMin, "USD", displayCurrency, rate), displayCurrency);
   const displayTotalMax = money(convertAmount(selected.totalMax, "USD", displayCurrency, rate), displayCurrency);
@@ -171,7 +170,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </div>
           <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
           <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
-          <p className="checkout-summary-note checkout-payment-currency-note">Paystack charges {feeNgn} in NGN.</p>
         </aside>
       </form>
     </div>
