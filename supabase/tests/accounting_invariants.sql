@@ -349,7 +349,7 @@ end
 $$;
 
 -- A recorded Paystack settlement must have exactly one journal writer: its AFTER INSERT trigger.
-do $
+do $settlement_trigger_test$
 declare
   v_settlement_function text;
   v_trigger_function text;
@@ -385,7 +385,7 @@ begin
     raise exception 'Verified refunded payments cannot be assigned to their original settlement';
   end if;
 end
-$;
+$settlement_trigger_test$;
 
 rollback;
 
