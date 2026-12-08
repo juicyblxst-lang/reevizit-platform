@@ -104,7 +104,7 @@ The original accounting-schedule migration granted privileges on **all** tables 
 
 GitHub Actions run #764 passed on the previous feature head `4133a8aa3cef3c940dcc54d3d7cc00f47871a72c`. The database job restores the schema-only baseline into disposable PostgreSQL 17 with pg_cron, applies the December 7 and December 8 migration files in order, and runs accounting invariants, scheduling controls, permissions checks, concurrency checks, commercial-audit atomicity, financial lifecycle, inquiry-rate-limit and Paystack owner-confirmation tests.
 
-That run validates the complete candidate migration chain against the captured fixture. It is not a managed Supabase branch or a full restore of the shared live project. The cron-grant narrowing was committed after run #764 and requires a fresh CI pass before this batch is considered tested.
+That run validates the complete candidate migration chain against the captured fixture. It is not a managed Supabase branch or a full restore of the shared live project. After narrowing the cron grant, GitHub Actions run **#770** passed on commit `ab48e4f93a751c8d3c0511a035c280ff77eed4bc` ([run details](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48174476438)). Both validation and database jobs passed. The isolated database job restored the baseline, applied all December 7 and December 8 migration files, and passed accounting invariants, schedule checks, private-note access, sequence privilege checks, concurrent document numbering, concurrent quote revisions, quote-expiry schedule, commercial audit atomicity, financial lifecycle, inquiry rate-limit and Paystack owner-confirmation tests. This includes the narrowed cron grant.
 
 ## Live apply gates
 
@@ -120,3 +120,27 @@ That run validates the complete candidate migration chain against the captured f
 ## Current decision
 
 **Do not apply to live yet.** The candidate batch is prepared and the baseline comparison is complete, but a verified full logical backup/restore is a hard prerequisite on this Free-plan shared project. The 20261208090508 historical provenance remains an explicit exception and must not be falsified to unblock forward repair.
+
+
+## Pre-apply Reevizit row-count snapshot
+
+Captured read-only on 8 December 2026 before any candidate live migration. These are exact `count(*)` results and provide a comparison point for post-apply verification; they are not a substitute for a backup.
+
+| Table | Rows | Table | Rows |
+|---|---:|---|---:|
+| `reevizit_audit_log` | 0 | `reevizit_catalogue_package_services` | 12 |
+| `reevizit_catalogue_packages` | 4 | `reevizit_catalogue_services` | 12 |
+| `reevizit_consultations` | 4 | `reevizit_document_activity` | 11 |
+| `reevizit_document_counters` | 2 | `reevizit_exchange_rates` | 29 |
+| `reevizit_expenses` | 0 | `reevizit_financial_activity` | 15 |
+| `reevizit_inquiries` | 11 | `reevizit_inquiry_activity` | 11 |
+| `reevizit_inquiry_packages` | 2 | `reevizit_inquiry_services` | 17 |
+| `reevizit_invoice_items` | 11 | `reevizit_invoices` | 11 |
+| `reevizit_payment_attempts` | 15 | `reevizit_payment_events` | 14 |
+| `reevizit_payment_exceptions` | 0 | `reevizit_payment_links` | 15 |
+| `reevizit_payments` | 14 | `reevizit_project_activity` | 11 |
+| `reevizit_project_milestones` | 0 | `reevizit_projects` | 11 |
+| `reevizit_quote_version_items` | 0 | `reevizit_quote_versions` | 0 |
+| `reevizit_quotes` | 0 | `reevizit_receipts` | 14 |
+| `reevizit_refunds` | 0 | | |
+
