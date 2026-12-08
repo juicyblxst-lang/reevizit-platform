@@ -21,7 +21,6 @@ declare
   v_payment public.reevizit_payments;
   v_total numeric(20,2):=0;
   v_allocated numeric(20,2);
-  v_journal_lines jsonb;
 begin
   if length(btrim(coalesce(p_settlement_reference,''))) not between 3 and 160
     or p_gross_amount is null or p_gross_amount<=0 or p_gross_amount<>round(p_gross_amount,2)
@@ -85,31 +84,9 @@ begin
       v_total,p_gross_amount using errcode='23514';
   end if;
 
-  -- Omit zero-value lines: the journal engine requires every line to carry a positive debit or credit.
-  select jsonb_agg(line order by line_order) into v_journal_lines
-  from (
-    select 1 as line_order,jsonb_build_object(
-      'account_code','1010','debit',v_settlement.net_amount,'credit',0,
-      'memo','Net settlement deposited to bank'
-    ) as line where v_settlement.net_amount>0
-    union all
-    select 2,jsonb_build_object(
-      'account_code','5010','debit',v_settlement.fees_amount,'credit',0,
-      'memo','Paystack processing fees'
-    ) where v_settlement.fees_amount>0
-    union all
-    select 3,jsonb_build_object(
-      'account_code','1020','debit',0,'credit',v_settlement.gross_amount,
-      'memo','Gross funds released from Paystack clearing'
-    ) where v_settlement.gross_amount>0
-  ) lines;
-
-  perform public.reevizit_post_journal(
-    'paystack_settlement',v_settlement.id,'settlement_recorded',
-    'Paystack settlement '||v_settlement.settlement_reference,'NGN',
-    v_journal_lines,p_settled_at,p_actor_user_id,
-    jsonb_build_object('settlement_reference',v_settlement.settlement_reference,'bank_reference',p_bank_reference)
-  );
+  -- The AFTER INSERT accounting trigger is the single journal writer for this settlement.
+  -- Do not post here as well: doing so attempts a second, differently-described journal
+  -- for the same source/event and correctly trips the idempotency guard.
 
   insert into public.reevizit_audit_log(
     action,entity_type,entity_id,metadata,actor_user_id
