@@ -37,8 +37,11 @@ export function readConfig(env = process.env) {
     } catch {
       throw new Error("Live Paystack mode requires an absolute HTTPS PAYSTACK_CALLBACK_URL.");
     }
-    if (callback.protocol !== "https:" || !allowedOrigins.includes(callback.origin)) {
-      throw new Error("Live Paystack callback must use HTTPS and match CORS_ALLOWED_ORIGINS.");
+    if (callback.protocol !== "https:") {
+      throw new Error("Live Paystack mode requires an absolute HTTPS PAYSTACK_CALLBACK_URL.");
+    }
+    if (!allowedOrigins.includes(callback.origin)) {
+      throw new Error("Live Paystack callback must match CORS_ALLOWED_ORIGINS.");
     }
   }
 
