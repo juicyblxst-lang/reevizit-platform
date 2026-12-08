@@ -90,34 +90,20 @@
   transform: rotate(45deg);
 }
 
-/* Scroll reveals are progressive enhancement: unsupported browsers stay fully visible. */
-@supports (animation-timeline: view()) {
-  .site-shell .rv-disciplines,
-  .site-shell .services-page-heading,
-  .site-shell .catalogue-section-heading,
-  .site-shell .catalogue-service-card,
-  .site-shell .catalogue-bundle-card,
-  .site-shell .content-grid article,
-  .site-shell .approach-inner,
-  .site-shell .contact-band {
-    animation: rv-motion-enter both;
-    animation-timeline: view();
-    animation-range: entry 8% cover 28%;
-  }
-  .site-shell .catalogue-service-card:nth-child(2n),
-  .site-shell .content-grid article:nth-child(2n) {
-    animation-range: entry 12% cover 32%;
-  }
-}
+/* Page content stays in normal document flow.
+   Avoid scroll-timeline transforms on route content: they can create
+   confusing visual overlap during client-side navigation. */
 
-/* Dialogs and checkout surfaces enter softly when mounted. */
-.site-shell .consent-dialog,
-.site-shell .checkout-summary-card,
-.site-shell .checkout-main-column {
-  animation: rv-motion-enter 420ms cubic-bezier(.2,.7,.2,1) both;
+/* Dialogs fade in without translating or creating transformed page layers. */
+.site-shell .consent-dialog {
+  animation: rv-dialog-fade 260ms ease-out both;
 }
 .site-shell .consent-backdrop {
   animation: rv-soft-glint 500ms ease-out both;
+}
+@keyframes rv-dialog-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Keep the motion quiet and safe on touch screens and for reduced-motion users. */
@@ -138,8 +124,6 @@
   .site-shell .rv-hero-orb,
   .site-shell .rv-hero-ring,
   .site-shell .consent-dialog,
-  .site-shell .checkout-summary-card,
-  .site-shell .checkout-main-column,
   .site-shell .consent-backdrop {
     animation: none !important;
   }
