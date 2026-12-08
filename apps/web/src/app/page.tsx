@@ -25,7 +25,7 @@ export default function HomePage() {
 
         <section className="rv-disciplines rv-disciplines-minimal" id="what-we-do" aria-labelledby="rv-disciplines-title">
           <div className="rv-section-heading">
-            <div><p className="eyebrow">WHAT WE DO</p><h2 id="rv-disciplines-title">Design &amp; <em>technology.</em></h2></div>
+            <div><p className="eyebrow">WHAT WE DO</p></div>
           </div>
           <div className="rv-discipline-actions">
             <Link className="rv-discipline-link" href="/services?division=design">
