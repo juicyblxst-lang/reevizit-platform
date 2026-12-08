@@ -10,7 +10,7 @@
 - [x] Design and Technology divisions.
 - [x] Approach section, contact CTA and footer.
 - [x] Shared color, spacing, typography and layout tokens.
-- [x] Application metadata, social preview defaults and provisional SVG favicon.
+- [x] Application metadata and social preview defaults.\n- [x] Owner-supplied Reevizit symbol favicon and wordmark integrated into shared site chrome; official brand orange recorded as `#FF912A`.
 - [x] Skip navigation, visible focus treatment and reduced-motion handling.
 - [x] Source review confirming removal of the placeholder mail link.
 - [x] Current feature-branch Next.js production build passed in GitHub Actions run #47819932842.
@@ -24,7 +24,7 @@
 
 ## Remaining acceptance
 - [x] Owner approval of V2 visual direction, page hierarchy, palette, typography and customer journey (recorded in `docs/ACCEPTED-BASELINE-V2.md`).
-- [ ] Replace provisional wordmark/artwork when final assets are supplied and approved.
+- [x] Replace provisional navigation/footer wordmark and favicon with owner-supplied brand assets.\n- [x] Apply official orange `#FF912A` consistently to the website accent system.
 - [ ] Browser-check desktop, tablet and mobile layouts.
 - [ ] Keyboard and accessibility review in a real browser.
 
