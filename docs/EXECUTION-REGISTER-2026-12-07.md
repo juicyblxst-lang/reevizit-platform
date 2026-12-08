@@ -396,3 +396,19 @@ Continue independent repository audits, documentation, code corrections and auto
 ### Typography follow-up — 8 December 2026
 - [x] Final public-shell audit found one remaining `--font-display: Inter` override after the body font was switched. Replaced it with Manrope as well so both public body and display typography use the same approved family.
 - [x] Follow-up code commit: `68e6538885a941bc6655c8e7b1ad28d2544a8c37`.
+
+
+### Generated invoice total checkout repair — 8 December 2026
+- [x] Root cause: `reevizit_invoices.total` is a PostgreSQL generated-always column with expression `subtotal - discount - consultation_credit_applied`; the public consultation checkout RPC incorrectly included it in the INSERT.
+- [x] Applied migration `20261208090607_fix_consultation_invoice_generated_total` to the connected Supabase project.
+- [x] Updated the existing eight-argument checkout RPC by removing the generated `total` column and its supplied value. Existing terms acceptance checks and function grants are preserved.
+- [x] Ran the RPC inside a transaction with a published USD-priced service and a fresh FX rate, confirmed it returned a pending NGN payment attempt and correct calculated amount, then rolled back the test transaction. No test payment or persistent test consultation was created.
+- [ ] End-to-end Paystack sandbox redirection and post-payment handling still require a browser test after deployment.
+
+### Service catalogue and checkout design refinement — 8 December 2026
+- [x] Reworked the service catalogue into a three-column desktop / two-column tablet / single-column mobile glass-card layout with warm textured copper/charcoal background treatment.
+- [x] Updated service page heading and intro, plus division filters and service selection presentation.
+- [x] Changed back navigation to a compact icon treatment and passed the selected division into checkout so the customer returns to the same service filter.
+- [x] Applied the same glass surface treatment to checkout cards and the order summary.
+- [x] Removed the duplicate checkout back control and made the contextual navigation a single page-level control.
+- [x] Added the source migration file `20261208090607_fix_consultation_invoice_generated_total.sql`.
