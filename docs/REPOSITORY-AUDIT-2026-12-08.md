@@ -124,3 +124,62 @@ This audit found stale stage notes about the previous palette, V2 acceptance, li
 ## Audit conclusion
 
 V2 is accepted as the product/design baseline. The feature branch contains substantial implementation and CI coverage, but several live integration, migration, provider, identity and release gates remain. Continue building on V2 in the feature branch; do not treat this audit or V2 acceptance as production approval.
+
+
+---
+
+## 8 December 2026 — infrastructure plan mapping and V2 brand update
+
+### Audit scope and source snapshot
+- Reviewed the owner-supplied **REEVIZIT — MASTER INFRASTRUCTURE PLAN & DECISION REPORT** against the current repository source, stage checklists, owner decision register, README, V2 baseline, migration reconciliation notes and CI workflow.
+- Code/source snapshot for this pass: `1e0ab46f9cbe81f6b57fa87858eb26c5ab2ce244` on `feature/branding-catalogue`.
+- Added `docs/INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md` as the detailed source-to-plan mapping. The existing checklist structure is preserved; Stage 5 holds infrastructure architecture/operations, Stage 10 holds release gates, and Stage 8 remains the payments/financial systems stage.
+- Updated README links, Stage 5 infrastructure gates, Stage 10 release gates and Stage 2 branding status. No new stage or alternative architecture was introduced.
+
+### Infrastructure findings
+- **Architecture is already represented in source:** Next.js web app on Vercel, Node.js API on Render, Supabase PostgreSQL/Auth/private Storage, Paystack integration and GitHub source/CI. Web-to-API routing is environment-configured through `REEVIZIT_API_BASE_URL`; API secrets are server-side configuration.
+- **CI is substantial:** feature workflow runs Node 22 API syntax/tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17/pg_cron migrations, accounting invariants, lifecycle, concurrency, scheduling, audit atomicity and inquiry/payment tests. Run #735 passed on the orange-token code commit.
+- **Vercel deployment separation is source-configured:** automatic Git deployments are disabled for `feature/branding-catalogue`; GitHub Actions CI remains enabled. Feature Preview is manually triggered. The deployed Preview commit still must be checked in Vercel.
+- **Render production/preview services are documented as separate**, but their current plan, environment values and deployed commits were not freshly read from the Render dashboard in this pass.
+- **Staging database isolation is not evidenced.** Two Render services do not prove separate databases. The connected Supabase project is shared with other applications, and the feature branch's live migration history is not reconciled. This remains a release blocker.
+- **Subscription and domain claims are not current verified facts.** The supplied report proposes Vercel Pro ($20), Render Starter ($7) and later Supabase Pro ($25), but prior provider evidence says Vercel Hobby and Render/Supabase free tiers. Treat plan prices as estimates/targets until dashboard and billing confirmation. `reevizit.co` is preferred but ownership/DNS/renewal/promo eligibility are not verified; the documented production URL is `reevizit.vercel.app`.
+- **Independent backups and tested restore are not implemented/evidenced in repository automation.** Preserve the prior owner-approved daily 30-day plus monthly 12-month retention and explicit restore approval; do not reduce this to the new report's 30-day target.
+- **Monitoring is partial:** API health endpoint and platform logs exist, but complete owner alert delivery for critical failures is not evidenced.
+- **Email provider is not selected** and no new customer-email automation is implied; existing manual WhatsApp/no automatic inquiry confirmation rules remain authoritative.
+- **Private finance export Storage exists by design**, while project files remain external. Generic customer upload infrastructure is not a newly approved requirement.
+- **Dependency reproducibility gap remains:** no npm lockfile was found and CI uses `npm install`; a lockfile plus `npm ci` should be a separate reviewed task.
+
+### V2 branding and customer-facing work completed today
+- Owner-supplied Reevizit symbol and wordmark were integrated into shared navigation/footer; the symbol is registered explicitly as the public SVG favicon.
+- Exact logo orange was sampled as **`#FF912A`** and replaced the previous copper/peach orange family across `globals.css`, including associated RGBA treatments. A source scan found no remaining legacy orange tokens in the main stylesheet, motion stylesheet, admin stylesheet, favicon assets or wordmark asset.
+- Existing V2 structure, typography, dark surfaces and interaction language were preserved. Stage 2 now records the brand assets and official orange as implemented in source; browser Preview appearance is still a separate acceptance gate.
+- Earlier same-day customer-experience work also addressed the checkout page layering/overlap, consent modal pill CTA/clickability, shared sticky navigation and additive motion behavior. The accepted V2 baseline remains unchanged; subsequent work is corrective/additive.
+
+### Commit snapshots and CI evidence
+- `3558cac40ec5a06b37061e34e1423452492afa12` — shared sticky navigation override.
+- `ab14ae1ba6a9459e480d8f1ff0ae74d89f0c8ccc` — supplied navigation/footer wordmark integration.
+- `825b0045f6f0b751aba56abb91756e988600adee` — explicit public Reevizit SVG favicon asset.
+- `1e0ab46f9cbe81f6b57fa87858eb26c5ab2ce244` — official orange colour normalization.
+- GitHub Actions Reevizit checks run **#735** passed on `1e0ab46`, including validation and isolated database job. Documentation-only follow-up commits are recorded separately; rerun/confirm CI on the final documentation head before considering this audit snapshot fully CI-verified.
+
+### Work deliberately not performed
+- No Vercel, Render or Supabase subscription upgrades or billing changes.
+- No secret reads, edits, rotations or copies.
+- No live Paystack transaction, webhook, refund or payment activation.
+- No live database migration, migration-history rewrite, reset or blind `db push`.
+- No production deployment, merge, PR approval or branch reset.
+- No speculative email, customer upload, monitoring vendor, R2, or other paid infrastructure implementation.
+
+### Updated next execution order
+1. Resolve historical Supabase migration-source reconciliation and exact live schema mapping before further live schema work.
+2. Verify owner admin login and protected API access.
+3. Establish/verify isolated staging database and prove Preview-to-staging routing.
+4. Complete deployed Paystack sandbox lifecycle and manual invoice confirmation tests; keep live payments disabled.
+5. Implement independent encrypted backups with daily 30-day/monthly 12-month retention; test restore in isolation with explicit owner approval.
+6. Define free-platform monitoring and owner-only critical alert delivery.
+7. Verify domain ownership/DNS/HTTPS, deployed commits and rollback procedures.
+8. Add npm lockfile and deterministic `npm ci` workflow in a separate change.
+9. Reassess hosting upgrades only at the commercial production gate and with explicit cost approval.
+10. Recover Stage 9's actual approved scope; do not infer it from infrastructure material.
+
+**Audit conclusion:** the supplied report largely formalizes an architecture already present in the project. Its useful new contribution is the explicit operational gap list, especially staging database isolation, independent backup/restore, alert delivery, domain/provider verification and deterministic dependency installation. Existing owner decisions remain authoritative where the report differs. Reevizit is still not production-ready; V2 remains the accepted product baseline.
