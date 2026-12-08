@@ -11,6 +11,14 @@ test("verifies the documented x-paystack-signature HMAC SHA-512", () => {
   assert.equal(verifyPaystackSignature(raw, { "x-paystack-signature": digest }, { secretKey: secret }), true);
 });
 
+test("rejects the deprecated signature header when modern signatures are required", () => {
+  const digest = createHmac("sha512", secret).update(raw).digest("hex");
+  assert.equal(
+    verifyPaystackSignature(raw, { "x-paystack-signature": digest }, { secretKey: secret, requireModern: true }),
+    false
+  );
+});
+
 test("rejects a signature for a different payload", () => {
   const digest = createHmac("sha512", secret).update(raw).digest("hex");
   assert.equal(verifyPaystackSignature(Buffer.from(raw.toString()+" "), { "x-paystack-signature": digest }, { secretKey: secret }), false);
