@@ -99,8 +99,8 @@ Paystack's current documentation recommends the modern `Paystack-Signature` head
 ## Verification evidence
 
 - GitHub Actions run #770 passed the full isolated database migration suite on the narrowed cron-grant change.
-- GitHub Actions run #772 passed after the strict Paystack domain check and live-mode callback gate.
-- GitHub Actions run #773 passed after live-mode enforcement of the modern timestamped webhook signature and the corresponding API tests.
+- GitHub Actions run #788 passed after the strict Paystack domain check and live-mode callback gate.
+- GitHub Actions run #799 passed after live-mode enforcement of the modern timestamped webhook signature and the corresponding API tests.
 - The API tests, web build, public-build secret scan and isolated PostgreSQL database tests passed on the latest tested feature commit.
 
 The Render feature-preview service is configured for automatic deployment from `feature/branding-catalogue`; the latest code deployment was still in progress at the time this document was prepared. The production Render service `reevizit-api` is configured to deploy from `main` and currently has no Paystack environment-variable keys configured. Secret values were not read or exposed.
