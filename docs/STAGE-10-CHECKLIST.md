@@ -16,7 +16,7 @@ The approved infrastructure direction and source-to-plan status mapping are main
 - [ ] Stage 9 requirements and exclusions recovered and approved.
 - [ ] Stage 1–8 scope and acceptance criteria reviewed by the owner.
 - [x] V2 public visual direction and customer journey accepted by the owner; see `docs/ACCEPTED-BASELINE-V2.md`.
-- [ ] Final brand assets, copy, service catalogue, package definitions and commercial terms approved.
+- [x] Owner-supplied wordmark and symbol favicon are integrated in source; official orange `#FF912A` is applied across the website accent system.\n- [ ] Verify final brand rendering in the deployed Preview across desktop/mobile; approve service copy, catalogue/package definitions and commercial terms.
 - [ ] No unresolved high-severity customer journey defects.
 
 ### 2. Source and database integrity
