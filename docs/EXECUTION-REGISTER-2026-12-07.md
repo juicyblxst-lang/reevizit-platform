@@ -346,3 +346,48 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Restricted that function-rewrite loop to routine names prefixed `reevizit_` in commit `8d68895d22d4c5668597c0f77355ce5217701243`. The migration's table/constraint operations were already limited to an explicit Reevizit table list.
 - [x] This is a source-level safety repair only. The migration has not been run against live Supabase, and no shared application routine was changed in the live project.
 - [ ] A complete clean isolated CI run on the corrected migration is still required. The current Vercel status is rate-limited; no preview deployment is being treated as verified.
+
+
+## Owner-requested website refinement and checkout repair — 8 December 2026
+
+**Working branch:** `feature/branding-catalogue`  
+**Latest implementation commit:** `8253858e2d7611af99961e27a824d7517a0f7223`
+
+### Public website changes committed
+- [x] Removed the `01 / DESIGN` and `02 / TECHNOLOGY` numbering from the homepage division cards.
+- [x] Added matching, correctly positioned plus navigation indicators to both division cards.
+- [x] Replaced the homepage prompt with “What’re you looking for?” and the services catalogue heading with the same friendlier prompt.
+- [x] Replaced the public typography system and monospaced micro-labels with Manrope and changed the public accent system from lime/orange to muted copper.
+- [x] Added back navigation on the services catalogue and shared content/service pages.
+- [x] Removed customer-facing CBN rate-source text and the “Display currency” caption while preserving the currency control position.
+- [x] Removed Coming soon / Waitlist open status badges from waitlist services and launch kits. Waitlist actions remain visible but are disabled and muted, not clickable.
+- [x] Removed the Paystack-specific charge explanation from the checkout order summary while retaining the actual “Due today” amount and 10% commitment.
+- [x] Improved mobile footer alignment and responsive currency-control placement.
+
+### Checkout schema-cache repair
+- [x] Confirmed the shared Supabase project had only the six-argument checkout function while the API calls the eight-argument version with terms acceptance evidence.
+- [x] Applied the existing forward migration `20261207118000_record_consultation_terms_acceptance.sql` to the connected Supabase project on 8 December 2026. Supabase recorded it as version `20261208084137` / `record_consultation_terms_acceptance`.
+- [x] Verified the live function signature is now `reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)`, with the expected eight argument names.
+- [x] Verified `commitment_terms_version` and `commitment_terms_accepted_at` now exist on `reevizit_payment_attempts`.
+- [x] Verified service_role can execute the function and anon/authenticated cannot.
+- [x] Migration includes `NOTIFY pgrst, 'reload schema'`.
+- [ ] A real Paystack sandbox checkout still needs a browser test against the deployed preview API. The migration application and function metadata verification are not a successful payment test.
+
+### CBN exchange-rate refresh
+- [x] Added a parser for the CBN `GetAllExchangeRates?format=json` feed, using the published USD central rate and rejecting malformed, inverted or conflicting same-day rows.
+- [x] Added a six-hour refresh throttle, a 36-hour maximum freshness window, and protection for owner FX overrides.
+- [x] Catalogue and service-detail API responses now obtain the current rate through the refresh helper. Rate-source metadata remains server-side and is not displayed in the public catalogue.
+- [x] Added parser regression tests for latest-date selection, invalid rows and conflicting duplicates.
+- [ ] The live Render preview API has deployed this commit, but the first successful CBN feed fetch and updated database rate have not yet been independently observed. Do not describe the runtime refresh as end-to-end verified until the API is requested and the resulting rate row is checked.
+
+### CI and deployment evidence
+- [x] Commit `c0fa9b2e0735c005623d3188037ede22bda6d953` passed Reevizit checks #655/#656 and general CI #409.
+- [x] Latest commit `8253858e2d7611af99961e27a824d7517a0f7223` passed Reevizit checks #657/#658 and general CI #410.
+- [x] Render preview service `reevizit-api-catalogue-preview` auto-deployed commit `8253858e2d7611af99961e27a824d7517a0f7223` and reached `live`.
+- [ ] Vercel preview still points to the older `ee3a4f4` commit. The repository's `vercel.json` explicitly disables Git-triggered deployments for `feature/branding-catalogue`; the owner will manually trigger the Vercel preview deployment after this commit.
+- [ ] Visual browser acceptance, particularly on mobile, remains outstanding until the new Vercel preview is READY.
+
+### Release boundary
+- PR #1 remains Draft and unmerged; `main` and production Vercel/Render remain untouched.
+- The single consultation-terms migration above was applied to the shared Supabase project. This does not authorize applying the remaining feature migrations or repairing the historical Stage 7/8 migration gaps.
+- No production Paystack activation, USDT payment activation, credential changes or production deployment was performed.

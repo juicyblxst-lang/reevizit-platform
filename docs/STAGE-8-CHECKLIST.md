@@ -69,3 +69,10 @@ The connected Supabase project is shared with other applications. The December 7
 
 ## Completion gate
 **Stage 8 source implementation and isolated SQL verification are substantial.** The Paystack invoice manual-confirmation mismatch is corrected in the feature branch and covered by isolated PostgreSQL lifecycle tests. Deployed feature-environment verification, provider sandbox testing, owner admin verification, USDT precision/provider decisions and safe production migration planning remain outstanding.
+
+
+## 8 December 2026 — targeted live migration exception
+
+The consultation-terms migration `20261207118000_record_consultation_terms_acceptance.sql` was applied to the connected Supabase project on 8 December and recorded by Supabase as `20261208084137`. The live database now exposes the eight-argument `reevizit_public_create_consultation_checkout` function expected by the feature API, including required terms-acceptance evidence. The migration also requests a PostgREST schema reload.
+
+This is a **single, specifically verified migration exception**. It does not mean the remaining December 7 feature migrations or historical Stage 7/8 migration-source gaps have been resolved. No Paystack sandbox payment has yet been completed after this migration; deployed end-to-end payment acceptance remains outstanding.
