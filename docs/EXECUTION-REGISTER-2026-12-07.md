@@ -412,3 +412,13 @@ Continue independent repository audits, documentation, code corrections and auto
 - [x] Applied the same glass surface treatment to checkout cards and the order summary.
 - [x] Removed the duplicate checkout back control and made the contextual navigation a single page-level control.
 - [x] Added the source migration file `20261208090607_fix_consultation_invoice_generated_total.sql`.
+
+
+## Owner-accepted V2 baseline and repository audit — 8 December 2026
+
+- [x] Owner explicitly accepted the current public design and customer journey as V2. Baseline code commit: `ed4efaaa7058895481ec4d8889d71ca65d20fa4b`.
+- [x] Added `docs/ACCEPTED-BASELINE-V2.md` and linked it from the README. Future changes must preserve the accepted layout, visual identity, catalogue and checkout behavior; prefer additive refinements.
+- [x] Updated Stage 2 to record V2 acceptance, Stage 5 to record the two specifically verified live migration exceptions, Stage 10 to correct the owner-admin status, and the admin access handoff to reflect current evidence.
+- [x] Added `docs/REPOSITORY-AUDIT-2026-12-08.md` with the source-of-truth architecture inventory, branch/release boundary, verification evidence, outstanding risks and next execution order.
+- [x] Added the December 8 generated-invoice-total repair migration to the isolated database CI sequence after the December 7 migration set. The first run exercising this new CI step is tracked as run #707; its final result must be recorded before the change is considered verified.
+- [x] No production merge/deployment, live database change, credential mutation, payment operation or branch reset was performed as part of the audit.
