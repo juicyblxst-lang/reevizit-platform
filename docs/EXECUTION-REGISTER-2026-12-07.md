@@ -391,3 +391,8 @@ Continue independent repository audits, documentation, code corrections and auto
 - PR #1 remains Draft and unmerged; `main` and production Vercel/Render remain untouched.
 - The single consultation-terms migration above was applied to the shared Supabase project. This does not authorize applying the remaining feature migrations or repairing the historical Stage 7/8 migration gaps.
 - No production Paystack activation, USDT payment activation, credential changes or production deployment was performed.
+
+
+### Typography follow-up — 8 December 2026
+- [x] Final public-shell audit found one remaining `--font-display: Inter` override after the body font was switched. Replaced it with Manrope as well so both public body and display typography use the same approved family.
+- [x] Follow-up code commit: `68e6538885a941bc6655c8e7b1ad28d2544a8c37`.
