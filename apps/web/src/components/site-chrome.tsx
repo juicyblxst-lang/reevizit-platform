@@ -1,9 +1,8 @@
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label="reevizit home">
-        <span className="brand-mark" aria-hidden="true">R</span>
-        <span>reevizit</span>
+      <a className="brand" href="/" aria-label="Reevizit home">
+        <img className="brand-wordmark" src="/brand/reevizit-wordmark.svg" alt="Reevizit" />
       </a>
       <nav className="primary-nav" aria-label="Main navigation">
         <a href="/#what-we-do">What we do</a>
@@ -24,11 +23,10 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <a className="brand footer-brand" href="/">
-        <span className="brand-mark" aria-hidden="true">R</span>
-        <span>reevizit</span>
+      <a className="brand footer-brand" href="/" aria-label="Reevizit home">
+        <img className="brand-wordmark" src="/brand/reevizit-wordmark.svg" alt="Reevizit" />
       </a>
-      <span>© {new Date().getFullYear()} reevizit</span>
+      <span>© {new Date().getFullYear()} Reevizit</span>
     </footer>
   );
 }
