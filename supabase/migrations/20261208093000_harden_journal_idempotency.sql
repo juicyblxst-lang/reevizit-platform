@@ -84,7 +84,13 @@ begin
             'source_type',p_source_type,
             'source_id',p_source_id,
             'source_event',p_source_event,
-            'existing_entry_id',v_existing.id
+            'existing_entry_id',v_existing.id,
+            'existing_description',v_existing.description,
+            'requested_description',v_description,
+            'existing_metadata',v_existing.metadata,
+            'requested_metadata',v_expected_metadata,
+            'existing_lines',v_existing_lines,
+            'requested_lines',v_expected_lines
           )::text;
     end if;
 
