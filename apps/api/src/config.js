@@ -17,19 +17,44 @@ export function readConfig(env = process.env) {
     }
   }
 
+  const allowedOrigins = (env.CORS_ALLOWED_ORIGINS ?? "http://localhost:3000")
+    .split(",").map((origin) => origin.trim()).filter(Boolean);
+  const paystackCallbackUrl = env.PAYSTACK_CALLBACK_URL ?? "";
+  const paystackLiveEnabled = env.PAYSTACK_LIVE_ENABLED === "true";
+
+  // Live payments require two independent opt-ins and a fixed HTTPS callback
+  // on an origin already trusted by the API. Test mode remains the safe default.
+  if (paystackMode === "live") {
+    if (!paystackLiveEnabled) {
+      throw new Error("Live Paystack payments require PAYSTACK_LIVE_ENABLED=true.");
+    }
+    if (!paystackSecretKey || !paystackSecretKey.startsWith("sk_live_")) {
+      throw new Error("Live Paystack mode requires a valid live secret key.");
+    }
+    let callback;
+    try {
+      callback = new URL(paystackCallbackUrl);
+    } catch {
+      throw new Error("Live Paystack mode requires an absolute HTTPS PAYSTACK_CALLBACK_URL.");
+    }
+    if (callback.protocol !== "https:" || !allowedOrigins.includes(callback.origin)) {
+      throw new Error("Live Paystack callback must use HTTPS and match CORS_ALLOWED_ORIGINS.");
+    }
+  }
+
   return Object.freeze({
     appName: "Reevizit API",
     environment: env.NODE_ENV ?? "development",
     port,
-    allowedOrigins: (env.CORS_ALLOWED_ORIGINS ?? "http://localhost:3000")
-      .split(",").map((origin) => origin.trim()).filter(Boolean),
+    allowedOrigins,
     supabaseUrl: (env.SUPABASE_URL ?? "").replace(/\/$/, ""),
     supabaseAnonKey: env.SUPABASE_ANON_KEY ?? "",
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
     paystackSecretKey,
     paystackWebhookSecret: env.PAYSTACK_WEBHOOK_SECRET ?? "",
-    paystackCallbackUrl: env.PAYSTACK_CALLBACK_URL ?? "",
+    paystackCallbackUrl,
     paystackMode,
+    paystackLiveEnabled,
     adminAccessCookie: "reevizit_admin_access",
     adminRefreshCookie: "reevizit_admin_refresh",
   });
