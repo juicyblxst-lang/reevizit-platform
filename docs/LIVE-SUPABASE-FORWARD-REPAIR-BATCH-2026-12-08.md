@@ -1,0 +1,122 @@
+# Live Supabase forward-repair batch — 8 December 2026
+
+## Status
+
+**Prepared, not applied to live Supabase.** The shared database is on the Free plan, no verified off-site logical backup or restore test has been supplied, and the historical source for migration record `20261208090508` remains unrecovered. No live DDL or financial data has been changed during this repair pass.
+
+Target project: `dddrsrplpvkncndpvxsn` (PostgreSQL 17.6; shared by Reevizit, Known and AgentForge).
+
+## Verified baseline comparison
+
+Baseline source: `supabase/tests/fixtures/reevizit_schema_baseline.sql`, captured from the live Reevizit schema through migration `20261206180944`. This is a schema-only fixture, not a database backup.
+
+Read-only comparison against the current live catalog:
+
+| Area | Baseline | Live | Result |
+|---|---:|---:|---|
+| Reevizit tables | 29 | 29 | Exact table-name match |
+| Baseline columns | 331 | 333 | All 331 baseline column definitions match; two expected terms-acceptance columns are added |
+| Constraints | 209 | 209 | Names and definitions match |
+| Explicit non-constraint indexes | 45 | 45 | Names and definitions match |
+| Non-internal triggers | 11 | 11 | Names and definitions match |
+| Reevizit routines | 44 | 44 | 43 unchanged routine bodies match; checkout routine is the expected six-argument to eight-argument terms-acceptance replacement |
+| RLS-enabled tables | 29 | 29 | All enabled |
+| RLS policies | 0 | 0 | No policies |
+| Reevizit sequences | 3 | 3 | Names match |
+
+The two live-only columns are `commitment_terms_version` and `commitment_terms_accepted_at` on `public.reevizit_payment_attempts`. The live checkout routine requires and persists the accepted terms version/time. Its invoice insert omits the generated `reevizit_invoices.total` column, allowing PostgreSQL to compute it.
+
+The 46 remaining live indexes are constraint-backed primary-key/unique indexes; the 45 explicit baseline indexes match exactly. The baseline/live column comparison accounts for generated expressions via PostgreSQL's generated-column metadata and stored expression. All live Reevizit routines are owned by `postgres`, use an empty search_path setting, and the inspected execute grants are limited to `postgres` and `service_role`.
+
+### Live-only/platform differences and remaining grant issue
+
+- The live project has five installed extensions: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, and `uuid-ossp`. These include Supabase/platform extensions beyond the fixture's application baseline.
+- `pg_cron` is not installed and `cron.job` is absent.
+- All 29 Reevizit tables have RLS enabled and no Reevizit policies.
+- The three Reevizit reference sequences currently grant USAGE to `anon` and `authenticated` as well as server roles. Migration `20261207125000_restrict_reevizit_reference_sequence_privileges.sql` revokes browser-role access and grants explicit server-role access.
+- Global default privileges in the shared `public` schema are not to be changed by this repair.
+
+## Migration record 20261208090508
+
+The live ledger contains both:
+
+- `20261206165223 — fix_generated_invoice_total_checkout`
+- `20261208090508 — fix_generated_invoice_total_checkout`
+
+Neither exact timestamped source file is present on the feature branch or `main`. GitHub's available path history did not return a recoverable commit for the old timestamped path. Do not infer that the two records are identical or that the later record is an alias for the earlier one.
+
+The current functional invariant is independently verified: the tracked `20261208090607_fix_consultation_invoice_generated_total.sql` is recorded live, and the live eight-argument checkout routine no longer inserts into the generated invoice-total column. Therefore the **runtime defect is repaired**, while the **historical provenance of 20261208090508 remains unresolved**. Preserve that ledger row unchanged, record it as an unrecovered historical source exception, and do not replay or fabricate its SQL.
+
+The other already-applied forward exception is `20261207118000_record_consultation_terms_acceptance.sql`, recorded live as `20261208084137 — record_consultation_terms_acceptance`. Its two columns and eight-argument checkout routine are present. Do not apply the source file again to live.
+
+## Exact candidate forward-only batch
+
+The following 32 tracked migrations are absent from the live migration ledger and form the candidate batch, in timestamp order. Apply each as its own reviewed migration, stopping at the first error.
+
+1. `20261207090000_double_entry_accounting_foundation.sql`
+2. `20261207091000_manual_payments_and_reconciliation.sql`
+3. `20261207092000_internal_operations_task_queue.sql`
+4. `20261207093000_invoice_and_consultation_accounting_posting.sql`
+5. `20261207094000_statement_auto_matching.sql`
+6. `20261207095000_accounting_reconciliation_controls.sql`
+7. `20261207096000_cash_summary_paid_expenses_only.sql`
+8. `20261207097000_accounting_receipts_and_commitment_forfeiture.sql`
+9. `20261207100000_daily_accounting_reconciliation_schedule.sql`
+10. `20261207101000_idempotent_manual_payment_capture.sql`
+11. `20261207102000_statement_line_ignore_control.sql`
+12. `20261207103000_statement_import_deduplication.sql`
+13. `20261207104000_verify_statement_match_targets.sql`
+14. `20261207105000_invoice_exception_fund_allocation.sql`
+15. `20261207106000_require_full_settlement_payment_allocation.sql`
+16. `20261207106100_payment_allocation_receipts_and_commitment_credit.sql`
+17. `20261207107000_balance_sheet_and_ar_aging_reports.sql`
+18. `20261207108000_reconcile_paystack_clearing_balances.sql`
+19. `20261207109000_statement_opening_closing_balances.sql`
+20. `20261207110000_reconcile_bank_statement_balances.sql`
+21. `20261207111000_consultation_underpayment_topups.sql`
+22. `20261207112000_add_usdt_as_third_accounting_currency.sql`
+23. `20261207113000_async_finance_export_jobs.sql`
+24. `20261207114000_manual_refunds_and_duplicate_payment_controls.sql`
+25. `20261207115000_paystack_settlement_ingestion_and_cash_flow.sql`
+26. `20261207116000_post_paystack_settlement_journals.sql`
+27. `20261207119000_inquiry_rate_limits.sql`
+28. `20261207120000_paystack_invoice_owner_confirmation.sql`
+29. `20261207121000_daily_quote_expiry_schedule.sql`
+30. `20261207122000_transactional_commercial_audit_wrappers.sql`
+31. `20261207124000_transactional_catalogue_audit_wrappers.sql`
+32. `20261207125000_restrict_reevizit_reference_sequence_privileges.sql`
+
+### Explicit exclusions
+
+- `20261207118000_record_consultation_terms_acceptance.sql`: already applied live under version `20261208084137`; do not replay.
+- `20261208090607_fix_consultation_invoice_generated_total.sql`: already applied live and verified; do not replay.
+- `20261208090508`: source not recovered; preserve the ledger record and do not replay.
+- `20261206165223` and the other historical files missing from the repository: do not reconstruct or replay.
+- Timestamp-renamed historical counterparts under the 20261205/20261206 feature filenames: do not replay against the shared live database.
+
+## Shared infrastructure boundary
+
+Migration `20261207100000` installs `pg_cron` and schedules the Reevizit daily accounting reconciliation. Migration `20261207121000` schedules daily quote expiry and depends on `cron.job`. Migration `20261207119000` optionally schedules stale rate-limit cleanup when pg_cron exists.
+
+The original accounting-schedule migration granted privileges on **all** tables in the shared `cron` schema to `postgres`. That broad grant has been removed from the feature branch; only schema USAGE for `postgres` remains. The migrations create Reevizit-named jobs only. Enabling the pg_cron extension is still a shared project-level dependency and must be included in the approved change window.
+
+## Isolated test evidence
+
+GitHub Actions run #764 passed on the previous feature head `4133a8aa3cef3c940dcc54d3d7cc00f47871a72c`. The database job restores the schema-only baseline into disposable PostgreSQL 17 with pg_cron, applies the December 7 and December 8 migration files in order, and runs accounting invariants, scheduling controls, permissions checks, concurrency checks, commercial-audit atomicity, financial lifecycle, inquiry-rate-limit and Paystack owner-confirmation tests.
+
+That run validates the complete candidate migration chain against the captured fixture. It is not a managed Supabase branch or a full restore of the shared live project. The cron-grant narrowing was committed after run #764 and requires a fresh CI pass before this batch is considered tested.
+
+## Live apply gates
+
+1. Obtain a fresh full logical backup of the **shared database**, including the other applications' data, and verify that it restores to an isolated PostgreSQL instance. The schema-only fixture is not a backup.
+2. The connected Supabase organization is on the Free plan. Supabase's current backup guidance says automatic daily backups are for Pro, Team and Enterprise; Free projects should maintain their own logical exports. No backup or restore evidence has been verified in this task.
+3. A Supabase development branch was not created. The last branch cost quote was US$0.01344/hour; no recurring cost was incurred and no branch cost approval is assumed.
+4. Confirm the pg_cron project-level extension change and scheduled jobs in the maintenance window.
+5. Capture pre-apply counts and financial invariants; confirm the exact candidate list and current ledger immediately before application.
+6. Apply the 32 migrations one at a time. Do not edit migration history manually, run blind `db push`, reset the database, or modify non-Reevizit objects.
+7. After each migration, verify its ledger entry and expected objects. After the batch, rerun the schema/permissions manifest, accounting invariants, journal balance checks, reconciliation checks, sequence grants, cron schedules, rate-limit tests and Paystack owner-confirmation tests.
+8. Keep Paystack in sandbox mode. This database batch does not itself establish merchant readiness, owner-admin authorization, end-to-end provider acceptance, or USDT sub-cent precision.
+
+## Current decision
+
+**Do not apply to live yet.** The candidate batch is prepared and the baseline comparison is complete, but a verified full logical backup/restore is a hard prerequisite on this Free-plan shared project. The 20261208090508 historical provenance remains an explicit exception and must not be falsified to unblock forward repair.
