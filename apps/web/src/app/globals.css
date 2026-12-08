@@ -1770,3 +1770,40 @@ body:has(.site-shell)::before {
   cursor:not-allowed;
   box-shadow:none;
 }
+
+
+/* Consent modal CTA mirrors the site's pill-button system. */
+.consent-backdrop .consent-actions .button-dark {
+  display:inline-flex;
+  min-height:50px;
+  align-items:center;
+  justify-content:center;
+  padding:0 24px;
+  border:1px solid rgba(240,162,125,.72);
+  border-radius:999px;
+  background:linear-gradient(135deg,#E18A63 0%,#D47A56 100%);
+  color:#1A1518;
+  font-size:11px;
+  font-weight:750;
+  line-height:1;
+  cursor:pointer;
+  pointer-events:auto;
+  opacity:1;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 26px rgba(225,138,99,.24);
+  transition:background .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.consent-backdrop .consent-actions .button-dark:hover {
+  background:linear-gradient(135deg,#F0A27D 0%,#E18A63 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 10px 30px rgba(225,138,99,.34);
+  transform:translateY(-1px);
+}
+.consent-backdrop .consent-actions .button-dark:focus-visible {
+  outline:2px solid #F0A27D;
+  outline-offset:3px;
+}
+.consent-backdrop .consent-validation {
+  margin:12px 0 0;
+  color:#F0A27D;
+  font-size:12px;
+  line-height:1.5;
+}
