@@ -3,7 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, hasAcceptedConsultationCommitmentTerms } from "@reevizit/shared";
 import { readConfig, isSupabaseConfigured } from "./config.js";
 import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
-import { verifyPaystackSignature, parsePaystackChargeEvent } from "./payment-security.js";
+import { verifyPaystackSignature, parsePaystackChargeEvent, classifyPaystackTransactionStatus } from "./payment-security.js";
 import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
 import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-settlements.js";
 import { parseCbnUsdNgnCentralRate } from "./cbn-rates.js";
@@ -571,7 +571,20 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "PAYMENT_VERIFICATION_INVALID", message: "The payment details did not match this checkout." } });
       return true;
     }
-    const success = data.status === "success";
+    const transactionStatus = classifyPaystackTransactionStatus(data.status);
+    if (transactionStatus === "pending") {
+      sendJson(response, 202, { status: "processing", message: "Paystack has not returned a final payment status yet. Please refresh shortly." });
+      return true;
+    }
+    if (transactionStatus === "reversed") {
+      sendJson(response, 409, { status: "review_required", error: { code: "PAYMENT_REVERSED_REVIEW_REQUIRED", message: "Paystack reports this transaction as reversed. Reevizit must review it before changing the payment record." } });
+      return true;
+    }
+    if (transactionStatus === "unknown") {
+      sendJson(response, 422, { error: { code: "PAYMENT_STATUS_UNSUPPORTED", message: "Paystack returned an unsupported transaction status. No payment record was changed." } });
+      return true;
+    }
+    const success = transactionStatus === "success";
     const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
