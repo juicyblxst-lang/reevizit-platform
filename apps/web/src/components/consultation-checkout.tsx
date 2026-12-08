@@ -19,7 +19,7 @@ function convertAmount(amount: number, from: "USD" | "NGN", to: "USD" | "NGN", r
   return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
 }
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN" }) {
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -115,22 +115,19 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited.</p>
             <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /> I understand and agree.</label>
             <div className="consent-actions">
-              <Link className="button button-quiet" href={"/services?currency=" + displayCurrency}>Back to services</Link>
+              <Link className="button button-quiet" href={backHref}>Back to services</Link>
               <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => setShowConsent(false)}>Agree &amp; continue</button>
             </div>
           </section>
         </div>
       )}
-      <div className="checkout-topline">
-        <Link className="checkout-back-control" href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency} aria-label="Back to selected services" title="Back to selected services"><span aria-hidden="true">↖</span></Link>
-        <div className="checkout-currency-row">
+      <div className="checkout-currency-row">
         <label className="currency-switcher"><span className="visually-hidden">Currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}>
             <option value="USD">USD ($)</option>
             <option value="NGN">NGN (₦)</option>
           </select>
         </label>
-        </div>
       </div>
       <div className="checkout-steps" aria-label="Checkout progress">
         <span className="is-complete"><i>1</i> Your selection</span><span className="is-current"><i>2</i> Payment</span><span><i>3</i> Confirmation</span>

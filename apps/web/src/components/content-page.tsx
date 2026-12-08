@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 
 type ContentPageProps = {
@@ -18,7 +19,7 @@ export function ContentPage({ eyebrow, title, intro, children, className, backHr
       <a className="skip-link" href="#main-content">Skip to content</a>
       <SiteHeader />
       <main id="main-content" className={["content-page", className].filter(Boolean).join(" ")}>
-        <a className="page-back-link page-back-control" href={backHref} aria-label={backLabel} title={backLabel}><span aria-hidden="true">↖</span>{!backIconOnly && <span className="page-back-label">{backLabel}</span>}</a>
+        <Link className="page-back-link page-back-control" href={backHref} aria-label={backLabel} title={backLabel}><span aria-hidden="true">↖</span>{!backIconOnly && <span className="page-back-label">{backLabel}</span>}</Link>
         <p className="eyebrow"><span className="eyebrow-line" />{eyebrow}</p>
         <h1>{title}</h1>
         <p className="content-intro">{intro}</p>
