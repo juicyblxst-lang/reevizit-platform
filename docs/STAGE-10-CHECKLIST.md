@@ -6,7 +6,7 @@
 ## Purpose
 Establish evidence that the approved Reevizit product can be operated safely by its owner and team. A passing build, a deployed URL or implemented code alone does not satisfy this stage.
 
-## Release gates
+## Infrastructure reference\n\nThe approved infrastructure direction and source-to-plan status mapping are maintained in [Infrastructure Plan and Audit — 8 December 2026](INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md). Do not treat planning cost estimates as current invoices or upgrade approval. Preserve the owner-approved backup retention (daily 30 days, monthly 12 months), manual Vercel Preview workflow, separate production/preview Render services and sandbox-first Paystack policy.\n\n## Release gates
 
 ### 1. Scope and product acceptance
 - [ ] Stage 9 requirements and exclusions recovered and approved.
@@ -24,7 +24,7 @@ Establish evidence that the approved Reevizit product can be operated safely by 
 - [ ] Verify live schema, constraints, functions, RLS, grants, indexes and scheduled jobs after migration.
 
 ### 3. Environments and deployment
-- [ ] Verify Vercel production and preview build configuration and API rewrite destinations.
+- [ ] Verify Vercel production and preview build configuration and API rewrite destinations.\n- [ ] Verify a separate staging Supabase database and prove preview web → preview API → staging DB isolation; separate Render services alone do not prove database isolation.\n- [ ] Verify independent encrypted backups (daily 30 days and monthly 12 months), isolated restore and owner-approved recovery procedure.\n- [ ] Verify free-platform health monitoring and owner-only critical alert delivery.\n- [ ] Verify domain ownership/DNS/HTTPS/renewal and rollback paths.
 - [ ] Verify Render production and preview API configuration without exposing secrets.
 - [ ] Verify service health checks, restart behavior, logs and monitoring.
 - [ ] Confirm production web targets production API and preview web targets preview API.
