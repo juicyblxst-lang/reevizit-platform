@@ -28,6 +28,7 @@ export function verifyPaystackSignature(rawBody, headers, options = {}) {
       return timingSafeEqual(expected, Buffer.from(value, "hex"));
     });
   }
+  if (options.requireModern === true) return false;
   const signature = headers?.["x-paystack-signature"];
   const secretKey = options.secretKey ?? "";
   if (typeof signature !== "string" || !secretKey || !/^[a-f0-9]{128}$/.test(signature)) return false;
