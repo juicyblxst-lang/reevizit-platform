@@ -76,3 +76,18 @@ The connected Supabase project is shared with other applications. The December 7
 The consultation-terms migration `20261207118000_record_consultation_terms_acceptance.sql` was applied to the connected Supabase project on 8 December and recorded by Supabase as `20261208084137`. The live database now exposes the eight-argument `reevizit_public_create_consultation_checkout` function expected by the feature API, including required terms-acceptance evidence. The migration also requests a PostgREST schema reload.
 
 This is a **single, specifically verified migration exception**. It does not mean the remaining December 7 feature migrations or historical Stage 7/8 migration-source gaps have been resolved. No Paystack sandbox payment has yet been completed after this migration; deployed end-to-end payment acceptance remains outstanding.
+
+
+## Live database migration status — fresh read-only check (8 December 2026)
+
+- [x] Confirmed live migration ledger: 43 Reevizit rows (47 total shared-project rows), latest Reevizit version `20261208090607`.
+- [x] Confirmed feature CI run #758 passed on `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd` with isolated PostgreSQL forward-migration tests.
+- [ ] Live Paystack invoice owner-confirmation queue/RPC is absent; do not treat successful invoice webhooks as owner-confirmed settlement until the approved forward migration is installed and verified.
+- [ ] Live manual-refund provider constraint remains the older two-provider check; offline refund controls in the feature migration are not live.
+- [ ] Live double-entry/accounting forward migration set is not reconciled/applied to the live schema.
+- [ ] Live `pg_cron` is absent. Daily accounting reconciliation and daily quote expiry are not established. The accounting schedule migration installs pg_cron; quote-expiry migration depends on `cron.job`.
+- [ ] Live inquiry rate-limit table/RPC is absent; inquiry submission remains fail-closed in the feature implementation until the corresponding migration is installed.
+- [ ] Complete live-vs-fixture object-definition/grant comparison, establish staging and backup/PITR evidence, then prepare a reviewed forward-only migration batch.
+- [ ] Complete sandbox lifecycle acceptance and owner manual-confirmation tests before any live-mode payment decision.
+
+**No live Paystack charge, refund, migration or schema mutation was performed in this pass.** The owner’s sandbox-first decision and disabled production-payment state remain in force. Migration provenance repair is a prerequisite to payment release, not a substitute for provider acceptance.
