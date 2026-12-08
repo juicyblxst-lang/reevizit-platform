@@ -173,3 +173,8 @@ Before a live attempt, configure on the production API service:
 Configure the live Paystack Dashboard webhook to the production endpoint above. Test and live signing secrets and webhook configurations are separate. Do not activate these settings or make a live charge until the database and production release gates are complete and the owner explicitly approves the first real transaction.
 
 The API code and endpoint names are prepared; production environment values and Paystack Dashboard settings remain untouched.
+
+
+### Latest isolated verification
+
+GitHub Actions run **#840** passed both validation and database jobs on code commit `1e67cf509122721237a9c670a481e73265100c32`. This includes API tests for pending/reversed Paystack verification statuses, web production build and secret scan, plus the full PostgreSQL 17 migration/test suite. This does not change production configuration or authorize a live charge.
