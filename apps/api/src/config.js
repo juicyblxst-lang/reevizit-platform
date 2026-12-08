@@ -31,6 +31,9 @@ export function readConfig(env = process.env) {
     if (!paystackSecretKey || !paystackSecretKey.startsWith("sk_live_")) {
       throw new Error("Live Paystack mode requires a valid live secret key.");
     }
+    if (!(env.PAYSTACK_WEBHOOK_SECRET ?? "")) {
+      throw new Error("Live Paystack mode requires PAYSTACK_WEBHOOK_SECRET for modern webhook signatures.");
+    }
     let callback;
     try {
       callback = new URL(paystackCallbackUrl);
