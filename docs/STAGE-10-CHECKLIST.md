@@ -11,7 +11,8 @@ Establish evidence that the approved Reevizit product can be operated safely by 
 ### 1. Scope and product acceptance
 - [ ] Stage 9 requirements and exclusions recovered and approved.
 - [ ] Stage 1–8 scope and acceptance criteria reviewed by the owner.
-- [ ] Brand identity, copy, service catalogue, package definitions and commercial terms approved.
+- [x] V2 public visual direction and customer journey accepted by the owner; see `docs/ACCEPTED-BASELINE-V2.md`.
+- [ ] Final brand assets, copy, service catalogue, package definitions and commercial terms approved.
 - [ ] No unresolved high-severity customer journey defects.
 
 ### 2. Source and database integrity
@@ -31,8 +32,8 @@ Establish evidence that the approved Reevizit product can be operated safely by 
 - [ ] Confirm production branch and domain remain stable through release.
 
 ### 4. Identity and administration
-- [ ] Owner creates the first real administrator account.
-- [ ] Trusted `app_metadata` admin role verified.
+- [x] Owner Auth account exists and email-confirmation was previously read-only verified.
+- [ ] Confirm the active Auth project and trusted `app_metadata` admin claim; a successful login and protected API test are still required.
 - [ ] Sign-in, refresh, logout, unauthorized-user rejection and session expiry tested.
 - [ ] Owner can operate inquiries, catalogue, quotes, projects, invoices, tasks and finance.
 - [ ] Owner recovery and administrator offboarding procedures documented.
@@ -75,12 +76,12 @@ Establish evidence that the approved Reevizit product can be operated safely by 
 ## Current known blockers
 - Stage 9 product scope is not recovered/approved.
 - Historical migration source reconciliation remains incomplete.
-- First real owner admin account has not been created/verified.
+- Owner Auth account exists; trusted admin authorization and live sign-in/protected API verification are not yet independently evidenced.
 - Paystack sandbox/provider lifecycle and production merchant readiness are not verified.
 - USDT token-level precision is unsupported by the current two-decimal amount model.
 - Vercel preview for the current feature head is not verified; an earlier preview exists.
 - Deployed end-to-end customer and admin workflows are not verified.
-- Owner content, catalogue and final brand assets remain outstanding.
+- Final service/package content, commercial approval and final brand assets remain outstanding. The V2 visual baseline itself is accepted.
 
 ## Completion rule
 Every gate must be backed by a test result, deployment observation, reviewed artifact or explicit owner approval. Mark each sub-item only when evidence exists. A release must never be inferred from a green CI run.
