@@ -1,0 +1,152 @@
+/* Reevizit V1.1 — quiet luxury motion layer
+   Additive only: preserves the V1 layout, palette, and component styling. */
+
+@keyframes rv-motion-enter {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes rv-orb-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -10px, 0) scale(1.025); }
+}
+@keyframes rv-ring-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes rv-soft-glint {
+  0%, 100% { opacity: .32; }
+  50% { opacity: .68; }
+}
+
+/* First impression: a restrained entrance and slow, almost imperceptible motion. */
+.site-shell .rv-hero-copy {
+  animation: rv-motion-enter 900ms cubic-bezier(.2,.7,.2,1) both;
+}
+.site-shell .rv-hero-glow {
+  animation: rv-motion-enter 1100ms 120ms cubic-bezier(.2,.7,.2,1) both;
+}
+.site-shell .rv-hero-orb {
+  animation: rv-orb-drift 9s ease-in-out infinite;
+  will-change: transform;
+}
+.site-shell .rv-hero-ring {
+  animation: rv-ring-turn 48s linear infinite;
+  transform-origin: center;
+}
+
+/* Links and controls respond with a little weight, not a bounce. */
+.site-shell .primary-nav a,
+.site-shell .mobile-menu nav a,
+.site-shell .header-cta,
+.site-shell .button,
+.site-shell .text-link,
+.site-shell .rv-discipline-link,
+.site-shell .catalogue-service-card,
+.site-shell .catalogue-bundle-card,
+.site-shell .checkout-card,
+.site-shell .checkout-summary-card {
+  transition:
+    color 260ms ease,
+    background-color 320ms ease,
+    border-color 320ms ease,
+    box-shadow 380ms ease,
+    transform 380ms cubic-bezier(.2,.7,.2,1),
+    opacity 260ms ease;
+}
+.site-shell .primary-nav a {
+  position: relative;
+}
+.site-shell .primary-nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 1px;
+  content: "";
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 320ms cubic-bezier(.2,.7,.2,1);
+}
+.site-shell .primary-nav a:hover::after,
+.site-shell .primary-nav a:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+.site-shell .button:active,
+.site-shell .header-cta:active,
+.site-shell .catalogue-service-action:active {
+  transform: translateY(1px) scale(.99);
+}
+.site-shell .rv-discipline-link:hover,
+.site-shell .catalogue-service-card:hover,
+.site-shell .catalogue-bundle-card:hover {
+  transform: translateY(-4px);
+}
+.site-shell .rv-discipline-arrow {
+  transition: transform 360ms cubic-bezier(.2,.7,.2,1), background-color 300ms ease, color 300ms ease;
+}
+.site-shell .rv-discipline-link:hover .rv-discipline-arrow {
+  transform: rotate(45deg);
+}
+
+/* Scroll reveals are progressive enhancement: unsupported browsers stay fully visible. */
+@supports (animation-timeline: view()) {
+  .site-shell .rv-disciplines,
+  .site-shell .services-page-heading,
+  .site-shell .catalogue-section-heading,
+  .site-shell .catalogue-service-card,
+  .site-shell .catalogue-bundle-card,
+  .site-shell .content-grid article,
+  .site-shell .approach-inner,
+  .site-shell .contact-band {
+    animation: rv-motion-enter both;
+    animation-timeline: view();
+    animation-range: entry 8% cover 28%;
+  }
+  .site-shell .catalogue-service-card:nth-child(2n),
+  .site-shell .content-grid article:nth-child(2n) {
+    animation-range: entry 12% cover 32%;
+  }
+}
+
+/* Dialogs and checkout surfaces enter softly when mounted. */
+.site-shell .consent-dialog,
+.site-shell .checkout-summary-card,
+.site-shell .checkout-main-column {
+  animation: rv-motion-enter 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+.site-shell .consent-backdrop {
+  animation: rv-soft-glint 500ms ease-out both;
+}
+
+/* Keep the motion quiet and safe on touch screens and for reduced-motion users. */
+@media (hover: none) {
+  .site-shell .rv-discipline-link:hover,
+  .site-shell .catalogue-service-card:hover,
+  .site-shell .catalogue-bundle-card:hover {
+    transform: none;
+  }
+}
+@media (max-width: 680px) {
+  .site-shell .rv-hero-orb { animation-duration: 12s; }
+  .site-shell .rv-hero-ring { animation-duration: 64s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .rv-hero-copy,
+  .site-shell .rv-hero-glow,
+  .site-shell .rv-hero-orb,
+  .site-shell .rv-hero-ring,
+  .site-shell .consent-dialog,
+  .site-shell .checkout-summary-card,
+  .site-shell .checkout-main-column,
+  .site-shell .consent-backdrop {
+    animation: none !important;
+  }
+  .site-shell .primary-nav a::after { transition: none !important; }
+  .site-shell .rv-discipline-link,
+  .site-shell .catalogue-service-card,
+  .site-shell .catalogue-bundle-card,
+  .site-shell .button,
+  .site-shell .header-cta { transition: none !important; }
+}
