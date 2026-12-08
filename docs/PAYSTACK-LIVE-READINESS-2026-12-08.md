@@ -132,3 +132,44 @@ The Render feature-preview service is configured for automatic deployment from `
 - Added regression tests to the accounting invariant SQL. These tests still require a passing CI run before migration application.
 - The connected Supabase tools do not provide a logical database export/download or isolated restore action, and the database connection credential is not available to this execution. A free client-side PostgreSQL 17 backup/restore runbook is committed at `docs/SHARED-SUPABASE-LOGICAL-BACKUP-RUNBOOK-2026-12-08.md`.
 - **No backup has been obtained or restore-verified. No live Supabase DDL has been applied. No production Paystack configuration has changed.** The 33-migration batch remains blocked until backup evidence is provided and restore verification passes.
+
+
+## 8 December execution update — payment callback hardening
+
+### Verified endpoints
+
+The current production service configuration identifies:
+- API base: `https://reevizit-api.onrender.com`
+- Paystack webhook endpoint: `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`
+- Vercel production domain: `https://reevizit.vercel.app`
+- Checkout confirmation callback: `https://reevizit.vercel.app/checkout/confirmation`
+
+The callback origin `https://reevizit.vercel.app` must be present in production `CORS_ALLOWED_ORIGINS`. The production environment values are not exposed by the connected Render audit, so the actual allowlist value still requires dashboard verification.
+
+### Provider status handling fix
+
+The Verify Transaction API can return `ongoing`, `pending`, `processing`, `queued`, `failed`, `abandoned`, `reversed`, and `success`. The callback previously treated every non-success status as a final failure. This could incorrectly fail an attempt while Paystack was still processing it.
+
+The API now:
+- Keeps `ongoing`, `pending`, `processing`, and `queued` in a processing response without changing the payment record.
+- Maps only `failed` and `abandoned` to a failed payment event.
+- Sends `reversed` to a review-required response without silently rewriting the original payment.
+- Rejects unknown provider statuses without changing the payment record.
+
+Unit tests cover the classification. The webhook verifier continues to validate raw request bytes, modern timestamped `Paystack-Signature` with the `whsec_` signing secret, a 300-second timestamp window and constant-time HMAC comparison. Live mode requires the modern signature; the deprecated header is not accepted in live mode.
+
+### Environment status observed
+
+Production Render service currently has no Paystack variables configured. This is intentional and safe. The feature-preview service has `PAYSTACK_MODE`, `PAYSTACK_SECRET_KEY` and `PAYSTACK_CALLBACK_URL`; it does not currently have `PAYSTACK_WEBHOOK_SECRET` or `PAYSTACK_LIVE_ENABLED`.
+
+Before a live attempt, configure on the production API service:
+- `PAYSTACK_MODE=live`
+- `PAYSTACK_LIVE_ENABLED=true`
+- `PAYSTACK_SECRET_KEY=sk_live_...`
+- `PAYSTACK_WEBHOOK_SECRET=whsec_...` (live-mode signing secret from Paystack)
+- `PAYSTACK_CALLBACK_URL=https://reevizit.vercel.app/checkout/confirmation`
+- `CORS_ALLOWED_ORIGINS` must include `https://reevizit.vercel.app`
+
+Configure the live Paystack Dashboard webhook to the production endpoint above. Test and live signing secrets and webhook configurations are separate. Do not activate these settings or make a live charge until the database and production release gates are complete and the owner explicitly approves the first real transaction.
+
+The API code and endpoint names are prepared; production environment values and Paystack Dashboard settings remain untouched.
