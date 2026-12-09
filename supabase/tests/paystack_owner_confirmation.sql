@@ -59,7 +59,7 @@ begin
   v_result:=public.reevizit_process_paystack_event(
     'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('d',64),
     'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
-    1000,'NGN',now(),true
+    1000,'NGN',now(),true,'test'
   );
 
   if v_result->>'status'<>'confirmed' then
@@ -95,7 +95,7 @@ begin
   v_duplicate:=public.reevizit_process_paystack_event(
     'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('d',64),
     'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
-    1000,'NGN',now(),true
+    1000,'NGN',now(),true,'test'
   );
   if v_duplicate->>'status'<>'duplicate_event' then
     raise exception 'Exact webhook retry was not idempotent: %',v_duplicate;
@@ -160,7 +160,7 @@ begin
       'charge.success',repeat('f',64),
       'CI-AUTO-CASE-'||upper(v_case.case_name),
       'CI-AUTO-CASE-TXN-'||upper(v_case.case_name),
-      v_case.received_amount,'NGN',now(),true
+      v_case.received_amount,'NGN',now(),true,'test'
     );
 
     if v_case_result->>'status'<>'exception_review' then
