@@ -11,4 +11,4 @@
 
 ## Promotion rule
 
-A CI pass is not a deployment. For every TEST deployment, record the exact commit, service, URL, deployment ID, build result, health check, database migration version and smoke-test evidence. The catalogue migration was applied to shared Supabase as version `20261209122150` and its data values were verified. Catalogue records are shared by preview and production.
+A CI pass is not a deployment. For every TEST deployment, record the exact commit, service, URL, deployment ID, build result, health check, database migration version and smoke-test evidence. Catalogue migrations `20261209122150` and `20261209123051` were applied to shared Supabase; service prices, fixed logo price notes and curated totals were verified. Catalogue records are shared by preview and production.
