@@ -84,3 +84,15 @@ Only after the owner/operator supplies this evidence and the restore checks pass
 ## Recovery boundary
 
 This is a logical backup. It is suitable for recovering the exported database objects/data, but it does not back up Supabase project configuration, secrets, Edge Function deployment artifacts, Auth provider configuration, DNS, Render/Vercel settings, or external Paystack state. Those require separate configuration/source-control records and provider-side reconciliation.
+
+## Completion record — 9 December 2026
+
+The owner completed the backup and isolated restore verification:
+- PostgreSQL 17 custom-format logical dump created from the shared Supabase PostgreSQL 17.6 database.
+- Archive inspection reported 935 TOC entries.
+- Local isolated restore completed successfully into PostgreSQL 17. Supabase Vault/platform-specific entries were excluded from the local restore list and the local authenticated role was created to satisfy the restore environment.
+- Restored database inventory: 94 tables across auth, public, realtime, storage and supabase_migrations.
+- Restored payment counts: 14 payments, 14 payment events and 14 receipts, matching the pre-migration live audit.
+- Original dump preserved.
+
+This verifies the application database restore. Supabase Vault secret recovery, project configuration, external provider settings and Edge Function configuration were not tested. Keep the original dump encrypted and retained. The backup gate for forward application-schema migrations is satisfied; it does not by itself authorize production Paystack activation.
