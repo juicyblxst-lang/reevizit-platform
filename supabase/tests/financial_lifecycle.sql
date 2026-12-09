@@ -403,7 +403,7 @@ begin
   end if;
 
   v_forfeit:=public.reevizit_admin_forfeit_consultation_commitment(
-    v_consultation,'Client decided not to proceed after consultation',v_actor
+    v_consultation,'Client decided not to proceed after consultation',v_actor,'test'
   );
   if v_forfeit->'consultation'->>'credit_status'<>'forfeited' then
     raise exception 'Commitment forfeiture did not update the consultation credit status';
@@ -421,7 +421,7 @@ begin
   v_rejected:=false;
   begin
     perform public.reevizit_admin_forfeit_consultation_commitment(
-      v_consultation,'Duplicate forfeiture must be rejected',v_actor
+      v_consultation,'Duplicate forfeiture must be rejected',v_actor,'test'
     );
   exception when check_violation then
     v_rejected:=true;
