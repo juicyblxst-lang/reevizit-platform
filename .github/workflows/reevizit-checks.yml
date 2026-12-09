@@ -1,0 +1,147 @@
+name: Reevizit checks
+
+on:
+  push:
+    branches:
+      - feature/branding-catalogue
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check API syntax
+        run: npm run check:api
+
+      - name: Run API tests
+        run: npm test --workspace @reevizit/api
+
+      - name: Build web application
+        run: npm run build:web
+
+      - name: Scan public build assets for server credentials
+        run: node scripts/check-public-build-secrets.mjs
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install and start isolated PostgreSQL 17 with pg_cron
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc >/dev/null
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] http://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-17 postgresql-17-cron postgresql-client-17
+          if sudo pg_lsclusters --no-header | grep -q '^17[[:space:]]\+main[[:space:]]'; then
+            sudo pg_dropcluster --stop 17 main
+          fi
+          sudo pg_createcluster 17 main --port=5433 --start
+          echo "shared_preload_libraries = 'pg_cron'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
+          echo "cron.database_name = 'postgres'" | sudo tee -a /etc/postgresql/17/main/postgresql.conf
+          sudo pg_ctlcluster 17 main restart
+          sudo -u postgres psql -p 5433 -c "ALTER USER postgres WITH PASSWORD 'postgres';"
+          pg_isready -h 127.0.0.1 -p 5433 -U postgres
+
+      - name: Restore schema-only Reevizit baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/reevizit_schema_baseline.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply December 7 accounting migrations in order
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261207*.sql; do
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply December 8 forward repairs in order
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261208*.sql supabase/migrations/20261209*.sql; do
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run accounting invariants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accounting_invariants.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test daily accounting reconciliation schedule
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/scheduling_controls.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test private project note access
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/project_private_note_access.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test Reevizit reference sequence privileges
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/reference_sequence_privileges.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test concurrent document numbering
+        run: bash supabase/tests/document_numbering_concurrency.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+          DOCUMENT_NUMBER_CONCURRENCY_WORKERS: "32"
+
+      - name: Test concurrent quote revisions
+        run: bash supabase/tests/quote_revision_concurrency.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test daily quote expiry schedule
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/quote_expiry_schedule.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Test transactional commercial audit writes
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial_audit_atomicity.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run financial lifecycle integration tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/financial_lifecycle.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run inquiry rate-limit integration tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/inquiry_rate_limits.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run Paystack owner-confirmation lifecycle tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/paystack_owner_confirmation.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres

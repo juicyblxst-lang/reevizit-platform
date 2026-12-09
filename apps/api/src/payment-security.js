@@ -28,6 +28,7 @@ export function verifyPaystackSignature(rawBody, headers, options = {}) {
       return timingSafeEqual(expected, Buffer.from(value, "hex"));
     });
   }
+  if (options.requireModern === true) return false;
   const signature = headers?.["x-paystack-signature"];
   const secretKey = options.secretKey ?? "";
   if (typeof signature !== "string" || !secretKey || !/^[a-f0-9]{128}$/.test(signature)) return false;
@@ -35,18 +36,28 @@ export function verifyPaystackSignature(rawBody, headers, options = {}) {
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 }
 
+export function classifyPaystackTransactionStatus(status) {
+  if (status === "success") return "success";
+  if (status === "failed" || status === "abandoned") return "failed";
+  if (["ongoing", "pending", "processing", "queued"].includes(status)) return "pending";
+  if (status === "reversed") return "reversed";
+  return "unknown";
+}
+
 export function parsePaystackChargeEvent(event) {
   if (!event || typeof event !== "object" || !["charge.success", "charge.failed"].includes(event.event)) return null;
   const data = event.data;
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const transactionId = data.id == null ? "" : String(data.id);
-  if (!transactionId || !/^[A-Za-z0-9._=-]{1,200}$/.test(String(data.reference ?? ""))) return null;
+  if (!transactionId || !/^[A-Za-z0-9._=-]{1,200}$/.test(String(data.reference ?? "")) ||
+    !["test", "live"].includes(data.domain)) return null;
   const amountKobo = Number(data.amount);
   if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0 || data.currency !== "NGN") return null;
   return Object.freeze({
     eventId: event.event + ":" + transactionId,
     eventType: event.event,
     reference: data.reference,
+    domain: data.domain,
     transactionId,
     amount: amountKobo / 100,
     currency: data.currency,

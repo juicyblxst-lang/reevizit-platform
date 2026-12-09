@@ -39,6 +39,7 @@ export type InquirySubmissionInput = {
   phone?: string | null;
   brief: string;
   serviceIds?: string[];
+  packageIds?: string[];
 };
 
 export type InquiryValidationResult =
@@ -51,6 +52,7 @@ export type InquiryValidationResult =
         phone: string | null;
         brief: string;
         serviceIds: string[];
+        packageIds: string[];
       };
     }
   | { valid: false; errors: Record<string, string> };
@@ -65,3 +67,8 @@ export declare function isPubliclyPublishedService(
 export declare function toPublicServiceRecord(service: unknown): PublicServiceRecord | null;
 export declare function listPublicServices(services: unknown): PublicServiceRecord[];
 export declare function findPublicServiceBySlug(services: unknown, slug: string): PublicServiceRecord | null;
+
+export declare const CONSULTATION_COMMITMENT_TERMS_VERSION: "consultation-commitment-v1";
+export declare function hasAcceptedConsultationCommitmentTerms(
+  input: unknown
+): input is { commitmentTermsAccepted: true; commitmentTermsVersion: "consultation-commitment-v1" };

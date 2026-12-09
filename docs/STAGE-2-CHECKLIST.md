@@ -1,39 +1,34 @@
 # Stage 2 — Visual Foundation and Website Structure
 
 ## Status
-**Implementation scope complete; visual acceptance and browser/build verification remain open carry-forward items.** Stage 3 is authorized to proceed without misrepresenting these checks as passed.
+**V2 ACCEPTED BY OWNER — 8 December 2026.** The current Reevizit visual system and customer-facing journey are the accepted baseline. See `docs/ACCEPTED-BASELINE-V2.md`.
 
 ## Implemented
-- [x] Replace the Stage 1 status screen with a structured company-homepage composition.
-- [x] Add a responsive site header with desktop navigation, accessible mobile disclosure navigation and a project CTA.
-- [x] Add a hero section and abstract, CSS-built brand artwork.
-- [x] Establish the two approved business divisions: Design and Technology.
-- [x] Add a simple four-step approach section.
-- [x] Add a contact CTA band and a site footer, without presenting unconfigured contact details as live.
-- [x] Define shared color, spacing, typography and layout tokens in global CSS.
-- [x] Add application metadata, social preview defaults and a provisional SVG favicon.
-- [x] Add keyboard skip navigation, visible focus treatment and reduced-motion handling.
-- [x] Keep the implementation dependency-free beyond the existing Next.js/React stack.
-- [x] Review source structure and confirm the placeholder mail link was removed.
+- [x] Structured homepage composition.
+- [x] Responsive site header, desktop navigation, accessible mobile disclosure navigation and project CTA.
+- [x] Hero section and abstract brand artwork.
+- [x] Design and Technology divisions.
+- [x] Approach section, contact CTA and footer.
+- [x] Shared color, spacing, typography and layout tokens.
+- [x] Application metadata and social preview defaults.
+- [x] Owner-supplied Reevizit symbol favicon and wordmark integrated into shared site chrome; official brand orange recorded as `#FF912A`.
+- [x] Skip navigation, visible focus treatment and reduced-motion handling.
+- [x] Source review confirming removal of the placeholder mail link.
+- [x] Current feature-branch Next.js production build passed in GitHub Actions run #47819932842.
 
 ## Provisional design decisions
-- Dark ink, warm off-white, muted neutral surfaces and a lime accent are temporary working colors.
-- The text-based Reevizit mark and geometric hero artwork are placeholders, not approved logo assets.
-- System typography is used for now; no external font service is required.
-- Copy and service labels are starter content to be reviewed before the public website is finalized.
-- The Abuja/global line is positioning copy, not a verified office address or service-area promise.
+- Accepted V2 uses the current charcoal/obsidian surfaces, warm copper/ember accent, Manrope typography, current text-based mark and abstract hero treatment.
+- The accepted V2 page hierarchy, catalogue and checkout layouts should be preserved; future work is additive unless the owner explicitly approves a redesign.
+- The owner-supplied symbol and wordmark are now integrated in the shared navigation/footer and the symbol is registered as the SVG favicon. Live Preview/browser appearance and cache refresh still require visual acceptance.
+- Copy, service/package content and commercial details remain editable through the approved workflows.
+- Abuja/global positioning copy is not a verified office address or service-area promise.
 
-## Carry-forward review items
-- [ ] Owner acceptance of visual direction and page hierarchy.
-- [ ] Owner confirmation or revision of palette, typography, navigation labels and division presentation.
-- [ ] Replace placeholder wordmark/artwork with approved brand assets when available.
-- [ ] Browser-check desktop, tablet and mobile layouts after frontend dependencies can be installed.
-- [ ] Run the frontend production build when package registry access is available.
-
-These items are deliberately not marked passed. Stage 2's planned implementation is complete; Stage 3 can proceed while these design and environment-dependent checks remain visible.
+## Remaining acceptance
+- [x] Owner approval of V2 visual direction, page hierarchy, palette, typography and customer journey (recorded in `docs/ACCEPTED-BASELINE-V2.md`).
+- [x] Replace provisional navigation/footer wordmark and favicon with owner-supplied brand assets.
+- [x] Apply official orange `#FF912A` consistently to the website accent system.
+- [ ] Browser-check desktop, tablet and mobile layouts.
+- [ ] Keyboard and accessibility review in a real browser.
 
 ## Scope boundary
-This stage established the visual system and homepage structure only. Detailed service catalogue data, packages, functional inquiry workflow, database, admin dashboard, payments and operational business workflows remain in their later approved stages.
-
-
-The latest local production-build attempt stopped before compilation because the Next.js executable was not installed (`next: not found`). The earlier dependency installation attempt timed out against the package registry. This is an environment/dependency blocker, not a passing build.
+This stage established the visual system and homepage structure. It does not establish final brand approval or production readiness.

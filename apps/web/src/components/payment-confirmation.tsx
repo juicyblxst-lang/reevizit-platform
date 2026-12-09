@@ -1,0 +1,137 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+type Receipt = {
+  receiptNumber: string;
+  invoiceNumber: string | null;
+  projectNumber: string | null;
+  consultationReference: string | null;
+  amount: number;
+  currency: string;
+  commitmentFeeUsd?: number;
+  startingValueUsd?: number;
+  paidAt: string | null;
+  services: string[];
+  packages: string[];
+};
+type Result = {
+  status: "loading" | "confirmed" | "processing" | "review_required" | "failed" | "error";
+  reference: string;
+  receipt?: Receipt | null;
+};
+
+const WHATSAPP_NUMBER = "2349133072627";
+
+const formatMoney = (amount: number, currency: string) =>
+  new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+
+export function PaymentConfirmation({ reference }: { reference: string }) {
+  const [result, setResult] = useState<Result>({ status: "loading", reference });
+  useEffect(() => {
+    let active = true;
+    if (!reference) { setResult({ status: "error", reference: "" }); return; }
+    fetch("/api/v1/payments/verify?reference=" + encodeURIComponent(reference), { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error?.message ?? "Payment verification is not available yet.");
+        return data;
+      })
+      .then((data) => {
+        if (active) setResult({
+          status: data.status ?? "processing",
+          reference,
+          receipt: data.status === "confirmed" ? data.receipt ?? null : null,
+        });
+      })
+      .catch(() => { if (active) setResult({ status: "error", reference }); });
+    return () => { active = false; };
+  }, [reference]);
+
+  const whatsappMessage = useMemo(() => {
+    const receipt = result.receipt;
+    if (!receipt) return "";
+    const selected = [
+      ...receipt.packages.map((name) => "Package: " + name),
+      ...receipt.services.map((name) => "Service: " + name),
+    ];
+    return [
+      "Hi Reevizit,",
+      "",
+      "I've paid the consultation commitment fee and would like to schedule my consultation.",
+      "",
+      "PAYMENT RECEIPT",
+      "Receipt number: " + receipt.receiptNumber,
+      "Payment reference: " + result.reference,
+      "Amount received: " + formatMoney(receipt.amount, receipt.currency),
+      "Payment status: PAID",
+      "Payment method: Paystack",
+      receipt.paidAt ? "Date paid: " + new Date(receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "",
+      receipt.projectNumber ? "Project reference: " + receipt.projectNumber : "",
+      receipt.consultationReference ? "Consultation reference: " + receipt.consultationReference : "",
+      "",
+      "SELECTED PACKAGE(S) AND SERVICE(S)",
+      ...(selected.length ? selected : ["Details available on request"]),
+      "",
+      "Please let me know the next steps for scheduling my consultation.",
+      "",
+      "Thank you.",
+    ].filter((line) => line !== "").join("\n");
+  }, [result.receipt, result.reference]);
+
+  const whatsappUrl = whatsappMessage
+    ? "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(whatsappMessage)
+    : "";
+
+  if (result.status === "loading") return <div className="checkout-shell"><p>Verifying your payment with Paystack…</p></div>;
+  if (result.status === "confirmed") return (
+    <div className="checkout-shell checkout-confirmation">
+      <span className="checkout-confirmation-icon">✓</span>
+      <p className="eyebrow">PAYMENT CONFIRMED</p>
+      <h2>Payment successful.</h2>
+      <p>Your consultation is secured. Next, send your receipt to our team on WhatsApp to arrange your consultation.</p>
+      {result.receipt ? (
+        <section className="checkout-card" aria-label="Payment receipt">
+          <div className="checkout-card-heading">
+            <div><h2>Payment receipt</h2></div>
+          </div>
+          <div className="checkout-summary-math">
+            <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
+            <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
+            {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
+            <div><span>Payment reference</span><strong>{result.reference}</strong></div>
+          </div>
+          {(result.receipt.packages.length > 0 || result.receipt.services.length > 0) && (
+            <div className="checkout-summary-items">
+              {result.receipt.packages.map((name) => <div className="checkout-summary-item" key={"package-" + name}><strong>{name}</strong><small>Selected package</small></div>)}
+              {result.receipt.services.map((name) => <div className="checkout-summary-item" key={"service-" + name}><strong>{name}</strong><small>Selected service</small></div>)}
+            </div>
+          )}
+        </section>
+      ) : (
+        <p>Your payment is verified. Your receipt details are still being prepared; you can still contact the team using your payment reference.</p>
+      )}
+      <div className="checkout-confirmation-actions">
+        {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download receipt</a>}
+        {whatsappUrl ? (
+          <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+        ) : (
+          <a className="button button-dark" href={"https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.")} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+        )}
+      </div>
+    </div>
+  );
+  const pending = result.status === "processing" || result.status === "review_required" || result.status === "error";
+  return (
+    <div className="checkout-shell checkout-confirmation">
+      <span className="checkout-confirmation-icon">…</span>
+      <p className="eyebrow">PAYMENT STATUS</p>
+      <h2>{result.status === "failed" ? "Payment wasn’t completed." : "We’re still confirming your payment."}</h2>
+      <p>{result.status === "failed" ? "No successful payment has been recorded for this reference. You can return to checkout and try again." : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
+      {reference && <small>Payment reference: {reference}</small>}
+      <button className="button button-dark" type="button" onClick={() => window.location.reload()}>{pending ? "Check payment again" : "Refresh status"}</button>
+      <Link href="/services" className="checkout-confirmation-back">Return to services</Link>
+    </div>
+  );
+}

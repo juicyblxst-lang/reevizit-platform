@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@reevizit/shared";
 import "./globals.css";
+import "./motion.css";
 
 export const metadata: Metadata = {
   title: {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
   icons: {
-    icon: "/icon.svg",
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
   },
   openGraph: {
     title: APP_NAME,

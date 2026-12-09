@@ -18,7 +18,7 @@ export default function DesignPage() {
         <article><span>02</span><h2>Digital experiences</h2><p>Shape clear, considered experiences for the places where people meet your brand online.</p></article>
         <article><span>03</span><h2>Creative execution</h2><p>Bring ideas into the world with thoughtful creative direction and practical execution.</p></article>
       </section>
-      <div className="content-cta"><p>Have a design project in mind?</p><Link className="button button-dark" href="/inquiry">Tell us about it <span aria-hidden="true">↗</span></Link></div>
+      <div className="content-cta"><p>Have a design project in mind?</p><Link className="button button-dark" href="/inquiry">Tell us about it <span aria-hidden="true"></span></Link></div>
     </ContentPage>
   );
 }

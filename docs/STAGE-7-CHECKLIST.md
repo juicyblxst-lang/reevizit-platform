@@ -1,44 +1,51 @@
 # Stage 7 — Quotations, Invoices and Project Operations
 
-## Approved operating rules
-- Quotes are created on demand from approved inquiries; no automatic quote creation.
-- Sequential quote IDs: `QT-YYYY-####`; immutable numbered versions with scope, assumptions, exclusions, duration, terms, line items and totals.
-- Expiry is set per quote; expired records remain in history.
-- WhatsApp acceptance/decline is recorded by an administrator, including channel and note.
-- Invoices are manually created with sequential `INV-YYYY-####` numbering, line items and due dates.
-- Project lifecycle: Awaiting Payment → In Progress → Awaiting Client Review → Final Payment → Deliverables Released → Completed. Cancellation pauses for admin review.
-- Optional milestones, recorded revision rounds, explicit client acceptance, support start on acceptance, and external deliverable links.
-- No client portal, contractor module, calendar, automatic reminders, or payment processing in Stage 7.
+## Owner-approved operating model
+- Quotes are manually created and approved by the owner after WhatsApp consultation.
+- Quote validity is selected individually for each quote.
+- Client acceptance/decline is confirmed on WhatsApp; the owner manually records the outcome in Reevizit.
+- Projects are manually created by the owner after quote acceptance.
+- Project start payment/deposit requirement is configurable per project.
+- Deadlines, milestones and deliverables are set manually by the owner per project.
+- Revision allowance is set manually per project. Additional revisions carry an extra fee determined manually.
+- Cancellation terms and any amount owed are decided case by case by the owner.
+- Project completion is manually marked by the owner; formal client delivery confirmation is not mandatory.
+- Project files are managed externally. Reevizit stores project information/status and owner-only private notes.
+- Project activity is retained as a chronological history.
+- Do not introduce a client portal, automated customer notifications, website revision workflow, automated reminders or contractor accounts.
 
 ## Implemented in repository / database
-- [x] Stage 7 schema for quotes, immutable quote versions/items, projects, milestones, invoices/items, and activity.
-- [x] RLS enabled on Stage 7 tables; anonymous/authenticated table grants denied; service-role-only access.
-- [x] Atomic sequential document counters for quotes, invoices and projects.
-- [x] Database RPCs for quote creation and versioning with full quote snapshot fields.
-- [x] Database RPCs for issuing quotes and recording acceptance/decline/expiry.
-- [x] Database RPCs for project creation from accepted quote, controlled status transitions, milestones, client acceptance, revisions and deliverable links.
-- [x] Database RPCs for manual invoice creation, draft editing and issuing.
-- [x] Append-only protection for quote versions and operational activity.
-- [x] Authenticated API routes for quote, project and invoice list/detail/create/update actions.
-- [x] Admin operations workspace for quote register, quote drafts/revisions/issue/decision, projects/milestones/revisions/acceptance/deliverables, and invoice drafts/edit/issue.
-- [x] Admin navigation link to commercial operations.
-- [x] Invoice-item service-role delete grant required for transactional draft replacement.
-- [x] Quote creation validates that the client identity matches the approved inquiry; invoice creation validates project/accepted quote/currency consistency.
-- [x] GitHub CI passed API syntax checks, API tests and Next.js production build after fixing the operations stylesheet import.
+- [x] Quotes, immutable quote versions/items, projects, milestones, invoices/items and activity schema.
+- [x] RLS and service-role-only access model for operational tables.
+- [x] Atomic sequential document counters.
+- [x] Quote creation, versioning, issuance, acceptance, decline and expiry operations.
+- [x] Project creation from accepted quotes, controlled lifecycle transitions, milestones, revisions, client acceptance and deliverable links.
+- [x] Manual invoice creation, draft editing and issuing.
+- [x] Authenticated API routes and admin operations workspace.
+- [x] Quote/client identity and invoice/project/currency consistency validation.
+- [x] Quote, invoice and receipt PDF endpoints.
 
-## Asterisked — not safely verifiable or not yet implemented
-- [x] Dedicated Reevizit Render API service and Vercel project are created and linked to `main`; Vercel has a server-side `REEVIZIT_API_BASE_URL` and Render has the Supabase project URL, anon key and CORS allowlist. [*] Render still needs `SUPABASE_SERVICE_ROLE_KEY`; real admin identity and full production end-to-end workflow remain pending.
-- [*] A real administrator account with trusted `app_metadata.role=admin` has not been created/verified, so admin workflows have not been exercised with a real session.
-- [x] Admin quote, invoice and receipt PDF endpoints are implemented; [*] PDF rendering and document contents still need visual review against real records.
-- [*] Quote issue/acceptance, project lifecycle, and invoice flows have not been end-to-end exercised against a live admin session and populated business records.
-- [*] No concurrency/load tests have yet exercised document numbering or simultaneous quote revisions.
-- [*] Expiry RPC exists, but no scheduled job is configured to run it; expired quotes are also checked when a decision is recorded.
-- [*] The operations UI still needs a full responsive/keyboard/accessibility review and further UX polish.
-- [*] The API's audit writes for some commercial actions occur as a second request after the transactional RPC; database document/project activity is written transactionally, but a separate audit-log write can fail after the main action commits. Review/standardize this before production.
-- [x] Stage 8 now owns payment settlement, invoice balance reconciliation, receipt generation and payment reconciliation; these are implemented in part and tracked in `docs/STAGE-8-CHECKLIST.md`.
+**Important distinction:** Some capabilities exist in the schema/API beyond the owner's current operating model. They must remain owner-operated/manual; their presence is not permission to automate client workflows or expose a customer portal.
+
+## Outstanding verification and alignment
+- [ ] Verify live authenticated quote/project/invoice workflows after owner admin access is verified.
+- [x] Source review confirms quote decisions, project creation/status, milestones, deliverables and revisions are explicit authenticated admin API actions; no customer portal or automatic customer workflow was added. Live authenticated workflow acceptance remains owner-dependent.
+- [x] Source-level check: project list/detail (including admin_notes) is served only after the shared requireAdmin guard; public inquiry/checkout handlers do not return project records.
+- [x] Isolated SQL test confirms RLS is enabled on projects/activity, `admin_notes` exists, and anon/authenticated roles have no direct SELECT privilege (CI run #612). [ ] Live owner-session verification remains open.
+- [x] Immutable project-activity trigger is asserted in the isolated SQL access test; passed CI run #618.
+- [x] Project activity is returned ordered by created_at descending; schema fixture has a before-update/delete immutable trigger. Live DB schema equivalence remains part of migration-history recovery.
+- [ ] PDF output has not been visually reviewed against real business records.
+- [x] Concurrent document-number allocation regression test: 32 parallel PostgreSQL sessions assert unique, correctly formatted quote numbers (CI-backed).
+- [x] Simultaneous quote-revision concurrency test: two concurrent sessions produce distinct versions 2 and 3, with the final quote version and version-row count verified (isolated PostgreSQL CI run #527).
+- [x] Added a forward-only migration to schedule issued-quote expiry daily at 02:10 Africa/Lagos, plus an isolated SQL test for the cron job and expiry transition. Live schedule remains unverified until an approved migration is applied.
+- [ ] Responsive, keyboard and accessibility review remains.
+- [x] Transaction-wrapped audit RPCs added for quote create/version/issue/decision, project create, milestone create/update and invoice create/issue; API routes now use them. Existing project status audit remains in its original transaction and its duplicate API write was removed.
+- [x] Audit rollback regression: forcing the general audit insert to fail rolls back the quote revision and document activity (isolated PostgreSQL CI run #527).
+- [x] Transactional audit wrappers passed isolated PostgreSQL CI for quote, project, milestone and invoice mutations. Client-acceptance relies on its existing transactional `project.client_acceptance_recorded` audit event; the duplicate API-level event was removed.
+- [ ] Live private-note role verification and remaining operational acceptance are still open.
 
 ## Stage 8 boundary
-Stage 7 does not create payment links, provider transactions, webhook handlers, refunds, FX locks or receipts. Stage 8 owns the payment ledger and financial truth. Invoice `amount_paid` must not be treated as authoritative until Stage 8 reconciliation is implemented.
+Payment links, provider transactions, webhook handlers, refunds, FX locks, receipts and financial truth belong to Stage 8. Invoice balances must follow the owner's manual payment-confirmation rule.
 
-## Stage 7 status
-**Core implementation is present and CI-checked, but Stage 7 is not production-complete.** The asterisked items remain explicit release blockers. Do not remove these markers until their work is actually completed and verified.
+## Status
+**Core implementation is present and CI-checked; operational acceptance and owner-model alignment remain open.**

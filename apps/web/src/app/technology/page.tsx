@@ -18,7 +18,7 @@ export default function TechnologyPage() {
         <article><span>02</span><h2>Software systems</h2><p>Develop software around real workflows, operational needs and the way your business works.</p></article>
         <article><span>03</span><h2>Digital products</h2><p>Shape useful digital products from early concept through considered implementation.</p></article>
       </section>
-      <div className="content-cta"><p>Have a technology project in mind?</p><Link className="button button-dark" href="/inquiry">Tell us about it <span aria-hidden="true">↗</span></Link></div>
+      <div className="content-cta"><p>Have a technology project in mind?</p><Link className="button button-dark" href="/inquiry">Tell us about it <span aria-hidden="true"></span></Link></div>
     </ContentPage>
   );
 }

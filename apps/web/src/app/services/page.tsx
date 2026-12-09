@@ -1,89 +1,70 @@
 import Link from "next/link";
-import { ContentPage } from "../../components/content-page";
+import { SiteHeader, SiteFooter } from "../../components/site-chrome";
+import { CatalogueBrowser } from "../../components/catalogue-browser";
 
+type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: string };
 type PublicService = {
-  id: string;
-  division: "design" | "technology";
-  name: string;
-  slug: string;
-  summary: string;
-  indicativePrice?: { min: number; max: number; currency: "NGN" | "USD"; note?: string };
+  id: string; division: "design" | "technology"; category: string; displayOrder: number;
+  exclusions?: string[]; name: string; slug: string; summary: string; indicativePrice?: PublicPrice;
 };
-
+type PublicPackage = {
+  id: string; division: "design" | "technology"; name: string; summary: string; scope: string[];
+  includedServices: Array<{ id: string; name: string; slug: string; indicativePrice?: PublicPrice }>;
+  indicativePrice?: PublicPrice;
+};
+type ExchangeRate = { baseCurrency: "USD"; quoteCurrency: "NGN"; rate: number; source: string; observedAt: string } | null;
 const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
 
-async function getPublishedServices(): Promise<PublicService[] | null> {
+async function getPublishedCatalogue(): Promise<{ services: PublicService[]; packages: PublicPackage[]; exchangeRate: ExchangeRate } | null> {
   if (!API_BASE_URL) return null;
   try {
-    const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/v1/catalogue`, { cache: "no-store" });
+    const response = await fetch(API_BASE_URL.replace(/\/$/, "") + "/api/v1/catalogue", { cache: "no-store" });
     if (!response.ok) return null;
     const payload = await response.json();
-    return Array.isArray(payload.services) ? payload.services : [];
-  } catch {
-    return null;
-  }
-}
-
-function formatPrice(price: PublicService["indicativePrice"]) {
-  if (!price) return null;
-  const formatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
-  const symbol = price.currency === "NGN" ? "₦" : "$";
-  return `${symbol}${formatter.format(price.min)} – ${symbol}${formatter.format(price.max)}`;
+    return {
+      services: Array.isArray(payload.services) ? payload.services : [],
+      packages: Array.isArray(payload.packages) ? payload.packages : [],
+      exchangeRate: payload.exchangeRate && Number.isFinite(payload.exchangeRate.rate) ? payload.exchangeRate : null,
+    };
+  } catch { return null; }
 }
 
 export const metadata = {
   title: "Services",
-  description: "Explore Reevizit's published Design and Technology services.",
+  description: "Choose a Reevizit Design or Technology service.",
 };
 
-export default async function ServicesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ division?: string }>;
-}) {
-  const { division } = await searchParams;
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ division?: string; currency?: string }> }) {
+  const { division, currency } = await searchParams;
+  const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const selectedDivision = division === "design" || division === "technology" ? division : "all";
-  const services = await getPublishedServices();
-  const visibleServices = services?.filter((service) =>
-    selectedDivision === "all" || service.division === selectedDivision
-  ) ?? [];
+  const catalogue = await getPublishedCatalogue();
 
   return (
-    <ContentPage
-      eyebrow="SERVICES / PUBLISHED CATALOGUE"
-      title={<>The right work.<br /><em>Clearly defined.</em></>}
-      intro="Explore the services currently published by Reevizit. Each listing is maintained by the team; unpublished services are not shown."
-    >
-      <nav className="catalogue-filters" aria-label="Filter services by division">
-        <Link aria-current={selectedDivision === "all" ? "page" : undefined} href="/services">All services</Link>
-        <Link aria-current={selectedDivision === "design" ? "page" : undefined} href="/services?division=design">Design</Link>
-        <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href="/services?division=technology">Technology</Link>
-      </nav>
-      {services === null ? (
-        <section className="service-empty-state" role="status">
-          <h2>Catalogue temporarily unavailable.</h2>
-          <p>The published service catalogue is not connected yet. Please check back soon or send a general project inquiry.</p>
-          <Link className="button button-dark" href="/inquiry">Start an inquiry <span aria-hidden="true">↗</span></Link>
-        </section>
-      ) : visibleServices.length === 0 ? (
-        <section className="service-empty-state">
-          <h2>No published services here yet.</h2>
-          <p>We do not display draft or unpublished services. You can still tell us what you need and the team will review your brief.</p>
-          <Link className="button button-dark" href="/inquiry">Describe your project <span aria-hidden="true">↗</span></Link>
-        </section>
-      ) : (
-        <section className="catalogue-grid" aria-label="Published services">
-          {visibleServices.map((service) => (
-            <article className="catalogue-card" key={service.id}>
-              <p className="eyebrow">{service.division === "design" ? "DESIGN" : "TECHNOLOGY"}</p>
-              <h2>{service.name}</h2>
-              <p>{service.summary}</p>
-              {service.indicativePrice && <small>Indicative range: {formatPrice(service.indicativePrice)}</small>}
-              <Link className="division-link" href={`/services/${encodeURIComponent(service.slug)}`}>View service <span aria-hidden="true">↗</span></Link>
-            </article>
-          ))}
-        </section>
-      )}
-    </ContentPage>
+    <div className="site-shell">
+      <SiteHeader />
+      <main className="services-page">
+        <div className="services-page-heading">
+          <Link className="catalogue-back" href="/" aria-label="Back to home" title="Back to home"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></Link>
+          <h1>What’re you <em>looking for?</em></h1>
+          <p className="services-page-intro">Explore what we can create together. Browse Design and Technology to find your starting point.</p>
+        </div>
+        <nav className="catalogue-filters" aria-label="Filter services by division">
+          <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
+          <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
+          <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
+        </nav>
+        {catalogue === null ? (
+          <section className="service-empty-state" role="status">
+            <h2>Services are temporarily unavailable.</h2>
+            <p>Please try again in a moment.</p>
+            <Link className="button button-dark" href="/services">Try again</Link>
+          </section>
+        ) : (
+          <CatalogueBrowser services={catalogue.services} packages={catalogue.packages} exchangeRate={catalogue.exchangeRate} selectedDivision={selectedDivision} initialCurrency={initialCurrency} />
+        )}
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

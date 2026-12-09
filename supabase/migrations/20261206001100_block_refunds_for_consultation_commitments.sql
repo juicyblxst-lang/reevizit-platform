@@ -1,5 +1,3 @@
--- Consultation commitment refundability was not agreed as a blanket policy.
--- Restore the existing admin-controlled Paystack refund behavior; do not auto-refund or auto-forfeit.
 create or replace function public.reevizit_admin_create_paystack_refund(
  p_payment_id uuid,p_amount numeric,p_reason text,p_actor_user_id uuid,p_idempotency_key text
 ) returns jsonb
@@ -27,6 +25,9 @@ begin
  if not found or v_payment.provider<>'paystack' or v_payment.status not in ('confirmed','refunded_partially')
   or v_payment.currency<>'NGN' or v_payment.amount_applied<=0 then
   raise exception 'Payment is not eligible for a Paystack refund' using errcode='23514';
+ end if;
+ if v_payment.consultation_id is not null then
+  raise exception 'Consultation commitment payments are non-refundable' using errcode='23514';
  end if;
  select coalesce(sum(amount),0) into v_reserved from public.reevizit_refunds
  where payment_id=p_payment_id and status in ('requested','processing','succeeded');

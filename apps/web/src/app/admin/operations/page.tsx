@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import styles from "../admin.module.css";
 
 type Quote = { id:string; quote_number:string; inquiry_id:string|null; client_name:string; client_email:string; currency:"NGN"|"USD"; current_version:number; status:string; valid_until:string|null };
-type Project = { id:string; project_number:string; title:string; client_name:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
+type Project = { id:string; project_number:string; title:string; client_name:string; client_email:string; status:string; quote_id:string; client_accepted_at:string|null; revision_rounds:number };
 type Invoice = { id:string; invoice_number:string; project_id:string; currency:string; total:number; status:string; due_date:string|null };
 type Inquiry = { id:string; reference:string; name:string; email:string; status:string };
+type Consultation = {id:string;reference:string;client_email:string;selected_services:Array<{name:string}>;selected_packages:Array<{name:string}>;starting_value_usd:number;commitment_fee_usd:number;commitment_fee_ngn:number;payment_status:string;credit_status:string;fx_rate_value:number;fx_rate_source:string;amount_credited_project_currency:number;agreed_project_id:string|null};
 type Line = { description:string; quantity:number; unit_price:number };
 
 const api = async (path:string, init:RequestInit={}) => {
@@ -31,6 +32,10 @@ export default function AdminOperationsPage(){
  const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
  const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
  const [inquiries,setInquiries]=useState<Inquiry[]>([]);
+ const [consultations,setConsultations]=useState<Consultation[]>([]);
+ const [invoiceConsultation,setInvoiceConsultation]=useState("");
+ const [quoteConsultation,setQuoteConsultation]=useState("");
+ const [quoteClientName,setQuoteClientName]=useState("");
  const [selectedQuote,setSelectedQuote]=useState<any>(null);
  const [selectedProject,setSelectedProject]=useState<any>(null);
  const [selectedInvoice,setSelectedInvoice]=useState<any>(null);
@@ -66,10 +71,10 @@ export default function AdminOperationsPage(){
  const [invoiceLines,setInvoiceLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
 
  const load=useCallback(async()=>{
-  const [q,p,i,n]=await Promise.all([
-   api("/quotes?limit=50"),api("/projects?limit=50"),api("/invoices?limit=50"),api("/inquiries?status=approved&limit=50")
+  const [q,p,i,n,consultationData]=await Promise.all([
+   api("/quotes?limit=50"),api("/projects?limit=50"),api("/invoices?limit=50"),api("/inquiries?status=approved&limit=50"),api("/consultations?credit_status=available&limit=50")
   ]);
-  setQuotes(q.quotes??[]);setProjects(p.projects??[]);setInvoices(i.invoices??[]);setInquiries(n.inquiries??[]);
+  setQuotes(q.quotes??[]);setProjects(p.projects??[]);setInvoices(i.invoices??[]);setInquiries(n.inquiries??[]);setConsultations(consultationData.consultations??[]);
  },[]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  async function run(action:()=>Promise<void>){
@@ -84,9 +89,13 @@ export default function AdminOperationsPage(){
  async function createQuote(e:FormEvent){
   e.preventDefault();
   await run(async()=>{
+   const consultation=consultations.find(x=>x.id===quoteConsultation);
    const inquiry=inquiries.find(x=>x.id===inquiryId);
-   if(!inquiry) throw new Error("Select an approved inquiry.");
-   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:inquiry.id,client_name:inquiry.name,client_email:inquiry.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
+   if(consultation){
+    if(!quoteClientName.trim()) throw new Error("Enter the client name agreed during the consultation.");
+   } else if(!inquiry) throw new Error("Select an approved inquiry or a paid consultation.");
+   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
+   setQuoteConsultation("");setQuoteClientName("");
    setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
   });
  }
@@ -97,7 +106,7 @@ export default function AdminOperationsPage(){
  }
  async function projectAction(path:string,body:unknown={}){if(!selectedProject?.project?.id)return;await run(async()=>{await api(`/projects/${selectedProject.project.id}/${path}`,{method:path==="deliverables"?"PUT":"POST",body:JSON.stringify(body)});setSelectedProject(await api(`/projects/${selectedProject.project.id}`));setNotice("Project updated.");});}
  async function createInvoice(e:FormEvent){
-  e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,quote_id:projects.find(p=>p.id===invoiceProject)?.quote_id??null,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),items:invoiceLines})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setTab("invoices");setNotice("Draft invoice created.");});
+  e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,quote_id:projects.find(p=>p.id===invoiceProject)?.quote_id??null,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),items:invoiceLines,consultation_id:invoiceConsultation||null})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setInvoiceConsultation("");setTab("invoices");setNotice(r.invoice.consultation_credit_applied>0?"Draft invoice created with consultation credit applied.":"Draft invoice created.");});
  }
  async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:invoiceNotesDraft,discount:Number(invoiceDiscountDraft),items:invoiceItemsDraft})});const data=await api(`/invoices/${selectedInvoice.invoice.id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setNotice("Invoice draft saved.");});}
 
@@ -122,7 +131,8 @@ export default function AdminOperationsPage(){
   {tab==="quotes"&&<div className={styles.catalogueAdminGrid}>
    <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create quote</h2>
     <form onSubmit={createQuote}>
-     <label className={styles.authField}>Approved inquiry<select required value={inquiryId} onChange={e=>setInquiryId(e.target.value)}><option value="">Choose inquiry</option>{inquiries.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.name}</option>)}</select></label>
+     <label className={styles.authField}>Paid consultation (new flow)<select value={quoteConsultation} onChange={e=>{setQuoteConsultation(e.target.value);if(e.target.value)setInquiryId("");}}><option value="">Not using a consultation</option>{consultations.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.client_email} · {money(Number(x.commitment_fee_usd),"USD")} credit</option>)}</select></label>
+     {quoteConsultation?<><label className={styles.authField}>Client name<input required minLength={2} maxLength={160} value={quoteClientName} onChange={e=>setQuoteClientName(e.target.value)} placeholder="Name confirmed on WhatsApp"/></label><p>Client email: {consultations.find(x=>x.id===quoteConsultation)?.client_email}</p></>:<label className={styles.authField}>Approved inquiry<select required value={inquiryId} onChange={e=>setInquiryId(e.target.value)}><option value="">Choose inquiry</option>{inquiries.map(x=><option key={x.id} value={x.id}>{x.reference} · {x.name}</option>)}</select></label>}
      <label className={styles.authField}>Quote title<input required minLength={2} maxLength={200} value={quoteTitle} onChange={e=>setQuoteTitle(e.target.value)}/></label>
      <label className={styles.authField}>Scope<textarea required maxLength={10000} value={quoteScope} onChange={e=>setQuoteScope(e.target.value)}/></label>
      <label className={styles.authField}>Assumptions<textarea maxLength={5000} value={quoteAssumptions} onChange={e=>setQuoteAssumptions(e.target.value)}/></label>
@@ -165,12 +175,19 @@ export default function AdminOperationsPage(){
    <section className={styles.catalogueFormCard}><p className={styles.eyebrow}>NEW DOCUMENT</p><h2>Create invoice</h2><form onSubmit={createInvoice}>
     <label className={styles.authField}>Project<select required value={invoiceProject} onChange={e=>{setInvoiceProject(e.target.value);const project=projects.find(p=>p.id===e.target.value);const quote=quotes.find(q=>q.id===project?.quote_id);if(quote)setInvoiceCurrency(quote.currency);}}><option value="">Choose project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_number} · {p.title}</option>)}</select></label>
     <label className={styles.authField}>Currency<select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
+    <label className={styles.authField}>Paid consultation commitment (optional)
+     <select value={invoiceConsultation} onChange={e=>setInvoiceConsultation(e.target.value)}>
+      <option value="">No consultation credit</option>
+      {consultations.filter(c=>projects.find(p=>p.id===invoiceProject)?.client_email && c.client_email.toLowerCase()===projects.find(p=>p.id===invoiceProject)!.client_email.toLowerCase()).map(c=><option key={c.id} value={c.id}>{c.reference} · {money(Number(c.commitment_fee_usd),"USD")} credit</option>)}
+     </select>
+    </label>
+    <p>Only paid, unapplied commitments can be credited. The system validates that the consultation email matches the project and converts the USD credit using the agreed quote’s saved FX rate.</p>
     <label className={styles.authField}>Due date<input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></label>
     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>setInvoiceDiscount(e.target.value)}/></label>
     <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
    </form></section>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>INVOICE REGISTER</p>{invoices.map(i=><button className={styles.packageRow} type="button" key={i.id} onClick={()=>void openInvoice(i.id)}>{i.invoice_number} · {i.status} · {money(Number(i.total),i.currency)}</button>)}
-   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>setInvoiceDiscountDraft(e.target.value)}/></label><label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
+   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{Number(selectedInvoice.invoice.consultation_credit_applied)>0&&<p>Consultation commitment credit applied: {money(Number(selectedInvoice.invoice.consultation_credit_applied),selectedInvoice.invoice.currency)}</p>}{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>setInvoiceDiscountDraft(e.target.value)}/></label><label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
     <p><a href={"/api/v1/admin/invoices/"+selectedInvoice.invoice.id+"/pdf"} target="_blank" rel="noreferrer">Download invoice PDF ↗</a></p>{selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button type="button" disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
    </div>}</section>
   </div>}
