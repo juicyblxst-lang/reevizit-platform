@@ -103,3 +103,22 @@ Reviewed the current official Paystack webhook documentation and the feature-bra
 - Generating and configuring a test `whsec_` remains recommended so the modern signature path can also be exercised before production. Live mode continues to require `PAYSTACK_WEBHOOK_SECRET` and refuses the legacy fallback.
 
 The preview Render key-name audit cannot reveal secret values or confirm the configured mode. Do not infer the preview key prefix or mode solely from variable names. Verify mode/key consistency from the Render service's successful startup and the Paystack test-mode Dashboard before sending a test transaction.
+
+
+---
+
+## Final migration-history alignment — 9 December 2026
+
+This section supersedes earlier pending-reconciliation warnings in this incident record.
+
+- The owner directed that missing historical source files should not be reconstructed. The existing remote ledger was preserved as evidence.
+- The feature branch initially contained 57 SQL migration files. The obsolete `20261206001300_restore_existing_refund_policy_for_commitments.sql` was removed because it was not represented in live history and contradicted the final owner decision that consultation commitments are non-refundable.
+- The remaining 56 source migration versions are now all present in the live ledger. Fifty-four version-only alignment rows were added; the two already-exact source versions were left untouched.
+- Live migration ledger is now 158 rows. All 104 pre-existing rows remain; zero existing rows were deleted or rewritten. No source migration SQL was re-executed as part of the repair.
+- The 36 Dec 7/8 migration files and 12 represented Dec 6 consultation migrations were compared with stored SQL; the Stage 5 foundation matched after whitespace normalization. The older Stage 9 reconciliation function and branding catalogue SQL were superseded by more complete live state and were not replayed.
+- Current CI database execution order is confirmed by `.github/workflows/reevizit-checks.yml`: schema-only baseline, all `20261207*.sql` in filename order, then all `20261208*.sql` in filename order, followed by the accounting, reconciliation, financial lifecycle, inquiry-rate-limit, and Paystack owner-confirmation tests.
+- GitHub Actions on feature head `5d1bc195d3a97722e2d699d6f1d507b55b6a7e4`: Reevizit checks run **#884** passed both database and validate jobs; CI run **#514** passed.
+- Current live snapshot: 54 accounts (18 NGN, 18 USD, 18 USDT); 16 payments, 16 events, 16 receipts; 2 balanced journal entries with 4 lines; zero unbalanced journals, refunds, settlements and payment exceptions. The two new Paystack test payments arrived on 9 December and each produced a balanced journal.
+- PR #1 remains Draft and unmerged. Production and live Paystack configuration remain untouched.
+
+The detailed mapping, dependency phases and forward operating rule are in `docs/MIGRATION-HISTORY-REPAIR-STRATEGY-2026-12-09.md`.
