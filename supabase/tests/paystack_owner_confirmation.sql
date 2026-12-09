@@ -215,6 +215,7 @@ begin
     v_test_project,'NGN',1000,0,1000,'issued'
   ) returning id into v_test_invoice;
 
+  perform set_config('reevizit.paystack_environment','live',true);
   insert into public.reevizit_projects(
     project_number,client_name,client_email,title,status,environment
   ) values (
@@ -230,6 +231,7 @@ begin
     v_live_project,'NGN',1000,0,1000,'issued'
   ) returning id into v_live_invoice;
 
+  perform set_config('reevizit.paystack_environment','test',true);
   insert into public.reevizit_payment_attempts(
     invoice_id,provider,provider_reference,idempotency_key,currency,amount,status,expires_at
   ) values (
@@ -237,6 +239,7 @@ begin
     'NGN',1000,'pending',now()+interval '1 hour'
   ) returning id into v_attempt;
 
+  perform set_config('reevizit.paystack_environment','live',true);
   insert into public.reevizit_payment_attempts(
     invoice_id,provider,provider_reference,idempotency_key,currency,amount,status,expires_at
   ) values (
