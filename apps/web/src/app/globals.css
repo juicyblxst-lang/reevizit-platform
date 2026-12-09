@@ -1833,3 +1833,88 @@ body:has(.site-shell)::before {
   .site-shell .brand-wordmark { width: 116px; max-height: 25px; }
   .site-shell .footer-brand .brand-wordmark { width: 116px; max-height: 25px; }
 }
+
+
+/* Owner-requested spacing and responsive payment-confirmation refinements */
+.site-shell .services-page-heading .catalogue-back {
+  display: flex;
+  margin: 0 0 24px;
+}
+.site-shell .services-page-heading {
+  padding-top: 18px;
+}
+.payment-confirmation-page > .page-back-control {
+  display: flex;
+  width: min(100%, 760px);
+  height: 42px;
+  margin: 0 auto 18px;
+  padding: 0;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #FF912A;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.payment-confirmation-page > .page-back-control:hover {
+  transform: translateX(-2px);
+  border: 0;
+  background: transparent;
+}
+.payment-confirmation-page > .page-back-control .page-back-label {
+  color: #B7B3B7;
+  font-size: 11px;
+}
+.payment-confirmation-page .checkout-summary-math strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 680px) {
+  .site-shell .services-page-heading .catalogue-back {
+    margin-bottom: 20px;
+  }
+  .payment-confirmation-page > .page-back-control {
+    width: 100%;
+    margin-bottom: 14px;
+  }
+  .payment-confirmation-page .checkout-summary-math > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 6px;
+    padding: 12px 0;
+  }
+  .payment-confirmation-page .checkout-summary-math strong {
+    text-align: left;
+    font-size: 12px;
+  }
+  .payment-confirmation-page .checkout-summary-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .payment-confirmation-page .checkout-summary-item small {
+    text-align: left;
+  }
+  .payment-confirmation-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .payment-confirmation-actions .button {
+    min-height: 48px;
+    padding: 10px 9px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .payment-confirmation-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .payment-confirmation-actions .button {
+    min-height: 48px;
+    font-size: 11px;
+  }
+}
