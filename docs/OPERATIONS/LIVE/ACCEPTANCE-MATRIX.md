@@ -48,3 +48,9 @@ The production Vercel deployment is READY on the merged code commit. Automated b
 - Vercel `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A`: READY on the same commit.
 - Supabase: 17 TEST payments, events and receipts; 3 TEST journals; zero LIVE records. Posted TEST journals are balanced (62,400.00 debit / 62,400.00 credit); zero unbalanced posted journals.
 - Production Paystack safe mode: `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false`. No live charge.
+
+## Deployment frequency control — 9 December 2026
+
+- `vercel.json` now disables Git-triggered deployments for every branch using `git.deploymentEnabled: false`.
+- Current production deployment remains `dpl_2hbHVR838kNECZjKLrj49URrVoW8`, READY on commit `2dcfab6b7b1ca048df6b47bccae144467bb50af8`.
+- Future Vercel production deployments are manual release actions after all code changes and CI verification are complete; documentation-only commits must not trigger builds.

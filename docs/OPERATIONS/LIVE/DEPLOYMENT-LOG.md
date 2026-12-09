@@ -3,7 +3,7 @@
 | Date | Surface | Production version | Result | Evidence status |
 |---|---|---|---|---|
 | 9 Dec 2026 | Render production API | Service `reevizit-api`; deployment `dep-dcckl749v7es73as7670`; commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea` | LIVE; build succeeded, server started and Render reported service live | Deployment event + startup logs verified |
-| 9 Dec 2026 | Render safe-mode configuration | Deployment `dep-dcckm1u8bjmc73fu5g4g` on same commit | Deploying explicit `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false` while live secrets are unavailable | Variable names verified; final deploy status pending at log update |
+| 9 Dec 2026 | Render safe-mode configuration | Deployment `dep-dcckm1u8bjmc73fu5g4g` on same commit | LIVE; explicit `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false` now active while live secrets are unavailable | Render deployment record and variable-name audit verified |
 | 9 Dec 2026 | Vercel production website | Deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A`; commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea` | READY; production aliases attached | Vercel deployment record verified |
 | 9 Dec 2026 | Paystack production configuration | `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false`; live key, callback URL and webhook secret remain absent | Safely locked in test mode; live activation blocked | Render variable-name audit verified; no secret values read |
 | 9 Dec 2026 | Live payment activity | 0 live payment rows at catalogue migration verification snapshot | No live charge recorded | Direct Supabase query verified |
@@ -22,15 +22,15 @@ For every production promotion, append:
 - Smoke-test and first-payment evidence.
 - Rollback target and recovery outcome.
 
-A successful TEST deployment or CI run must never be entered as a LIVE deployment. The catalogue migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` was applied to the shared Supabase project as migration version `20261209122150`. This is a shared catalogue-data change, not a feature application deployment. The new frontend remains on the feature preview.
+A successful TEST deployment or CI run must never be entered as a LIVE deployment. The catalogue migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` was applied to the shared Supabase project as migration version `20261209122150`. This is a shared catalogue-data change, not a feature application deployment. The feature frontend has since been merged and deployed to production.
 
 ## 9 December 2026 — catalogue data update and feature preview
 
 - Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied and verified. The second correction ensures Logo Design ($99) and Logo & Visual Identity ($250) are fixed-price offers, while Website and E-commerce retain 'Starting from' labels. E-commerce / Full Web curated package totals were also verified.
-- The feature Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on commit `ffb8a6a1b6e356980a66d31a0bdf62ddadedcd30`. It is not a production deployment.
-- The feature Render API preview service is separate. Its last confirmed live deployment is on docs-only commit `1d83e307`; the latest feature branch migration/documentation changes are still being built.
-- Production Render and Vercel are live on `main` commit `438b1082`, which contains documentation-only changes. The catalogue frontend improvements have not been promoted.
-- Live Paystack is blocked because all five required Paystack variables are absent from the production Render service. No live payment was initiated.
+- The feature Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` was READY before promotion; the feature code was subsequently merged and deployed to production at `dpl_2hbHVR838kNECZjKLrj49URrVoW8`.
+- The feature Render API preview service remains separate from the production API.
+- Production Render and Vercel are live on the merged feature application release. The latest Vercel production deployment is `dpl_2hbHVR838kNECZjKLrj49URrVoW8`, READY on `2dcfab6b` (the merged app release plus later operating-record updates).
+- Live Paystack is intentionally held in test mode. `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false`; the live secret, callback and webhook signing secret are not present in the direct service variable listing. No live payment was initiated.
 
 ## 9 December 2026 — feature release promoted to production
 
@@ -41,3 +41,8 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 - The new catalogue UI, hidden App & Product Launch Kit filter, responsive receipt CSS and back-button refinements are now in the production release. Manual cross-device visual review is still not evidenced by these deployment records.
 - Direct Supabase queries: 17 TEST payments/events/receipts, 3 TEST journals, zero LIVE payments/events/receipts/journals. All 3 posted TEST journals balance: debits $62,400.00 equal credits $62,400.00; zero unbalanced posted journals.
 - Production Render variables explicitly set to `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false` while live credentials are unavailable. No live payment was initiated.
+
+## Vercel deployment control
+
+- Repository config now sets `git.deploymentEnabled` to `false` for all branches. Git pushes no longer trigger Vercel Git deployments; production release is manual after CI and acceptance.
+- Current Vercel production deployment: `dpl_2hbHVR838kNECZjKLrj49URrVoW8`, READY on `2dcfab6b7b1ca048df6b47bccae144467bb50af8`, alias `reevizit.vercel.app`.

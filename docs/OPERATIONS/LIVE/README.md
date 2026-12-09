@@ -2,11 +2,11 @@
 
 **Role:** Authoritative record of actual customer-facing production behavior.  
 **Baseline date:** 9 December 2026.  
-**Important:** This is a baseline, not a declaration that production payments have been activated.
+**Important:** The production website and API are deployed. Paystack is deliberately held in test mode until live credentials and webhook configuration are present; no live payment has been taken.
 
 ## Production state — 9 December 2026, post-promotion
 
-The 9 December production-readiness audit recorded:
+Current production state:
 
 - Production branch: `main`, merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. PR #1 merged successfully.
 - Production Render API: service `reevizit-api`, deployment `dep-dcckl749v7es73as7670` live on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. Build and startup logs confirm API listening on port 10000 and service live.
@@ -90,7 +90,7 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 - Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied and verified by direct SQL. Logo prices are fixed ($99 / $250); website and e-commerce services are starting-price offers; curated package totals match the owner-approved values.
 - Production Render and Vercel are deployed on `main` commit `438b1082` for documentation-only changes; the feature application code is not yet promoted.
 - Vercel feature preview is READY on code commit `ffb8a6a1`; no production frontend promotion has occurred.
-- Live Paystack remains blocked: production Render direct service-variable audit found all five required Paystack variables absent. The safe listing does not include linked environment-group variables, so check any attached Render environment group before concluding the values are absent everywhere. Do not enable `PAYSTACK_MODE=live` until the live secret, webhook signing secret, callback URL, explicit live opt-in and CORS origin are configured together.
+- Live Paystack remains intentionally disabled. Production has `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false`; the direct Render service-variable listing does not show `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` or `PAYSTACK_WEBHOOK_SECRET`. Linked environment-group values are not included in that listing. Do not switch to live until all required live values are securely configured and verified.
 - No live payment was initiated; live payment count remained zero at the catalogue verification snapshot.
 
 ### Post-promotion deployment and ledger checks
@@ -102,3 +102,9 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 - Direct Supabase counts: TEST = 17 payments, 17 events, 17 receipts, 3 journal entries; LIVE = zero in all four tables. All posted TEST journals balance; zero unbalanced posted journals.
 - Production Render was explicitly set to `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false` as a safe hold because live credentials were not available. A second Render deploy is picking up this explicit safe-mode configuration.
 - Manual visual review across desktop/tablet/mobile, authenticated admin smoke test, production CORS/callback check, live Paystack configuration and real-money payment acceptance remain open.
+
+### Deployment cadence — manual Vercel release
+
+- Vercel Git auto-deployment is disabled for all branches in the repository `vercel.json` (`git.deploymentEnabled: false`). Git pushes must not create Vercel deployments.
+- Production Vercel releases are to be triggered manually only after the final code changes are complete and CI passes. This avoids a build for every documentation or incremental commit.
+- Current production deployment `dpl_2hbHVR838kNECZjKLrj49URrVoW8` is READY on commit `2dcfab6b7b1ca048df6b47bccae144467bb50af8` and has the `reevizit.vercel.app` alias. It includes the merged application release at `2229a70d`.
