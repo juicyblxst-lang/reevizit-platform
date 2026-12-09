@@ -63,7 +63,7 @@ The feature-branch GitHub Actions workflow also starts an isolated PostgreSQL 17
 
 - NGN, USD and USDT are separate accounting currencies. Never silently convert or combine them.
 - USD is the commercial base currency.
-- Consultation commitment is 10%, non-refundable under the agreed arrangement, and credited to the project if the client proceeds.
+- Consultation commitment is 10% and credited to the project if the client proceeds. Reevizit has no refund workflow; any exceptional refund is handled manually outside the website and is not recorded in Reevizit.
 - Paystack is sandbox-first. Production payment activation is not authorized.
 - USDT customer payment support remains in scope but is not activated until token precision, network, provider, custody/settlement and confirmation policy are resolved.
 - Posted accounting entries are immutable; corrections use traceable reversals or adjustments.
