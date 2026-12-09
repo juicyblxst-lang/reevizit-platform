@@ -4,35 +4,35 @@
 **Baseline date:** 9 December 2026.  
 **Important:** This is a baseline, not a declaration that production payments have been activated.
 
-## Production state at the last supplied audit
+## Production state — 9 December 2026, post-promotion
 
 The 9 December production-readiness audit recorded:
 
-- Production branch: `main`, currently at documentation-only commit `438b108217619a3a58c784cc30ca471427d018d7`. PR #1 remains Draft, open and unmerged; the feature application code has not been promoted.
-- Production Render API: service `reevizit-api`, latest confirmed deployment `dep-dcckfprtqb8s73bbc720` is live on `438b108217619a3a58c784cc30ca471427d018d7` (documentation-only changes; application code remains the earlier `8613b13a` baseline).
-- Production Vercel website: deployment `dpl_JA5ewCwQEkruDSVtDxhmaxqp9A8k` is READY on `main` commit `438b108217619a3a58c784cc30ca471427d018d7` (documentation-only changes; feature UI not promoted).
-- Production Render environment currently has none of these Paystack variables: `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL`, `PAYSTACK_WEBHOOK_SECRET`. `CORS_ALLOWED_ORIGINS` exists directly on the service, but its value was not readable through the safe variable-name audit and must be checked in Render Dashboard. The direct service variable listing does not include linked environment groups.
+- Production branch: `main`, merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. PR #1 merged successfully.
+- Production Render API: service `reevizit-api`, deployment `dep-dcckl749v7es73as7670` live on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. Build and startup logs confirm API listening on port 10000 and service live.
+- Production Vercel website: deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` READY on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`, with production alias `reevizit.vercel.app`.
+- Production Render environment explicitly has `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false`. `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` are not present in the direct service variable listing. `CORS_ALLOWED_ORIGINS` exists but its value is not exposed by the safe variable audit. Linked environment-group variables are not included by that audit.
 - Live payment activity: zero.
 - Live payment/journal records: zero at the inspected snapshot.
-- The feature Render API is separate (`reevizit-api-catalogue-preview`). Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; it is not production.
+- The feature Render API remains a separate preview service; production is now on the merged application release.
 
-The catalogue pricing migration was applied to the shared Supabase project and directly verified. This changed the catalogue data consumed by production and preview; it did not deploy the new frontend. The production UI therefore still needs the feature release to hide App & Product Launch Kit and include the layout corrections. Never assume a database change is the same as a frontend deployment.
+The catalogue pricing migration was applied to the shared Supabase project and directly verified. The feature application code has since been merged and deployed to both production surfaces. The public App & Product Launch Kit filter and responsive layout updates are in the production frontend. Never assume a database change is the same as a frontend deployment.
 
 ## Production activation record
 
 Record the following before accepting customer payments:
 
-- [ ] Exact release commit and approved PR/merge record.
-- [ ] Production Render API deployment commit and healthy status.
-- [ ] Production Vercel deployment commit and healthy status.
+- [x] Exact release commit and approved PR/merge record — PR #1 merged at `2229a70d`.
+- [x] Production Render API deployment commit and healthy status — `dep-dcckl749v7es73as7670`, API startup log confirms listening.
+- [x] Production Vercel deployment commit and healthy status — `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A`, READY.
 - [ ] Frontend-to-production-API routing verified.
 - [ ] Production Supabase migration/schema compatibility verified.
 - [ ] Trusted owner administrator sign-in and protected API access verified.
-- [ ] `PAYSTACK_MODE=live` and `PAYSTACK_LIVE_ENABLED=true` set in production Render environment.
+- [ ] Switch `PAYSTACK_MODE=live` and `PAYSTACK_LIVE_ENABLED=true` only after both live secrets are configured and validated.
 - [ ] Production-only `PAYSTACK_SECRET_KEY` (`sk_live_...`) configured in Render secret manager (record presence/prefix only; never value).
 - [ ] `PAYSTACK_WEBHOOK_SECRET` configured and modern signature verification confirmed.
-- [ ] `PAYSTACK_CALLBACK_URL` set to the exact production HTTPS confirmation URL and its origin is included in `CORS_ALLOWED_ORIGINS`.
-- [ ] Paystack live webhook destination verified.
+- [ ] `PAYSTACK_CALLBACK_URL=https://reevizit.vercel.app/checkout/confirmation` and origin `https://reevizit.vercel.app` included in `CORS_ALLOWED_ORIGINS`.
+- [ ] Paystack live webhook destination `https://reevizit-api.onrender.com/api/v1/webhooks/paystack` configured and verified.
 - [ ] First controlled, legitimate NGN payment completed with owner present.
 - [ ] Callback, webhook, receipt, exactly-once posting, balanced journal and duplicate-event behavior verified.
 - [ ] Live finance summary reflects the transaction; TEST finance remains separate.
@@ -92,3 +92,13 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 - Vercel feature preview is READY on code commit `ffb8a6a1`; no production frontend promotion has occurred.
 - Live Paystack remains blocked: production Render direct service-variable audit found all five required Paystack variables absent. The safe listing does not include linked environment-group variables, so check any attached Render environment group before concluding the values are absent everywhere. Do not enable `PAYSTACK_MODE=live` until the live secret, webhook signing secret, callback URL, explicit live opt-in and CORS origin are configured together.
 - No live payment was initiated; live payment count remained zero at the catalogue verification snapshot.
+
+### Post-promotion deployment and ledger checks
+
+- PR #1 merged to `main` at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`.
+- Render production API deployment `dep-dcckl749v7es73as7670` is live. Build completed successfully; logs show API listening on port 10000.
+- Vercel production deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` is READY and owns `reevizit.vercel.app`.
+- Post-merge CI run `48302830269` passed.
+- Direct Supabase counts: TEST = 17 payments, 17 events, 17 receipts, 3 journal entries; LIVE = zero in all four tables. All posted TEST journals balance; zero unbalanced posted journals.
+- Production Render was explicitly set to `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false` as a safe hold because live credentials were not available. A second Render deploy is picking up this explicit safe-mode configuration.
+- Manual visual review across desktop/tablet/mobile, authenticated admin smoke test, production CORS/callback check, live Paystack configuration and real-money payment acceptance remain open.
