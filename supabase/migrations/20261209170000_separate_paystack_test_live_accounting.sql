@@ -724,3 +724,112 @@ revoke all on public.reevizit_trial_balance,public.reevizit_profit_and_loss,
   public.reevizit_trial_balance_test,public.reevizit_profit_and_loss_test from public,anon,authenticated;
 grant select on public.reevizit_trial_balance,public.reevizit_profit_and_loss,
   public.reevizit_trial_balance_test,public.reevizit_profit_and_loss_test to service_role;
+
+
+-- Expenses are also environment-scoped so test-mode admin actions cannot create live costs.
+alter table public.reevizit_expenses add column if not exists environment text not null default 'live';
+alter table public.reevizit_expenses add constraint reevizit_expenses_environment_check check(environment in ('test','live'));
+
+create or replace function public.reevizit_set_expense_environment()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare v_environment text:=nullif(current_setting('reevizit.paystack_environment',true),'');
+begin
+  new.environment:=coalesce(v_environment,new.environment,'live');
+  return new;
+end
+$$;
+create trigger reevizit_expenses_environment before insert or update of environment
+on public.reevizit_expenses for each row execute function public.reevizit_set_expense_environment();
+
+create or replace function public.reevizit_admin_create_expense(
+  p_description text,p_category text,p_currency text,p_amount numeric,p_incurred_at date,
+  p_notes text,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid expense environment' using errcode='22023'; end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_create_expense(
+    p_description,p_category,p_currency,p_amount,p_incurred_at,p_notes,p_actor_user_id
+  );
+  return v_result;
+end
+$$;
+
+create or replace function public.reevizit_admin_set_expense_payment_status(
+  p_expense_id uuid,p_payment_status text,p_payment_method text,p_payment_reference text,
+  p_paid_at timestamptz,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid expense environment' using errcode='22023'; end if;
+  select environment into v_environment from public.reevizit_expenses where id=p_expense_id;
+  if v_environment is null or v_environment<>p_environment then
+    raise exception 'Expense belongs to a different payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_set_expense_payment_status(
+    p_expense_id,p_payment_status,p_payment_method,p_payment_reference,p_paid_at,p_actor_user_id
+  );
+  return v_result;
+end
+$$;
+
+-- The journal trigger tags expense-originated entries from the source expense.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_sync_financial_environment()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'elsif new.source_type=''invoice'' and new.source_id is not null then',
+    'elsif new.source_type=''expense'' and new.source_id is not null then
+      select environment into v_environment from public.reevizit_expenses where id=new.source_id;
+    elsif new.source_type=''invoice'' and new.source_id is not null then');
+  execute v_definition;
+end
+$$;
+
+-- Scope expense queries in every finance report to the selected environment.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_finance_summary(timestamptz,timestamptz,text)'::regprocedure);
+  v_definition:=replace(v_definition,
+    'where p_environment=''live'' and incurred_at>=p_from::date and incurred_at<p_to::date',
+    'where environment=p_environment and incurred_at>=p_from::date and incurred_at<p_to::date');
+  execute v_definition;
+
+  v_definition:=pg_get_functiondef('public.reevizit_admin_financial_reconciliation(text)'::regprocedure);
+  v_definition:=replace(v_definition,
+    '(select case when p_environment=''live'' then count(*) else 0 end::integer from public.reevizit_expenses) expenses',
+    '(select count(*)::integer from public.reevizit_expenses where environment=p_environment) expenses');
+  execute v_definition;
+
+  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'where e.created_at>=c.ledger_enabled_at',
+    'where e.environment=''live'' and e.created_at>=c.ledger_enabled_at');
+  execute v_definition;
+end
+$$;
+
+-- Rebuild the environment-aware accounting reconciliation overload from the live-only version.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'public.reevizit_admin_accounting_reconciliation()',
+    'public.reevizit_admin_accounting_reconciliation(p_environment text)');
+  v_definition:=replace(v_definition,'environment=''live''','environment=p_environment');
+  execute v_definition;
+end
+$$;
+
+revoke all on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_set_expense_environment() from public,anon,authenticated,service_role;
+grant execute on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid,text) to service_role;
+grant execute on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid,text) to service_role;
