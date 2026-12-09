@@ -4,7 +4,7 @@ import { deflateRawSync } from "node:zlib";
 const BUCKET = "reevizit-finance-exports";
 const TYPES = {
   payments:{table:"reevizit_payments",date:"received_at",columns:["environment","provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Environment","Reference","Provider","Currency","Received","Applied","Status","Received at"]},
-  expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
+  expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["environment","expense_reference","description","category","currency","amount","incurred_at"],headers:["Environment","Expense reference","Description","Category","Currency","Amount","Incurred at"]},
   invoices:{table:"reevizit_invoices",date:"issued_at",columns:["environment","invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Environment","Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
   receipts:{table:"reevizit_receipts",date:"issued_at",columns:["environment","receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Environment","Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
 };
@@ -41,11 +41,10 @@ export function createFinanceZipArchive(files){
 }
 async function rowsFor(config,type,from,to,environment){
  const cfg=TYPES[type],rows=[];
- if(type==="expenses"&&environment!=="live")return{cfg,rows:[]};
  for(let offset=0;offset<10000;offset+=1000){
   const start=type==="expenses"?from.toISOString().slice(0,10):from.toISOString(),end=type==="expenses"?to.toISOString().slice(0,10):to.toISOString();
   const params={select:cfg.columns.join(","),and:"("+cfg.date+".gte."+start+","+cfg.date+".lt."+end+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)};
-  if(type!=="expenses")params.environment="eq."+environment;
+  params.environment="eq."+environment;
   const q=new URLSearchParams(params);
   const batch=await rest(config,cfg.table+"?"+q);
   rows.push(...batch.map(r=>cfg.columns.map(k=>r[k]??"")));
