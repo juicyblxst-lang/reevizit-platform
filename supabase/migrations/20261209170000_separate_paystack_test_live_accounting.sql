@@ -1165,3 +1165,21 @@ execute function public.reevizit_guard_financial_environment_immutable();
 alter table public.reevizit_paystack_invoice_verifications
   add constraint reevizit_paystack_invoice_verifications_environment_check
   check(environment in ('test','live'));
+
+
+create or replace function public.reevizit_assert_paystack_verification_payment_environment()
+returns trigger language plpgsql set search_path='' as $$
+begin
+  if new.payment_id is not null and not exists(
+    select 1 from public.reevizit_payments p
+    where p.id=new.payment_id and p.environment=new.environment
+  ) then
+    raise exception 'Owner-confirmation payment belongs to a different environment' using errcode='23514';
+  end if;
+  return new;
+end
+$$;
+create trigger reevizit_paystack_verification_payment_match
+before update of payment_id on public.reevizit_paystack_invoice_verifications
+for each row execute function public.reevizit_assert_paystack_verification_payment_environment();
+revoke all on function public.reevizit_assert_paystack_verification_payment_environment() from public,anon,authenticated,service_role;
