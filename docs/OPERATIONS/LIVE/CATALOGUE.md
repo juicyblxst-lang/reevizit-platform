@@ -37,4 +37,4 @@ Planned only; no production implementation until separately approved. Preserve t
 
 ## Execution evidence — 9 December 2026
 
-Direct SQL after migration versions `20261209122150` and `20261209123051` returned the approved service prices, fixed logo price notes and curated-package values. Vercel preview build `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; production remains on `main` commit `438b1082` with the earlier frontend code. The new UI has not yet been promoted to production.
+Direct SQL after migration versions `20261209122150` and `20261209123051` returned the approved service prices, fixed logo price notes and curated-package values. Vercel preview build `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` is READY on feature commit `eebd2bc`; production remains on `main` commit `438b1082` with the earlier frontend code. The new UI has not yet been promoted to production.
