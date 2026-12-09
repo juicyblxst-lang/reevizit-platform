@@ -1,7 +1,8 @@
-# TEST catalogue baseline and change record
+# Catalogue specification and shared database record
 
 **Baseline source:** feature branch catalogue migrations and current catalogue UI.  
-**Target UI structure:** preserve the existing page layout and service-card structure.
+**Target UI structure:** preserve the existing page layout and service-card structure.  
+**Data boundary:** catalogue rows live in the shared Supabase project; they are not separately tagged TEST/LIVE. The price update below was applied to that shared project and is therefore visible to both preview and production API reads.
 
 ## Approved public price points
 
@@ -24,11 +25,26 @@ The existing 10% curated-combination discount remains unchanged. Based on the up
 
 The package savings and separate totals must be calculated from the included service prices, not left at their previous values.
 
+### Database verification — 9 December 2026
+
+Direct SQL after applying migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` confirmed:
+
+- Logo Design: USD 99.00.
+- Logo & Visual Identity: USD 250.00.
+- Website Design & Development: USD 1,499.00–2,000.00.
+- E-commerce Store Design: USD 999.00.
+- E-commerce Launch Kit: USD 1,574.10.
+- Full Web Launch Kit: USD 2,024.10–2,475.00.
+- App & Product Launch Kit remains `published` in the database; it is hidden by the updated frontend filter, not deleted or archived.
+
+The Supabase migration manager recorded the applied migration as version `20261209122150`. The file name was aligned to that version after execution. The migration was applied after `20261209180000`; do not replay historical migrations or infer execution order solely from the version sort order.
+
 ## Public catalogue UI
 
 - Existing Design / Technology division structure remains.
 - Existing category grouping remains.
 - No layout redesign is authorized.
+- The updated frontend code is included in the Vercel preview build `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` (READY, code commit `ffb8a6a1`). Manual visual acceptance remains outstanding because preview access is protected.
 - Future improvement only: within a selected division, provide category navigation/dropdown without changing the page layout. Planned Design categories: Logo & Branding; Web Development; Products & App Design; Video Editing. Categories with no published services remain empty until populated. This is planning only and is not implemented in this change.
 
 ## Visual corrections in scope
