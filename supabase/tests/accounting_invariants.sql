@@ -259,7 +259,10 @@ $$;
 
 
 -- Refund functionality and its schema are absent from Reevizit.
-do $$
+do $
+declare
+  v_reconciliation jsonb;
+  v_finance jsonb;
 begin
   if to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is not null
     or to_regprocedure('public.reevizit_admin_create_paystack_refund(uuid,numeric,text,uuid,text)') is not null
@@ -273,8 +276,20 @@ begin
     where table_schema='public' and column_name='matched_refund_id') then
     raise exception 'Refund-specific statement matching column remains';
   end if;
+  if exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and pg_get_functiondef(p.oid) ilike '%refund%') then
+    raise exception 'A database function still contains refund workflow or policy logic';
+  end if;
+  v_reconciliation:=public.reevizit_admin_financial_reconciliation();
+  if v_reconciliation->'summary' ? 'refunds' or v_reconciliation->'summary' ? 'pending_refunds' then
+    raise exception 'Financial reconciliation still reports refunds';
+  end if;
+  v_finance:=public.reevizit_admin_finance_summary(now()-interval '1 day',now()+interval '1 day');
+  if exists(select 1 from jsonb_array_elements(v_finance->'currencies') c where c ? 'refunded') then
+    raise exception 'Finance summary still reports refunds';
+  end if;
 end
-$$;
+$;
 
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
 do $$
