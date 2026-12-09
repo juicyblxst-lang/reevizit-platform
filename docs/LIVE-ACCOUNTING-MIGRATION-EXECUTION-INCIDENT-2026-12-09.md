@@ -8,7 +8,7 @@ The owner authorized execution of the accounting migration and Paystack lifecycl
 
 Read-only checks against Supabase project `dddrsrplpvkncndpvxsn` found:
 
-- `reevizit_accounts`: 54 rows; unique account codes.
+- `reevizit_accounts`: 54 active rows — 18 NGN, 18 USD and 18 USDT; no duplicate account codes.
 - `reevizit_journal_entries`: 0 rows.
 - `reevizit_journal_lines`: 0 rows.
 - `reevizit_payments`: 14 rows.
@@ -26,7 +26,7 @@ Read-only checks against Supabase project `dddrsrplpvkncndpvxsn` found:
 
 The Supabase `apply_migration` connector assigned a fresh timestamp version to each application instead of using the source migration filename version. Repeated retries during sequential application created multiple ledger rows with the same logical migration name.
 
-Current migration ledger: 103 rows total (99 Reevizit rows and 4 other-application rows). The 9 December generated-version group contains 59 records. There are 19 migration names repeated, representing 23 extra rows beyond one row per repeated name.
+All 35 logical source-controlled Reevizit migration files in this batch are represented in the live ledger. Current migration ledger: 103 rows total (99 Reevizit rows and 4 other-application rows). The 9 December generated-version group contains 59 records. There are 19 migration names repeated, representing 23 extra rows beyond one row per repeated name.
 
 This is a migration-history integrity issue. It does not establish duplicate journal data; the journal tables remain empty. Some repeated SQL operations were idempotent and their resulting schema objects were inspected, but the migration ledger no longer maps one-to-one to the checked-in migration filenames.
 
