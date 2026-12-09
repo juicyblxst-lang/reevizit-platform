@@ -26,6 +26,12 @@ declare
   v_case_exception text;
   v_case_amount_paid numeric(18,2);
   v_case_invoice_status text;
+  v_live_project uuid;
+  v_live_invoice uuid;
+  v_live_attempt uuid;
+  v_live_result jsonb;
+  v_test_summary jsonb;
+  v_live_summary jsonb;
 begin
   insert into public.reevizit_projects(
     project_number,client_name,client_email,title,status
@@ -189,7 +195,78 @@ begin
       raise exception '% exception incorrectly changed invoice balance',v_case.case_name;
     end if;
   end loop;
+
+  -- The same provider reference, transaction ID and event ID may exist in Paystack
+  -- test and live environments. They must create isolated payments, events and journals.
+  insert into public.reevizit_projects(
+    project_number,client_name,client_email,title,status,environment
+  ) values (
+    'CI-LIVE-PROJ-'||replace(gen_random_uuid()::text,'-',''),
+    'Live Isolation Client','live-isolation@example.invalid',
+    'Live environment isolation fixture','awaiting_payment','live'
+  ) returning id into v_live_project;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,total,status
+  ) values (
+    'CI-LIVE-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_live_project,'NGN',1000,0,1000,'issued'
+  ) returning id into v_live_invoice;
+
+  insert into public.reevizit_payment_attempts(
+    invoice_id,provider,provider_reference,idempotency_key,currency,amount,status,expires_at
+  ) values (
+    v_invoice,'paystack','CI-ENV-SHARED-REF','ci-env-test-attempt-0001',
+    'NGN',1000,'pending',now()+interval '1 hour'
+  ) returning id into v_attempt;
+
+  insert into public.reevizit_payment_attempts(
+    invoice_id,provider,provider_reference,idempotency_key,currency,amount,status,expires_at
+  ) values (
+    v_live_invoice,'paystack','CI-ENV-SHARED-REF','ci-env-live-attempt-0001',
+    'NGN',1000,'pending',now()+interval '1 hour'
+  ) returning id into v_live_attempt;
+
+  v_result:=public.reevizit_process_paystack_event(
+    'CI-ENV-SHARED-EVENT','charge.success',repeat('a',64),
+    'CI-ENV-SHARED-REF','CI-ENV-SHARED-TXN',1000,'NGN',now(),true,'test'
+  );
+  v_live_result:=public.reevizit_process_paystack_event(
+    'CI-ENV-SHARED-EVENT','charge.success',repeat('a',64),
+    'CI-ENV-SHARED-REF','CI-ENV-SHARED-TXN',1000,'NGN',now(),true,'live'
+  );
+
+  if v_result->>'status'<>'confirmed' or v_live_result->>'status'<>'confirmed' then
+    raise exception 'Same Paystack identifiers were not independently accepted in test and live: %, %',v_result,v_live_result;
+  end if;
+  if (select count(*) from public.reevizit_payments
+      where provider_reference='CI-ENV-SHARED-REF' and environment='test')<>1
+    or (select count(*) from public.reevizit_payments
+      where provider_reference='CI-ENV-SHARED-REF' and environment='live')<>1 then
+    raise exception 'Paystack payments were not isolated by environment';
+  end if;
+  if (select count(*) from public.reevizit_payment_events
+      where provider_event_id='test:CI-ENV-SHARED-EVENT' and environment='test')<>1
+    or (select count(*) from public.reevizit_payment_events
+      where provider_event_id='live:CI-ENV-SHARED-EVENT' and environment='live')<>1 then
+    raise exception 'Paystack event idempotency was not scoped by environment';
+  end if;
+  if (select count(*) from public.reevizit_journal_entries
+      where source_id=(v_result->>'payment_id')::uuid and environment='test')<>1
+    or (select count(*) from public.reevizit_journal_entries
+      where source_id=(v_live_result->>'payment_id')::uuid and environment='live')<>1 then
+    raise exception 'Payment journal postings did not inherit their source environment';
+  end if;
+
+  v_test_summary:=public.reevizit_admin_finance_summary(now()-interval '1 day',now()+interval '1 day','test');
+  v_live_summary:=public.reevizit_admin_finance_summary(now()-interval '1 day',now()+interval '1 day','live');
+  if not exists(select 1 from jsonb_array_elements(v_test_summary->'currencies') c
+      where c->>'currency'='NGN' and (c->>'received')::numeric>=1000)
+    or not exists(select 1 from jsonb_array_elements(v_live_summary->'currencies') c
+      where c->>'currency'='NGN' and (c->>'received')::numeric=1000) then
+    raise exception 'Finance summaries mixed test and live payment totals';
+  end if;
 end
-$$;
+$;
 
 rollback;
