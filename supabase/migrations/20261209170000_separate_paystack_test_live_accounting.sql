@@ -158,6 +158,14 @@ begin
       from public.reevizit_payment_exceptions e
       join public.reevizit_payments p on p.id=e.payment_id
       where e.id=new.source_id;
+    elsif new.source_type in ('payment_allocation','payment_exception_allocation') and new.source_id is not null then
+      select environment into v_environment from public.reevizit_payment_allocations where id=new.source_id;
+      if v_environment is null then
+        select p.environment into v_environment
+        from public.reevizit_payment_exceptions e
+        join public.reevizit_payments p on p.id=e.payment_id
+        where e.id=new.source_id;
+      end if;
     elsif new.metadata ? 'environment' then
       v_environment:=new.metadata->>'environment';
     end if;
