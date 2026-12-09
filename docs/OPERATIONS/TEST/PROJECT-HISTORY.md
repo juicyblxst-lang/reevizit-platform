@@ -191,3 +191,11 @@ Never silently overwrite an older snapshot. Add a newer dated observation and ex
 - The published `Production Payment Verification` service is in the shared catalogue: `production-payment-verification`, Technology / Payment Verification, USD 3.60. At the current USD/NGN rate of 1,389.4583, its 10% commitment is ₦500.205 and the existing checkout rounding rule produces **₦500**. The checkout RPC independently validates that the service is published and calculates the amount server-side.
 - Catalogue records are shared by TEST and LIVE; the service appears in both catalogue reads. Payment and accounting records remain environment-scoped.
 - Database snapshot: TEST has 17 payments, 17 events, 17 receipts and 3 posted journals; LIVE has zero payment, event, receipt and journal rows. No live charge has been initiated by this work.
+
+
+## First real LIVE payment and final UI follow-up — 9 December 2026
+
+- The first genuine NGN 500 Paystack LIVE transaction completed. The LIVE database contains exactly one confirmed payment, one valid signed/processed `charge.success` event, one receipt and one posted balanced journal. Full identifiers and evidence are recorded in the LIVE operating record.
+- TEST financial records remain separate and unchanged.
+- Mobile source audit confirms responsive catalogue, checkout, consent, selection bar and receipt layouts. Physical-device visual review is still required.
+- Added a conventional favicon ICO fallback and cache-busted metadata to address the owner's report that the favicon does not display reliably.

@@ -71,3 +71,23 @@ The production Vercel deployment is READY on the merged code commit. Automated b
 - Vercel Git deployments remain disabled; one manual production deployment is planned after CI passes.
 - The published `Production Payment Verification` service is available in the shared catalogue and calculates an approximately ₦500 NGN commitment at the current FX rate.
 - Pending: live API authentication, actual signed webhook delivery, first owner-controlled live payment, exactly-once payment/event/receipt/journal, receipt download, WhatsApp handoff, duplicate event behavior and live reconciliation.
+
+
+## First real-money LIVE acceptance — 9 December 2026
+
+| Acceptance item | Result | Evidence |
+|---|---|---|
+| Customer bank debit and Paystack success | PASS — owner observed | Paystack Dashboard transaction success for NGN 500; customer bank debit confirmed by owner |
+| Production Paystack API verification | PASS — transaction confirmed | Reevizit LIVE payment row `c28dddf5-8e2e-4eb0-b053-335e861da5ea`, status `confirmed`, amount_received/applied NGN 500 |
+| Signed LIVE webhook | PASS | `charge.success`, provider event `live:charge.success:6844362808`, `signature_valid=true` |
+| Webhook processing | PASS | Exactly one matching event, status `processed` |
+| Exactly-once payment record | PASS | Exactly one matching LIVE payment row |
+| Receipt issuance | PASS | Exactly one receipt, `RCT-2026-000047`; owner confirms email receipt delivered |
+| Double-entry journal | PASS | Exactly one posted journal; NGN 500 debit = NGN 500 credit |
+| Duplicate webhook behavior | PARTIALLY VERIFIED | One matching event/payment exists after the first event; a deliberate duplicate-delivery replay test remains outstanding |
+| Bank payout / settlement | PENDING | Check Paystack Payouts; Nigerian automatic schedule T+1 working day. Expected 10 Dec 2026 for the 9 Dec payment |
+| Net settlement amount and payout bank credit | PENDING | Confirm actual fee, payout batch status and bank statement credit |
+| Mobile visual acceptance | PENDING | Responsive CSS exists; actual iOS/Android viewport/device review has not yet been evidenced |
+| Favicon browser acceptance | PENDING | Add conventional ICO fallback and cache-busted metadata; verify after production deployment |
+
+The first real LIVE payment proves the core production checkout, signed webhook, payment confirmation, receipt issuance and balanced journal path. It does not yet prove bank payout completion, duplicate webhook replay handling, chargeback/refund lifecycle or cross-device visual acceptance.

@@ -64,3 +64,17 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 - Render production service `reevizit-api` is expected to auto-deploy from main; verify the exact deployment ID, commit and health before the first charge.
 - Vercel automatic Git deployments remain disabled. The only planned production build is a manual deployment from `9111a8e403235c498632c7d1970e319afd8a9dd1` after CI passes.
 - Paystack LIVE configuration and webhook registration are owner-confirmed; API authentication and actual signed delivery remain unverified until a live event.
+
+
+## First LIVE transaction and responsive follow-up — 9 December 2026
+
+| Surface | Current result | Evidence |
+|---|---|---|
+| Render production API | LIVE on reconciled release | Production deployment `dep-dcclo3ks728c73eeq6og` |
+| Vercel production | READY | Manual deployment `dpl_H4JMMe1FTAEc5n9NiLQTwrcjckKs`, alias `reevizit.vercel.app`, source commit `6938e1fa` |
+| Paystack LIVE checkout | PASS | Real NGN 500 transaction, Paystack ID `6844362808` |
+| LIVE webhook | PASS | Signed `charge.success` accepted and processed |
+| Receipt + accounting | PASS | `RCT-2026-000047`, one posted balanced journal |
+| Payout to bank | PENDING | Expected T+1 working day; inspect Paystack Payouts and bank credit |
+| Favicon fallback | In progress | Conventional ICO + cache-busted metadata committed in follow-up release |
+| Mobile visual QA | Pending | Responsive styles audited; no physical-device sign-off yet |

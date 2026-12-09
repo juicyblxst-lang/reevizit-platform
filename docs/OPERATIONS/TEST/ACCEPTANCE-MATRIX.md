@@ -71,3 +71,11 @@ Therefore:
 - Receipt-action JSX now matches the responsive stylesheet selector `payment-confirmation-actions`; CI result for merge `9111a8e403235c498632c7d1970e319afd8a9dd1` is recorded after its run completes.
 - Published service `production-payment-verification` is eligible for checkout. Current 10% NGN commitment rounds to ₦500 from the recorded FX rate.
 - Shared catalogue data is visible to TEST and LIVE. Payment/accounting data remains environment-scoped: TEST 17 payments/events/receipts and 3 posted journals; LIVE zero.
+
+
+## LIVE transaction evidence and mobile review — 9 December 2026
+
+- Production LIVE payment/event/receipt/journal counts are no longer zero. The first NGN 500 transaction has one confirmed payment, one signed/processed webhook event, one receipt and one posted balanced journal; see `docs/OPERATIONS/LIVE/ACCEPTANCE-MATRIX.md`.
+- TEST records remain environment-scoped and unchanged by the LIVE transaction.
+- Source review confirms existing mobile breakpoints for catalogue single-column cards, sticky selection bar safe-area spacing, stacked checkout, consent dialog, payment confirmation and narrow-screen receipt actions. Device-level visual acceptance remains outstanding.
+- A conventional ICO favicon fallback and cache-busted metadata are added in the follow-up release.

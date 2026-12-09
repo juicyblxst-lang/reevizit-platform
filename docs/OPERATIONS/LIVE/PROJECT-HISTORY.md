@@ -189,3 +189,28 @@ Never silently overwrite an older snapshot. Add a newer dated observation and ex
 ## LIVE release checkpoint — 9 December 2026
 
 The complete engineering chronology above is mirrored from TEST. Production-specific facts are recorded in the LIVE acceptance matrix and deployment log. Current state: Paystack LIVE mode, live API key, separate webhook signing secret and LIVE webhook registration are owner-confirmed; actual API authentication, signed webhook delivery and the first real payment remain unverified. The published Production Payment Verification service is available for the controlled NGN 500 commitment test. The TEST and LIVE financial ledgers remain environment-scoped; the catalogue is shared.
+
+
+## First successful LIVE payment — 9 December 2026
+
+The first real production payment has completed end-to-end. This supersedes earlier notes that no LIVE payment/event/receipt/journal existed or that live webhook acceptance remained unverified.
+
+- Amount: NGN 500.00; currency: NGN.
+- Reevizit payment reference: `RVZPAY-f4066c9745d547608ee327702dcd07df`.
+- Paystack transaction ID: `6844362808`.
+- Payment row: `c28dddf5-8e2e-4eb0-b053-335e861da5ea`; status `confirmed`; amount received and applied both NGN 500.00.
+- Webhook event: `live:charge.success:6844362808`; event type `charge.success`; `signature_valid=true`; processing status `processed`.
+- Exactly one matching LIVE payment, one valid processed event, one receipt and one posted journal were found.
+- Receipt: `RCT-2026-000047`, amount NGN 500.00. The owner also confirms the receipt email arrived.
+- Journal entry: `3205265b-2d6e-467f-b2c3-99b01c6c69d3`, status `posted`; two lines balance NGN 500.00 debit against NGN 500.00 credit. Memos: “Full verified funds received” and “Invoice receivable settled”.
+- Paystack Dashboard showed the transaction successful. The bank payout is a separate Paystack settlement process and is not represented by the Reevizit payment ledger.
+- Nigerian automatic payout schedule is T+1 working day. Check Paystack Dashboard → Payments → Payouts for the payout batch, net amount after fees, destination account and status. For a payment on Wednesday 9 December 2026, expected payout is Thursday 10 December 2026, subject to working-day and payout-account status.
+- The exact Paystack processing fee and net payout should be read from the transaction/payout details; do not assume the gross NGN 500 is the bank credit.
+- No refund, chargeback or manual payout action was initiated as part of this verification.
+
+
+## Responsive UI and favicon follow-up — 9 December 2026
+
+- Reviewed the deployed mobile CSS. Existing breakpoints cover the catalogue, selection bar with device safe-area spacing, stacked checkout, mobile consent dialog, receipt summary and narrow-screen receipt actions.
+- Mobile layout is already implemented in the release source; manual iOS/Android visual review remains outstanding and is not represented as passed.
+- Added a conventional `favicon.ico` fallback and cache-busted favicon metadata alongside the existing orange SVG mark because the owner reports the favicon is not displaying reliably.
