@@ -1645,7 +1645,9 @@ async function handleAdminRequest(request, response, url) {
     }
     const result=await callAdminRpc("reevizit_admin_allocate_payment_exception",{
       p_exception_id:exceptionAllocationMatch[1],p_target_invoice_id:input.target_invoice_id,
-      p_amount:Number(input.amount),p_note:input.note.trim(),p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
+      p_amount:Number(input.amount),p_note:input.note.trim(),p_actor_user_id:user.id,
+      p_idempotency_key:createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex"),
+      p_environment:config.paystackMode,
     });
     sendJson(response,result.reused?200:201,result);return;
   }
@@ -1654,7 +1656,7 @@ async function handleAdminRequest(request, response, url) {
     if (!UUID_PATTERN.test(exceptionMatch[1])) { sendJson(response, 404, { error: { code: "EXCEPTION_NOT_FOUND", message: "Payment exception not found." } }); return; }
     const input = await readJson(request);
     const result = await callAdminRpc("reevizit_admin_resolve_payment_exception", {
-      p_exception_id: exceptionMatch[1], p_status: input.status, p_note: input.note, p_actor_user_id: user.id,
+      p_exception_id: exceptionMatch[1], p_status: input.status, p_note: input.note, p_actor_user_id: user.id,p_environment:config.paystackMode,
     });
     sendJson(response, 200, { exception: result }); return;
   }
