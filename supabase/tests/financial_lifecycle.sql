@@ -127,7 +127,7 @@ begin
   end if;
   select id into v_statement_line from public.reevizit_bank_statement_lines
   where import_id=v_import_id and external_transaction_id='CI-BANK-PAY-1';
-  perform public.reevizit_admin_match_statement_line(v_statement_line,v_payment,null,null,v_actor);
+  perform public.reevizit_admin_match_statement_line(v_statement_line,v_payment,null,v_actor);
   if not exists(select 1 from public.reevizit_bank_statement_lines
     where id=v_statement_line and match_status='matched' and matched_payment_id=v_payment) then
     raise exception 'Bank statement payment matching failed';
