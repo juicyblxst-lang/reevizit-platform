@@ -957,3 +957,48 @@ create trigger reevizit_settlement_ingestion_environment_match
 before insert or update of settlement_id,environment on public.reevizit_paystack_settlement_ingestions
 for each row execute function public.reevizit_assert_settlement_ingestion_environment();
 revoke all on function public.reevizit_assert_settlement_ingestion_environment() from public,anon,authenticated,service_role;
+
+
+create or replace function public.reevizit_admin_allocate_payment_exception(
+  p_exception_id uuid,p_target_invoice_id uuid,p_amount numeric,p_note text,
+  p_actor_user_id uuid,p_idempotency_key text,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_exception_environment text; v_invoice_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid exception allocation environment' using errcode='22023'; end if;
+  select environment into v_exception_environment from public.reevizit_payment_exceptions where id=p_exception_id;
+  select environment into v_invoice_environment from public.reevizit_invoices where id=p_target_invoice_id;
+  if v_exception_environment is null or v_invoice_environment is null
+    or v_exception_environment<>p_environment or v_invoice_environment<>p_environment then
+    raise exception 'Payment exception and target invoice must belong to the active environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_allocate_payment_exception(
+    p_exception_id,p_target_invoice_id,p_amount,p_note,p_actor_user_id,p_idempotency_key
+  );
+  return v_result;
+end
+$$;
+
+create or replace function public.reevizit_admin_resolve_payment_exception(
+  p_exception_id uuid,p_status text,p_note text,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid exception environment' using errcode='22023'; end if;
+  select environment into v_environment from public.reevizit_payment_exceptions where id=p_exception_id;
+  if v_environment is null or v_environment<>p_environment then
+    raise exception 'Payment exception belongs to a different environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_resolve_payment_exception(p_exception_id,p_status,p_note,p_actor_user_id);
+  return v_result;
+end
+$$;
+
+revoke all on function public.reevizit_admin_allocate_payment_exception(uuid,uuid,numeric,text,uuid,text) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_resolve_payment_exception(uuid,text,text,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_allocate_payment_exception(uuid,uuid,numeric,text,uuid,text,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_resolve_payment_exception(uuid,text,text,uuid,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_allocate_payment_exception(uuid,uuid,numeric,text,uuid,text,text) to service_role;
+grant execute on function public.reevizit_admin_resolve_payment_exception(uuid,text,text,uuid,text) to service_role;
