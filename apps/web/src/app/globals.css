@@ -59,7 +59,7 @@ h1 em, h2 em { font-weight: 400; }
 .art-caption { position: absolute; right: 24px; bottom: 22px; left: 24px; display: flex; justify-content: space-between; color: #777970; font-size: 8px; font-weight: 700; letter-spacing: .12em; }
 .hero-meta { position: absolute; right: var(--page-gutter); bottom: 25px; left: var(--page-gutter); display: flex; justify-content: space-between; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .13em; }
 .section-wrap { padding: 118px var(--page-gutter) 130px; }
-.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 32px; margin-bottom: 52px; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 52px; }
 .section-heading .eyebrow { margin-bottom: 22px; }
 h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; letter-spacing: -.075em; font-weight: 600; }
 .section-aside { max-width: 300px; margin-bottom: 5px; color: #686a61; font-size: 13px; line-height: 1.8; }
@@ -168,7 +168,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 
 /* Stage 4 — inquiry form */
 .inquiry-form { margin-top: 58px; padding: clamp(22px, 4vw, 44px); background: var(--surface); }
-.inquiry-form-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+.inquiry-form-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
 .inquiry-form-heading .eyebrow { margin-bottom: 12px; }
 .inquiry-form-heading h2 { font-size: clamp(28px, 4vw, 42px); }
 .inquiry-form-heading > p { margin: 0 0 4px; color: var(--muted); font-size: 10px; }
@@ -221,7 +221,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 /* Public catalogue selection — intentionally uses the existing site tokens and card language. */
 .catalogue-browser { margin-top: 34px; }
 .catalogue-section + .catalogue-section { margin-top: 64px; }
-.catalogue-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.catalogue-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
 .catalogue-section-heading h2 { margin: 10px 0 8px; font-size: clamp(25px, 3vw, 36px); }
 .catalogue-section-heading p:not(.eyebrow) { max-width: 620px; color: #66685f; font-size: 12px; line-height: 1.8; }
 .catalogue-card h3 { margin: 0 0 14px; font-size: clamp(23px, 2.7vw, 32px); line-height: 1.08; }
@@ -448,7 +448,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 .rv-art-monogram { position: absolute; z-index: 1; top: 50%; left: 48%; color: #f5f5f0; font-size: clamp(220px,34vw,440px); font-weight: 700; line-height: .7; letter-spacing: -.14em; transform: translate(-50%,-53%); text-shadow: 15px 18px 0 rgba(0,0,0,.25); }
 .rv-art-monogram span { color: var(--accent); }
 .rv-art-disc { position: absolute; z-index: 2; width: 20%; aspect-ratio: 1; top: 23%; left: 17%; border-radius: 50%; background: var(--accent); mix-blend-mode: screen; opacity: .92; box-shadow: 0 0 90px rgba(198,243,107,.24); }
-.rv-art-caption { position: absolute; z-index: 3; right: 20px; bottom: 20px; left: 20px; display: flex; justify-content: space-between; align-items: end; gap: 15px; padding-top: 12px; border-top: 1px solid rgba(245,245,240,.28); }
+.rv-art-caption { position: absolute; z-index: 3; right: 20px; bottom: 20px; left: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; padding-top: 12px; border-top: 1px solid rgba(245,245,240,.28); }
 .rv-art-caption strong { font-size: 10px; letter-spacing: .12em; }
 .rv-art-caption span { color: rgba(245,245,240,.6); font-size: 7px; letter-spacing: .12em; text-align: right; }
 .rv-hero-bottomline { min-height: 54px; border-top: 1px solid rgba(23,24,21,.18); }
@@ -462,7 +462,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 .rv-manifesto-note { max-width: 420px; margin: 0 auto; color: #a5a69e; font-size: 12px; line-height: 1.85; }
 .rv-manifesto-rule { display: flex; width: min(100%,1050px); justify-content: space-between; gap: 14px; margin-top: 100px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.2); color: #8d8f86; font-size: 8px; letter-spacing: .13em; }
 .rv-disciplines, .rv-process { padding: 110px var(--page-gutter); }
-.rv-section-heading, .rv-services-heading { display: flex; justify-content: space-between; align-items: end; gap: 35px; margin-bottom: 42px; }
+.rv-section-heading, .rv-services-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 35px; margin-bottom: 42px; }
 .rv-section-heading .eyebrow, .rv-services-heading .eyebrow { margin-bottom: 18px; }
 .rv-section-heading h2, .rv-services-heading h2 { margin: 0; font-size: clamp(42px,6vw,76px); line-height: .98; letter-spacing: -.075em; font-weight: 500; }
 .rv-section-heading h2 em, .rv-services-heading h2 em { color: #777970; font-style: normal; font-weight: 400; }
@@ -499,7 +499,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
 .rv-process-step h3 { margin: 0; font-size: clamp(20px,2.4vw,28px); font-weight: 500; letter-spacing: -.045em; }
 .rv-process-step p { max-width: 440px; margin: 0; color: #73756d; font-size: 10px; line-height: 1.7; }
 .rv-process-arrow { justify-self: end; font-size: 15px; }
-.rv-contact { position: relative; display: flex; justify-content: space-between; align-items: end; gap: 40px; min-height: 450px; overflow: hidden; padding: 85px var(--page-gutter); background: var(--accent); }
+.rv-contact { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; min-height: 450px; overflow: hidden; padding: 85px var(--page-gutter); background: var(--accent); }
 .rv-contact .eyebrow { color: #525b3d; }
 .rv-contact h2 { position: relative; z-index: 1; margin: 0; font-size: clamp(60px,9vw,116px); line-height: .86; letter-spacing: -.09em; font-weight: 500; }
 .rv-contact h2 em { font-style: normal; font-weight: 400; }
