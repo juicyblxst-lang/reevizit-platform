@@ -25,7 +25,14 @@ These are two records of the same product, not two separately maintained codebas
 
 ## Record structure
 
-Each environment record uses the same headings and checklists:
+Each environment record uses the same document structure and checklists:
+
+- `TEST/README.md` and `LIVE/README.md` — environment baseline and operating rules.
+- `TEST/PROJECT-HISTORY.md` and `LIVE/PROJECT-HISTORY.md` — shared engineering history versus production-only release history.
+- `TEST/GIT-COMMIT-INDEX.csv` and `LIVE/GIT-COMMIT-INDEX.csv` — TEST source commit inventory versus actual LIVE deployment references.
+- `TEST/ACCEPTANCE-MATRIX.md` and `LIVE/ACCEPTANCE-MATRIX.md` — same acceptance areas, with environment-specific evidence/status.
+- `TEST/DEPLOYMENT-LOG.md` and `LIVE/DEPLOYMENT-LOG.md` — separate deployment histories.
+- `TEST/CATALOGUE.md` and `LIVE/CATALOGUE.md` — matching catalogue requirements and release verification.
 
 - Project and deployment identity
 - Configuration and routing (names/references only; never secret values)
