@@ -292,7 +292,7 @@ begin
     '1010','NGN',current_date,current_date,'ci-settlement-statement.csv',
     jsonb_build_array(jsonb_build_object('transaction_date',now(),'direction','credit',
       'amount',290,'reference','CI-BANK-SETTLEMENT-1','description','Settlement net deposit',
-      'external_transaction_id','CI-BANK-SETTLEMENT-1')),v_actor
+      'external_transaction_id','CI-BANK-SETTLEMENT-1')),v_actor,'test'
   );
   v_import_id:=(v_statement->'import'->>'id')::uuid;
   select id into v_statement_line from public.reevizit_bank_statement_lines
