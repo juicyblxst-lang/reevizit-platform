@@ -1236,7 +1236,7 @@ async function handleAdminRequest(request, response, url) {
       databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,environment,status,effective_at,posted_at,reversal_of&environment=eq."+config.paystackMode+"&order=effective_at.desc&limit=100"),
       callAdminRpc("reevizit_admin_accounting_reconciliation",{p_environment:config.paystackMode}),
     ]);
-    sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity});
+    sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity,environment:config.paystackMode});
     return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/accounting/reconciliation-runs"){
@@ -1561,7 +1561,7 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_DATE_RANGE", message: "Choose a valid date range." } }); return;
     }
     const summary = await callAdminRpc("reevizit_admin_finance_summary", { p_from: fromDate.toISOString(), p_to: toDate.toISOString(), p_environment: config.paystackMode });
-    sendJson(response, 200, { summary }); return;
+    sendJson(response, 200, { summary, environment: config.paystackMode }); return;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/expenses") {
     const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
