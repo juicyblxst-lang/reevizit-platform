@@ -2,7 +2,7 @@
 
 **As of:** 9 December 2026
 **Application code change:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue prices); documentation/migration filename changes follow.
-**GitHub Actions:** [run 48300633480](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300633480) — both jobs passed; [run 48300965365](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300965365) — both jobs passed on the subsequent documentation update.
+**GitHub Actions:** [run 48300633480](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300633480) and [run 48300965365](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300965365) passed; post-merge [run 48302830269](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48302830269) also passed.
 
 | Component / scenario | Result | Evidence / boundary |
 |---|---|---|
@@ -31,7 +31,10 @@
 | Actual Paystack sandbox settlement ingestion | NOT VERIFIED / DEFERRED | Admin settlement-sync task was explicitly left out of scope |
 | Actual bank statement settlement match | NOT VERIFIED | No real provider settlement evidence in the supplied audit |
 | New catalogue migration on shared Supabase | PASS | Applied as version `20261209122150`; direct SQL verified service prices and package totals |
-| Feature Vercel preview build | PASS | Deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` READY on commit `ffb8a6a1`; manual visual acceptance still outstanding because preview is SSO-protected |
+| Feature Vercel preview build | PASS | Preview was READY; feature code subsequently merged and deployed to production |
+| Production Render API deployment | PASS | `dep-dcckl749v7es73as7670` live on merge commit `2229a70d`; build and startup logs verified |
+| Production Vercel website deployment | PASS | `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` READY on merge commit `2229a70d` |
+| Production post-merge CI | PASS | GitHub Actions run `48302830269` completed successfully |
 | Production checkout / live webhook | BLOCKED | Production Render is missing `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` |
 | Production admin login and protected access | NOT VERIFIED | Release gate from the supplied production audit |
 | Independent backup and isolated restore | NOT VERIFIED | Backup runbook exists; automated independent restore evidence remains outstanding |
@@ -44,4 +47,11 @@ The feature Render service and production Render service are separate, and Verce
 Therefore:
 - Do not claim the whole project is physically isolated.
 - Do not apply the catalogue migration to the shared Supabase project until its impact on production catalogue reads is understood and the release sequence is approved.
-- The catalogue migration has now been applied to the shared Supabase project. Catalogue data is not independently isolated between TEST and LIVE; only financial records have explicit environment separation.
+- The catalogue migration has now been applied to the shared Supabase project. Catalogue data is not independently isolated between TEST and LIVE; only financial records have explicit environment separation. The feature release has been promoted to production. Production Paystack remains in explicit test mode until live credentials and callback/webhook configuration are supplied.
+
+## Post-merge production evidence — 9 December 2026
+
+- Production Render API and Vercel frontend are deployed on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`.
+- Post-merge GitHub Actions run `48302830269` passed.
+- Production DB query returned TEST: 17 payments, 17 events, 17 receipts, 3 journals; LIVE: zero in all four tables.
+- All 3 posted TEST journals balance: debit 62,400.00 = credit 62,400.00; no unbalanced posted journals.
