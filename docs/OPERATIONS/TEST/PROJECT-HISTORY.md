@@ -3,9 +3,9 @@
 **Audit date:** 9 December 2026  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Audited ref:** `feature/branding-catalogue`  
-**Audited head:** `7424d2731f1c11bd970b4a46290c7904dfff4154`  
-**Git history inspected:** 800 commits, 5 December 2026 through 9 December 2026 UTC.  
-**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected 800-commit history.
+**Audited head at full commit-index capture:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
+**Git history inspected:** 900 commits, 5 December 2026 through 9 December 2026 UTC.  
+**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected 900-commit history.
 
 This file is a chronological audit of the repository history, not a claim that every runtime behavior has been re-executed. For test outcomes and runtime evidence, use [TEST/README.md](./README.md) and the linked acceptance reports. The source-of-truth commit list is the CSV index.
 
@@ -160,3 +160,16 @@ When records disagree, use this order:
 6. Older PR descriptions, handoff notes and conversational summaries.
 
 Never silently overwrite an older snapshot. Add a newer dated observation and explain what changed.
+
+
+## 10. Final catalogue/UI implementation and CI result — 9 December 2026
+
+- Updated service price display to support explicit “Starting from” labels on the catalogue and service-detail pages.
+- Hid App & Product Launch Kit from public package cards without deleting its underlying record.
+- Added migration `20261209190000_update_catalogue_pricing_and_curated_combinations.sql` for Logo Design $99, Logo & Visual Identity $250, Website Design & Development from $1,499 (existing $2,000 upper estimate retained), and E-commerce Store Design from $999.
+- Recalculated E-commerce Launch Kit to $1,574.10 and Full Web Launch Kit to $2,024.10–$2,475 using the existing 10% package discount.
+- Improved service-page back-control spacing, aligned the payment-confirmation back control with the receipt card, and made receipt details/actions adapt to narrow screens.
+- Confirmed `apps/web/public/favicon.svg` and `apps/web/src/app/icon.svg` both contain the orange Reevizit mark; root metadata already references the favicon. No duplicate favicon change was necessary.
+- GitHub Actions run 48300022067 completed successfully: API syntax, API tests, web production build, public-build secret scan, isolated PostgreSQL 17 migration application, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limiting and Paystack owner-confirmation lifecycle all passed.
+- The new catalogue migration was exercised by isolated PostgreSQL CI. It has not been applied to the shared Supabase project or production.
+- PR #1 remains Draft and unmerged. No production deployment or live payment was performed.
