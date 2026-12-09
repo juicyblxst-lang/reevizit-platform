@@ -4,7 +4,6 @@ import { deflateRawSync } from "node:zlib";
 const BUCKET = "reevizit-finance-exports";
 const TYPES = {
   payments:{table:"reevizit_payments",date:"received_at",columns:["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Reference","Provider","Currency","Received","Applied","Status","Received at"]},
-  refunds:{table:"reevizit_refunds",date:"created_at",columns:["provider_refund_reference","payment_id","currency","amount","status","reason","created_at","resolved_at"],headers:["Refund reference","Payment ID","Currency","Amount","Status","Reason","Created at","Resolved at"]},
   expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
   invoices:{table:"reevizit_invoices",date:"issued_at",columns:["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
   receipts:{table:"reevizit_receipts",date:"issued_at",columns:["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
