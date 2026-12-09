@@ -28,7 +28,7 @@ Project lifecycle expansion is intentionally limited to the already-approved man
 - Deadlines, milestones and deliverables are set manually per project.
 - Project files are managed externally; Reevizit tracks project details and delivery status.
 - Private project notes are owner-only; project activity history is chronological.
-- Refunds, payment confirmation, unpaid follow-up, client notifications, overdue charges and contractor payouts are handled manually.
+- Reevizit does not process or record refunds. Any exceptional refund is handled manually outside the website and outside Reevizit. Payment confirmation, unpaid follow-up, client notifications, overdue charges and contractor payouts are handled manually.
 - The system calculates and records website financial activity; the owner retains approval and verification control.
 - External bank transfers, cash payments and expenses can be entered manually into the same accounting system while preserving method and currency.
 - One business/location and one owner operator for now; do not create additional staff accounts.
