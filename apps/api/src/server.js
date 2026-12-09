@@ -1525,7 +1525,7 @@ async function handleAdminRequest(request, response, url) {
     for(const key of ["payment_id","settlement_id"]){if(input[key]!=null&&!UUID_PATTERN.test(input[key])){sendJson(response,422,{error:{code:"INVALID_MATCH_TARGET",message:"The selected matching record is invalid."}});return;}}
     const result=await callAdminRpc("reevizit_admin_match_statement_line",{
       p_statement_line_id:statementMatch[1],p_payment_id:input.payment_id??null,
-      p_refund_id:null,p_settlement_id:input.settlement_id??null,p_actor_user_id:user.id,
+      p_settlement_id:input.settlement_id??null,p_actor_user_id:user.id,
     });
     sendJson(response,200,{line:result});return;
   }
