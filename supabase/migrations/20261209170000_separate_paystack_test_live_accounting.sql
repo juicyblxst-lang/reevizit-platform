@@ -1132,19 +1132,9 @@ create trigger reevizit_paystack_verification_environment
 before insert on public.reevizit_paystack_invoice_verifications
 for each row execute function public.reevizit_set_paystack_verification_environment();
 
-do $$
-declare v_definition text;
-begin
-  v_definition:=pg_get_functiondef('public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid)'::regprocedure);
-  v_definition:=replace(v_definition,
-    E'v_verification.received_at,\n    true\n  );',
-    E'v_verification.received_at,\n    true,v_verification.environment\n  );');
-  if position('v_verification.environment' in v_definition)=0 then
-    raise exception 'Owner confirmation does not pass its environment to the Paystack processor';
-  end if;
-  execute v_definition;
-end
-$$;
+-- The owner-confirmation RPC retains the already namespaced provider event ID and
+-- calls the legacy processor directly. The wrapper below sets the environment GUC first,
+-- so the processor's environment-scoped lookup and insert triggers remain authoritative.
 
 create or replace function public.reevizit_admin_confirm_paystack_invoice_payment(
   p_verification_id uuid,p_actor_user_id uuid,p_environment text
