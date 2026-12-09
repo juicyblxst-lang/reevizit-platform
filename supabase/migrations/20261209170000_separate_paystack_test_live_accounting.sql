@@ -19,37 +19,10 @@ alter table public.reevizit_bank_statement_imports add column if not exists envi
 alter table public.reevizit_bank_statement_lines add column if not exists environment text not null default 'live';
 alter table public.reevizit_finance_export_jobs add column if not exists environment text not null default 'test';
 
--- Classify existing Paystack activity as sandbox. No payments, receipts, invoices,
--- journals or source records are deleted or rewritten.
-update public.reevizit_payment_attempts set environment='test' where provider='paystack';
-update public.reevizit_projects p set environment='test'
-where exists(select 1 from public.reevizit_invoices i
-  join public.reevizit_payment_attempts a on a.invoice_id=i.id
-  where i.project_id=p.id and a.provider='paystack');
-update public.reevizit_invoices i set environment='test'
-where exists(select 1 from public.reevizit_payment_attempts a where a.invoice_id=i.id and a.provider='paystack');
-update public.reevizit_consultations c set environment='test'
-where exists(select 1 from public.reevizit_payment_attempts a where a.consultation_id=c.id and a.provider='paystack');
-update public.reevizit_payments p set environment=coalesce(a.environment,'test')
-from public.reevizit_payment_attempts a where p.attempt_id=a.id;
-update public.reevizit_payment_events set environment='test' where provider='paystack';
-update public.reevizit_receipts r set environment=p.environment
-from public.reevizit_payments p where r.payment_id=p.id;
-update public.reevizit_payment_exceptions e set environment=coalesce(p.environment,a.environment,'test')
-from public.reevizit_payments p
-full join public.reevizit_payment_attempts a on false
-where e.payment_id=p.id or (e.payment_id is null and e.attempt_id=a.id);
-update public.reevizit_payment_links l set environment=a.environment
-from public.reevizit_payment_attempts a where l.attempt_id=a.id;
-update public.reevizit_payment_allocations a set environment=p.environment
-from public.reevizit_payments p where a.payment_id=p.id;
-update public.reevizit_consultation_commitment_allocations a set environment=p.environment
-from public.reevizit_payments p where a.payment_id=p.id;
-update public.reevizit_journal_entries j set environment=p.environment
-from public.reevizit_payments p
-where j.source_type='payment' and j.source_id=p.id;
-update public.reevizit_paystack_settlements set environment='test' where true;
-update public.reevizit_paystack_settlement_ingestions set environment='test' where true;
+-- Existing records in this shared development project are sandbox fixtures. Adding
+-- these constant-default columns classifies them as test without updating immutable
+-- payments, receipts, provider events or journal entries. Production starts empty/live.
+alter table public.reevizit_journal_entries alter column environment set default 'live';
 
 alter table public.reevizit_projects add constraint reevizit_projects_environment_check check(environment in ('test','live'));
 alter table public.reevizit_invoices add constraint reevizit_invoices_environment_check check(environment in ('test','live'));
