@@ -214,3 +214,42 @@ The first real production payment has completed end-to-end. This supersedes earl
 - Reviewed the deployed mobile CSS. Existing breakpoints cover the catalogue, selection bar with device safe-area spacing, stacked checkout, mobile consent dialog, receipt summary and narrow-screen receipt actions.
 - Mobile layout is already implemented in the release source; manual iOS/Android visual review remains outstanding and is not represented as passed.
 - Added a conventional `favicon.ico` fallback and cache-busted favicon metadata alongside the existing orange SVG mark because the owner reports the favicon is not displaying reliably.
+
+
+## Milestone: First Working Version — Client-Facing Launch Baseline
+
+**Accepted by the owner: 9 December 2026**
+
+This is the first working version of Reevizit: the first point at which the owner considers the public-facing business website and customer acquisition/payment journey to be working as intended. This milestone is a product and operating milestone, not a claim that every future engineering, security, finance or administration task is complete.
+
+The intended customer-facing outcome is achieved: a prospective client can visit the official website, understand and select Reevizit's published services/packages, make the consultation commitment through the LIVE Paystack checkout, receive payment confirmation/receipt, and continue the consultation through the established WhatsApp handoff. The owner has explicitly accepted this as the working version and intends to use it to receive real prospective-client enquiries.
+
+### Evidence captured at this milestone
+
+- Official customer website: https://reevizit.vercel.app
+- First genuine LIVE payment: NGN 500; Paystack transaction ID `6844362808`; Reevizit reference `RVZPAY-f4066c9745d547608ee327702dcd07df`.
+- LIVE payment record confirmed; signed `charge.success` webhook validated and processed.
+- Receipt `RCT-2026-000047` issued; owner confirmed receipt email delivery.
+- One posted, balanced double-entry journal recorded for the payment.
+- Production website and API are separate from preview deployments; production Vercel API origin was verified as the production Render API.
+- Owner accepts the current desktop experience and the overall customer-facing flow as the first working version.
+
+### What this milestone means
+
+- Reevizit is open for real prospective customers to discover the business and initiate the established client journey through the official production website.
+- The current product is the baseline to preserve and improve. Future enhancements should build on this working version rather than treating the project as an unlaunched prototype or restarting settled product decisions.
+- The customer-facing milestone is achieved even though the wider company operating system and internal administration are not yet complete.
+
+### Explicitly deferred; not blockers to declaring this first working version
+
+1. A dedicated security review and hardening pass, including access-control, secrets, abuse/rate limits, dependency and operational-security checks.
+2. Admin experience, admin authentication/authorization, and internal operational controls.
+3. Remaining finance/operations assurance: deliberate duplicate-webhook replay and retry-failure verification, settlement-to-bank reconciliation, refund/chargeback lifecycle, independent backup/restore proof and alert-delivery checks.
+4. Final manual iOS/Android device QA and owner confirmation of the SVG-first favicon appearance.
+5. Cleanup decision for the temporary `Production Payment Verification` catalogue entry before wider customer promotion.
+
+These items remain tracked as follow-up work. Their existence does not reverse the owner's acceptance of the first working client-facing version. Do not label them passed until independently verified.
+
+### Change-control rule
+
+Preserve this milestone as a historical baseline. Do not silently rewrite it when later releases improve the product. Record subsequent milestones as new dated entries, distinguish production from preview, and retain the evidence and known limitations of this accepted version.
