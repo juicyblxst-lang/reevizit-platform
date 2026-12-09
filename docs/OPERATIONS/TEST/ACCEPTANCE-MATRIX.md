@@ -31,7 +31,7 @@
 | Actual Paystack sandbox settlement ingestion | NOT VERIFIED / DEFERRED | Admin settlement-sync task was explicitly left out of scope |
 | Actual bank statement settlement match | NOT VERIFIED | No real provider settlement evidence in the supplied audit |
 | New catalogue migration on shared Supabase | PASS | Applied as version `20261209122150`; direct SQL verified service prices and package totals |
-| Feature Vercel preview build | PASS | Deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` READY on commit `ffb8a6a1`; manual visual acceptance still outstanding because preview is SSO-protected |
+| Feature Vercel preview build | PASS | Deployment `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` READY on commit `eebd2bc`; manual visual acceptance still outstanding because preview is SSO-protected |
 | Production checkout / live webhook | BLOCKED | Production Render is missing `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` |
 | Production admin login and protected access | NOT VERIFIED | Release gate from the supplied production audit |
 | Independent backup and isolated restore | NOT VERIFIED | Backup runbook exists; automated independent restore evidence remains outstanding |
