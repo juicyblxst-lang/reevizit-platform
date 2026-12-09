@@ -13,16 +13,9 @@ declare
   v_manual_repeat jsonb;
   v_payment uuid;
   v_receipt_count integer;
-  v_refund jsonb;
-  v_refund_repeat jsonb;
-  v_refund_full jsonb;
-  v_ps_refund_req jsonb;
-  v_ps_refund_id uuid;
-  v_ps_refund_id_text text;
   v_ps_event_result jsonb;
   v_ps_event_retry jsonb;
   v_ps_event_result_count integer;
-  v_refund_id uuid;
   v_statement jsonb;
   v_import_id uuid;
   v_statement_line uuid;
