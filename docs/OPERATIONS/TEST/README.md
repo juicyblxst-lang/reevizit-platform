@@ -4,7 +4,7 @@
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Branch:** `feature/branding-catalogue`  
-**Snapshot commit:** `c2f5ccfb380f6fec4c7feb878ff899a83d6e413c`  
+**Current feature head after this audit:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
 **PR:** #1, Draft, open, unmerged.  
 **Feature API:** Render preview service.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
@@ -66,7 +66,7 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 ## CI and deployment evidence
 
-The 9 December handoff reports passing API syntax/tests, web production build, PostgreSQL migration/database checks, accounting invariants, financial lifecycle tests, Paystack owner-confirmation tests and environment-separation checks on the feature line. The new catalogue/UI commit must run CI again; earlier green checks do not automatically validate later commits.
+GitHub Actions run 48300022067 passed on the current feature head: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations (including the new 9 December catalogue migration), accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. This is CI evidence; it does not prove the new catalogue migration has been applied to the shared Supabase project or deployed to Vercel.
 
 ## Outstanding TEST acceptance
 
@@ -83,3 +83,10 @@ The 9 December handoff reports passing API syntax/tests, web production build, P
 - Captured no-refund and test/live isolation decisions.
 - Captured migration-history alignment and the later stale-count discrepancy.
 - Added TEST/LIVE recordkeeping policy; no production data or credentials are stored here.
+
+
+### 2026-12-09 — catalogue and UI implementation
+- Implemented the approved service prices and recalculated curated combinations in a forward-only migration.
+- Added “Starting from” display support, hid App & Product Launch Kit from public cards, refined back-button spacing/alignment, and made payment-confirmation receipt/actions responsive.
+- Preserved the existing page layout and favicon. The proposed category dropdown remains planning-only.
+- CI run 48300022067 passed. The migration has been exercised in isolated PostgreSQL CI but has not been applied to the shared Supabase project.
