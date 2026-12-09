@@ -38,4 +38,4 @@ Do not mark a row passed because its TEST equivalent passed. Every LIVE row requ
 
 The catalogue data migration was applied to the shared Supabase project and its rows were directly verified. The Vercel feature preview build is READY, but the production frontend still runs the earlier application code. Production Paystack configuration remains absent. The first live payment must wait until the required production variables are configured and startup validation passes.
 
-The feature Vercel preview build is READY on code commit `ffb8a6a1`. This is not a production deployment and its protected preview has not yet received manual visual acceptance. The shared catalogue data update is already visible to both preview and production API reads; the production UI is not yet updated.
+The feature Vercel preview build `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` is READY on code commit `eebd2bc`. This is not a production deployment and its protected preview has not yet received manual visual acceptance. The shared catalogue data update is already visible to both preview and production API reads; the production UI is not yet updated.
