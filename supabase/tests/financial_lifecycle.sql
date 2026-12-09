@@ -73,6 +73,11 @@ begin
   if v_payment is null or coalesce((v_manual->>'reused')::boolean,true) then
     raise exception 'First manual payment was not created';
   end if;
+  if (select environment from public.reevizit_payments where id=v_payment)<>'test'
+    or (select environment from public.reevizit_receipts where payment_id=v_payment)<>'test'
+    or (select environment from public.reevizit_journal_entries where source_type='payment' and source_id=v_payment)<>'test' then
+    raise exception 'Manual payment, receipt and journal did not inherit the sandbox environment';
+  end if;
 
   v_manual_repeat:=public.reevizit_admin_record_manual_payment(
     v_invoice,500,'NGN','bank_transfer','CI-MANUAL-PAY-1',
@@ -256,6 +261,9 @@ begin
   v_settlement_id:=(v_settlement->>'id')::uuid;
   if v_settlement_id is null then
     raise exception 'Paystack settlement was not recorded';
+  end if;
+  if (select environment from public.reevizit_paystack_settlements where id=v_settlement_id)<>'test' then
+    raise exception 'Paystack settlement did not retain its sandbox environment';
   end if;
 
   select sum(l.debit),sum(l.credit) into v_debits,v_credits
