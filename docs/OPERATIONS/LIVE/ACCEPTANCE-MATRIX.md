@@ -8,7 +8,7 @@
 | Production API deployment | CURRENT MAIN DEPLOYMENT VERIFIED; FEATURE RELEASE NOT PROMOTED | Render deployment `dep-dcckfprtqb8s73bbc720`, docs-only commit `438b1082`; feature application code remains on prior main baseline |
 | Production website deployment | CURRENT MAIN DEPLOYMENT VERIFIED; FEATURE UI NOT PROMOTED | Vercel deployment `dpl_JA5ewCwQEkruDSVtDxhmaxqp9A8k`, docs-only commit `438b1082` |
 | Frontend-to-production-API routing | Previously reported configured; refresh required | Confirm production URL and successful API request |
-| Production database schema | RELEASE COMPATIBILITY NOT VERIFIED | Exact migration inventory and schema comparison |
+| Production database schema | CATALOGUE MIGRATION APPLIED; FULL RELEASE SCHEMA REVIEW PENDING | Catalogue migration `20261209122150` applied to shared Supabase; full feature release schema comparison still required |
 | Owner admin sign-in and protected API | NOT VERIFIED | Successful login, session and authorization tests |
 | Live Paystack mode and key configuration | BLOCKED / NOT CONFIGURED | Production Render variable audit found `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` absent |
 | Live webhook signing secret | BLOCKED / NOT CONFIGURED | `PAYSTACK_WEBHOOK_SECRET` absent in production Render |
@@ -19,7 +19,7 @@
 | Duplicate webhook idempotency | NOT RUN IN LIVE | Replayed same provider event creates no duplicate records |
 | Receipt generation | NOT RUN IN LIVE | Production receipt number and download |
 | Double-entry journal posting | NOT RUN IN LIVE | Exactly one balanced live journal |
-| TEST/LIVE accounting separation | TEST side verified; production behavior not yet observed | Confirm live summary excludes all test records |
+| TEST/LIVE accounting separation | DATABASE INVARIANTS VERIFIED; LIVE SMOKE PENDING | Earlier database tests verify environment-scoped financial rows; confirm production finance summary after code promotion |
 | New catalogue prices | DATABASE PASS; FRONTEND RELEASE PENDING | Shared Supabase migration `20261209122150` applied; direct SQL verified. Feature UI not yet promoted |
 | Curated package totals | DATABASE PASS; FRONTEND RELEASE PENDING | Shared Supabase verified: E-commerce $1,574.10; Full Web $2,024.10–$2,475 |
 | App & Product Launch Kit hidden | FEATURE PREVIEW ONLY | Hidden by feature frontend; database row remains published and production frontend has not been promoted |
@@ -37,3 +37,5 @@ Do not mark a row passed because its TEST equivalent passed. Every LIVE row requ
 ## 9 December execution update
 
 The catalogue data migration was applied to the shared Supabase project and its rows were directly verified. The Vercel feature preview build is READY, but the production frontend still runs the earlier application code. Production Paystack configuration remains absent. The first live payment must wait until the required production variables are configured and startup validation passes.
+
+The feature Vercel preview build is READY on code commit `ffb8a6a1`. This is not a production deployment and its protected preview has not yet received manual visual acceptance. The shared catalogue data update is already visible to both preview and production API reads; the production UI is not yet updated.
