@@ -35,6 +35,8 @@ Each environment record uses the same document structure and checklists:
 - `TEST/ACCEPTANCE-MATRIX.md` and `LIVE/ACCEPTANCE-MATRIX.md` — same acceptance areas, with environment-specific evidence/status.
 - `TEST/DEPLOYMENT-LOG.md` and `LIVE/DEPLOYMENT-LOG.md` — separate deployment histories.
 - `TEST/CATALOGUE.md` and `LIVE/CATALOGUE.md` — matching catalogue requirements and release verification.
+- `TEST/INCIDENTS/README.md` and `LIVE/INCIDENTS/README.md` — environment-specific defect and incident registers.
+- `INCIDENT-TEMPLATE.md` — required format for new incidents.
 
 - Project and deployment identity
 - Configuration and routing (names/references only; never secret values)
