@@ -633,3 +633,58 @@ $$;
 
 grant execute on function public.reevizit_admin_accounting_reconciliation(text) to service_role;
 grant execute on function public.reevizit_admin_financial_reconciliation(text) to service_role;
+
+
+-- Manual payment and bank statement entry inherit the deployment environment too.
+create or replace function public.reevizit_admin_record_manual_payment(
+  p_invoice_id uuid,p_amount numeric,p_currency text,p_method text,p_reference text,
+  p_received_at timestamptz,p_notes text,p_actor_user_id uuid,p_environment text,p_idempotency_key text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_invoice_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid manual payment environment' using errcode='22023'; end if;
+  select environment into v_invoice_environment from public.reevizit_invoices where id=p_invoice_id;
+  if v_invoice_environment is null or v_invoice_environment<>p_environment then
+    raise exception 'Invoice belongs to a different payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_record_manual_payment(
+    p_invoice_id,p_amount,p_currency,p_method,p_reference,p_received_at,p_notes,p_actor_user_id,p_idempotency_key
+  );
+  return v_result;
+end
+$$;
+
+create or replace function public.reevizit_set_bank_statement_import_environment()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare v_environment text:=nullif(current_setting('reevizit.paystack_environment',true),'');
+begin
+  new.environment:=coalesce(v_environment,new.environment,'live');
+  return new;
+end
+$$;
+create trigger reevizit_bank_statement_import_environment
+before insert or update of environment on public.reevizit_bank_statement_imports
+for each row execute function public.reevizit_set_bank_statement_import_environment();
+
+create or replace function public.reevizit_admin_import_bank_statement(
+  p_account_code text,p_currency text,p_statement_from date,p_statement_to date,p_source_filename text,
+  p_opening_balance numeric,p_closing_balance numeric,p_lines jsonb,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid statement environment' using errcode='22023'; end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_import_bank_statement(
+    p_account_code,p_currency,p_statement_from,p_statement_to,p_source_filename,
+    p_opening_balance,p_closing_balance,p_lines,p_actor_user_id
+  );
+  return v_result;
+end
+$$;
+
+revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text,text) to service_role;
+grant execute on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid,text) to service_role;
