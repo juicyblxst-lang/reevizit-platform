@@ -12,11 +12,11 @@ export const metadata: Metadata = {
   applicationName: APP_NAME,
   icons: {
     icon: [
-      { url: "/favicon.ico?v=3", type: "image/x-icon" },
-      { url: "/favicon.svg?v=3", type: "image/svg+xml" },
+      { url: "/favicon.svg?v=4", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=4", type: "image/x-icon" },
     ],
-    shortcut: "/favicon.ico?v=3",
-    apple: "/favicon.svg?v=3",
+    shortcut: "/favicon.svg?v=4",
+    apple: "/favicon.svg?v=4",
   },
   openGraph: {
     title: APP_NAME,
