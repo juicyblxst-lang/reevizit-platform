@@ -1240,7 +1240,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/accounting/reconciliation-runs"){
-    const result=await databaseGet("reevizit_accounting_reconciliation_runs?select=id,reconciliation_day,run_at,status,report&order=run_at.desc&limit=90");
+    const result=await databaseGet("reevizit_accounting_reconciliation_runs?select=id,reconciliation_day,run_at,status,report,environment&environment=eq."+config.paystackMode+"&order=run_at.desc&limit=90");
     sendJson(response,200,{runs:result.data});return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/accounting/reports"){
