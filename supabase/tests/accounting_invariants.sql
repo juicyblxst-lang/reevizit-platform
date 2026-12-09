@@ -258,53 +258,24 @@ end
 $$;
 
 
--- Refund and provider-event controls are present after the complete finance migration set.
+-- Refund functionality is deliberately absent; only the disabled empty tombstone remains.
 do $$
-declare
-  v_manual_refund_definition text;
-  v_paystack_definition text;
-  v_provider_constraint text;
 begin
-  if to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is null then
-    raise exception 'Offline refund RPC is missing';
+  if to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is not null
+    or to_regprocedure('public.reevizit_admin_create_paystack_refund(uuid,numeric,text,uuid,text)') is not null
+    or to_regprocedure('public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)') is not null then
+    raise exception 'A refund RPC remains installed';
   end if;
-  if not exists(
-    select 1 from pg_trigger t
-    join pg_class c on c.oid=t.tgrelid
-    join pg_namespace n on n.oid=c.relnamespace
-    where n.nspname='public' and c.relname='reevizit_refunds'
-      and t.tgname='reevizit_refunds_accounting_post' and not t.tgisinternal
-  ) then
-    raise exception 'Refund accounting trigger is missing';
+  if not exists(select 1 from pg_constraint
+    where conrelid='public.reevizit_refunds'::regclass
+      and conname='reevizit_refunds_disabled_check') then
+    raise exception 'Refund tombstone is not disabled';
   end if;
-
-  select pg_get_functiondef('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)'::regprocedure)
-    into v_manual_refund_definition;
-  if position('v_payment.consultation_id is not null' in v_manual_refund_definition)=0
-    or position('request_fingerprint' in v_manual_refund_definition)=0 then
-    raise exception 'Offline refund RPC does not enforce commitment protection and idempotency';
-  end if;
-
-  select pg_get_functiondef('public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamptz,boolean)'::regprocedure)
-    into v_paystack_definition;
-  if position('duplicate_transaction_notification' in v_paystack_definition)=0
-    or position('duplicate_payment_held' in v_paystack_definition)=0
-    or position('expired_invoice' in v_paystack_definition)=0 then
-    raise exception 'Paystack duplicate/late-payment handling is incomplete';
-  end if;
-
-  select pg_get_constraintdef(oid) into v_provider_constraint
-  from pg_constraint
-  where conrelid='public.reevizit_refunds'::regclass
-    and conname='reevizit_refunds_provider_check';
-  if v_provider_constraint is null
-    or position('manual_bank_transfer' in v_provider_constraint)=0
-    or position('manual_cash' in v_provider_constraint)=0 then
-    raise exception 'Manual refund providers are not enabled';
+  if exists(select 1 from public.reevizit_refunds) then
+    raise exception 'Refund tombstone unexpectedly contains records';
   end if;
 end
 $$;
-
 
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
 do $$
@@ -380,9 +351,9 @@ begin
     raise exception 'Paystack settlement accounting trigger is missing or disabled';
   end if;
 
-  if position('refunded_partially' in v_settlement_function)=0
-    or position('refunded_fully' in v_settlement_function)=0 then
-    raise exception 'Verified refunded payments cannot be assigned to their original settlement';
+  if position('refunded_partially' in v_settlement_function)>0
+    or position('refunded_fully' in v_settlement_function)>0 then
+    raise exception 'Refunded payment statuses remain eligible for Paystack settlement';
   end if;
 end
 $settlement_trigger_test$;
