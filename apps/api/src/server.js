@@ -1123,7 +1123,7 @@ async function handleAdminRequest(request, response, url) {
   if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/export-jobs"){
     const input=await readJson(request),types=Array.isArray(input.types)?[...new Set(input.types)]:[];
     const fromDate=input.from?new Date(input.from):null,toDate=input.to?new Date(input.to):null;
-    const supported=["payments","refunds","expenses","invoices","receipts"];
+    const supported=["payments","expenses","invoices","receipts"];
     if(!types.length||types.length>5||types.some(type=>!supported.includes(type))||!fromDate||!toDate||
       !Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>=toDate||toDate-fromDate>366*86400000){
       sendJson(response,422,{error:{code:"INVALID_EXPORT_REQUEST",message:"Choose valid export types and a date range no longer than one year."}});return;
@@ -1148,7 +1148,6 @@ async function handleAdminRequest(request, response, url) {
     }
     const cfg={
       payments:{table:"reevizit_payments",date:"received_at",columns:["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Reference","Provider","Currency","Received","Applied","Status","Received at"]},
-      refunds:{table:"reevizit_refunds",date:"created_at",columns:["provider_refund_reference","payment_id","currency","amount","status","reason","created_at","resolved_at"],headers:["Refund reference","Payment ID","Currency","Amount","Status","Reason","Created at","Resolved at"]},
       expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
       invoices:{table:"reevizit_invoices",date:"issued_at",columns:["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
       receipts:{table:"reevizit_receipts",date:"issued_at",columns:["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
@@ -1191,7 +1190,7 @@ async function handleAdminRequest(request, response, url) {
   if(request.method==="POST"&&url.pathname==="/api/v1/admin/operations/tasks"){
     const input=await readJson(request);
     if(typeof input.title!=="string"||input.title.trim().length<3||input.title.length>180||
-      !["consultation_followup","payment_followup","refund_review","reconciliation","expense_review","admin","other"].includes(input.task_type)||
+      !["consultation_followup","payment_followup","reconciliation","expense_review","admin","other"].includes(input.task_type)||
       !["low","normal","high","urgent"].includes(input.priority??"normal")||
       (input.description!=null&&typeof input.description!=="string")||
       (input.assigned_to!=null&&!UUID_PATTERN.test(input.assigned_to))||
@@ -1343,7 +1342,7 @@ async function handleAdminRequest(request, response, url) {
     }
 
     const [eligiblePayments,existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
-      loadAllRows("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review,refunded_partially,refunded_fully)&order=received_at.asc",20000,"Paystack payment"),
+      loadAllRows("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review)&order=received_at.asc",20000,"Paystack payment"),
       loadAllRows("reevizit_paystack_settlements?select=id,settlement_reference&order=settled_at.asc",10000,"settlement"),
       loadAllRows("reevizit_paystack_settlement_payments?select=payment_id&order=payment_id.asc",20000,"settlement allocation"),
       loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&order=imported_at.asc",10000,"settlement ingestion"),
@@ -1523,10 +1522,10 @@ async function handleAdminRequest(request, response, url) {
   if(request.method==="POST"&&statementMatch){
     if(!UUID_PATTERN.test(statementMatch[1])){sendJson(response,404,{error:{code:"STATEMENT_LINE_NOT_FOUND",message:"Statement line not found."}});return;}
     const input=await readJson(request);
-    for(const key of ["payment_id","refund_id","settlement_id"]){if(input[key]!=null&&!UUID_PATTERN.test(input[key])){sendJson(response,422,{error:{code:"INVALID_MATCH_TARGET",message:"The selected matching record is invalid."}});return;}}
+    for(const key of ["payment_id","settlement_id"]){if(input[key]!=null&&!UUID_PATTERN.test(input[key])){sendJson(response,422,{error:{code:"INVALID_MATCH_TARGET",message:"The selected matching record is invalid."}});return;}}
     const result=await callAdminRpc("reevizit_admin_match_statement_line",{
       p_statement_line_id:statementMatch[1],p_payment_id:input.payment_id??null,
-      p_refund_id:input.refund_id??null,p_settlement_id:input.settlement_id??null,p_actor_user_id:user.id,
+      p_refund_id:null,p_settlement_id:input.settlement_id??null,p_actor_user_id:user.id,
     });
     sendJson(response,200,{line:result});return;
   }
@@ -1584,11 +1583,6 @@ async function handleAdminRequest(request, response, url) {
     const result = await databaseGet("reevizit_receipts?select=*&order=issued_at.desc&limit=100");
     sendJson(response, 200, { receipts: result.data }); return;
   }
-  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/refunds") {
-    const result = await databaseGet("reevizit_refunds?select=*&order=created_at.desc&limit=100");
-    sendJson(response, 200, { refunds: result.data }); return;
-  }
-
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/exceptions") {
     const [exceptionResult,paymentResult,allocationResult,commitmentAllocationResult]=await Promise.all([
       databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100"),
@@ -1655,59 +1649,6 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response, 200, { exception: result }); return;
   }
-  if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/manual-refunds"){
-    const input=await readJson(request);
-    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
-    if(!UUID_PATTERN.test(input.payment_id??"")||!Number.isFinite(Number(input.amount))||Number(input.amount)<=0||
-      !["bank_transfer","cash","pos","other","crypto"].includes(input.method)||
-      (input.external_reference!=null&&typeof input.external_reference!=="string")||
-      typeof input.reason!=="string"||input.reason.trim().length<3||input.reason.length>1000||
-      !input.refunded_at||!Number.isFinite(Date.parse(input.refunded_at))||
-      typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
-      sendJson(response,422,{error:{code:"INVALID_MANUAL_REFUND",message:"Check the payment, amount, refund method, reference, reason, refund date and idempotency key."}});return;
-    }
-    const result=await callAdminRpc("reevizit_admin_record_manual_refund",{
-      p_payment_id:input.payment_id,p_amount:Number(input.amount),p_method:input.method,
-      p_external_reference:input.external_reference??null,p_reason:input.reason.trim(),
-      p_refunded_at:new Date(input.refunded_at).toISOString(),p_actor_user_id:user.id,
-      p_idempotency_key:idempotencyKey,
-    });
-    sendJson(response,result.reused?200:201,result);return;
-  }
-
-  const refundMatch = url.pathname.match(/^\/api\/v1\/admin\/payments\/([^/]+)\/refunds$/);
-  if (request.method === "POST" && refundMatch) {
-    if (!UUID_PATTERN.test(refundMatch[1])) { sendJson(response, 404, { error: { code: "PAYMENT_NOT_FOUND", message: "Payment not found." } }); return; }
-    if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
-    const input = await readJson(request);
-    const refund = await callAdminRpc("reevizit_admin_create_paystack_refund", {
-      p_payment_id: refundMatch[1], p_amount: Number(input.amount), p_reason: input.reason, p_actor_user_id: user.id, p_idempotency_key: request.headers["idempotency-key"] ?? input.idempotency_key,
-    });
-    if (refund.reused) { sendJson(response, 200, { refund: refund.refund, reused: true }); return; }
-    const responseFromProvider = await fetch("https://api.paystack.co/refund", {
-      method: "POST",
-      headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
-      body: JSON.stringify({
-        transaction: refund.transaction_id || refund.transaction_reference,
-        amount: String(Math.round(Number(input.amount)*100)),
-        currency: "NGN",
-        merchant_note: "Reevizit refund " + refund.refund.provider_refund_reference,
-      }), cache: "no-store",
-    });
-    const providerPayload = await responseFromProvider.json().catch(() => ({}));
-    if (!responseFromProvider.ok || providerPayload.status !== true) {
-      sendJson(response, 502, { error: { code: "PAYSTACK_REFUND_REQUEST_FAILED", message: "Paystack did not accept the refund request. The reservation remains visible for review; check Paystack before retrying." } }); return;
-    }
-    const providerStatus = providerPayload.data?.status;
-    const refundStatus = providerStatus === "failed" ? "failed" : "processing";
-    {
-      await callAdminRpc("reevizit_admin_update_paystack_refund", {
-        p_refund_id: refund.refund.id, p_provider_refund_id: String(providerPayload.data?.id ?? ""), p_status: refundStatus,
-      });
-    }
-    sendJson(response, 201, { refund: refund.refund, provider_status: providerStatus ?? "pending" }); return;
-  }
-
   const consultationTopupMatch=url.pathname.match(/^\/api\/v1\/admin\/consultations\/([^/]+)\/payment-topup-attempts$/);
   if(request.method==="POST"&&consultationTopupMatch){
     if(!UUID_PATTERN.test(consultationTopupMatch[1])){sendJson(response,404,{error:{code:"CONSULTATION_NOT_FOUND",message:"Consultation not found."}});return;}
@@ -2052,31 +1993,6 @@ const server = createServer(async (request, response) => {
       }
       if (!isSupabaseConfigured(config)) {
         sendJson(response, 503, { error: { code: "PAYMENT_DATABASE_NOT_CONFIGURED", message: "Payment processing is temporarily unavailable." } }); return;
-      }
-      if (event && typeof event.event === "string" && event.event.startsWith("refund.")) {
-        const data = event.data && typeof event.data === "object" ? event.data : {};
-        const transactionReference = typeof data.transaction_reference === "string" ? data.transaction_reference : "";
-        const refundReference = data.id != null ? String(data.id) : data.refund_reference == null ? null : String(data.refund_reference);
-        const refundAmountKobo = Number(data.amount);
-        if (!transactionReference || !Number.isSafeInteger(refundAmountKobo) || refundAmountKobo <= 0) {
-          sendJson(response, 400, { error: { code: "INVALID_REFUND_EVENT", message: "Refund event is missing its transaction reference or amount." } }); return;
-        }
-        const refundStatus = ["pending","processing","processed","failed","needs-attention"].includes(data.status) ? data.status : (event.event === "refund.processed" ? "processed" : event.event === "refund.failed" ? "failed" : event.event === "refund.pending" ? "pending" : event.event === "refund.needs-attention" ? "needs-attention" : "processing");
-        const refundEventId = event.event + ":" + createHash("sha256").update(rawBody).digest("hex");
-        const refundResult = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_refund_event", {
-          method: "POST", headers: supabaseHeaders(),
-          body: JSON.stringify({
-            p_event_id: refundEventId, p_event_type: event.event,
-            p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
-            p_transaction_reference: transactionReference, p_refund_reference: refundReference,
-            p_amount: refundAmountKobo / 100, p_currency: data.currency, p_status: refundStatus,
-          }), cache: "no-store",
-        });
-        if (!refundResult.ok) {
-          console.error("Paystack refund webhook processing failed.", refundResult.status);
-          sendJson(response, 503, { error: { code: "REFUND_PROCESSING_FAILED", message: "The refund event could not be processed yet." } }); return;
-        }
-        sendJson(response, 200, { received: true, result: await refundResult.json() }); return;
       }
       const parsedEvent = parsePaystackChargeEvent(event);
       if (!parsedEvent) {
