@@ -44,7 +44,7 @@ The Supabase migration manager recorded the primary price migration as version `
 - Existing Design / Technology division structure remains.
 - Existing category grouping remains.
 - No layout redesign is authorized.
-- The updated frontend code is included in the Vercel preview build `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` (READY, code commit `ffb8a6a1`). Manual visual acceptance remains outstanding because preview access is protected.
+- The updated frontend code is included in the Vercel preview build `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` (READY, code commit `eebd2bc`). Manual visual acceptance remains outstanding because preview access is protected.
 - Future improvement only: within a selected division, provide category navigation/dropdown without changing the page layout. Planned Design categories: Logo & Branding; Web Development; Products & App Design; Video Editing. Categories with no published services remain empty until populated. This is planning only and is not implemented in this change.
 
 ## Visual corrections in scope
