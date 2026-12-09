@@ -202,3 +202,30 @@ No accounting migration from the candidate batch was applied by this execution. 
 ### Latest verification after Paystack callback hardening
 
 GitHub Actions run **#840** also passed both validation and database jobs on code commit `1e67cf509122721237a9c670a481e73265100c32`. The API test suite now covers Paystack pending, failed, abandoned, reversed and unknown verification states. The full PostgreSQL 17 migration suite again passed, including the single-writer settlement journal invariant and the complete financial lifecycle. Live DDL remains gated only by the verified full backup/restore requirement and the pre-apply live-state reconciliation.
+
+
+## Live execution follow-up — 9 December 2026
+
+### Logical backup and restore verification
+
+Owner-created PostgreSQL 17.12 custom-format dump from the live PostgreSQL 17.6 Supabase database. Archive inspection reported 935 TOC entries. Local restore completed successfully into isolated PostgreSQL 17 after excluding Supabase Vault-specific extension/schema/secret rows from the local restore list and creating the missing local `authenticated` role. The restored database contains 94 tables across auth, public, realtime, storage and supabase_migrations. The three critical payment tables contain 14 payments, 14 payment events and 14 receipts, matching the live audit. Original dump was preserved. This verifies the application database restore; Vault secret recovery was not tested.
+
+### Forward accounting and payment schema application
+
+The live Reevizit Supabase project now has the accounting foundation and subsequent accounting/payment-control objects installed. Read-only verification confirms:
+- 54 chart-of-account rows: 18 each for NGN, USD and USDT.
+- Journal entries and journal lines tables exist and are RLS-enabled.
+- Paystack settlement, invoice-owner-confirmation, inquiry-rate-limit, finance-export and operations-task tables exist and are RLS-enabled.
+- Journal posting entry point is executable by service_role only; anon/authenticated cannot execute it. The internal posting implementation is not directly executable by public roles or service_role.
+- A rollback-only live SQL test confirmed exact journal retries are reused and conflicting retries are rejected. The temporary test journal was rolled back; no test journal remains.
+- Zero unbalanced posted journals.
+- Existing payment/event/receipt counts remain 14/14/14. No historical payment rows were backfilled; no opening-balance journal was created.
+- Daily accounting reconciliation, inquiry-rate-limit cleanup and quote-expiry cron jobs are present and active.
+
+### Migration ledger caution
+
+The Supabase migration apply workflow generated current-time version identifiers rather than preserving the source filenames' timestamps. During execution, repeated apply attempts produced duplicate migration-history names/versions for some idempotent DDL batches. The final journal-idempotency SQL is present and its runtime behavior was verified, although an apply attempt encountered a version-key collision before a clean history record was confirmed. Do not delete, rewrite or fabricate migration-history rows. Treat the ledger as requiring a separate reconciliation against actual schema state and source migrations before any future CLI `db push` or automated migration sync. The original historical missing source version remains preserved.
+
+### Paystack lifecycle status
+
+Feature-branch API code for Paystack pending/reversed/unknown status handling, webhook signature validation, live-mode gates and owner confirmation passed CI run #840 (both validate and PostgreSQL database jobs). The Render feature API is live on `feature/branding-catalogue`; production API remains on `main`. Preview Render environment currently lists PAYSTACK_MODE, PAYSTACK_SECRET_KEY and PAYSTACK_CALLBACK_URL, but does not list PAYSTACK_WEBHOOK_SECRET or PAYSTACK_LIVE_ENABLED. Production API lists no Paystack variables. No Paystack Dashboard webhook configuration, live credentials, production environment or real charge was changed. Sandbox webhook end-to-end verification remains blocked on the preview webhook signing secret and provider dashboard configuration. Real-money mode remains disabled.
