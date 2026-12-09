@@ -63,6 +63,7 @@ function parseStatementCsv(input:string){
 
 export default function AdminFinancePage(){
  const [summary,setSummary]=useState<CurrencySummary[]>([]);
+ const [paymentEnvironment,setPaymentEnvironment]=useState<"test"|"live">("test");
  const [expenses,setExpenses]=useState<Expense[]>([]);
  const [exceptions,setExceptions]=useState<Exception[]>([]);
  const [invoices,setInvoices]=useState<any[]>([]);
@@ -139,6 +140,7 @@ export default function AdminFinancePage(){
    api("/finance/summary?from="+encodeURIComponent(new Date(from+"T00:00:00.000Z").toISOString())+"&to="+encodeURIComponent(new Date(new Date(to+"T00:00:00.000Z").getTime()+86400000).toISOString())),
    api("/finance/expenses?limit=50"),api("/finance/exceptions"),api("/invoices?limit=50"),api("/finance/payments"),api("/finance/receipts"),api("/finance/fx-rates"),api("/finance/reconciliation"),api("/consultations?limit=100"),api("/finance/accounting"),api("/finance/bank-statements"),api("/finance/accounting/reconciliation-runs"),api("/finance/accounting/reports?as_of="+encodeURIComponent(to)),api("/finance/cash-flow?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)),api("/finance/paystack-verifications")
   ]);
+  setPaymentEnvironment(finance.environment==="live"?"live":"test");
   setSummary(finance.summary?.currencies??[]);setExpenses(expenseData.expenses??[]);setExceptions(exceptionData.exceptions??[]);setInvoices(invoiceData.invoices??[]);setPayments(paymentData.payments??[]);setPaystackVerifications(verificationData.verifications??[]);setReceipts(receiptData.receipts??[]);setConsultations(consultationData.consultations??[]);setFxRates(fxData.rates??[]);setReconciliation(reconciliationData.reconciliation??null);setAccounting(accountingData);setBankReconciliation(bankData);setReconciliationRuns(reconciliationRunData.runs??[]);setAccountingReports(reportData);setCashFlow(cashFlowData.report??null);
  },[from,to]);
  useEffect(()=>{setLoading(true);load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
@@ -343,7 +345,7 @@ export default function AdminFinancePage(){
 
  return <main className={styles.dashboard}><section className={styles.main}>
   <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
-  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p></div></div>
+  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p>{paymentEnvironment==="test"?<p role="status" className={styles.notice}>SANDBOX ENVIRONMENT — these records are test transactions and are excluded from live financial statements.</p>:<p role="status" className={styles.notice}>LIVE ENVIRONMENT — showing production financial records.</p>}</div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
   <section className={styles.financeCard}>
    <h2>Paystack receipts awaiting owner confirmation</h2>
