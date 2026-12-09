@@ -4,8 +4,8 @@
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Branch:** `feature/branding-catalogue`  
-**Latest application changes:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue pricing); subsequent commits are operating-record updates and migration filename alignment.  
-**PR:** #1, Draft, open, unmerged. No feature application code has been promoted to `main`.  
+**Latest application changes:** catalogue pricing commit `7424d2731f1c11bd970b4a46290c7904dfff4154`, CSS compatibility fixes `5b7981664bb375012eec3b8e51ac424fb696d976` / `eebd2bcad1bd293cf212b0d4dcc6ca90e2ed0ef5`, and catalogue note correction migration `20261209123051`.  
+**PR:** #1, Ready for review, open, unmerged. No feature application code has been promoted to `main`.  
 **Feature API:** Render preview service.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
 
@@ -67,7 +67,7 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 ## CI and deployment evidence
 
-GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. The current CI runs `48302562687` and `48302562722` are validating the fixed-logo-note migration and final documentation updates.
+GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. CI run `48302788318` passed both validation and database jobs on the feature head containing the catalogue migrations; runs `48302405720` and `48302405761` also passed on the migration correction commit.
 
 ## Outstanding TEST acceptance
 
@@ -99,3 +99,9 @@ GitHub Actions run 48300633480 passed both jobs on the feature source containing
 - Observed zero live payment rows at the same verification snapshot; this did not create a live payment.
 - Recorded that catalogue rows are shared, not separately TEST/LIVE isolated.
 - Built a Vercel preview for the updated frontend; visual acceptance remains outstanding.
+
+## Complete engineering history indexes
+
+- [PROJECT-HISTORY.md](./PROJECT-HISTORY.md) — chronological project and implementation audit.
+- [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) — 1,092 commit ancestry entries with timestamp, full SHA and exact subject (snapshot through `d74a983b`).
+- [BUG-FIX-REGISTER.md](./BUG-FIX-REGISTER.md) and [BUG-FIX-REGISTER.csv](./BUG-FIX-REGISTER.csv) — 265 corrective/hardening commit subjects indexed by area.
