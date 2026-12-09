@@ -604,7 +604,7 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
     }
-    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&select=id,status,amount_received,amount_applied,currency,confirmed_at,invoice_id,consultation_id&limit=1");
+    const recorded = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq."+config.paystackMode+"&select=id,status,amount_received,amount_applied,currency,confirmed_at,invoice_id,consultation_id&limit=1");
     const payment = recorded.data[0];
     const paymentStatus = payment?.status;
     let receipt = null;
@@ -612,7 +612,7 @@ async function handlePublicRequest(request, response, url) {
       try {
         const [consultationResult, receiptResult] = await Promise.all([
           databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
-          databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&select=id,receipt_number,currency,amount,issued_at&limit=1"),
+          databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const consultation = consultationResult.data[0];
         const officialReceipt = receiptResult.data[0];
@@ -635,13 +635,13 @@ async function handlePublicRequest(request, response, url) {
     } else if (paymentStatus === "confirmed" && payment.invoice_id) {
       try {
         const [invoiceResult, receiptResult] = await Promise.all([
-          databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&select=id,invoice_number,project_id&limit=1"),
+          databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&environment=eq."+config.paystackMode+"&select=id,invoice_number,project_id&limit=1"),
           databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const invoice = invoiceResult.data[0];
         const officialReceipt = receiptResult.data[0];
         if (invoice && officialReceipt) {
-          const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&select=project_number,inquiry_id,title&limit=1");
+          const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&environment=eq."+config.paystackMode+"&select=project_number,inquiry_id,title&limit=1");
           const project = projectResult.data[0];
           const inquiryId = project?.inquiry_id;
           let services = [];
@@ -681,13 +681,13 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
       return true;
     }
-    const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&status=eq.confirmed&select=id,invoice_id,consultation_id,provider,provider_reference,amount_applied,currency,confirmed_at&limit=1");
+    const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq."+config.paystackMode+"&status=eq.confirmed&select=id,invoice_id,consultation_id,provider,provider_reference,amount_applied,currency,confirmed_at&limit=1");
     const payment = paymentResult.data[0];
     if (!payment) {
       sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "A confirmed receipt could not be found for this payment." } });
       return true;
     }
-    const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&select=receipt_number,currency,amount,issued_at&limit=1");
+    const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=receipt_number,currency,amount,issued_at&limit=1");
     const receipt = receiptResult.data[0];
     if (!receipt) {
       sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available yet." } });
@@ -723,13 +723,13 @@ async function handlePublicRequest(request, response, url) {
         "Thank you for choosing Reevizit.",
       ];
     } else if (payment.invoice_id) {
-      const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&select=invoice_number,project_id&limit=1");
+      const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&environment=eq."+config.paystackMode+"&select=invoice_number,project_id&limit=1");
       const invoice = invoiceResult.data[0];
       if (!invoice) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The invoice receipt details are not available." } });
         return true;
       }
-      const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&select=project_number,title&limit=1");
+      const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&environment=eq."+config.paystackMode+"&select=project_number,title&limit=1");
       const project = projectResult.data[0] ?? {};
       lines = [
         "REEVIZIT", "OFFICIAL PAYMENT RECEIPT", "",
@@ -922,12 +922,12 @@ async function handleAdminRequest(request, response, url) {
   if (request.method === "GET" && invoicePdfMatch) {
     if (!UUID_PATTERN.test(invoicePdfMatch[1])) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
     const [invoices,items] = await Promise.all([
-      databaseGet("reevizit_invoices?id=eq."+invoicePdfMatch[1]+"&select=*&limit=1"),
+      databaseGet("reevizit_invoices?id=eq."+invoicePdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&limit=1"),
       databaseGet("reevizit_invoice_items?invoice_id=eq."+invoicePdfMatch[1]+"&select=*&order=display_order.asc"),
     ]);
     if (!invoices.data.length) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
     const invoice=invoices.data[0];
-    const projects=await databaseGet("reevizit_projects?id=eq."+invoice.project_id+"&select=client_name,client_email,title,project_number&limit=1");
+    const projects=await databaseGet("reevizit_projects?id=eq."+invoice.project_id+"&environment=eq."+config.paystackMode+"&select=client_name,client_email,title,project_number&limit=1");
     const project=projects.data[0]??{};
     const lines=["REEVIZIT","INVOICE","",invoice.invoice_number,"Client: "+project.client_name,"Email: "+project.client_email,
       "Project: "+project.project_number+" · "+project.title,"Currency: "+invoice.currency,"Status: "+invoice.status,
@@ -944,7 +944,7 @@ async function handleAdminRequest(request, response, url) {
   const receiptPdfMatch = url.pathname.match(/^\/api\/v1\/admin\/receipts\/([^/]+)\/pdf$/);
   if (request.method === "GET" && receiptPdfMatch) {
     if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
-    const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&select=*&limit=1");
+    const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&limit=1");
     if (!receipts.data.length) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
     const receipt=receipts.data[0];
     const payments=await databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&select=*&limit=1");
@@ -976,9 +976,9 @@ async function handleAdminRequest(request, response, url) {
       return;
     }
     const invoices=receipt.invoice_id
-      ? await databaseGet("reevizit_invoices?id=eq."+receipt.invoice_id+"&select=invoice_number,project_id&limit=1")
+      ? await databaseGet("reevizit_invoices?id=eq."+receipt.invoice_id+"&environment=eq."+config.paystackMode+"&select=invoice_number,project_id&limit=1")
       : {data:[]};
-    const project=invoices.data[0]?await databaseGet("reevizit_projects?id=eq."+invoices.data[0].project_id+"&select=client_name,client_email&limit=1"):{data:[]};
+    const project=invoices.data[0]?await databaseGet("reevizit_projects?id=eq."+invoices.data[0].project_id+"&environment=eq."+config.paystackMode+"&select=client_name,client_email&limit=1"):{data:[]};
     sendPdf(response,receipt.receipt_number+".pdf",["REEVIZIT","PAYMENT RECEIPT","",receipt.receipt_number,
       "Invoice: "+(invoices.data[0]?.invoice_number??""),"Client: "+(project.data[0]?.client_name??""),
       "Email: "+(project.data[0]?.client_email??""),"Provider: "+payment.provider,
@@ -1227,9 +1227,9 @@ async function handleAdminRequest(request, response, url) {
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/accounting") {
     const [trialBalance,profitAndLoss,journals,integrity]=await Promise.all([
-      databaseGet("reevizit_trial_balance?select=*&order=currency.asc,account_code.asc"),
-      databaseGet("reevizit_profit_and_loss?select=*&order=currency.asc"),
-      databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,status,effective_at,posted_at,reversal_of&order=effective_at.desc&limit=100"),
+      databaseGet((config.paystackMode==="test"?"reevizit_trial_balance_test":"reevizit_trial_balance")+"?select=*&order=currency.asc,account_code.asc"),
+      databaseGet((config.paystackMode==="test"?"reevizit_profit_and_loss_test":"reevizit_profit_and_loss")+"?select=*&order=currency.asc"),
+      databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,environment,status,effective_at,posted_at,reversal_of&environment=eq."+config.paystackMode+"&order=effective_at.desc&limit=100"),
       callAdminRpc("reevizit_admin_accounting_reconciliation",{p_environment:config.paystackMode}),
     ]);
     sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity});
@@ -2048,6 +2048,7 @@ const server = createServer(async (request, response) => {
         status: "ok",
         service: "reevizit-api",
         environment: config.environment,
+        payment_environment: config.paystackMode,
         timestamp: new Date().toISOString(),
       });
       return;
