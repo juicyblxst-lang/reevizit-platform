@@ -1069,7 +1069,7 @@ async function handleAdminRequest(request, response, url) {
     const id=projectMatch[1],action=projectMatch[2];
     if(request.method==="GET"&&!id){
       const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
-      const query=new URLSearchParams({select:"*",order:"updated_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const query=new URLSearchParams({select:"*",environment:"eq."+config.paystackMode,order:"updated_at.desc",limit:String(limit),offset:String((page-1)*limit)});
       const result=await databaseGet(`reevizit_projects?${query}`,{prefer:"count=exact"});
       sendJson(response,200,{projects:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
     }
@@ -1081,7 +1081,7 @@ async function handleAdminRequest(request, response, url) {
     }
     if(request.method==="GET"&&id&&!action){
       const [projects,milestones,activity]=await Promise.all([
-        databaseGet(`reevizit_projects?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_projects?id=eq.${id}&environment=eq.${config.paystackMode}&select=*&limit=1`),
         databaseGet(`reevizit_project_milestones?project_id=eq.${id}&select=*&order=display_order.asc`),
         databaseGet(`reevizit_project_activity?project_id=eq.${id}&select=*&order=created_at.desc`),
       ]);
@@ -1494,10 +1494,10 @@ async function handleAdminRequest(request, response, url) {
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
     const [imports,lines,settlements,settlementIngestions]=await Promise.all([
-      databaseGet("reevizit_bank_statement_imports?select=*&order=imported_at.desc&limit=50"),
-      databaseGet("reevizit_bank_statement_lines?select=*&order=transaction_date.desc&limit=200"),
-      databaseGet("reevizit_paystack_settlements?select=*&order=settled_at.desc&limit=100"),
-      databaseGet("reevizit_paystack_settlement_ingestions?select=*&order=imported_at.desc&limit=100"),
+      databaseGet("reevizit_bank_statement_imports?select=*&environment=eq."+config.paystackMode+"&order=imported_at.desc&limit=50"),
+      databaseGet("reevizit_bank_statement_lines?select=*&environment=eq."+config.paystackMode+"&order=transaction_date.desc&limit=200"),
+      databaseGet("reevizit_paystack_settlements?select=*&environment=eq."+config.paystackMode+"&order=settled_at.desc&limit=100"),
+      databaseGet("reevizit_paystack_settlement_ingestions?select=*&environment=eq."+config.paystackMode+"&order=imported_at.desc&limit=100"),
     ]);
     sendJson(response,200,{imports:imports.data,lines:lines.data,settlements:settlements.data,settlement_ingestions:settlementIngestions.data});return;
   }
@@ -1579,17 +1579,17 @@ async function handleAdminRequest(request, response, url) {
     sendJson(response, 201, { expense }); return;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/payments") {
-    const result = await databaseGet("reevizit_payments?select=*&order=received_at.desc&limit=100");
+    const result = await databaseGet("reevizit_payments?select=*&environment=eq."+config.paystackMode+"&order=received_at.desc&limit=100");
     sendJson(response, 200, { payments: result.data }); return;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/receipts") {
-    const result = await databaseGet("reevizit_receipts?select=*&order=issued_at.desc&limit=100");
+    const result = await databaseGet("reevizit_receipts?select=*&environment=eq."+config.paystackMode+"&order=issued_at.desc&limit=100");
     sendJson(response, 200, { receipts: result.data }); return;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/exceptions") {
     const [exceptionResult,paymentResult,allocationResult,commitmentAllocationResult]=await Promise.all([
-      databaseGet("reevizit_payment_exceptions?select=*&order=created_at.desc&limit=100"),
-      databaseGet("reevizit_payments?select=id,amount_received,amount_applied,consultation_id&limit=500"),
+      databaseGet("reevizit_payment_exceptions?select=*&environment=eq."+config.paystackMode+"&order=created_at.desc&limit=100"),
+      databaseGet("reevizit_payments?select=id,amount_received,amount_applied,consultation_id&environment=eq."+config.paystackMode+"&limit=500"),
       databaseGet("reevizit_payment_allocations?select=payment_id,amount&limit=1000"),
       databaseGet("reevizit_consultation_commitment_allocations?select=payment_id,amount&limit=500"),
     ]);
@@ -1749,7 +1749,7 @@ async function handleAdminRequest(request, response, url) {
     const id=invoiceMatch[1],action=invoiceMatch[2];
     if(request.method==="GET"&&!id){
       const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
-      const query=new URLSearchParams({select:"*,project:reevizit_projects(client_email,consultation_id)",order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const query=new URLSearchParams({select:"*,project:reevizit_projects(client_email,consultation_id)",environment:"eq."+config.paystackMode,order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
       const result=await databaseGet(`reevizit_invoices?${query}`,{prefer:"count=exact"});
       sendJson(response,200,{invoices:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
     }
@@ -1764,7 +1764,7 @@ async function handleAdminRequest(request, response, url) {
     }
     if(request.method==="GET"&&id&&!action){
       const [invoices,items]=await Promise.all([
-        databaseGet(`reevizit_invoices?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=*&limit=1`),
         databaseGet(`reevizit_invoice_items?invoice_id=eq.${id}&select=*&order=display_order.asc`),
       ]);
       if(!invoices.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
