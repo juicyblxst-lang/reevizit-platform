@@ -4,8 +4,8 @@
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Branch:** `feature/branding-catalogue`  
-**Feature code head validated by CI run 48300022067:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
-**PR:** #1, Draft, open, unmerged.  
+**Latest application changes:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue pricing); subsequent commits are operating-record updates and migration filename alignment.  
+**PR:** #1, Draft, open, unmerged. No feature application code has been promoted to `main`.  
 **Feature API:** Render preview service.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
 
@@ -49,10 +49,11 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 ## Migration and database history
 
 - The forward-only migration-history alignment was recorded as completed: 54 source-version alignment entries added, 104 original ledger entries preserved, 0 existing entries deleted, and 56/56 retained source versions aligned at that point.
-- Subsequent environment-separation migrations `20261209170000` and `20261209180000` were reported applied and verified.
+- Environment-separation migrations `20261209170000` and `20261209180000` were reported applied and verified.
+- Catalogue pricing migration was applied to the shared Supabase project through the Supabase migration manager as version `20261209122150` (`update_catalogue_pricing_and_curated_combinations`). The source file is now named `supabase/migrations/20261209122150_update_catalogue_pricing_and_curated_combinations.sql` to match the applied ledger version. The management API assigned this version at execution time; it was applied after `20261209180000` even though its timestamp sorts earlier. Preserve this recorded ordering and do not use a blind migration replay.
 - A later production-readiness audit observed 163 live migration records and 20 repeated logical-name groups, while the older repair report still stated 158 records. The older report is stale; do not treat its count as current.
 - No migration reset, blind push, or deletion of original migration history is authorized by this record.
-- The current release must still verify schema compatibility against the exact release candidate.
+- The catalogue update changed shared public catalogue rows, not a separate TEST copy. The Supabase project is shared by preview and production reads; financial records are environment-tagged, catalogue rows are not.
 
 ## Business and accounting rules
 
@@ -66,14 +67,16 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 ## CI and deployment evidence
 
-GitHub Actions run 48300022067 passed on the current feature head: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations (including the new 9 December catalogue migration), accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. This is CI evidence; it does not prove the new catalogue migration has been applied to the shared Supabase project or deployed to Vercel.
+GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. The current migration-filename alignment commit is undergoing a fresh CI run.
 
 ## Outstanding TEST acceptance
 
 - Real Paystack automatic retry after a deliberately induced HTTP failure: not verified.
 - Actual Paystack sandbox settlement ingestion and matching: not verified in the handoff; admin sync intentionally deferred.
-- Latest feature web preview on Vercel: prior audit reported deployment quota limitation; recheck exact current preview commit.
+- Vercel preview build: READY at deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm`, commit `ffb8a6a1b6e356980a66d31a0bdf62ddadedcd30`. The code changes are included; subsequent commits are documentation/migration filename alignment. Preview is SSO-protected, so automated visual acceptance has not been recorded.
 - Physically isolated staging database: not established; current TEST financial records share the Supabase project but are environment-tagged.
+- Physically isolated catalogue TEST data: not established; catalogue rows are shared with production.
+- Manual visual acceptance of the Vercel preview across desktop/tablet/mobile: outstanding.
 - Exact current schema/migration inventory: refresh for the release commit.
 
 ## Change log
@@ -82,7 +85,7 @@ GitHub Actions run 48300022067 passed on the current feature head: API syntax, A
 - Captured the sandbox checkout, signed webhook, duplicate replay, rollback/retry and accounting evidence above.
 - Captured no-refund and test/live isolation decisions.
 - Captured migration-history alignment and the later stale-count discrepancy.
-- Added TEST/LIVE recordkeeping policy; no production data or credentials are stored here.
+- Added TEST/LIVE recordkeeping policy; no production credentials are stored here.
 
 
 ### 2026-12-09 — catalogue and UI implementation
@@ -90,3 +93,9 @@ GitHub Actions run 48300022067 passed on the current feature head: API syntax, A
 - Added “Starting from” display support, hid App & Product Launch Kit from public cards, refined back-button spacing/alignment, and made payment-confirmation receipt/actions responsive.
 - Preserved the existing page layout and favicon. The proposed category dropdown remains planning-only.
 - CI run 48300022067 passed. The migration has been exercised in isolated PostgreSQL CI but has not been applied to the shared Supabase project.
+
+### 2026-12-09 — catalogue data applied to shared Supabase
+- Applied migration version `20261209122150` and verified all four service prices and both curated package totals with direct SQL.
+- Observed zero live payment rows at the same verification snapshot; this did not create a live payment.
+- Recorded that catalogue rows are shared, not separately TEST/LIVE isolated.
+- Built a Vercel preview for the updated frontend; visual acceptance remains outstanding.
