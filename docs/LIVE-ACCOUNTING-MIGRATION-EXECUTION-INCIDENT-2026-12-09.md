@@ -61,3 +61,32 @@ This is an object-presence and permission audit, not a full live financial accep
 ## Release boundary
 
 PR #1 remains Draft and unmerged. Production Render and Paystack live settings remain untouched. The database is partially operational for the accounting foundation but is **not yet certified production-ready** because migration-history reconciliation and full live financial acceptance remain outstanding.
+
+
+
+## Exact source-to-ledger inventory reconciliation — 9 December 2026
+
+A fresh comparison was performed against the full `feature/branding-catalogue/supabase/migrations` directory and the live Supabase migration ledger.
+
+- Source-controlled migration files in the branch: **56**.
+- Live migration ledger rows: **103**.
+- Live rows belonging to other applications: **4**.
+- Reevizit live ledger rows: **99**.
+- Unique logical migration names across the full live ledger: **80**.
+- Repeated logical migration names: **19**, producing **23 additional rows**.
+- Source migration files whose logical name appears in the live ledger: **50 of 56**.
+- Source files with exact source-version AND logical-name matches in the live ledger: **2 of 56**.
+- Six source filenames have no exact logical-name match in the live ledger:
+  - `20261205130000_public_consultation_checkout.sql`
+  - `20261205150000_professional_services_catalogue.sql`
+  - `20261205160000_catalogue_categories_and_exclusions.sql`
+  - `20261205170000_catalogue_price_note_cleanup.sql`
+  - `20261206000900_enforce_nonrefundable_consultation_commitments.sql`
+  - `20261206001300_restore_existing_refund_policy_for_commitments.sql`
+- Twenty-six unique Reevizit ledger names have no same-named source file in the current branch. These include the earlier Stage 7/8/9 migration names whose original source SQL is not present in this branch, plus older repair names. They must not be mapped to a similarly named current migration without inspecting the actual SQL and schema effect.
+
+The **35 source-controlled accounting/payment batch migrations** (the December 7 accounting sequence plus December 8 terms/idempotency repairs) are represented by logical name in the live ledger. This confirms presence in the ledger, not one-to-one version identity. The generated 9 December rows must still be mapped to source file hashes and execution results before migration repair.
+
+### Consequence
+
+The six unmatched source files are catalogue/consultation changes outside the accounting batch; this report does not infer that they are absent from the live schema or that differently named migrations are equivalent. The 35 accounting/payment source migration names are represented, and live accounting objects and runtime invariants were separately checked. Preserve the live ledger and do not run a normal migration push until the full source-SQL-to-version manifest has been reviewed.
