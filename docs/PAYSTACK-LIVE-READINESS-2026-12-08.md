@@ -215,3 +215,16 @@ Executed directly against the live Reevizit database as service_role inside expl
 - Post-rollback read-only verification found zero smoke-test journal rows, zero smoke-test payment events/exceptions, and unchanged counts: 14 payments, 14 payment events, 14 receipts, zero journal entries and zero journal lines.
 
 These tests verify database-side posting idempotency and unmatched/duplicate event behavior without leaving test records. They do not substitute for a real Paystack sandbox webhook delivery/signature test, settlement ingestion against provider data, or a real refund workflow.
+
+
+
+## Paystack signing-secret clarification — 9 December 2026
+
+Reviewed the current official Paystack webhook documentation and the feature-branch verifier implementation.
+
+- Paystack test and live modes use separate webhook signing secrets. The modern `Paystack-Signature` uses a timestamped HMAC-SHA512 over `timestamp.rawBody`, with the whole `whsec_` secret; the verifier checks a 300-second window and accepts multiple `v1` signatures during secret rotation.
+- Paystack also continues to send the legacy `X-Paystack-Signature` while the corresponding secret API key remains active.
+- The Reevizit verifier supports the legacy header using the mode-matched secret API key when modern signing is not required. It requires the modern signing secret in live mode. Therefore, a missing preview `PAYSTACK_WEBHOOK_SECRET` does **not by itself** prevent a test-mode webhook test if the preview is actually running with a valid `sk_test_` key and Paystack test webhook URL is configured.
+- Generating and configuring a test `whsec_` remains recommended so the modern signature path can also be exercised before production. Live mode continues to require `PAYSTACK_WEBHOOK_SECRET` and refuses the legacy fallback.
+
+The preview Render key-name audit cannot reveal secret values or confirm the configured mode. Do not infer the preview key prefix or mode solely from variable names. Verify mode/key consistency from the Render service's successful startup and the Paystack test-mode Dashboard before sending a test transaction.
