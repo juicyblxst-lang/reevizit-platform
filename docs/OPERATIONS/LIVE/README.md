@@ -14,7 +14,7 @@ The 9 December production-readiness audit recorded:
 - Production Render environment currently has none of these Paystack variables: `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL`, `PAYSTACK_WEBHOOK_SECRET`. `CORS_ALLOWED_ORIGINS` exists directly on the service, but its value was not readable through the safe variable-name audit and must be checked in Render Dashboard. The direct service variable listing does not include linked environment groups.
 - Live payment activity: zero.
 - Live payment/journal records: zero at the inspected snapshot.
-- The feature Render API is separate (`reevizit-api-catalogue-preview`). Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; it is not production.
+- The feature Render API is separate (`reevizit-api-catalogue-preview`). Vercel preview deployment `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` is READY on feature commit `eebd2bc`; it is not production. Preview SSO is enabled.
 
 The catalogue pricing migration was applied to the shared Supabase project and directly verified. This changed the catalogue data consumed by production and preview; it did not deploy the new frontend. The production UI therefore still needs the feature release to hide App & Product Launch Kit and include the layout corrections. Never assume a database change is the same as a frontend deployment.
 
@@ -89,6 +89,6 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 
 - Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied and verified by direct SQL. Logo prices are fixed ($99 / $250); website and e-commerce services are starting-price offers; curated package totals match the owner-approved values.
 - Production Render and Vercel are deployed on `main` commit `438b1082` for documentation-only changes; the feature application code is not yet promoted.
-- Vercel feature preview is READY on code commit `ffb8a6a1`; no production frontend promotion has occurred.
+- Vercel feature preview is READY on code commit `eebd2bc`; no production frontend promotion has occurred. Preview SSO is enabled.
 - Live Paystack remains blocked: production Render direct service-variable audit found all five required Paystack variables absent. The safe listing does not include linked environment-group variables, so check any attached Render environment group before concluding the values are absent everywhere. Do not enable `PAYSTACK_MODE=live` until the live secret, webhook signing secret, callback URL, explicit live opt-in and CORS origin are configured together.
 - No live payment was initiated; live payment count remained zero at the catalogue verification snapshot.
