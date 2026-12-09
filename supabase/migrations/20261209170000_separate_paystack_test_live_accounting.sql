@@ -532,3 +532,104 @@ grant execute on function public.reevizit_admin_finance_summary(timestamptz,time
 grant execute on function public.reevizit_admin_cash_flow_statement(date,date,text) to service_role;
 grant execute on function public.reevizit_admin_balance_sheet(date,text) to service_role;
 grant execute on function public.reevizit_admin_accounts_receivable_aging(date,text) to service_role;
+
+
+-- Separate the trial balance and P&L views by environment. Existing view names are
+-- production/live by default; the *_test views are used only by a test-mode API deployment.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_viewdef('public.reevizit_trial_balance'::regclass,true);
+  v_definition:=replace(v_definition,
+    'j.status = ANY (ARRAY[''posted''::text, ''reversed''::text])',
+    'j.environment = ''live'' AND j.status = ANY (ARRAY[''posted''::text, ''reversed''::text])');
+  execute 'create or replace view public.reevizit_trial_balance as '||v_definition;
+  v_definition:=replace(v_definition,'j.environment = ''live''','j.environment = ''test''');
+  execute 'create or replace view public.reevizit_trial_balance_test as '||v_definition;
+
+  v_definition:=pg_get_viewdef('public.reevizit_profit_and_loss'::regclass,true);
+  v_definition:=replace(v_definition,
+    'j.status = ANY (ARRAY[''posted''::text, ''reversed''::text])',
+    'j.environment = ''live'' AND j.status = ANY (ARRAY[''posted''::text, ''reversed''::text])');
+  execute 'create or replace view public.reevizit_profit_and_loss as '||v_definition;
+  v_definition:=replace(v_definition,'j.environment = ''live''','j.environment = ''test''');
+  execute 'create or replace view public.reevizit_profit_and_loss_test as '||v_definition;
+end
+$$;
+grant select on public.reevizit_trial_balance_test,public.reevizit_profit_and_loss_test to service_role;
+
+-- Environment-aware accounting integrity report. The no-argument function remains
+-- a live-only compatibility entry point for the scheduled production reconciliation.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'public.reevizit_admin_accounting_reconciliation()',
+    'public.reevizit_admin_accounting_reconciliation(p_environment text)');
+  v_definition:=replace(v_definition,'environment=''live''','environment=p_environment');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_payment_allocations a\n  where not exists',
+    'from public.reevizit_payment_allocations a\n  where a.environment=p_environment and not exists');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_consultation_commitment_allocations a\n  where not exists',
+    'from public.reevizit_consultation_commitment_allocations a\n  where a.environment=p_environment and not exists');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_bank_statement_imports\n  where statement_to is not null',
+    'from public.reevizit_bank_statement_imports\n  where environment=p_environment and statement_to is not null');
+  execute v_definition;
+end
+$$;
+create or replace function public.reevizit_admin_accounting_reconciliation()
+returns jsonb language sql stable security definer set search_path='' as $$
+  select public.reevizit_admin_accounting_reconciliation('live');
+$$;
+
+-- Environment-aware payment/receipt reconciliation, with live as the compatibility default.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_financial_reconciliation()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'public.reevizit_admin_financial_reconciliation()',
+    'public.reevizit_admin_financial_reconciliation(p_environment text)');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_invoices i',
+    'from public.reevizit_invoices i where i.environment=p_environment');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_consultations c',
+    'from public.reevizit_consultations c where c.environment=p_environment');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_payment_exceptions where status=''open''',
+    'from public.reevizit_payment_exceptions where environment=p_environment and status=''open''');
+  v_definition:=replace(v_definition,
+    'from public.reevizit_payment_events where processing_status not in',
+    'from public.reevizit_payment_events where environment=p_environment and processing_status not in');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_invoices) invoices',
+    '(select count(*)::integer from public.reevizit_invoices where environment=p_environment) invoices');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_payments) payments',
+    '(select count(*)::integer from public.reevizit_payments where environment=p_environment) payments');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_receipts) receipts',
+    '(select count(*)::integer from public.reevizit_receipts where environment=p_environment) receipts');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_payment_events) events',
+    '(select count(*)::integer from public.reevizit_payment_events where environment=p_environment) events');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_expenses) expenses',
+    '(select case when p_environment=''live'' then count(*) else 0 end::integer from public.reevizit_expenses) expenses');
+  v_definition:=replace(v_definition,
+    '(select count(*)::integer from public.reevizit_consultations) consultations',
+    '(select count(*)::integer from public.reevizit_consultations where environment=p_environment) consultations');
+  execute v_definition;
+end
+$$;
+create or replace function public.reevizit_admin_financial_reconciliation()
+returns jsonb language sql stable security definer set search_path='' as $$
+  select public.reevizit_admin_financial_reconciliation('live');
+$$;
+
+grant execute on function public.reevizit_admin_accounting_reconciliation(text) to service_role;
+grant execute on function public.reevizit_admin_financial_reconciliation(text) to service_role;
