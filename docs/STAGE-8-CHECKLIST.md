@@ -59,7 +59,7 @@ Detailed evidence: `docs/ACCOUNTING-PAYSTACK-ACCEPTANCE-2026-12-09.md`.
 - [x] Expanded `supabase/tests/paystack_owner_confirmation.sql` verifies partial, overpayment and late receipts remain pending before owner confirmation and then route to the correct exception; overpayment applies only the amount due. Passed isolated PostgreSQL CI run #561.
 - [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and credit lifecycle. The new invoice-only gate deliberately excludes consultation commitments.
 - [x] GitHub Actions Reevizit checks run **#47877322110 (run #482)** passed on feature head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
-- [ ] Verify the new queue and confirmation flow in the deployed feature environment after the migration is safely applied to the correct database. No live migration has been applied.
+- [ ] Observe a real Paystack Dashboard-delivered sandbox event through the deployed preview and verify owner confirmation in the admin UI. Database owner-confirmation lifecycle tests passed against the connected Supabase project.
 
 ## Automated verification
 - [x] GitHub Actions feature workflow includes API syntax, API tests, Next.js production build, isolated PostgreSQL 17/pg_cron setup, schema-only Reevizit baseline restore, December 7 migrations, accounting invariants, financial lifecycle tests and inquiry rate-limit tests.
@@ -70,10 +70,10 @@ Detailed evidence: `docs/ACCOUNTING-PAYSTACK-ACCEPTANCE-2026-12-09.md`.
 - [ ] This is not a clean replay of missing historical Stage 7/8 migrations and not a managed Supabase production integration test.
 
 ## Still outstanding
-- [ ] Paystack sandbox credentials and webhook/callback configuration must be supplied and verified through Render/Paystack dashboards; no secrets in chat or Git.
+- [x] Feature preview has PAYSTACK_MODE, PAYSTACK_SECRET_KEY and PAYSTACK_CALLBACK_URL configured (values not exposed). [ ] Verify an actual Dashboard-delivered webhook; PAYSTACK_WEBHOOK_SECRET is not listed. Production main service has no Paystack variables configured.
 - [ ] Full provider sandbox lifecycle testing against the deployed feature API.
 - [ ] Verify consultation terms acceptance evidence through sandbox checkout and admin/payment record review.
-- [ ] Verify the owner payment-confirmation workflow in the deployed feature environment after the migration is authorized and applied.
+- [ ] Verify the owner payment-confirmation workflow in the deployed feature admin UI using a real sandbox webhook; the database lifecycle and environment-isolation tests pass.
 - [ ] Verify quote expiry/payment expiry scheduling on deployed infrastructure.
 - [ ] Live FX source retrieval/review/override workflow requires end-to-end testing.
 - [ ] USDT provider, network, token contract, custody/settlement destination and confirmation policy remain unresolved.
@@ -81,10 +81,10 @@ Detailed evidence: `docs/ACCOUNTING-PAYSTACK-ACCEPTANCE-2026-12-09.md`.
 - [ ] Production migration-history reconciliation and a separately approved live migration plan remain required.
 
 ## Live database boundary
-The connected Supabase project is shared with other applications. The December 7 accounting and inquiry-rate-limit migrations were applied only in isolated PostgreSQL CI, not to live Supabase. The isolated CI run is not permission or proof to mutate production.
+The connected Supabase project is shared with other applications. The Reevizit-only no-refund and environment-separation migrations are now applied and recorded. They changed only Reevizit objects; shared application objects were not modified. Production Render remains on main and its Paystack settings were not changed.
 
 ## Completion gate
-**Stage 8 source implementation and isolated SQL verification are substantial.** The Paystack invoice manual-confirmation mismatch is corrected in the feature branch and covered by isolated PostgreSQL lifecycle tests. Deployed feature-environment verification, provider sandbox testing, owner admin verification, USDT precision/provider decisions and safe production migration planning remain outstanding.
+**Stage 8 implementation and database acceptance are substantially complete.** Sandbox/live separation is applied and verified against the connected Supabase project; the feature API is deployed. Remaining items are observed external Paystack webhook/settlement delivery, admin UI confirmation with a real sandbox event, USDT precision/provider decisions and a separately approved production rollout.
 
 
 ## 8 December 2026 — targeted live migration exception
@@ -94,7 +94,7 @@ The consultation-terms migration `20261207118000_record_consultation_terms_accep
 This is a **single, specifically verified migration exception**. It does not mean the remaining December 7 feature migrations or historical Stage 7/8 migration-source gaps have been resolved. No Paystack sandbox payment has yet been completed after this migration; deployed end-to-end payment acceptance remains outstanding.
 
 
-## Live database migration status — fresh read-only check (8 December 2026)
+## Live database migration status — historical snapshot (8 December 2026; superseded by 9 December status above)
 
 - [x] Confirmed live migration ledger: 43 Reevizit rows (47 total shared-project rows), latest Reevizit version `20261208090607`.
 - [x] Confirmed feature CI run #758 passed on `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd` with isolated PostgreSQL forward-migration tests.
@@ -106,4 +106,4 @@ This is a **single, specifically verified migration exception**. It does not mea
 - [ ] Complete live-vs-fixture object-definition/grant comparison, establish staging and backup/PITR evidence, then prepare a reviewed forward-only migration batch.
 - [ ] Complete sandbox lifecycle acceptance and owner manual-confirmation tests before any live-mode payment decision.
 
-**No live Paystack charge was performed in this pass.** The owner’s sandbox-first decision and disabled production-payment state remain in force. Migration provenance repair is a prerequisite to payment release, not a substitute for provider acceptance.
+**No live Paystack charge was performed.** Production Paystack settings remain absent and unchanged. Environment separation is complete in the connected database and feature API; external provider acceptance and a separately approved production rollout remain prerequisites to live payment activation.
