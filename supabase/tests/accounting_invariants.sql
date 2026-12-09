@@ -291,8 +291,46 @@ begin
 end
 $$;
 
+-- Paystack test/live accounting separation is enforced in storage and reports.
+do $
+begin
+  if not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_payments' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_payment_attempts' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_payment_events' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_receipts' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_journal_entries' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_invoices' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_expenses' and column_name='environment') then
+    raise exception 'Environment tagging is missing from one or more financial source tables';
+  end if;
+  if to_regclass('public.reevizit_trial_balance_test') is null
+    or to_regclass('public.reevizit_profit_and_loss_test') is null then
+    raise exception 'Sandbox trial balance and P&L views are missing';
+  end if;
+  if to_regprocedure('public.reevizit_admin_finance_summary(timestamptz,timestamptz,text)') is null
+    or to_regprocedure('public.reevizit_admin_cash_flow_statement(date,date,text)') is null
+    or to_regprocedure('public.reevizit_admin_balance_sheet(date,text)') is null
+    or to_regprocedure('public.reevizit_admin_accounts_receivable_aging(date,text)') is null
+    or to_regprocedure('public.reevizit_admin_accounting_reconciliation(text)') is null
+    or to_regprocedure('public.reevizit_admin_financial_reconciliation(text)') is null then
+    raise exception 'Environment-aware finance report functions are missing';
+  end if;
+  if has_function_privilege('service_role','public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamptz,boolean)','EXECUTE')
+    or has_function_privilege('service_role','public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)','EXECUTE') then
+    raise exception 'A legacy unscoped Paystack RPC remains executable by the service role';
+  end if;
+end
+$;
+
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
-do $$
+do $
 declare
   v_cash_flow jsonb;
 begin
