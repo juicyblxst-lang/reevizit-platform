@@ -178,3 +178,29 @@ The API code and endpoint names are prepared; production environment values and 
 ### Latest isolated verification
 
 GitHub Actions run **#840** passed both validation and database jobs on code commit `1e67cf509122721237a9c670a481e73265100c32`. This includes API tests for pending/reversed Paystack verification statuses, web production build and secret scan, plus the full PostgreSQL 17 migration/test suite. This does not change production configuration or authorize a live charge.
+
+## Corrected live readiness status — 9 December 2026
+
+The logical database backup and isolated restore are complete. The forward accounting/payment migration objects have now been applied to live Supabase; see the live execution record in docs/LIVE-SUPABASE-FORWARD-REPAIR-BATCH-2026-12-08.md.
+
+Current verified live state:
+- Chart of accounts contains 18 accounts for each of NGN, USD and USDT.
+- Journal tables exist and currently contain zero entries/lines; no legacy sandbox payments were backfilled.
+- The 14 legacy sandbox payments, 14 events and 14 receipts remain unchanged.
+- RLS is enabled on 48 Reevizit tables; no public/ordinary-user table policies are present.
+- Accounting and Paystack privileged functions are service-role-only.
+- Daily reconciliation, inquiry cleanup and quote-expiry schedules are active.
+- Migration ledger has 103 records and repeated names/versions from the apply workflow. All 34 expected source migration names are represented, but the ledger needs a deliberate reconciliation before future CLI migration sync.
+
+Latest GitHub Actions run #851 passed both validation and database jobs on the current feature commit. API tests, web production build, public-build secret scan, isolated PostgreSQL 17 migration suite, accounting invariants and Paystack owner-confirmation lifecycle tests passed.
+
+### Paystack remaining gates
+
+- Production Render API reevizit-api still has no Paystack environment variables. No live credentials have been configured.
+- Feature preview currently has PAYSTACK_MODE, PAYSTACK_SECRET_KEY and PAYSTACK_CALLBACK_URL; it still lacks PAYSTACK_WEBHOOK_SECRET and PAYSTACK_LIVE_ENABLED.
+- The Paystack Dashboard webhook configuration has not been changed.
+- Preview webhook end-to-end verification needs the actual test-mode webhook signing secret from Paystack. Do not invent or substitute a signing secret.
+- Production still requires the live secret key, live webhook signing secret, explicit PAYSTACK_LIVE_ENABLED=true, HTTPS callback/CORS verification, and an owner-approved first low-value live transaction.
+- No production deployment, live credential, Paystack Dashboard setting, charge or refund has been changed.
+
+**Status: accounting schema installed and CI-verified; live ledger smoke tests and migration-ledger reconciliation remain. Paystack application code is CI-verified; provider webhook verification and production credentials remain. Real-money mode remains disabled.**
