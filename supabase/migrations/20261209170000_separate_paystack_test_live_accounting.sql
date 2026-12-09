@@ -334,7 +334,7 @@ begin
   if p_environment not in ('test','live') then raise exception 'Invalid webhook environment' using errcode='22023'; end if;
   perform set_config('reevizit.paystack_environment',p_environment,true);
   select environment into v_attempt_environment from public.reevizit_payment_attempts
-  where provider='paystack' and provider_reference=p_reference;
+  where provider='paystack' and provider_reference=p_reference and environment=p_environment;
   if v_attempt_environment is not null and v_attempt_environment<>p_environment then
     raise exception 'Webhook environment does not match its payment attempt' using errcode='23514';
   end if;
