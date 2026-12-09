@@ -8,8 +8,8 @@
 
 | Service | TEST catalogue price | Display rule |
 |---|---:|---|
-| Logo Design | USD 99 | Starting from $99 |
-| Logo & Visual Identity | USD 250 | Remains $250 |
+| Logo Design | USD 99 | Fixed price $99 |
+| Logo & Visual Identity | USD 250 | Fixed price $250 |
 | Website Design & Development | USD 1,499 minimum; existing USD 2,000 upper estimate retained | Starting from $1,499 |
 | E-commerce Store Design | USD 999 | Starting from $999 |
 
@@ -29,15 +29,15 @@ The package savings and separate totals must be calculated from the included ser
 
 Direct SQL after applying migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` confirmed:
 
-- Logo Design: USD 99.00.
-- Logo & Visual Identity: USD 250.00.
+- Logo Design: USD 99.00, fixed-price note.
+- Logo & Visual Identity: USD 250.00, fixed-price note.
 - Website Design & Development: USD 1,499.00–2,000.00.
 - E-commerce Store Design: USD 999.00.
 - E-commerce Launch Kit: USD 1,574.10.
 - Full Web Launch Kit: USD 2,024.10–2,475.00.
 - App & Product Launch Kit remains `published` in the database; it is hidden by the updated frontend filter, not deleted or archived.
 
-The Supabase migration manager recorded the applied migration as version `20261209122150`. The file name was aligned to that version after execution. The migration was applied after `20261209180000`; do not replay historical migrations or infer execution order solely from the version sort order.
+The Supabase migration manager recorded the primary price migration as version `20261209122150` and the fixed-logo-note correction as version `20261209123051`. The file name was aligned to that version after execution. The migration was applied after `20261209180000`; do not replay historical migrations or infer execution order solely from the version sort order.
 
 ## Public catalogue UI
 
