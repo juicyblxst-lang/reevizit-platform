@@ -287,6 +287,6 @@ begin
     raise exception 'Finance summaries mixed test and live payment totals';
   end if;
 end
-$;
+$$;
 
 rollback;
