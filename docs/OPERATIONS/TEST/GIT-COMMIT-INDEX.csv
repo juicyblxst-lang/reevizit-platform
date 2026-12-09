@@ -1089,3 +1089,4 @@ date_utc,sha,subject
 "2026-12-09T12:34:38Z","850505a794e72539babf7d755936188921ca4d6f","docs(test): refresh acceptance matrix for latest preview and corrections"
 "2026-12-09T12:34:41Z","afbe56e0fd35fde44fb76f805403f839bbc27203","docs(test): record both catalogue migrations"
 "2026-12-09T12:34:44Z","b1edcd40838f3b1ab9f9d90b28f3b8e687b48d68","docs(live): record both applied catalogue migrations"
+"2026-12-09T12:35:27Z","d74a983bc2dd5f214155596c75d239f4b4f7b2df","docs(test): refresh complete project commit and fix registers"
