@@ -12,7 +12,7 @@ Project lifecycle expansion is intentionally limited to the already-approved man
 
 ## Settled commercial, customer and project rules
 
-- Consultation commitment is **10%**, non-refundable under the agreed arrangement, and credited toward the project if the client proceeds.
+- Consultation commitment is **10%** and credited toward the project if the client proceeds.
 - USD is the commercial base currency.
 - NGN, USD and USDT are separate accounting currencies. No silent conversion and no combined cross-currency totals.
 - Paystack: **sandbox first**; production charges remain disabled.
