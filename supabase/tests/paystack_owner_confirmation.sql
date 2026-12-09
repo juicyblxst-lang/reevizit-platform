@@ -198,6 +198,10 @@ begin
     end if;
   end loop;
 
+  if exists(select 1 from public.reevizit_paystack_invoice_verifications where environment<>'test') then
+    raise exception 'Owner-confirmation verification records escaped the sandbox environment';
+  end if;
+
   -- The same provider reference, transaction ID and event ID may exist in Paystack
   -- test and live environments. They must create isolated payments, events and journals.
   insert into public.reevizit_projects(
