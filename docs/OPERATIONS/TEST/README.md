@@ -4,7 +4,7 @@
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Branch:** `feature/branding-catalogue`  
-**Current feature head after this audit:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
+**Feature code head validated by CI run 48300022067:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
 **PR:** #1, Draft, open, unmerged.  
 **Feature API:** Render preview service.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
