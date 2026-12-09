@@ -26,6 +26,8 @@ declare
   v_case_exception text;
   v_case_amount_paid numeric(18,2);
   v_case_invoice_status text;
+  v_test_project uuid;
+  v_test_invoice uuid;
   v_live_project uuid;
   v_live_invoice uuid;
   v_live_attempt uuid;
@@ -199,6 +201,21 @@ begin
   -- The same provider reference, transaction ID and event ID may exist in Paystack
   -- test and live environments. They must create isolated payments, events and journals.
   insert into public.reevizit_projects(
+    project_number,client_name,client_email,title,status
+  ) values (
+    'CI-TEST-PROJ-'||replace(gen_random_uuid()::text,'-',''),
+    'Test Isolation Client','test-isolation@example.invalid',
+    'Test environment isolation fixture','awaiting_payment'
+  ) returning id into v_test_project;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,total,status
+  ) values (
+    'CI-TEST-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_test_project,'NGN',1000,0,1000,'issued'
+  ) returning id into v_test_invoice;
+
+  insert into public.reevizit_projects(
     project_number,client_name,client_email,title,status,environment
   ) values (
     'CI-LIVE-PROJ-'||replace(gen_random_uuid()::text,'-',''),
@@ -216,7 +233,7 @@ begin
   insert into public.reevizit_payment_attempts(
     invoice_id,provider,provider_reference,idempotency_key,currency,amount,status,expires_at
   ) values (
-    v_invoice,'paystack','CI-ENV-SHARED-REF','ci-env-test-attempt-0001',
+    v_test_invoice,'paystack','CI-ENV-SHARED-REF','ci-env-test-attempt-0001',
     'NGN',1000,'pending',now()+interval '1 hour'
   ) returning id into v_attempt;
 
