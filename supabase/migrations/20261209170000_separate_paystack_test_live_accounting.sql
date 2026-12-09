@@ -595,11 +595,11 @@ begin
     'public.reevizit_admin_financial_reconciliation()',
     'public.reevizit_admin_financial_reconciliation(p_environment text)');
   v_definition:=replace(v_definition,
-    'from public.reevizit_invoices i',
-    'from public.reevizit_invoices i where i.environment=p_environment');
+    'left join receipt_totals r on r.invoice_id=i.id and r.currency=i.currency and r.environment=i.environment',
+    'left join receipt_totals r on r.invoice_id=i.id and r.currency=i.currency and r.environment=i.environment where i.environment=p_environment');
   v_definition:=replace(v_definition,
-    'from public.reevizit_consultations c',
-    'from public.reevizit_consultations c where c.environment=p_environment');
+    'left join consultation_receipt_totals r on r.consultation_id=c.id and r.environment=c.environment',
+    'left join consultation_receipt_totals r on r.consultation_id=c.id and r.environment=c.environment where c.environment=p_environment');
   v_definition:=replace(v_definition,
     'from public.reevizit_payment_exceptions where status=''open''',
     'from public.reevizit_payment_exceptions where environment=p_environment and status=''open''');
