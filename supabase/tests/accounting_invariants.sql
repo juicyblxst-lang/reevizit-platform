@@ -292,7 +292,7 @@ end
 $$;
 
 -- Paystack test/live accounting separation is enforced in storage and reports.
-do $
+do $$
 begin
   if not exists(select 1 from information_schema.columns
     where table_schema='public' and table_name='reevizit_payments' and column_name='environment')
@@ -327,10 +327,27 @@ begin
     raise exception 'A legacy unscoped Paystack RPC remains executable by the service role';
   end if;
 end
-$;
+$$;
+
+-- Environment provenance cannot be changed after a record is created.
+do $$
+declare v_project_id uuid; v_rejected boolean:=false;
+begin
+  insert into public.reevizit_projects(project_number,client_name,client_email,title,status)
+  values('CI-ENV-IMMUTABLE-'||replace(gen_random_uuid()::text,'-',''),
+    'Environment Test','environment-test@example.invalid','Environment immutability fixture','awaiting_payment')
+  returning id into v_project_id;
+  begin
+    update public.reevizit_projects set environment='live' where id=v_project_id;
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then raise exception 'A financial record environment could be reclassified after creation'; end if;
+end
+$$;
 
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
-do $
+do $$
 declare
   v_cash_flow jsonb;
 begin
