@@ -19,3 +19,15 @@
 .financeActions{display:flex;flex-wrap:wrap;gap:8px}.financeActions button{border:1px solid #ccc;background:transparent;padding:8px 10px;font-size:10px;cursor:pointer}
 .financeCheckout{display:block;padding:12px;background:#edf2e5;color:#536b32;overflow-wrap:anywhere;font-size:11px}
 @media(max-width:760px){.financeGrid{grid-template-columns:1fr}.adminFinanceNav{flex-wrap:wrap;justify-content:flex-end}.financeCard{padding:16px}.financeTable{display:block;overflow-x:auto;white-space:nowrap}}
+
+.environmentNotice {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .02em;
+}
