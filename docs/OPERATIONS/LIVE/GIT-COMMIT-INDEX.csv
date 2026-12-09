@@ -1,0 +1,2 @@
+production_ref,commit,environment,status,notes
+main,8613b13a,LIVE,Last supplied production snapshot,Abbreviated commit identifier from the 9 December release audit; refresh exact full SHA before the next release
