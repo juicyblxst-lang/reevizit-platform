@@ -78,3 +78,15 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 | Payout to bank | PENDING | Expected T+1 working day; inspect Paystack Payouts and bank credit |
 | Favicon fallback | In progress | Conventional ICO + cache-busted metadata committed in follow-up release |
 | Mobile visual QA | Pending | Responsive styles audited; no physical-device sign-off yet |
+
+
+## First Working Version milestone — 9 December 2026
+
+- Owner formally accepted Reevizit as its first working client-facing version.
+- This marks the transition from build/launch preparation to an operating customer-facing business website.
+- Official production customer URL: https://reevizit.vercel.app.
+- First genuine LIVE transaction evidence is recorded in `docs/OPERATIONS/LIVE/ACCEPTANCE-MATRIX.md` and `docs/OPERATIONS/LIVE/PROJECT-HISTORY.md`.
+- This milestone is an owner product acceptance, not a security sign-off or assertion that the entire internal operating system is complete.
+- Security review/hardening is the next dedicated phase. Admin and internal operational tooling are deliberately deferred to a later phase.
+- Keep remaining assurance items visible: duplicate webhook replay, retry-failure behavior, settlement/bank reconciliation, refund/chargeback lifecycle, backup/restore and alerts, real-device mobile QA, favicon visual confirmation, and decision on the temporary verification catalogue entry.
+- Subsequent changes should preserve this accepted working baseline and be recorded as new dated milestones rather than overwriting this milestone.
