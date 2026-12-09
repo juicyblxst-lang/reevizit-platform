@@ -91,7 +91,7 @@ begin
     raise exception 'Manual payment retry was not idempotent';
   end if;
 
-  -- Financial fields remain immutable even though controlled refund status changes are allowed.
+  -- Financial fields and payment status are immutable.
   v_rejected:=false;
   begin
     update public.reevizit_payments set amount_received=501 where id=v_payment;
@@ -252,7 +252,7 @@ begin
     v_rejected:=true;
   end;
   if not v_rejected then
-    raise exception 'Payment refund status changed without a succeeded refund record';
+    raise exception 'A refund status mutation was accepted';
   end if;
 
   v_settlement:=public.reevizit_admin_record_paystack_settlement(
@@ -341,7 +341,7 @@ begin
     raise exception 'Settlement exception skip incorrectly posted or failed to audit';
   end if;
 
-  -- Commitment payments must remain outside the invoice refund workflow.
+  -- Consultation commitments continue through the ordinary payment and credit lifecycle.
   insert into public.reevizit_consultations(
     reference,client_email,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,
     fx_rate_value,fx_rate_source,fx_rate_observed_at
@@ -367,30 +367,7 @@ begin
     raise exception 'Verified commitment payment webhook did not complete: %',v_commitment_event;
   end if;
 
-  begin
-    perform public.reevizit_admin_create_paystack_refund(
-      v_commitment_payment,100,'Commitment refund must be rejected',v_actor,
-      'ci-commitment-paystack-refund-1'
-    );
-  exception when check_violation then
-    v_rejected:=true;
-  end;
-  if not v_rejected then
-    raise exception 'Consultation commitment Paystack refund was not blocked';
-  end if;
-
-  v_rejected:=false;
-  begin
-    perform public.reevizit_admin_record_manual_refund(
-      v_commitment_payment,100,'bank_transfer','CI-COMMIT-REFUND',
-      'Must be rejected',now(),v_actor,'ci-commitment-refund-0001'
-    );
-  exception when check_violation then
-    v_rejected:=true;
-  end;
-  if not v_rejected then
-    raise exception 'Consultation commitment refund was not blocked';
-  end if;
+  -- There is no commitment-specific refund path because the product has no refund workflow.
 
   -- Journal-derived financial statements must balance and keep currencies separate.
   v_balance_sheet:=public.reevizit_admin_balance_sheet(current_date);
