@@ -76,3 +76,10 @@ test("classifies Paystack verification statuses without treating pending as fail
   assert.equal(classifyPaystackTransactionStatus("reversed"), "reversed");
   assert.equal(classifyPaystackTransactionStatus("unknown-provider-state"), "unknown");
 });
+
+test("refund events are not valid charge events", () => {
+  assert.equal(parsePaystackChargeEvent({
+    event: "refund.processed",
+    data: { id: 123, transaction_reference: "RVZPAY-test-123", amount: 500000, currency: "NGN", status: "processed" },
+  }), null);
+});
