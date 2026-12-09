@@ -1142,7 +1142,7 @@ async function handleAdminRequest(request, response, url) {
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/export"){
     const type=url.searchParams.get("type"),from=url.searchParams.get("from"),to=url.searchParams.get("to");
     const fromDate=from?new Date(from):null,toDate=to?new Date(to):null;
-    const supported=["payments","refunds","expenses","invoices","receipts"];
+    const supported=["payments","expenses","invoices","receipts"];
     if(!supported.includes(type)||!fromDate||!toDate||!Number.isFinite(fromDate.getTime())||!Number.isFinite(toDate.getTime())||fromDate>=toDate){
       sendJson(response,422,{error:{code:"INVALID_EXPORT_REQUEST",message:"Choose a supported financial export and a valid date range."}});return;
     }
