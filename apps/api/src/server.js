@@ -876,7 +876,7 @@ async function handleAdminRequest(request, response, url) {
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/paystack-verifications") {
     const result = await databaseGet(
-      "reevizit_paystack_invoice_verifications?status=eq.pending&select=id,provider_event_id,event_type,provider_reference,provider_transaction_id,amount,currency,received_at,created_at&order=created_at.asc&limit=100"
+      "reevizit_paystack_invoice_verifications?status=eq.pending&environment=eq."+config.paystackMode+"&select=id,provider_event_id,event_type,provider_reference,provider_transaction_id,amount,currency,received_at,created_at&order=created_at.asc&limit=100"
     );
     sendJson(response, 200, { verifications: result.data });
     return;
@@ -890,9 +890,9 @@ async function handleAdminRequest(request, response, url) {
     }
     const result = await callAdminRpc("reevizit_admin_confirm_paystack_invoice_payment", {
       p_verification_id: paystackVerificationMatch[1],
-      p_actor_user_id: user.id,
+      p_actor_user_id: user.id,p_environment:config.paystackMode,
     });
-    sendJson(response, 200, { confirmation: result });
+    sendJson(response, 200, { confirmation: result, environment:config.paystackMode });
     return;
   }
 
@@ -1595,8 +1595,8 @@ async function handleAdminRequest(request, response, url) {
     const [exceptionResult,paymentResult,allocationResult,commitmentAllocationResult]=await Promise.all([
       databaseGet("reevizit_payment_exceptions?select=*&environment=eq."+config.paystackMode+"&order=created_at.desc&limit=100"),
       databaseGet("reevizit_payments?select=id,amount_received,amount_applied,consultation_id&environment=eq."+config.paystackMode+"&limit=500"),
-      databaseGet("reevizit_payment_allocations?select=payment_id,amount&limit=1000"),
-      databaseGet("reevizit_consultation_commitment_allocations?select=payment_id,amount&limit=500"),
+      databaseGet("reevizit_payment_allocations?select=payment_id,amount&environment=eq."+config.paystackMode+"&limit=1000"),
+      databaseGet("reevizit_consultation_commitment_allocations?select=payment_id,amount&environment=eq."+config.paystackMode+"&limit=500"),
     ]);
     const paymentsById=new Map(paymentResult.data.map(payment=>[payment.id,payment]));
     const allocatedByPayment=new Map();
