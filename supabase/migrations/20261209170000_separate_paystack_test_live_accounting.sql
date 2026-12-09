@@ -1101,3 +1101,68 @@ for each row execute function public.reevizit_set_bank_statement_import_environm
 drop trigger if exists reevizit_expenses_environment on public.reevizit_expenses;
 create trigger reevizit_expenses_environment before insert on public.reevizit_expenses
 for each row execute function public.reevizit_set_expense_environment();
+
+
+-- Owner-confirmation queue entries are payment records too; isolate their queue and
+-- ensure confirmation invokes the environment-scoped payment processor.
+alter table public.reevizit_paystack_invoice_verifications
+  add column if not exists environment text not null default 'test';
+update public.reevizit_paystack_invoice_verifications v
+set environment=coalesce((
+  select a.environment from public.reevizit_payment_attempts a
+  where a.provider='paystack' and a.provider_reference=v.provider_reference
+  order by a.created_at desc limit 1
+),'test');
+
+create or replace function public.reevizit_set_paystack_verification_environment()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare v_environment text:=nullif(current_setting('reevizit.paystack_environment',true),'');
+begin
+  new.environment:=coalesce(v_environment,new.environment,'test');
+  if new.payment_id is not null then
+    if not exists(select 1 from public.reevizit_payments p
+      where p.id=new.payment_id and p.environment=new.environment) then
+      raise exception 'Verification and payment belong to different environments' using errcode='23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+create trigger reevizit_paystack_verification_environment
+before insert on public.reevizit_paystack_invoice_verifications
+for each row execute function public.reevizit_set_paystack_verification_environment();
+
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid)'::regprocedure);
+  v_definition:=replace(v_definition,
+    'v_verification.received_at,\n    true\n  );',
+    'v_verification.received_at,\n    true,v_verification.environment\n  );');
+  if position('v_verification.environment' in v_definition)=0 then
+    raise exception 'Owner confirmation does not pass its environment to the Paystack processor';
+  end if;
+  execute v_definition;
+end
+$$;
+
+create or replace function public.reevizit_admin_confirm_paystack_invoice_payment(
+  p_verification_id uuid,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid verification environment' using errcode='22023'; end if;
+  select environment into v_environment from public.reevizit_paystack_invoice_verifications where id=p_verification_id;
+  if v_environment is null or v_environment<>p_environment then
+    raise exception 'Verification belongs to a different payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_confirm_paystack_invoice_payment(p_verification_id,p_actor_user_id);
+  return v_result;
+end
+$$;
+
+revoke all on function public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid,text) to service_role;
+revoke all on function public.reevizit_set_paystack_verification_environment() from public,anon,authenticated,service_role;
