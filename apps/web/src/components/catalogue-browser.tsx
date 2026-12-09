@@ -53,7 +53,11 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   if (!price) return null;
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
-  if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
+  if (min === null || max === null) {
+    const prefix = price.note?.startsWith("Starting from") ? "Starting from " : "";
+    return prefix + currency(price.min, price.currency) + " (rate unavailable)";
+  }
+  if (price.note?.startsWith("Starting from")) return "Starting from " + currency(min, displayCurrency);
   return min === max ? currency(min, displayCurrency) : currency(min, displayCurrency) + " – " + currency(max, displayCurrency);
 }
 
@@ -108,7 +112,10 @@ export function CatalogueBrowser({
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
   const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
-  const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
+  const visiblePackages = packages.filter((item) =>
+    (selectedDivision === "all" || item.division === selectedDivision) &&
+    !/app\s*(?:&|and)\s*product\s*launch\s*kit/i.test(item.name)
+  );
   const grouped = useMemo(() => {
     const map = new Map<string, PublicService[]>();
     for (const service of visibleServices) {
