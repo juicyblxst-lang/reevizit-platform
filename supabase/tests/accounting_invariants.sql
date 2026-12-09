@@ -266,13 +266,12 @@ begin
     or to_regprocedure('public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)') is not null then
     raise exception 'A refund RPC remains installed';
   end if;
-  if not exists(select 1 from pg_constraint
-    where conrelid='public.reevizit_refunds'::regclass
-      and conname='reevizit_refunds_disabled_check') then
-    raise exception 'Refund tombstone is not disabled';
+  if to_regclass('public.reevizit_refunds') is not null then
+    raise exception 'Refund table must be absent from Reevizit';
   end if;
-  if exists(select 1 from public.reevizit_refunds) then
-    raise exception 'Refund tombstone unexpectedly contains records';
+  if exists(select 1 from information_schema.columns
+    where table_schema='public' and column_name='matched_refund_id') then
+    raise exception 'Refund-specific statement matching column remains';
   end if;
 end
 $$;
