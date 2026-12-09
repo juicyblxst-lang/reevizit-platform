@@ -1080,12 +1080,7 @@ for each row execute function public.reevizit_set_expense_environment();
 -- ensure confirmation invokes the environment-scoped payment processor.
 alter table public.reevizit_paystack_invoice_verifications
   add column if not exists environment text not null default 'test';
-update public.reevizit_paystack_invoice_verifications v
-set environment=coalesce((
-  select a.environment from public.reevizit_payment_attempts a
-  where a.provider='paystack' and a.provider_reference=v.provider_reference
-  order by a.created_at desc limit 1
-),'test');
+-- Existing verification rows are sandbox fixtures and inherit the test default.
 
 create or replace function public.reevizit_set_paystack_verification_environment()
 returns trigger language plpgsql security definer set search_path='' as $$
