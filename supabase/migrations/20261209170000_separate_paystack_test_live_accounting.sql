@@ -1041,3 +1041,63 @@ begin
 end
 $$;
 revoke all on function public.reevizit_guard_financial_environment_immutable() from public,anon,authenticated,service_role;
+
+
+-- Environment derivation is insert-time only; updates to business fields never
+-- re-run provenance assignment.
+do $$
+declare v_table text;
+begin
+  foreach v_table in array array[
+    'reevizit_projects','reevizit_invoices','reevizit_consultations',
+    'reevizit_payment_attempts','reevizit_payments','reevizit_payment_events',
+    'reevizit_receipts','reevizit_payment_exceptions','reevizit_payment_links',
+    'reevizit_payment_allocations','reevizit_consultation_commitment_allocations',
+    'reevizit_journal_entries','reevizit_paystack_settlements',
+    'reevizit_paystack_settlement_ingestions','reevizit_bank_statement_lines'
+  ] loop
+    execute format('drop trigger if exists %I on public.%I',
+      case v_table
+        when 'reevizit_projects' then 'reevizit_projects_environment'
+        when 'reevizit_invoices' then 'reevizit_invoices_environment'
+        when 'reevizit_consultations' then 'reevizit_consultations_environment'
+        when 'reevizit_payment_attempts' then 'reevizit_payment_attempts_environment'
+        when 'reevizit_payments' then 'reevizit_payments_environment'
+        when 'reevizit_payment_events' then 'reevizit_payment_events_environment'
+        when 'reevizit_receipts' then 'reevizit_receipts_environment'
+        when 'reevizit_payment_exceptions' then 'reevizit_payment_exceptions_environment'
+        when 'reevizit_payment_links' then 'reevizit_payment_links_environment'
+        when 'reevizit_payment_allocations' then 'reevizit_payment_allocations_environment'
+        when 'reevizit_consultation_commitment_allocations' then 'reevizit_commitment_allocations_environment'
+        when 'reevizit_journal_entries' then 'reevizit_journal_entries_environment'
+        when 'reevizit_paystack_settlements' then 'reevizit_paystack_settlements_environment'
+        when 'reevizit_paystack_settlement_ingestions' then 'reevizit_settlement_ingestions_environment'
+        else 'reevizit_bank_statement_lines_environment'
+      end,v_table);
+    execute format('create trigger %I before insert on public.%I for each row execute function public.reevizit_sync_financial_environment()',
+      case v_table
+        when 'reevizit_projects' then 'reevizit_projects_environment'
+        when 'reevizit_invoices' then 'reevizit_invoices_environment'
+        when 'reevizit_consultations' then 'reevizit_consultations_environment'
+        when 'reevizit_payment_attempts' then 'reevizit_payment_attempts_environment'
+        when 'reevizit_payments' then 'reevizit_payments_environment'
+        when 'reevizit_payment_events' then 'reevizit_payment_events_environment'
+        when 'reevizit_receipts' then 'reevizit_receipts_environment'
+        when 'reevizit_payment_exceptions' then 'reevizit_payment_exceptions_environment'
+        when 'reevizit_payment_links' then 'reevizit_payment_links_environment'
+        when 'reevizit_payment_allocations' then 'reevizit_payment_allocations_environment'
+        when 'reevizit_consultation_commitment_allocations' then 'reevizit_commitment_allocations_environment'
+        when 'reevizit_journal_entries' then 'reevizit_journal_entries_environment'
+        when 'reevizit_paystack_settlements' then 'reevizit_paystack_settlements_environment'
+        when 'reevizit_paystack_settlement_ingestions' then 'reevizit_settlement_ingestions_environment'
+        else 'reevizit_bank_statement_lines_environment'
+      end,v_table);
+  end loop;
+end
+$$;
+drop trigger if exists reevizit_bank_statement_import_environment on public.reevizit_bank_statement_imports;
+create trigger reevizit_bank_statement_import_environment before insert on public.reevizit_bank_statement_imports
+for each row execute function public.reevizit_set_bank_statement_import_environment();
+drop trigger if exists reevizit_expenses_environment on public.reevizit_expenses;
+create trigger reevizit_expenses_environment before insert on public.reevizit_expenses
+for each row execute function public.reevizit_set_expense_environment();
