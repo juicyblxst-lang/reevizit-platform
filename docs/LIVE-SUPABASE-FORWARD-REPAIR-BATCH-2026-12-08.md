@@ -253,3 +253,14 @@ The earlier statements in this document that the live DDL gate was still closed 
 3. Establish real-world opening balances from bank/clearing statements before any non-test payment is posted.
 4. Complete preview Paystack webhook verification using the actual test webhook signing secret and Paystack Dashboard configuration.
 5. Production Paystack remains disabled and production deployment remains on main; no live credentials or live charge have been used.
+
+
+## Live rollback-only smoke tests — 9 December 2026
+
+Executed directly against the live Reevizit database as service_role inside explicit transactions, then rolled back:
+- Journal posting created a balanced two-line test entry; an exact retry reused the same entry; a changed payload for the same source/event was rejected as an idempotency conflict.
+- Paystack charge event with an unknown reference was safely classified as ignored and recorded an exception inside the test transaction; exact repeated event returned duplicate_event.
+- Paystack refund event with an unknown transaction reference was safely classified as unmatched_refund; exact repeated event returned duplicate_event.
+- Post-rollback read-only verification found zero smoke-test journal rows, zero smoke-test payment events/exceptions, and unchanged counts: 14 payments, 14 payment events, 14 receipts, zero journal entries and zero journal lines.
+
+These tests verify database-side posting idempotency and unmatched/duplicate event behavior without leaving test records. They do not substitute for a real Paystack sandbox webhook delivery/signature test, settlement ingestion against provider data, or a real refund workflow.
