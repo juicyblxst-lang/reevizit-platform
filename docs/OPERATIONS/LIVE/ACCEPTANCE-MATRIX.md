@@ -20,7 +20,7 @@
 | Receipt generation | NOT RUN IN LIVE | Production receipt number and download |
 | Double-entry journal posting | NOT RUN IN LIVE | Exactly one balanced live journal |
 | TEST/LIVE accounting separation | DATABASE INVARIANTS VERIFIED; LIVE SMOKE PENDING | Earlier database tests verify environment-scoped financial rows; confirm production finance summary after code promotion |
-| New catalogue prices | DATABASE PASS; FRONTEND RELEASE PENDING | Shared Supabase migration `20261209122150` applied; direct SQL verified. Feature UI not yet promoted |
+| New catalogue prices | DATABASE PASS; FRONTEND RELEASE PENDING | Shared Supabase migrations `20261209122150` and `20261209123051` applied; direct SQL verified fixed logo prices, starting-price website/e-commerce offers and curated totals. Feature UI not yet promoted |
 | Curated package totals | DATABASE PASS; FRONTEND RELEASE PENDING | Shared Supabase verified: E-commerce $1,574.10; Full Web $2,024.10–$2,475 |
 | App & Product Launch Kit hidden | FEATURE PREVIEW ONLY | Hidden by feature frontend; database row remains published and production frontend has not been promoted |
 | Service page back-button spacing | FEATURE PREVIEW BUILD READY; VISUAL ACCEPTANCE PENDING | Code in Vercel preview; desktop/tablet/mobile visual review not yet recorded |
