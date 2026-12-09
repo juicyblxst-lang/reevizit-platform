@@ -570,11 +570,11 @@ begin
     'public.reevizit_admin_accounting_reconciliation(p_environment text)');
   v_definition:=replace(v_definition,'environment=''live''','environment=p_environment');
   v_definition:=replace(v_definition,
-    'from public.reevizit_payment_allocations a\n  where not exists',
-    'from public.reevizit_payment_allocations a\n  where a.environment=p_environment and not exists');
+    E'from public.reevizit_payment_allocations a\n  where not exists',
+    E'from public.reevizit_payment_allocations a\n  where a.environment=p_environment and not exists');
   v_definition:=replace(v_definition,
-    'from public.reevizit_consultation_commitment_allocations a\n  where not exists',
-    'from public.reevizit_consultation_commitment_allocations a\n  where a.environment=p_environment and not exists');
+    E'from public.reevizit_consultation_commitment_allocations a\n  where not exists',
+    E'from public.reevizit_consultation_commitment_allocations a\n  where a.environment=p_environment and not exists');
   v_definition:=replace(v_definition,
     'from public.reevizit_bank_statement_imports\n  where statement_to is not null',
     'from public.reevizit_bank_statement_imports\n  where environment=p_environment and statement_to is not null');
@@ -690,3 +690,37 @@ revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,
 revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text,text) to service_role;
 grant execute on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid,text) to service_role;
+
+
+-- New SECURITY DEFINER entry points are service-role only; trigger helpers are not RPCs.
+revoke all on function public.reevizit_sync_financial_environment() from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_assert_environment_match() from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_assert_settlement_payment_environment() from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_set_bank_statement_import_environment() from public,anon,authenticated,service_role;
+
+revoke all on function public.reevizit_admin_create_project_from_quote_audited(uuid,text,date,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_paystack_consultation_topup(uuid,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamptz,boolean,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid,text) from public,anon,authenticated;
+
+revoke all on function public.reevizit_admin_finance_summary(timestamptz,timestamptz) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_finance_summary(timestamptz,timestamptz,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_cash_flow_statement(date,date) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_cash_flow_statement(date,date,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_balance_sheet(date) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_balance_sheet(date,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_accounts_receivable_aging(date) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_accounts_receivable_aging(date,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_accounting_reconciliation() from public,anon,authenticated;
+revoke all on function public.reevizit_admin_accounting_reconciliation(text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_financial_reconciliation() from public,anon,authenticated;
+revoke all on function public.reevizit_admin_financial_reconciliation(text) from public,anon,authenticated;
+
+revoke all on public.reevizit_trial_balance,public.reevizit_profit_and_loss,
+  public.reevizit_trial_balance_test,public.reevizit_profit_and_loss_test from public,anon,authenticated;
+grant select on public.reevizit_trial_balance,public.reevizit_profit_and_loss,
+  public.reevizit_trial_balance_test,public.reevizit_profit_and_loss_test to service_role;
