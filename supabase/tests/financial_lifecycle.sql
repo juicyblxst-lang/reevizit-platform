@@ -133,80 +133,18 @@ begin
     raise exception 'Bank statement payment matching failed';
   end if;
 
-  -- Record an offline partial refund; a repeated request must not create a second refund.
-  v_refund:=public.reevizit_admin_record_manual_refund(
-    v_payment,200,'bank_transfer','CI-MANUAL-REFUND-1',
-    'Automated lifecycle refund test',now(),v_actor,'ci-manual-refund-0001'
-  );
-  v_refund_id:=(v_refund->'refund'->>'id')::uuid;
-  if v_refund_id is null or coalesce((v_refund->>'reused')::boolean,true) then
-    raise exception 'Manual refund was not recorded';
-  end if;
-  v_refund_repeat:=public.reevizit_admin_record_manual_refund(
-    v_payment,200,'bank_transfer','CI-MANUAL-REFUND-1',
-    'Automated lifecycle refund test',
-    (v_refund->'refund'->>'created_at')::timestamptz,
-    v_actor,'ci-manual-refund-0001'
-  );
-  if coalesce((v_refund_repeat->>'reused')::boolean,false) is not true
-    or (v_refund_repeat->'refund'->>'id')::uuid<>v_refund_id then
-    raise exception 'Manual refund retry was not idempotent';
-  end if;
-  select amount_paid,status into v_amount_paid,v_status
-  from public.reevizit_invoices where id=v_invoice;
-  if v_amount_paid<>300 or v_status<>'partially_paid' then
-    raise exception 'Partial refund did not correctly update invoice balance/status';
-  end if;
-  if not exists(select 1 from public.reevizit_payments where id=v_payment and status='confirmed') then
-    raise exception 'Manual refund mutated the immutable original payment record';
-  end if;
-  if not exists(select 1 from public.reevizit_refunds
-    where id=v_refund_id and status='succeeded' and amount=200) then
-    raise exception 'Manual refund event was not preserved as the refund source of truth';
-  end if;
-
+  -- Reevizit does not support refunds or record offline refunds.
   v_rejected:=false;
   begin
     update public.reevizit_payments set status='refunded_partially' where id=v_payment;
-  exception when sqlstate '55000' then
+  exception when sqlstate '55000' or check_violation then
     v_rejected:=true;
   end;
   if not v_rejected then
-    raise exception 'Immutable payment status mutation was not blocked';
+    raise exception 'A refund status was accepted by the payment ledger';
   end if;
-
-  v_statement:=public.reevizit_admin_import_bank_statement(
-    '1010','NGN',current_date,current_date,'ci-refund-statement.csv',
-    jsonb_build_array(jsonb_build_object('transaction_date',now(),'direction','debit',
-      'amount',200,'reference','CI-MANUAL-REFUND-1','description','Refund test',
-      'external_transaction_id','CI-BANK-REFUND-1')),v_actor
-  );
-  v_import_id:=(v_statement->'import'->>'id')::uuid;
-  select id into v_statement_line from public.reevizit_bank_statement_lines
-  where import_id=v_import_id and external_transaction_id='CI-BANK-REFUND-1';
-  perform public.reevizit_admin_match_statement_line(v_statement_line,null,v_refund_id,null,v_actor);
-  if not exists(select 1 from public.reevizit_bank_statement_lines
-    where id=v_statement_line and match_status='matched' and matched_refund_id=v_refund_id) then
-    raise exception 'Bank statement refund matching failed';
-  end if;
-
-  -- Complete the remaining refund while preserving the immutable original payment record.
-  v_refund_full:=public.reevizit_admin_record_manual_refund(
-    v_payment,300,'bank_transfer','CI-MANUAL-REFUND-2',
-    'Automated full refund completion test',now(),v_actor,'ci-manual-refund-0002'
-  );
-  select status into v_status from public.reevizit_payments where id=v_payment;
-  if coalesce((v_refund_full->>'reused')::boolean,true) or v_status<>'confirmed' then
-    raise exception 'Final refund mutated the immutable original payment: result %, status %',v_refund_full,v_status;
-  end if;
-  if (select coalesce(sum(amount),0) from public.reevizit_refunds
-      where payment_id=v_payment and status='succeeded')<>500 then
-    raise exception 'Full refund amount was not represented by succeeded refund records';
-  end if;
-  select amount_paid,status into v_amount_paid,v_status
-  from public.reevizit_invoices where id=v_invoice;
-  if v_amount_paid<>0 or v_status<>'issued' then
-    raise exception 'Full refund did not restore the invoice balance';
+  if exists(select 1 from public.reevizit_refunds) then
+    raise exception 'The disabled refund tombstone contains records';
   end if;
 
   -- Allocate held overpayment funds to another open invoice for the same client.
@@ -372,55 +310,16 @@ begin
     raise exception 'Paystack settlement bank statement matching failed';
   end if;
 
-  -- Process a verified Paystack refund event and prove event/refund idempotency.
-  v_ps_refund_req:=public.reevizit_admin_create_paystack_refund(
-    v_settlement_payment,100,'Automated Paystack refund webhook test',
-    v_actor,'ci-paystack-refund-0001'
-  );
-  v_ps_refund_id:=(v_ps_refund_req->'refund'->>'id')::uuid;
-  v_ps_refund_id_text:='CI-PS-REFUND-ID-1';
-  if v_ps_refund_id is null or coalesce((v_ps_refund_req->>'reused')::boolean,true) then
-    raise exception 'Paystack refund request was not created';
+  -- Refund provider events are outside the Reevizit payment lifecycle.
+  if to_regprocedure('public.reevizit_process_paystack_refund_event(text,text,text,text,text,numeric,text,text)') is not null
+    or to_regprocedure('public.reevizit_admin_create_paystack_refund(uuid,numeric,text,uuid,text)') is not null
+    or to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is not null then
+    raise exception 'A refund workflow RPC remains installed';
   end if;
-
-  v_ps_event_result:=public.reevizit_process_paystack_refund_event(
-    'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
-  );
-  if v_ps_event_result->>'status'<>'succeeded' then
-    raise exception 'Verified Paystack refund event did not succeed: %',v_ps_event_result;
-  end if;
-
-  v_ps_event_retry:=public.reevizit_process_paystack_refund_event(
-    'CI-REFUND-EVENT-1','refund.processed',repeat('a',64),
-    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
-  );
-  if v_ps_event_retry->>'status'<>'duplicate_event' then
-    raise exception 'Repeated Paystack refund event was not deduplicated';
-  end if;
-
-  v_ps_event_retry:=public.reevizit_process_paystack_refund_event(
-    'CI-REFUND-EVENT-2','refund.processed',repeat('b',64),
-    'CI-PS-REF-1',v_ps_refund_id_text,100,'NGN','processed'
-  );
-  if v_ps_event_retry->>'status'<>'succeeded' then
-    raise exception 'Second notification for an already-succeeded refund was not idempotent';
-  end if;
-
-  select amount_paid,status into v_amount_paid,v_status
-  from public.reevizit_invoices where id=v_invoice_two;
-  if v_amount_paid<>200 or v_status<>'partially_paid' then
-    raise exception 'Paystack refund webhook did not update invoice balance exactly once';
-  end if;
-  if not exists(select 1 from public.reevizit_payments
-    where id=v_settlement_payment and status='confirmed') then
-    raise exception 'Paystack refund webhook mutated the immutable original payment';
-  end if;
-  select count(*) into v_ps_event_result_count
-  from public.reevizit_journal_entries
-  where source_type='refund' and source_id=v_ps_refund_id and status='posted';
-  if v_ps_event_result_count<>1 then
-    raise exception 'Repeated Paystack refund notifications posted duplicate journals';
+  if not exists(select 1 from pg_constraint
+    where conrelid='public.reevizit_refunds'::regclass
+      and conname='reevizit_refunds_disabled_check') then
+    raise exception 'Refund table is not disabled by its tombstone constraint';
   end if;
 
   -- An ingestion exception can be closed with an audit reason without posting a journal.
