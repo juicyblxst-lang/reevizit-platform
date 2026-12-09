@@ -1,5 +1,24 @@
 # Stage 8 — Payments and Financial Systems
 
+## 9 December 2026 — current authoritative status
+
+This section supersedes the earlier 8 December live-database snapshots below. Historical entries are retained for provenance.
+
+- **No refunds:** Reevizit has no refund table, workflow, policy metadata, API, RPC, webhook branch, report or admin control. Exceptional refunds, if any, are handled manually outside Reevizit and are not recorded in the website/database.
+- **Sandbox/live separation is implemented and applied** through forward-only migrations `20261209170000` and `20261209180000`. Both versions are recorded in the connected Supabase ledger. Only Reevizit objects were changed; shared application objects were not touched.
+- Financial records now carry immutable `test`/`live` provenance. Payment attempts, payments, events, receipts, invoices, projects, consultations, exceptions, allocations, journal entries, settlements, bank statements, expenses, finance exports, owner-confirmation records and reconciliation runs are environment-aware. Provider references, event IDs, transaction IDs, idempotency keys and settlement references are scoped by environment.
+- Existing connected-project records remain sandbox data: 16 payments, 16 events, 16 receipts and 2 posted journal entries, all tagged `test`. There are zero live payments, events, receipts or journals. The two existing journal environment labels were corrected by migration `20261209180000`; no journal amounts, debit/credit lines, source IDs or posting status were changed.
+- Test finance summary reports NGN 783,600 received. Live finance summary reports NGN 0 received, NGN 0 expenses and NGN 0 outstanding. Do not treat the test amount as business revenue.
+- Test payment reconciliation is `reconciled` with zero discrepancies. Live payment reconciliation is `no_activity`. Test accounting reconciliation is `pending_reconciliation` only because NGN 41,600 remains in sandbox Paystack clearing without a sandbox settlement; both test journals balance and no journal is missing. Live accounting reconciliation is `reconciled` with no live activity.
+- The test cash-flow report shows NGN 41,600 sandbox inflow; live cash flow is zero. Live balance sheet/trial balance are separate from the test ledger.
+- The following rollback-only suites were re-run against the connected Supabase project after both migrations and passed: `accounting_invariants.sql`, `financial_lifecycle.sql`, and `paystack_owner_confirmation.sql`. The Paystack owner-confirmation test proves the same provider reference, transaction ID and event ID can exist independently in test and live.
+- GitHub Actions push run #1079, pull-request run #1080 and CI run #603 passed. Feature Render API is deployed from commit `7ba25a6c85463bd4f74ca7b0d5404a7e5c8515f7`. Finance UI sandbox/live labeling is in the feature branch and passed the web production build; no Vercel deployment was initiated.
+- The feature preview has Paystack mode, secret-key and callback environment variables configured; the preview does not list `PAYSTACK_WEBHOOK_SECRET`. The production Render service on `main` currently has no `PAYSTACK_MODE`, `PAYSTACK_SECRET_KEY` or `PAYSTACK_CALLBACK_URL` configured. Production settings were not changed and no live charge was initiated.
+- A new Paystack Dashboard-delivered sandbox webhook and a real provider settlement were not executed in this separation pass. External provider delivery and settlement remain separate acceptance items.
+
+Detailed evidence: `docs/ACCOUNTING-PAYSTACK-ACCEPTANCE-2026-12-09.md`.
+
+
 ## Approved commercial and accounting rules
 - NGN and USD are separate accounting currencies.
 - USDT is a separate third accounting currency; it must not silently convert into USD or NGN.
