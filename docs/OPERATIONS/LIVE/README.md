@@ -87,7 +87,7 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 
 ## 9 December execution update
 
-- Shared Supabase catalogue migration `20261209122150` applied and verified by direct SQL. Service prices and curated package totals now match the owner-approved values.
+- Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied and verified by direct SQL. Logo prices are fixed ($99 / $250); website and e-commerce services are starting-price offers; curated package totals match the owner-approved values.
 - Production Render and Vercel are deployed on `main` commit `438b1082` for documentation-only changes; the feature application code is not yet promoted.
 - Vercel feature preview is READY on code commit `ffb8a6a1`; no production frontend promotion has occurred.
 - Live Paystack remains blocked: production Render direct service-variable audit found all five required Paystack variables absent. The safe listing does not include linked environment-group variables, so check any attached Render environment group before concluding the values are absent everywhere. Do not enable `PAYSTACK_MODE=live` until the live secret, webhook signing secret, callback URL, explicit live opt-in and CORS origin are configured together.
