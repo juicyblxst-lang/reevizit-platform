@@ -35,7 +35,7 @@ begin
   v_definition := pg_get_functiondef(
     'public.reevizit_admin_match_statement_line(uuid,uuid,uuid,uuid,uuid)'::regprocedure
   );
-  if position('p_refund_id is not null' in v_definition)=0 then
+  if position('Refund matching is not supported' in v_definition)=0 then
     v_definition := replace(
       v_definition,
       '  if p_actor_user_id is null then',
