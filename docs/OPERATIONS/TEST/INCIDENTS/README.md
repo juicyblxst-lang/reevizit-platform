@@ -20,7 +20,7 @@ Use [the incident template](../../INCIDENT-TEMPLATE.md) for new entries. This re
 - The real Paystack automatic HTTP 503 retry was not proven by the controlled rollback-and-retry test.
 - Actual sandbox settlement ingestion and bank matching were not verified in the supplied handoff; admin settlement-sync work was deferred.
 - A physically isolated staging Supabase database was not established.
-- Current feature Vercel preview deployment for the exact release head was not verified in the supplied audit.
-- The new catalogue price migration has passed isolated PostgreSQL CI but has not been applied to the shared Supabase project.
+- Vercel feature preview build is READY on code commit `ffb8a6a1`; manual visual acceptance is still outstanding because preview access is protected.
+- The catalogue price migration was applied to shared Supabase as version `20261209122150` and its values were directly verified. It updates shared catalogue rows, not a separate TEST copy.
 
 Add new incidents below using the template. Do not overwrite previous entries.
