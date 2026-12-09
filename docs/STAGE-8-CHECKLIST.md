@@ -4,7 +4,7 @@
 - NGN and USD are separate accounting currencies.
 - USDT is a separate third accounting currency; it must not silently convert into USD or NGN.
 - Paystack is the intended NGN provider; owner selected sandbox-first testing. Production charges remain disabled.
-- Consultation commitment is 10%, non-refundable under the agreed arrangement and credited to the project if it proceeds; forfeiture is explicit and audited.
+- Consultation commitment is 10% and credited to the project if it proceeds; forfeiture is explicit and audited.
 - Owner manually verifies payment and manually confirms/updates invoice settlement. A successful provider notification must not, by itself, mark an invoice paid.
 - Duplicate, late, partial, overpaid, underpaid, wrong-currency and unmatched receipts remain visible and are not silently allocated.
 - Held client funds remain liabilities until explicitly allocated or otherwise resolved under approved policy.
@@ -16,7 +16,7 @@
 - [x] Immutable posted journals and explicit reversals.
 - [x] Trial balance, profit and loss, balance sheet and accounts-receivable ageing.
 - [x] Verified cash receipts, unapplied/excess client-funds liabilities and controlled allocations.
-- [x] Consultation credit allocation, underpayment top-ups, non-refundable commitment controls and explicit forfeiture accounting.
+- [x] Consultation credit allocation, underpayment top-ups and explicit forfeiture accounting.
 - [x] Versioned consultation commitment acceptance is required by the API and checkout RPC; accepted terms version and timestamp are persisted on the payment attempt.
 - [x] Manual invoice payment capture with idempotency.
 - [x] Paystack payment initialization and HMAC-SHA512 webhook signature verification.
@@ -38,7 +38,7 @@
 - [x] Added an admin finance queue with amount/reference details and an explicit confirmation prompt before posting.
 - [x] Added `supabase/tests/paystack_owner_confirmation.sql`: verifies webhook-only receipt does not settle invoice/create payment/receipt; repeated webhook reuses pending record; owner confirmation settles exactly once; repeated owner confirmation is idempotent; audit evidence is present.
 - [x] Expanded `supabase/tests/paystack_owner_confirmation.sql` verifies partial, overpayment and late receipts remain pending before owner confirmation and then route to the correct exception; overpayment applies only the amount due. Passed isolated PostgreSQL CI run #561.
-- [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and non-refundable controls. The new invoice-only gate deliberately excludes consultation commitments.
+- [x] Existing financial lifecycle tests still pass, including the approved consultation commitment payment and credit lifecycle. The new invoice-only gate deliberately excludes consultation commitments.
 - [x] GitHub Actions Reevizit checks run **#47877322110 (run #482)** passed on feature head `a1eceded034921ae8e1f9fcfb336eeb6a0ddc1ed`: API syntax, API unit tests, web production build, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests, inquiry rate-limit tests and the new Paystack owner-confirmation lifecycle test.
 - [ ] Verify the new queue and confirmation flow in the deployed feature environment after the migration is safely applied to the correct database. No live migration has been applied.
 
@@ -80,11 +80,11 @@ This is a **single, specifically verified migration exception**. It does not mea
 - [x] Confirmed live migration ledger: 43 Reevizit rows (47 total shared-project rows), latest Reevizit version `20261208090607`.
 - [x] Confirmed feature CI run #758 passed on `bf5307a4f07c42a932933dcc1ecd4cdbc79d19dd` with isolated PostgreSQL forward-migration tests.
 - [ ] Live Paystack invoice owner-confirmation queue/RPC is absent; do not treat successful invoice webhooks as owner-confirmed settlement until the approved forward migration is installed and verified.
-- [ ] Live manual-refund provider constraint remains the older two-provider check; offline refund controls in the feature migration are not live.
+
 - [ ] Live double-entry/accounting forward migration set is not reconciled/applied to the live schema.
 - [ ] Live `pg_cron` is absent. Daily accounting reconciliation and daily quote expiry are not established. The accounting schedule migration installs pg_cron; quote-expiry migration depends on `cron.job`.
 - [ ] Live inquiry rate-limit table/RPC is absent; inquiry submission remains fail-closed in the feature implementation until the corresponding migration is installed.
 - [ ] Complete live-vs-fixture object-definition/grant comparison, establish staging and backup/PITR evidence, then prepare a reviewed forward-only migration batch.
 - [ ] Complete sandbox lifecycle acceptance and owner manual-confirmation tests before any live-mode payment decision.
 
-**No live Paystack charge, refund, migration or schema mutation was performed in this pass.** The owner’s sandbox-first decision and disabled production-payment state remain in force. Migration provenance repair is a prerequisite to payment release, not a substitute for provider acceptance.
+**No live Paystack charge was performed in this pass.** The owner’s sandbox-first decision and disabled production-payment state remain in force. Migration provenance repair is a prerequisite to payment release, not a substitute for provider acceptance.
