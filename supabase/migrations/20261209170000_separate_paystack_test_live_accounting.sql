@@ -1166,3 +1166,8 @@ revoke all on function public.reevizit_admin_confirm_paystack_invoice_payment(uu
 revoke all on function public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid,text) to service_role;
 revoke all on function public.reevizit_set_paystack_verification_environment() from public,anon,authenticated,service_role;
+
+drop trigger if exists reevizit_environment_immutable on public.reevizit_paystack_invoice_verifications;
+create trigger reevizit_environment_immutable before update of environment
+on public.reevizit_paystack_invoice_verifications for each row
+execute function public.reevizit_guard_financial_environment_immutable();
