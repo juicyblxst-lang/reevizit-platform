@@ -361,7 +361,7 @@ export default function AdminFinancePage(){
    <h2>Financial reconciliation</h2>
    <p><strong>{reconciliation.status==="reconciled"?"Ledger checks passed":reconciliation.status==="no_activity"?"No financial activity yet":"Review required"}</strong> · Generated {new Date(reconciliation.generated_at).toLocaleString()}</p>
    <div className={styles.financeGrid}>
-    {Object.entries(reconciliation.summary).map(([key,value])=><div className={styles.financeMetric} key={key}><span>{key.replaceAll("_"," ")}</span><strong>{value}</strong></div>)}
+    {Object.entries(reconciliation.summary).filter(([key])=>!key.toLowerCase().includes("refund")).map(([key,value])=><div className={styles.financeMetric} key={key}><span>{key.replaceAll("_"," ")}</span><strong>{value}</strong></div>)}
    </div>
    {reconciliation.discrepancies.length>0&&<table className={styles.financeTable}><thead><tr><th>Check</th><th>Reference</th><th>Recorded</th><th>Expected</th><th>Details</th></tr></thead><tbody>{reconciliation.discrepancies.map((item,index)=><tr key={item.type+item.reference+index}><td>{item.type.replaceAll("_"," ")}</td><td>{item.reference}</td><td>{money(Number(item.recorded_amount),item.currency)}</td><td>{money(Number(item.expected_amount),item.currency)}</td><td>{item.detail}</td></tr>)}</tbody></table>}
    </section>}
