@@ -4,8 +4,8 @@
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Audited ref:** `feature/branding-catalogue`  
 **Audited head at full commit-index capture:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
-**Git history inspected:** 1026 commits, 4 December 2026 through 9 December 2026 UTC.  
-**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected 1026-commit history.
+**Git history inspected:** 1043 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:23:14Z UTC. PR #1 contains 821 commits in its comparison range; the branch ancestry also includes its base-branch history.  
+**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry.
 
 This file is a chronological audit of the repository history, not a claim that every runtime behavior has been re-executed. For test outcomes and runtime evidence, use [TEST/README.md](./README.md) and the linked acceptance reports. The source-of-truth commit list is the CSV index.
 
