@@ -1137,8 +1137,8 @@ declare v_definition text;
 begin
   v_definition:=pg_get_functiondef('public.reevizit_admin_confirm_paystack_invoice_payment(uuid,uuid)'::regprocedure);
   v_definition:=replace(v_definition,
-    'v_verification.received_at,\n    true\n  );',
-    'v_verification.received_at,\n    true,v_verification.environment\n  );');
+    E'v_verification.received_at,\n    true\n  );',
+    E'v_verification.received_at,\n    true,v_verification.environment\n  );');
   if position('v_verification.environment' in v_definition)=0 then
     raise exception 'Owner confirmation does not pass its environment to the Paystack processor';
   end if;
