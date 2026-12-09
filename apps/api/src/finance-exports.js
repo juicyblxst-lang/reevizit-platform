@@ -75,7 +75,7 @@ export async function createFinanceExportJob(config,actor,types,from,to){
  return jobs[0];
 }
 export async function getFinanceExportJob(config,id,actor){
- const q=new URLSearchParams({select:"*",id:"eq."+id,limit:"1"}),jobs=await rest(config,"reevizit_finance_export_jobs?"+q);
+ const q=new URLSearchParams({select:"*",id:"eq."+id,environment:"eq."+config.paystackMode,limit:"1"}),jobs=await rest(config,"reevizit_finance_export_jobs?"+q);
  const job=jobs[0];if(!job||job.requested_by!==actor)return null;
  let downloadUrl=null;
  if(job.status==="completed"&&job.expires_at&&new Date(job.expires_at)>new Date()&&job.storage_path){
