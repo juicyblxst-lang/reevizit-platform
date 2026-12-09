@@ -515,6 +515,9 @@ begin
     'select consultation_id,sum(amount)::numeric(18,2) issued_receipts',
     'select consultation_id,environment,sum(amount)::numeric(18,2) issued_receipts');
   v_definition:=replace(v_definition,
+    'group by consultation_id',
+    'group by consultation_id,environment');
+  v_definition:=replace(v_definition,
     'left join consultation_payment_totals p on p.consultation_id=c.id',
     'left join consultation_payment_totals p on p.consultation_id=c.id and p.environment=c.environment');
   v_definition:=replace(v_definition,
