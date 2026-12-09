@@ -95,8 +95,6 @@ The first real LIVE payment proves the core production checkout, signed webhook,
 
 ## First Working Version — Owner Acceptance (9 December 2026)
 
-<badge-placeholder>
-
 | Area | Milestone assessment | Notes |
 |---|---|---|
 | Public customer website | ACCEPTED | Official production URL: https://reevizit.vercel.app |
