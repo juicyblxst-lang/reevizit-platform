@@ -307,7 +307,9 @@ begin
     or not exists(select 1 from information_schema.columns
     where table_schema='public' and table_name='reevizit_invoices' and column_name='environment')
     or not exists(select 1 from information_schema.columns
-    where table_schema='public' and table_name='reevizit_expenses' and column_name='environment') then
+    where table_schema='public' and table_name='reevizit_expenses' and column_name='environment')
+    or not exists(select 1 from information_schema.columns
+    where table_schema='public' and table_name='reevizit_paystack_invoice_verifications' and column_name='environment') then
     raise exception 'Environment tagging is missing from one or more financial source tables';
   end if;
   if to_regclass('public.reevizit_trial_balance_test') is null
