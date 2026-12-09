@@ -88,3 +88,11 @@ This acceptance pass proves the application logic, database transitions, account
 The feature Render service exposes the environment-variable names `PAYSTACK_MODE`, `PAYSTACK_SECRET_KEY` and `PAYSTACK_CALLBACK_URL`; values were not read. `PAYSTACK_WEBHOOK_SECRET` is not listed. Test mode supports Paystack's legacy signature header using the mode-matched test secret key; the modern timestamped signature path is covered by unit tests. A real provider settlement remains necessary to clear the live NGN 41,600 Paystack clearing balance.
 
 Production activation remains out of scope. No production deployment, live key, live charge, or merge occurred.
+
+## Production blocker: sandbox/live data separation
+
+All 16 existing Paystack payment records in this shared project are sandbox/test transactions. The current schema does not persist Paystack environment on payment attempts, payments, events or receipts. Consequently, the current finance summary includes NGN 783,600 from those sandbox records in its received total. The two live journal entries (NGN 20,800 each) are also test transactions; their combined NGN 41,600 Paystack-clearing balance is not real bank cash.
+
+Do not treat these totals as business revenue or as evidence of a real Paystack settlement. Before enabling live payments, add explicit test/live environment tagging and accounting/reporting isolation, and define how existing test invoices, receipts and immutable journal entries are to be excluded or reversed. This pass did not rewrite immutable financial history.
+
+A new Paystack Dashboard-delivered sandbox webhook and a real provider settlement were not executed during this pass. The HMAC verifier, charge-event parser, database processing, idempotency and settlement accounting fixtures passed, but external-provider delivery/settlement remains to be observed end to end.
