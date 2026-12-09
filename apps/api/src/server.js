@@ -611,7 +611,7 @@ async function handlePublicRequest(request, response, url) {
     if (paymentStatus === "confirmed" && payment.consultation_id) {
       try {
         const [consultationResult, receiptResult] = await Promise.all([
-          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
+          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
           databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const consultation = consultationResult.data[0];
@@ -636,7 +636,7 @@ async function handlePublicRequest(request, response, url) {
       try {
         const [invoiceResult, receiptResult] = await Promise.all([
           databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&environment=eq."+config.paystackMode+"&select=id,invoice_number,project_id&limit=1"),
-          databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&select=id,receipt_number,currency,amount,issued_at&limit=1"),
+          databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const invoice = invoiceResult.data[0];
         const officialReceipt = receiptResult.data[0];
@@ -695,7 +695,7 @@ async function handlePublicRequest(request, response, url) {
     }
     let lines;
     if (payment.consultation_id) {
-      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
+      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
       const consultation = consultationResult.data[0];
       if (!consultation) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The consultation receipt details are not available." } });
@@ -947,10 +947,10 @@ async function handleAdminRequest(request, response, url) {
     const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&limit=1");
     if (!receipts.data.length) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
     const receipt=receipts.data[0];
-    const payments=await databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&select=*&limit=1");
+    const payments=await databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&environment=eq."+config.paystackMode+"&select=*&limit=1");
     const payment=payments.data[0]??{};
     if (receipt.consultation_id) {
-      const consultations=await databaseGet("reevizit_consultations?id=eq."+receipt.consultation_id+"&select=reference,client_email,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
+      const consultations=await databaseGet("reevizit_consultations?id=eq."+receipt.consultation_id+"&environment=eq."+config.paystackMode+"&select=reference,client_email,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
       const consultation=consultations.data[0];
       if (!consultation) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Consultation receipt details not found."}});return; }
       const packages=(consultation.selected_packages??[]).map((item)=>item.name).filter(Boolean);
@@ -1042,7 +1042,7 @@ async function handleAdminRequest(request, response, url) {
     const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1);
     const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
     const creditStatus=url.searchParams.get("credit_status");
-    const query=new URLSearchParams({select:"id,reference,client_email,selected_services,selected_packages,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,fx_rate_value,fx_rate_source,fx_rate_observed_at,payment_status,credit_status,paid_at,created_at,amount_credited_usd,amount_credited_project_currency,agreed_project_id",order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+    const query=new URLSearchParams({select:"id,reference,client_email,selected_services,selected_packages,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,fx_rate_value,fx_rate_source,fx_rate_observed_at,payment_status,credit_status,paid_at,created_at,amount_credited_usd,amount_credited_project_currency,agreed_project_id",environment:"eq."+config.paystackMode,order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
     if(creditStatus&&["pending","available","applied","forfeited"].includes(creditStatus))query.set("credit_status","eq."+creditStatus);
     const result=await databaseGet("reevizit_consultations?"+query.toString(),{prefer:"count=exact"});
     sendJson(response,200,{consultations:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});
