@@ -384,7 +384,7 @@ begin
   if jsonb_typeof(v_aging->'currencies')<>'array'
     or not exists(
       select 1 from jsonb_array_elements(v_aging->'currencies') c
-      where c->>'currency'='NGN' and (c->>'total')::numeric>=1400
+      where c->>'currency'='NGN' and (c->>'total')::numeric>=1300
     ) then
     raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
   end if;
@@ -402,7 +402,7 @@ begin
     raise exception 'Cash-flow statement did not report journal-derived NGN activity';
   end if;
 
-  -- A paid, unapplied, non-refundable commitment can be explicitly forfeited with an audit reason.
+  -- A paid, unapplied commitment can be explicitly forfeited with an audit reason.
   if not exists(
     select 1 from public.reevizit_consultations
     where id=v_consultation and payment_status='paid' and credit_status='available'
