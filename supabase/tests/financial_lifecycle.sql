@@ -383,10 +383,11 @@ begin
   v_aging:=public.reevizit_admin_accounts_receivable_aging(current_date);
   if jsonb_typeof(v_aging->'currencies')<>'array'
     or not exists(
-      select 1 from jsonb_array_elements(v_aging->'currencies') c
-      where c->>'currency'='NGN' and (c->>'total')::numeric>=1300
+      select 1 from jsonb_array_elements(v_aging->'invoices') i
+      where i->>'invoice_id'=v_invoice::text
+        and (i->>'outstanding')::numeric=500
     ) then
-    raise exception 'Accounts receivable aging did not reflect outstanding invoice balances';
+    raise exception 'Accounts receivable aging did not reflect the first invoice outstanding balance';
   end if;
 
   v_cash_flow:=public.reevizit_admin_cash_flow_statement(
