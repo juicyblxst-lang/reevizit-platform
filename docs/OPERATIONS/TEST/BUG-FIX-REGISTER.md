@@ -1,8 +1,8 @@
 # Reevizit bug, correction and hardening register
 
 **Branch:** `main` + `feature/branding-catalogue` (reconciled)  
-**Audited head:** `d74a983bc2dd5f214155596c75d239f4b4f7b2df`  
-**History coverage:** 1091 commits across the complete branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:35:27Z UTC.  
+**Audited head:** `9111a8e403235c498632c7d1970e319afd8a9dd1`  
+**History coverage:** 1105 commits across the complete branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:35:27Z UTC.  
 **Commit-subject matches:** 267 corrective/hardening commits indexed in `BUG-FIX-REGISTER.csv`.
 
 This is a searchable index of commits whose subjects indicate a fix, correction, repair, prevention, hardening, restriction, recovery, or similar corrective change. It preserves the exact commit SHA, date and subject. It is **not** a claim that every commit subject contains a complete root-cause analysis. Detailed cause, affected code, reproduction, resolution and verification are recorded in the corresponding tests, migrations, acceptance reports and commit diffs where available. Where those records do not state a cause, this register does not invent one.
@@ -43,7 +43,7 @@ This is a searchable index of commits whose subjects indicate a fix, correction,
 - The sandbox signed webhook, duplicate event and controlled rollback/retry evidence is recorded in `docs/OPERATIONS/TEST/README.md`.
 - A controlled database rollback/retry is not proof of Paystack automatic HTTP retry.
 - The catalogue price migrations are applied to the shared Supabase project; catalogue rows are not separately TEST/LIVE isolated.
-- Production Paystack activation remains gated on production credentials, webhook configuration, CORS confirmation, release promotion and an owner-controlled first live NGN transaction.
+- Production Paystack configuration and release promotion are owner-confirmed; live API authentication, signed webhook delivery and the first owner-controlled live NGN transaction remain pending.
 
 
 ## Additional verified correction — 9 December 2026

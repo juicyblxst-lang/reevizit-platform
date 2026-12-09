@@ -4,8 +4,8 @@
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Canonical branch:** `main` (the feature branch is reconciled to the same release history).  
-**Latest application changes:** catalogue pricing commit `7424d2731f1c11bd970b4a46290c7904dfff4154`, CSS compatibility fixes `5b7981664bb375012eec3b8e51ac424fb696d976` / `eebd2bcad1bd293cf212b0d4dcc6ca90e2ed0ef5`, and catalogue note correction migration `20261209123051`.  
-**PR:** #1 merged to `main` at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. The `main` and `feature/branding-catalogue` refs are reconciled through the two-parent merge recorded in the commit index.  
+**Latest application changes:** catalogue pricing/UI release, callback routing correction `61763e19`, and receipt-action selector correction in merge `9111a8e403235c498632c7d1970e319afd8a9dd1`.  
+**PR:** #1 merged to `main` at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. The `main` and `feature/branding-catalogue` refs are reconciled through the two-parent merge `9111a8e403235c498632c7d1970e319afd8a9dd1` recorded in the commit index.  
 **TEST API:** Render preview service remains separate from the production API.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
 
@@ -103,8 +103,8 @@ GitHub Actions run 48300633480 passed both jobs on the feature source containing
 ## Complete engineering history indexes
 
 - [PROJECT-HISTORY.md](./PROJECT-HISTORY.md) — chronological project and implementation audit.
-- [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) — 1,092 commit ancestry entries with timestamp, full SHA and exact subject (snapshot through `d74a983b`).
-- [BUG-FIX-REGISTER.md](./BUG-FIX-REGISTER.md) and [BUG-FIX-REGISTER.csv](./BUG-FIX-REGISTER.csv) — 265 corrective/hardening commit subjects indexed by area.
+- [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) — 1,105 commit ancestry entries with timestamp, full SHA and exact subject (snapshot through `d74a983b`).
+- [BUG-FIX-REGISTER.md](./BUG-FIX-REGISTER.md) and [BUG-FIX-REGISTER.csv](./BUG-FIX-REGISTER.csv) — 267 corrective/hardening commit subjects indexed by area.
 
 
 ## Reconciled release checkpoint — 9 December 2026

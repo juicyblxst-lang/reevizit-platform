@@ -56,3 +56,11 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 | Vercel production website | `reevizit.vercel.app`, reconciled main commit | One manual production deployment after CI; automatic Git deployments disabled | Current READY deployment `dpl_2hbHVR838kNECZjKLrj49URrVoW8` on `2dcfab6b` |
 | Paystack LIVE configuration | Live mode, `sk_live_`, separate `whsec_`, webhook endpoint | Owner-confirmed configured | Key authentication and signed live delivery not independently tested |
 | First live transaction | Production Payment Verification service | Awaiting owner-controlled checkout | Expected NGN commitment ₦500 at current reference rate |
+
+
+## Reconciled branch release — 9 December 2026
+
+- Release merge: `9111a8e403235c498632c7d1970e319afd8a9dd1` (two parents: prior main and feature heads); both branch refs are advanced to the same descendant after the operating-record update.
+- Render production service `reevizit-api` is expected to auto-deploy from main; verify the exact deployment ID, commit and health before the first charge.
+- Vercel automatic Git deployments remain disabled. The only planned production build is a manual deployment from `9111a8e403235c498632c7d1970e319afd8a9dd1` after CI passes.
+- Paystack LIVE configuration and webhook registration are owner-confirmed; API authentication and actual signed delivery remain unverified until a live event.

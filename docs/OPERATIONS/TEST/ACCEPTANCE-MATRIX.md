@@ -64,3 +64,10 @@ Therefore:
 - The published payment-verification service is accepted by the checkout RPC only when published. Its current 10% commitment calculates to ₦500 using the recorded FX rate and existing NGN rounding rule.
 - Catalogue rows are shared between TEST and LIVE. Financial/payment rows are environment-scoped. TEST snapshot: 17 payments, 17 events, 17 receipts, 3 posted journals; LIVE: zero across those tables.
 - Future category dropdown remains unimplemented by approval boundary.
+
+
+## Reconciled code and data evidence — 9 December 2026
+
+- Receipt-action JSX now matches the responsive stylesheet selector `payment-confirmation-actions`; CI result for merge `9111a8e403235c498632c7d1970e319afd8a9dd1` is recorded after its run completes.
+- Published service `production-payment-verification` is eligible for checkout. Current 10% NGN commitment rounds to ₦500 from the recorded FX rate.
+- Shared catalogue data is visible to TEST and LIVE. Payment/accounting data remains environment-scoped: TEST 17 payments/events/receipts and 3 posted journals; LIVE zero.

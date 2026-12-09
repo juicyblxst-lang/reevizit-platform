@@ -264,3 +264,5 @@ date_utc,sha,area,subject
 "2026-12-09T12:31:52Z","11d828362698b90a437ceb3470b17eb98a76a65a","Catalogue / Commercial","docs(live): update acceptance for fixed logo prices"
 "2026-12-09T12:32:42Z","379ad2ede340ac3945a5a214236f1a47daf6529c","Catalogue / Commercial","docs(test): update final preview and fixed-price evidence"
 "2026-12-09T12:35:27Z","d74a983bc2dd5f214155596c75d239f4b4f7b2df","Operations / Other","docs(test): refresh complete project commit and fix registers"
+"2026-12-09T12:48:36Z","61763e19b584386d4e99717ffb04fb5f2d216340","Payments / Paystack","fix(payments): apply configured callback to all Paystack payment flows"
+"2026-12-09T13:46:59Z","9111a8e403235c498632c7d1970e319afd8a9dd1","Frontend / UI","merge: reconcile main and feature; fix responsive receipt actions"

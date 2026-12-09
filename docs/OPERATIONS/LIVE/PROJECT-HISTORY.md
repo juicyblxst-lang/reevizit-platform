@@ -6,7 +6,7 @@ This is the same complete source-code and engineering chronology as the TEST rec
 
 **Audit date:** 9 December 2026  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
-**Audited ref:** `feature/branding-catalogue`  
+**Audited ref:** `main` + `feature/branding-catalogue` (reconciled)  
 **Audited head at full commit-index capture:** `1d83e30718feb3bd02932f9db5fb7abdd90912ce` (the index is refreshed after subsequent operating-record commits).  
 **Git history inspected:** 1043 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:23:14Z UTC. PR #1 contains 821 commits in its comparison range; the branch ancestry also includes its base-branch history.  
 **Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry.
@@ -183,7 +183,7 @@ Never silently overwrite an older snapshot. Add a newer dated observation and ex
 - GitHub Actions runs 48300633480, 48300965365 and 48301883417 completed successfully. Latest validation for the fixed-price-note correction is in progress.
 - Shared Supabase catalogue migrations `20261209122150` and `20261209123051` were applied and direct SQL verified the fixed logo prices, starting-price offers and curated-package totals.
 - Vercel preview build `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` completed READY on code commit `eebd2bc`; production UI promotion remains pending.
-- PR #1 remains Draft and unmerged. No production deployment or live payment was performed.
+- PR #1 merged at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`; production deployments exist. LIVE Paystack configuration is owner-confirmed, but no live payment has yet been completed.
 
 
 ## LIVE release checkpoint — 9 December 2026

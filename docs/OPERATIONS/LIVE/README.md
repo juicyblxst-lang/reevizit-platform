@@ -8,9 +8,9 @@
 
 Current production state:
 
-- Production branch: `main`, merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. PR #1 merged successfully.
-- Production Render API: service `reevizit-api`, deployment `dep-dcckl749v7es73as7670` live on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. Build and startup logs confirm API listening on port 10000 and service live.
-- Production Vercel website: deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` READY on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`, with production alias `reevizit.vercel.app`.
+- Production branch: `main`, reconciled merge commit `9111a8e403235c498632c7d1970e319afd8a9dd1`. PR #1 merged at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`; feature and main refs are aligned.
+- Production Render API: service `reevizit-api`; automatic deployment from reconciled commit `9111a8e403235c498632c7d1970e319afd8a9dd1` must be verified before the first live charge.
+- Production Vercel website: current deployment `dpl_2hbHVR838kNECZjKLrj49URrVoW8` is READY on `2dcfab6b7b1ca048df6b47bccae144467bb50af8`; one manual deployment from `9111a8e403235c498632c7d1970e319afd8a9dd1` is required after CI.
 - Production Render variable names include `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL` and `CORS_ALLOWED_ORIGINS`. The owner confirms `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, an `sk_live_` key and the separate `whsec_` signing secret. Secret values are not readable through connected tools. The owner also confirms the LIVE Paystack webhook URL is registered.
 - Live payment activity: zero.
 - Live payment/journal records: zero at the inspected snapshot.
@@ -119,7 +119,7 @@ The non-secret production settings have been saved on the Render `reevizit-api` 
 - `PAYSTACK_CALLBACK_URL=https://reevizit.vercel.app/checkout/confirmation`
 - `CORS_ALLOWED_ORIGINS=https://reevizit.vercel.app`
 
-The direct Render service-variable audit does not list `PAYSTACK_SECRET_KEY` or `PAYSTACK_WEBHOOK_SECRET`. Their values must be entered through Render's secure environment UI. When activating live mode, set `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, the live secret key and the live `whsec_` signing secret together. Do not paste secret values into chat or repository files.
+The owner confirms `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, the live `sk_live_` API key and the separate `whsec_` signing secret are configured in Render. Variable names are present; secret values remain unreadable to connected tools. Do not paste secrets into chat or repository files.
 
 The production webhook endpoint implemented by the API is `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`. Paystack Dashboard webhook configuration is external to Render and was not verifiable through the connected tools; confirm the LIVE-mode webhook points to this endpoint before accepting live payments.
 

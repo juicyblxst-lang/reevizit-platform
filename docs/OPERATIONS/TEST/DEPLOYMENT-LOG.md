@@ -20,3 +20,10 @@ A CI pass is not a deployment. For every TEST deployment, record the exact commi
 - Main callback fix `61763e19` is included. The receipt-action class mismatch is corrected in the reconciliation commit.
 - GitHub Actions run `48305470602` passed on the preceding main commit. The reconciliation commit requires its own CI result before production promotion.
 - Vercel Git-triggered deployments remain disabled. The single manual production build is reserved until CI is green.
+
+
+## Reconciled branch release — 9 December 2026
+
+- Two-parent merge `9111a8e403235c498632c7d1970e319afd8a9dd1` preserves all feature and main commits. Both refs are advanced to the same descendant.
+- Receipt-action selector fix is included. Main's callback correction is retained.
+- Vercel Git deployment is disabled; a single manual production deployment is reserved after CI.
