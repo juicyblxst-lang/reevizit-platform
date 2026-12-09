@@ -1,3 +1,5 @@
+begin;
+
 -- Correct the environment label on journal entries that pre-date the
 -- environment-aware journal trigger. This changes provenance metadata only:
 -- journal amounts, lines, posting status, source IDs and immutable audit content
@@ -34,3 +36,5 @@ begin
   end if;
 end
 $$;
+
+commit;
