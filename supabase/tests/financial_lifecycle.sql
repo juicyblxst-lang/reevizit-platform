@@ -67,7 +67,7 @@ begin
 
   v_manual:=public.reevizit_admin_record_manual_payment(
     v_invoice,500,'NGN','bank_transfer','CI-MANUAL-PAY-1',now(),
-    'Automated lifecycle test',v_actor,'ci-manual-payment-0001'
+    'Automated lifecycle test',v_actor,'test','ci-manual-payment-0001'
   );
   v_payment:=(v_manual->'payment'->>'id')::uuid;
   if v_payment is null or coalesce((v_manual->>'reused')::boolean,true) then
@@ -77,7 +77,7 @@ begin
   v_manual_repeat:=public.reevizit_admin_record_manual_payment(
     v_invoice,500,'NGN','bank_transfer','CI-MANUAL-PAY-1',
     (v_manual->'payment'->>'received_at')::timestamptz,
-    'Automated lifecycle test',v_actor,'ci-manual-payment-0001'
+    'Automated lifecycle test',v_actor,'test','ci-manual-payment-0001'
   );
   if coalesce((v_manual_repeat->>'reused')::boolean,false) is not true
     or (v_manual_repeat->'payment'->>'id')::uuid<>v_payment then
@@ -111,7 +111,7 @@ begin
       jsonb_build_object('transaction_date',now(),'direction','credit','amount',500,
         'reference','CI-MANUAL-PAY-1','description','Duplicate row',
         'external_transaction_id','CI-BANK-PAY-1')
-    ),v_actor
+    ),v_actor,'test'
   );
   v_import_id:=(v_statement->'import'->>'id')::uuid;
   if (v_statement->>'inserted_lines')::integer<>1
@@ -251,7 +251,7 @@ begin
   v_settlement:=public.reevizit_admin_record_paystack_settlement(
     'CI-SETTLEMENT-1',300,10,now(),'CI-BANK-SETTLEMENT-1',
     jsonb_build_array(jsonb_build_object('payment_id',v_settlement_payment,'allocated_gross',300)),
-    'Automated settlement test',v_actor
+    'Automated settlement test',v_actor,'test'
   );
   v_settlement_id:=(v_settlement->>'id')::uuid;
   if v_settlement_id is null then
@@ -351,7 +351,7 @@ begin
 
   v_commitment_event:=public.reevizit_process_paystack_event(
     'CI-COMMIT-EVENT-1','charge.success',repeat('c',64),
-    'CI-COMMIT-REF-1','CI-COMMIT-TXN-1',15000,'NGN',now(),true
+    'CI-COMMIT-REF-1','CI-COMMIT-TXN-1',15000,'NGN',now(),true,'test'
   );
   v_commitment_payment:=(v_commitment_event->>'payment_id')::uuid;
   if v_commitment_event->>'status'<>'confirmed' or v_commitment_payment is null then
@@ -361,7 +361,7 @@ begin
   -- There is no commitment-specific refund path because the product has no refund workflow.
 
   -- Journal-derived financial statements must balance and keep currencies separate.
-  v_balance_sheet:=public.reevizit_admin_balance_sheet(current_date);
+  v_balance_sheet:=public.reevizit_admin_balance_sheet(current_date,'test');
   if jsonb_typeof(v_balance_sheet->'currencies')<>'array'
     or jsonb_array_length(v_balance_sheet->'currencies')=0
     or exists(
@@ -371,7 +371,7 @@ begin
     raise exception 'Balance sheet is not balanced by currency';
   end if;
 
-  v_aging:=public.reevizit_admin_accounts_receivable_aging(current_date);
+  v_aging:=public.reevizit_admin_accounts_receivable_aging(current_date,'test');
   if jsonb_typeof(v_aging->'currencies')<>'array'
     or not exists(
       select 1 from jsonb_array_elements(v_aging->'invoices') i
@@ -383,7 +383,7 @@ begin
 
   v_cash_flow:=public.reevizit_admin_cash_flow_statement(
     (now() at time zone 'Africa/Lagos')::date,
-    (now() at time zone 'Africa/Lagos')::date
+    (now() at time zone 'Africa/Lagos')::date,'test'
   );
   if v_cash_flow->>'basis'<>'posted_journal_cash_accounts'
     or jsonb_typeof(v_cash_flow->'currencies')<>'array'
