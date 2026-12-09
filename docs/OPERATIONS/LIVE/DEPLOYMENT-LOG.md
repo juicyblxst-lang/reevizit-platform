@@ -2,9 +2,10 @@
 
 | Date | Surface | Production version | Result | Evidence status |
 |---|---|---|---|---|
-| 9 Dec 2026 | Render production API | Service `reevizit-api`; deployment `dep-dcckfprtqb8s73bbc720`; commit `438b108217619a3a58c784cc30ca471427d018d7` | Live on `main`; docs-only update, application code remains the `8613b13a` baseline | Render deployment record verified |
-| 9 Dec 2026 | Vercel production website | Deployment `dpl_JA5ewCwQEkruDSVtDxhmaxqp9A8k`; commit `438b108217619a3a58c784cc30ca471427d018d7` | READY on `main`; docs-only update, feature UI not promoted | Vercel deployment record verified |
-| 9 Dec 2026 | Paystack live configuration | `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL`, `PAYSTACK_WEBHOOK_SECRET` absent from production Render service | Not configured | Render variable-name audit verified; no secret values read |
+| 9 Dec 2026 | Render production API | Service `reevizit-api`; deployment `dep-dcckl749v7es73as7670`; commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea` | LIVE; build succeeded, server started and Render reported service live | Deployment event + startup logs verified |
+| 9 Dec 2026 | Render safe-mode configuration | Deployment `dep-dcckm1u8bjmc73fu5g4g` on same commit | Deploying explicit `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false` while live secrets are unavailable | Variable names verified; final deploy status pending at log update |
+| 9 Dec 2026 | Vercel production website | Deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A`; commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea` | READY; production aliases attached | Vercel deployment record verified |
+| 9 Dec 2026 | Paystack production configuration | `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false`; live key, callback URL and webhook secret remain absent | Safely locked in test mode; live activation blocked | Render variable-name audit verified; no secret values read |
 | 9 Dec 2026 | Live payment activity | 0 live payment rows at catalogue migration verification snapshot | No live charge recorded | Direct Supabase query verified |
 
 ## Production deployment procedure
@@ -30,3 +31,13 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 - The feature Render API preview service is separate. Its last confirmed live deployment is on docs-only commit `1d83e307`; the latest feature branch migration/documentation changes are still being built.
 - Production Render and Vercel are live on `main` commit `438b1082`, which contains documentation-only changes. The catalogue frontend improvements have not been promoted.
 - Live Paystack is blocked because all five required Paystack variables are absent from the production Render service. No live payment was initiated.
+
+## 9 December 2026 — feature release promoted to production
+
+- PR #1 merged to `main` at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`.
+- Post-merge GitHub Actions run `48302830269` completed successfully.
+- Render production API deployment `dep-dcckl749v7es73as7670` is live on the merge commit. Build succeeded; logs confirm `npm run start:api`, API listening on port 10000, and Render reported the service live.
+- Vercel production deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` is READY on the same merge commit and owns the production alias `reevizit.vercel.app`.
+- The new catalogue UI, hidden App & Product Launch Kit filter, responsive receipt CSS and back-button refinements are now in the production release. Manual cross-device visual review is still not evidenced by these deployment records.
+- Direct Supabase queries: 17 TEST payments/events/receipts, 3 TEST journals, zero LIVE payments/events/receipts/journals. All 3 posted TEST journals balance: debits $62,400.00 equal credits $62,400.00; zero unbalanced posted journals.
+- Production Render variables explicitly set to `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false` while live credentials are unavailable. No live payment was initiated.
