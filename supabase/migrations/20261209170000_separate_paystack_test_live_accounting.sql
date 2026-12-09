@@ -1183,3 +1183,13 @@ create trigger reevizit_paystack_verification_payment_match
 before update of payment_id on public.reevizit_paystack_invoice_verifications
 for each row execute function public.reevizit_assert_paystack_verification_payment_environment();
 revoke all on function public.reevizit_assert_paystack_verification_payment_environment() from public,anon,authenticated,service_role;
+
+alter table public.reevizit_accounting_reconciliation_runs
+  add column if not exists environment text not null default 'live';
+alter table public.reevizit_accounting_reconciliation_runs
+  add constraint reevizit_accounting_reconciliation_runs_environment_check
+  check(environment in ('test','live'));
+drop trigger if exists reevizit_environment_immutable on public.reevizit_accounting_reconciliation_runs;
+create trigger reevizit_environment_immutable before update of environment
+on public.reevizit_accounting_reconciliation_runs for each row
+execute function public.reevizit_guard_financial_environment_immutable();
