@@ -345,7 +345,7 @@ export default function AdminFinancePage(){
 
  return <main className={styles.dashboard}><section className={styles.main}>
   <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
-  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p>{paymentEnvironment==="test"?<p role="status" className={styles.notice}>SANDBOX ENVIRONMENT — these records are test transactions and are excluded from live financial statements.</p>:<p role="status" className={styles.notice}>LIVE ENVIRONMENT — showing production financial records.</p>}</div></div>
+  <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p>{paymentEnvironment==="test"?<p role="status" className={styles.environmentNotice}>SANDBOX ENVIRONMENT — these records are test transactions and are excluded from live financial statements.</p>:<p role="status" className={styles.environmentNotice}>LIVE ENVIRONMENT — showing production financial records.</p>}</div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
   <section className={styles.financeCard}>
    <h2>Paystack receipts awaiting owner confirmation</h2>
