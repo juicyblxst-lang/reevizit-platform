@@ -280,11 +280,11 @@ begin
     where n.nspname='public' and p.prokind='f' and pg_get_functiondef(p.oid) ilike '%refund%') then
     raise exception 'A database function still contains refund workflow or policy logic';
   end if;
-  v_reconciliation:=public.reevizit_admin_financial_reconciliation();
+  v_reconciliation:=public.reevizit_admin_financial_reconciliation('test');
   if v_reconciliation->'summary' ? 'refunds' or v_reconciliation->'summary' ? 'pending_refunds' then
     raise exception 'Financial reconciliation still reports refunds';
   end if;
-  v_finance:=public.reevizit_admin_finance_summary(now()-interval '1 day',now()+interval '1 day');
+  v_finance:=public.reevizit_admin_finance_summary(now()-interval '1 day',now()+interval '1 day','test');
   if exists(select 1 from jsonb_array_elements(v_finance->'currencies') c where c ? 'refunded') then
     raise exception 'Finance summary still reports refunds';
   end if;
@@ -299,10 +299,10 @@ begin
   if to_regclass('public.reevizit_paystack_settlement_ingestions') is null then
     raise exception 'Paystack settlement ingestion register is missing';
   end if;
-  if to_regprocedure('public.reevizit_admin_cash_flow_statement(date,date)') is null then
+  if to_regprocedure('public.reevizit_admin_cash_flow_statement(date,date,text)') is null then
     raise exception 'Cash-flow statement function is missing';
   end if;
-  v_cash_flow:=public.reevizit_admin_cash_flow_statement(current_date-30,current_date);
+  v_cash_flow:=public.reevizit_admin_cash_flow_statement(current_date-30,current_date,'test');
   if v_cash_flow->>'basis'<>'posted_journal_cash_accounts'
     or jsonb_typeof(v_cash_flow->'currencies')<>'array'
     or jsonb_typeof(v_cash_flow->'categories')<>'array'
@@ -340,7 +340,7 @@ declare
   v_trigger_function text;
 begin
   select pg_get_functiondef(
-    'public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid)'::regprocedure
+    'public.reevizit_admin_record_paystack_settlement(text,numeric,numeric,timestamptz,text,jsonb,text,uuid,text)'::regprocedure
   ) into v_settlement_function;
   select pg_get_functiondef(
     'public.reevizit_account_for_paystack_settlement()'::regprocedure
@@ -389,10 +389,10 @@ begin
   ) then
     raise exception 'Consultation commitment acceptance evidence columns are missing';
   end if;
-  if to_regprocedure('public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)') is null then
+  if to_regprocedure('public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text,text)') is null then
     raise exception 'Consultation checkout does not require the versioned commitment acceptance';
   end if;
-  if to_regprocedure('public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text)') is not null then
+  if has_function_privilege('service_role','public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)','EXECUTE') then
     raise exception 'Legacy consultation checkout signature remains callable';
   end if;
 end $$;
