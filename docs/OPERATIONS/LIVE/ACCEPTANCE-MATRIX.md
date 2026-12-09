@@ -91,3 +91,25 @@ The production Vercel deployment is READY on the merged code commit. Automated b
 | Favicon browser acceptance | PENDING | Add conventional ICO fallback and cache-busted metadata; verify after production deployment |
 
 The first real LIVE payment proves the core production checkout, signed webhook, payment confirmation, receipt issuance and balanced journal path. It does not yet prove bank payout completion, duplicate webhook replay handling, chargeback/refund lifecycle or cross-device visual acceptance.
+
+
+## First Working Version — Owner Acceptance (9 December 2026)
+
+<badge-placeholder>
+
+| Area | Milestone assessment | Notes |
+|---|---|---|
+| Public customer website | ACCEPTED | Official production URL: https://reevizit.vercel.app |
+| Service/package discovery and selection | ACCEPTED BY OWNER | Customer-facing catalogue and selection journey are the intended live entry point |
+| LIVE Paystack checkout | EVIDENCED | First genuine NGN 500 payment succeeded |
+| Provider verification and signed webhook | PASS | `charge.success`, signature valid and processed |
+| Receipt delivery | PASS | `RCT-2026-000047`; owner confirmed email delivery |
+| Double-entry posting | PASS | One posted journal; NGN 500 debit equals NGN 500 credit |
+| Consultation continuation / WhatsApp handoff | ACCEPTED BY OWNER | Existing client journey continues through WhatsApp after commitment |
+| First working client-facing version | ACCEPTED BY OWNER | This is the baseline release for receiving prospective-client enquiries |
+| Security review and hardening | DEFERRED | Explicit next phase; not represented as completed |
+| Admin and internal operations | DEFERRED | Explicit later phase |
+| Settlement, duplicate replay, retry, refund/chargeback and backup/restore assurance | FOLLOW-UP | Track separately; do not infer completion from first payment |
+| Physical-device mobile QA and favicon visual confirmation | FOLLOW-UP | Responsive source exists; manual device/browser acceptance remains |
+
+The owner has explicitly declared this the first working version. This acceptance records that the client-facing business journey is usable for real prospects; it does not certify the deferred security, administration or financial-control work as complete.
