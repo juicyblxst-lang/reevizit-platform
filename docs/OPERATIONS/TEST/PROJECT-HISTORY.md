@@ -3,7 +3,7 @@
 **Audit date:** 9 December 2026  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Audited ref:** `feature/branding-catalogue`  
-**Audited head at full commit-index capture:** `1d83e30718feb3bd02932f9db5fb7abdd90912ce`  
+**Audited head at full commit-index capture:** `1d83e30718feb3bd02932f9db5fb7abdd90912ce` (the index is refreshed after subsequent operating-record commits).  
 **Git history inspected:** 1043 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:23:14Z UTC. PR #1 contains 821 commits in its comparison range; the branch ancestry also includes its base-branch history.  
 **Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry.
 
@@ -116,7 +116,9 @@ The latest changes in the audited head implement:
 - Payment-confirmation back control aligned with the receipt card.
 - Responsive receipt details and Download receipt / Continue to WhatsApp actions.
 - New TEST/LIVE operating records and this commit-history index.
-- A forward-only catalogue migration for the approved prices and curated-combination totals.
+- A forward-only catalogue migration for the approved prices and curated-combination totals; it was applied to the shared Supabase project as version `20261209122150` and verified with direct SQL.
+- The migration manager assigned ledger version `20261209122150` at execution; the source migration file was renamed to match this version. It was executed after `20261209180000` even though the generated version sorts earlier; retain the explicit execution record rather than replaying history.
+- A Vercel preview build completed READY on feature code commit `ffb8a6a1`; the production frontend remains on the earlier application code.
 
 ## 7. Defects and corrections identifiable in repository history
 
