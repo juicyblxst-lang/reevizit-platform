@@ -8,15 +8,15 @@
 
 The 9 December production-readiness audit recorded:
 
-- Production branch/deployment: `main`; PR #1 was Draft, open and unmerged.
-- Production Render API: still on the older `main` deployment (audit snapshot commit `8613b13a`).
-- Production Vercel website: still on `main`.
-- Production Paystack variables: `PAYSTACK_MODE`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` were absent at the time of that audit.
+- Production branch: `main`, currently at documentation-only commit `438b108217619a3a58c784cc30ca471427d018d7`. PR #1 remains Draft, open and unmerged; the feature application code has not been promoted.
+- Production Render API: service `reevizit-api`, latest confirmed deployment `dep-dcckfprtqb8s73bbc720` is live on `438b108217619a3a58c784cc30ca471427d018d7` (documentation-only changes; application code remains the earlier `8613b13a` baseline).
+- Production Vercel website: deployment `dpl_JA5ewCwQEkruDSVtDxhmaxqp9A8k` is READY on `main` commit `438b108217619a3a58c784cc30ca471427d018d7` (documentation-only changes; feature UI not promoted).
+- Production Render environment currently has none of these Paystack variables: `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL`, `PAYSTACK_WEBHOOK_SECRET`. `CORS_ALLOWED_ORIGINS` exists, but its value was not readable through the safe variable-name audit and must be checked in Render Dashboard.
 - Live payment activity: zero.
 - Live payment/journal records: zero at the inspected snapshot.
-- The feature Render API and its TEST flow are not the production website/API.
+- The feature Render API is separate (`reevizit-api-catalogue-preview`). Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; it is not production.
 
-These details must be refreshed against the provider dashboards and production services before enabling charges. Never assume the historical snapshot is still current.
+The catalogue pricing migration was applied to the shared Supabase project and directly verified. This changed the catalogue data consumed by production and preview; it did not deploy the new frontend. The production UI therefore still needs the feature release to hide App & Product Launch Kit and include the layout corrections. Never assume a database change is the same as a frontend deployment.
 
 ## Production activation record
 
@@ -28,9 +28,10 @@ Record the following before accepting customer payments:
 - [ ] Frontend-to-production-API routing verified.
 - [ ] Production Supabase migration/schema compatibility verified.
 - [ ] Trusted owner administrator sign-in and protected API access verified.
-- [ ] Live Paystack mode and live secret configured in production secret manager (record variable presence/reference only; never values).
-- [ ] Live webhook signing secret configured and modern signature verification confirmed.
-- [ ] Production callback URL verified.
+- [ ] `PAYSTACK_MODE=live` and `PAYSTACK_LIVE_ENABLED=true` set in production Render environment.
+- [ ] Production-only `PAYSTACK_SECRET_KEY` (`sk_live_...`) configured in Render secret manager (record presence/prefix only; never value).
+- [ ] `PAYSTACK_WEBHOOK_SECRET` configured and modern signature verification confirmed.
+- [ ] `PAYSTACK_CALLBACK_URL` set to the exact production HTTPS confirmation URL and its origin is included in `CORS_ALLOWED_ORIGINS`.
 - [ ] Paystack live webhook destination verified.
 - [ ] First controlled, legitimate NGN payment completed with owner present.
 - [ ] Callback, webhook, receipt, exactly-once posting, balanced journal and duplicate-event behavior verified.
@@ -83,3 +84,11 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 - Recorded that production was still on `main`, with no verified live Paystack configuration or live payment activity in the supplied audit.
 - Recorded the release and activation checklist.
 - No production setting, credential, database record or deployment was changed by creating this document.
+
+## 9 December execution update
+
+- Shared Supabase catalogue migration `20261209122150` applied and verified by direct SQL. Service prices and curated package totals now match the owner-approved values.
+- Production Render and Vercel are deployed on `main` commit `438b1082` for documentation-only changes; the feature application code is not yet promoted.
+- Vercel feature preview is READY on code commit `ffb8a6a1`; no production frontend promotion has occurred.
+- Live Paystack remains blocked: production Render variable-name audit found all five required Paystack variables absent. Do not enable `PAYSTACK_MODE=live` until the live secret, webhook signing secret, callback URL, explicit live opt-in and CORS origin are configured together.
+- No live payment was initiated; live payment count remained zero at the catalogue verification snapshot.
