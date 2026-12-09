@@ -347,8 +347,9 @@ begin
   if p_environment not in ('test','live') then raise exception 'Invalid settlement environment' using errcode='22023'; end if;
   perform set_config('reevizit.paystack_environment',p_environment,true);
   v_result:=public.reevizit_admin_record_paystack_settlement(
-    p_environment||':'||p_settlement_reference,p_gross_amount,p_fees_amount,p_settled_at,
-    p_bank_reference,p_payment_allocations,p_notes,p_actor_user_id
+    case when left(p_settlement_reference,length(p_environment)+1)=p_environment||':'
+      then p_settlement_reference else p_environment||':'||p_settlement_reference end,
+    p_gross_amount,p_fees_amount,p_settled_at,p_bank_reference,p_payment_allocations,p_notes,p_actor_user_id
   );
   return v_result;
 end
@@ -683,6 +684,7 @@ begin
 end
 $$;
 
+revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_record_manual_payment(uuid,numeric,text,text,text,timestamptz,text,uuid,text,text) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,numeric,numeric,jsonb,uuid) from public,anon,authenticated,service_role;
