@@ -209,10 +209,10 @@ begin
   ) returning id into v_test_project;
 
   insert into public.reevizit_invoices(
-    invoice_number,project_id,currency,subtotal,discount,total,status
+    invoice_number,project_id,currency,subtotal,discount,status
   ) values (
     'CI-TEST-INV-'||replace(gen_random_uuid()::text,'-',''),
-    v_test_project,'NGN',1000,0,1000,'issued'
+    v_test_project,'NGN',1000,0,'issued'
   ) returning id into v_test_invoice;
 
   perform set_config('reevizit.paystack_environment','live',true);
@@ -225,10 +225,10 @@ begin
   ) returning id into v_live_project;
 
   insert into public.reevizit_invoices(
-    invoice_number,project_id,currency,subtotal,discount,total,status
+    invoice_number,project_id,currency,subtotal,discount,status
   ) values (
     'CI-LIVE-INV-'||replace(gen_random_uuid()::text,'-',''),
-    v_live_project,'NGN',1000,0,1000,'issued'
+    v_live_project,'NGN',1000,0,'issued'
   ) returning id into v_live_invoice;
 
   perform set_config('reevizit.paystack_environment','test',true);
