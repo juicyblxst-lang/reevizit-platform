@@ -51,3 +51,12 @@ On feature head `63507a88b543484eed0730f82843123495d7a40e`:
 ## Release boundary
 
 PR #1 remains Draft and unmerged. Production Render and Vercel have not been deployed with this feature branch. Do not merge, promote or enable live Paystack without explicit owner approval.
+
+
+## Migration-ledger count reconciliation — 9 December 2026
+
+A subsequent full ledger read counted 103 rows total: 99 Reevizit rows and four rows belonging to other applications. The generated 9 December version group contains 59 rows. Nineteen logical migration names occur more than once, representing 23 extra rows beyond one row per repeated name. This is consistent with retries/reapplications recorded under fresh generated versions; it does not establish duplicated journal data. The 35 logical source-controlled migrations remain represented, but the remote migration history is not one-to-one with repository filenames.
+
+The migration ledger has been preserved unchanged. Do not use `supabase db push`, replay source migrations, or run migration-repair commands until a reviewed version-by-version reconciliation maps all generated remote versions to the exact SQL source and records the outcome. Do not delete duplicate ledger rows as an ad hoc cleanup.
+
+A separate detailed incident record is available at `docs/LIVE-ACCOUNTING-MIGRATION-EXECUTION-INCIDENT-2026-12-09.md`.
