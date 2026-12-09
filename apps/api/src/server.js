@@ -461,14 +461,16 @@ async function handlePublicRequest(request, response, url) {
       sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Your selected services could not be validated. Return to the catalogue, refresh your selection, and try again." } });
       return true;
     }
+    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
     const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
         p_name: name, p_email: email, p_phone: phone || null,
         p_service_ids: serviceIds, p_package_ids: packageIds,
-        p_idempotency_key: idempotencyKey,
+        p_idempotency_key: scopedIdempotencyKey,
         p_commitment_terms_accepted: input.commitmentTermsAccepted,
         p_commitment_terms_version: input.commitmentTermsVersion,
+        p_environment: config.paystackMode,
       }), cache: "no-store",
     });
     const checkoutData = await checkout.json().catch(() => ({}));
@@ -594,7 +596,7 @@ async function handlePublicRequest(request, response, url) {
         p_reference: reference, p_transaction_id: transactionId,
         p_amount: amountKobo / 100, p_currency: data.currency,
         p_received_at: data.paid_at ?? data.transaction_date ?? new Date().toISOString(),
-        p_success: success,
+        p_success: success, p_environment: config.paystackMode,
       }), cache: "no-store",
     });
     const processedPayload = await processed.json().catch(() => ({}));
@@ -840,7 +842,7 @@ async function handleAdminRequest(request, response, url) {
 
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/reconciliation") {
     const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_financial_reconciliation`, {
-      method: "POST", headers: supabaseHeaders(), body: "{}", cache: "no-store",
+      method: "POST", headers: supabaseHeaders(), body: JSON.stringify({p_environment:config.paystackMode}), cache: "no-store",
     });
     const payload = await result.json().catch(() => ({}));
     if (!result.ok) {
@@ -1074,7 +1076,7 @@ async function handleAdminRequest(request, response, url) {
     if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"PROJECT_NOT_FOUND",message:"Project not found."}});return;}
     if(request.method==="POST"&&!id){
       const input=await readJson(request);
-      const project=await callAdminRpc("reevizit_admin_create_project_from_quote_audited",{p_quote_id:input.quote_id,p_title:input.title,p_target_date:input.target_date??null,p_actor_user_id:user.id});
+      const project=await callAdminRpc("reevizit_admin_create_project_from_quote_audited",{p_quote_id:input.quote_id,p_title:input.title,p_target_date:input.target_date??null,p_actor_user_id:user.id,p_environment:config.paystackMode});
       sendJson(response,201,{project});return;
     }
     if(request.method==="GET"&&id&&!action){
@@ -1228,7 +1230,7 @@ async function handleAdminRequest(request, response, url) {
       databaseGet("reevizit_trial_balance?select=*&order=currency.asc,account_code.asc"),
       databaseGet("reevizit_profit_and_loss?select=*&order=currency.asc"),
       databaseGet("reevizit_journal_entries?select=id,entry_number,source_type,source_id,source_event,description,currency,status,effective_at,posted_at,reversal_of&order=effective_at.desc&limit=100"),
-      callAdminRpc("reevizit_admin_accounting_reconciliation",{}),
+      callAdminRpc("reevizit_admin_accounting_reconciliation",{p_environment:config.paystackMode}),
     ]);
     sendJson(response,200,{trial_balance:trialBalance.data,profit_and_loss:profitAndLoss.data,journals:journals.data,integrity});
     return;
@@ -1243,8 +1245,8 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response,422,{error:{code:"INVALID_REPORT_DATE",message:"Choose a valid reporting date."}});return;
     }
     const [balanceSheet,receivablesAging]=await Promise.all([
-      callAdminRpc("reevizit_admin_balance_sheet",{p_as_of:asOf}),
-      callAdminRpc("reevizit_admin_accounts_receivable_aging",{p_as_of:asOf}),
+      callAdminRpc("reevizit_admin_balance_sheet",{p_as_of:asOf,p_environment:config.paystackMode}),
+      callAdminRpc("reevizit_admin_accounts_receivable_aging",{p_as_of:asOf,p_environment:config.paystackMode}),
     ]);
     sendJson(response,200,{balance_sheet:balanceSheet,receivables_aging:receivablesAging});return;
   }
@@ -1261,7 +1263,7 @@ async function handleAdminRequest(request, response, url) {
     const result=await callAdminRpc("reevizit_admin_record_manual_payment",{
       p_invoice_id:input.invoice_id,p_amount:Number(input.amount),p_currency:input.currency,p_method:input.method,
       p_reference:input.reference??null,p_received_at:new Date(input.received_at).toISOString(),
-      p_notes:input.notes??null,p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
+      p_notes:input.notes??null,p_actor_user_id:user.id,p_environment:config.paystackMode,p_idempotency_key:idempotencyKey,
     });
     sendJson(response,result.reused?200:201,result);return;
   }
@@ -1342,10 +1344,10 @@ async function handleAdminRequest(request, response, url) {
     }
 
     const [eligiblePayments,existingSettlements,existingAllocations,existingIngestions]=await Promise.all([
-      loadAllRows("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review)&order=received_at.asc",20000,"Paystack payment"),
-      loadAllRows("reevizit_paystack_settlements?select=id,settlement_reference&order=settled_at.asc",10000,"settlement"),
+      loadAllRows("reevizit_payments?select=id,provider_reference,provider_transaction_id,amount_received,currency,status&provider=eq.paystack&currency=eq.NGN&status=in.(confirmed,exception_review)&environment=eq."+config.paystackMode+"&order=received_at.asc",20000,"Paystack payment"),
+      loadAllRows("reevizit_paystack_settlements?select=id,settlement_reference&environment=eq."+config.paystackMode+"&order=settled_at.asc",10000,"settlement"),
       loadAllRows("reevizit_paystack_settlement_payments?select=payment_id&order=payment_id.asc",20000,"settlement allocation"),
-      loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&order=imported_at.asc",10000,"settlement ingestion"),
+      loadAllRows("reevizit_paystack_settlement_ingestions?select=provider_settlement_id,status,settlement_id&environment=eq."+config.paystackMode+"&order=imported_at.asc",10000,"settlement ingestion"),
     ]);
     const {settlementReferences,allocatedPaymentIds,ingestionByProviderId}=buildSettlementIndexes({
       settlements:existingSettlements,allocations:existingAllocations,ingestions:existingIngestions,
@@ -1410,7 +1412,7 @@ async function handleAdminRequest(request, response, url) {
               p_settlement_reference:settlementReference,p_gross_amount:ingestion.gross_amount,
               p_fees_amount:ingestion.fees_amount,p_settled_at:new Date(ingestion.settled_at).toISOString(),
               p_bank_reference:null,p_payment_allocations:allocations,
-              p_notes:"Imported from Paystack settlement API id "+providerId,p_actor_user_id:user.id,
+              p_notes:"Imported from Paystack settlement API id "+providerId,p_actor_user_id:user.id,p_environment:config.paystackMode,
             });
             ingestion.settlement_id=created.id??created.settlement?.id??created.settlement?.settlement?.id??null;
             if(!ingestion.settlement_id){
@@ -1426,7 +1428,8 @@ async function handleAdminRequest(request, response, url) {
             ingestion.review_reason=error instanceof Error?error.message:"Settlement recording failed.";
           }
         }
-        await databaseUpsert("reevizit_paystack_settlement_ingestions","provider_settlement_id",ingestion);
+        ingestion.environment=config.paystackMode;
+        await databaseUpsert("reevizit_paystack_settlement_ingestions","environment,provider_settlement_id",ingestion);
         results.push({
           provider_settlement_id:providerId,settlement_reference:settlementReference,
           status:ingestion.status,transaction_count:ingestion.transaction_count,
@@ -1440,8 +1443,8 @@ async function handleAdminRequest(request, response, url) {
           fees_minor:tx.fees==null?null:(Number.isSafeInteger(Number(tx.fees))?Number(tx.fees):null),
           currency:String(tx.currency??""),status:String(tx.status??""),paid_at:tx.paid_at??tx.paidAt??null,
         }));
-        await databaseUpsert("reevizit_paystack_settlement_ingestions","provider_settlement_id",{
-          provider_settlement_id:providerId,settlement_reference:settlementReference,
+        await databaseUpsert("reevizit_paystack_settlement_ingestions","environment,provider_settlement_id",{
+          provider_settlement_id:providerId,settlement_reference:settlementReference,environment:config.paystackMode,
           provider_status:String(providerSettlement.status??"unknown"),
           currency:String(providerSettlement.currency??"NGN"),
           settled_at:providerSettlement.settlement_date??providerSettlement.updatedAt??providerSettlement.createdAt??null,
@@ -1486,7 +1489,7 @@ async function handleAdminRequest(request, response, url) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)){
       sendJson(response,422,{error:{code:"INVALID_CASH_FLOW_RANGE",message:"Choose valid start and end dates."}});return;
     }
-    const report=await callAdminRpc("reevizit_admin_cash_flow_statement",{p_from:from,p_to:to});
+    const report=await callAdminRpc("reevizit_admin_cash_flow_statement",{p_from:from,p_to:to,p_environment:config.paystackMode});
     sendJson(response,200,{report});return;
   }
   if(request.method==="GET"&&url.pathname==="/api/v1/admin/finance/bank-statements"){
@@ -1540,7 +1543,7 @@ async function handleAdminRequest(request, response, url) {
       p_settlement_reference:input.settlement_reference,p_gross_amount:Number(input.gross_amount),
       p_fees_amount:Number(input.fees_amount),p_settled_at:new Date(input.settled_at).toISOString(),
       p_bank_reference:input.bank_reference??null,p_payment_allocations:input.payment_allocations,
-      p_notes:input.notes??null,p_actor_user_id:user.id,
+      p_notes:input.notes??null,p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,201,{settlement:result});return;
   }
@@ -1552,7 +1555,7 @@ async function handleAdminRequest(request, response, url) {
     if (!Number.isFinite(fromDate.getTime()) || !Number.isFinite(toDate.getTime()) || fromDate >= toDate) {
       sendJson(response, 422, { error: { code: "INVALID_DATE_RANGE", message: "Choose a valid date range." } }); return;
     }
-    const summary = await callAdminRpc("reevizit_admin_finance_summary", { p_from: fromDate.toISOString(), p_to: toDate.toISOString() });
+    const summary = await callAdminRpc("reevizit_admin_finance_summary", { p_from: fromDate.toISOString(), p_to: toDate.toISOString(), p_environment: config.paystackMode });
     sendJson(response, 200, { summary }); return;
   }
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/expenses") {
@@ -1658,8 +1661,10 @@ async function handleAdminRequest(request, response, url) {
     if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
       sendJson(response,422,{error:{code:"INVALID_TOPUP_ATTEMPT",message:"Provide a valid idempotency key."}});return;
     }
+    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
     const created=await callAdminRpc("reevizit_admin_create_paystack_consultation_topup",{
-      p_consultation_id:consultationTopupMatch[1],p_idempotency_key:idempotencyKey,p_actor_user_id:user.id,
+      p_consultation_id:consultationTopupMatch[1],p_idempotency_key:scopedIdempotencyKey,p_actor_user_id:user.id,
+      p_environment:config.paystackMode,
     });
     if(created.reused&&created.attempt.checkout_url){
       sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
@@ -1702,8 +1707,10 @@ async function handleAdminRequest(request, response, url) {
     if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 || typeof idempotencyKey !== "string") {
       sendJson(response, 422, { error: { code: "INVALID_PAYMENT_ATTEMPT", message: "Provide a valid payment amount and idempotency key." } }); return;
     }
+    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
     const created = await callAdminRpc("reevizit_admin_create_paystack_attempt", {
-      p_invoice_id: paymentAttemptMatch[1], p_amount: amount, p_idempotency_key: idempotencyKey, p_actor_user_id: user.id,
+      p_invoice_id: paymentAttemptMatch[1], p_amount: amount, p_idempotency_key: scopedIdempotencyKey,
+      p_actor_user_id: user.id, p_environment: config.paystackMode,
     });
     if (created.reused && created.attempt.checkout_url) {
       sendJson(response, 200, { attempt: created.attempt, checkout_url: created.attempt.checkout_url, reused: true }); return;
@@ -2015,7 +2022,7 @@ const server = createServer(async (request, response) => {
           p_reference: reference, p_transaction_id: transactionId,
           p_amount: parsedEvent.amount, p_currency: parsedEvent.currency,
           p_received_at: parsedEvent.receivedAt ?? new Date().toISOString(),
-          p_success: parsedEvent.success,
+          p_success: parsedEvent.success, p_environment: config.paystackMode,
         }), cache: "no-store",
       });
       if (!result.ok) {
