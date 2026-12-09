@@ -21,7 +21,7 @@ For every production promotion, append:
 - Smoke-test and first-payment evidence.
 - Rollback target and recovery outcome.
 
-A successful TEST deployment or CI run must never be entered as a LIVE deployment. The catalogue migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` was applied to the shared Supabase project as migration version `20261209122150`. This is a shared catalogue-data change, not a feature application deployment. The new frontend remains on the feature preview.
+A successful TEST deployment or CI run must never be entered as a LIVE deployment. Catalogue migrations `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` and `20261209123051_correct_fixed_logo_price_notes.sql` were applied to the shared Supabase project as versions `20261209122150` and `20261209123051`. This is a shared catalogue-data change, not a feature application deployment. The new frontend remains on the feature preview.
 
 ## 9 December 2026 — catalogue data update and feature preview
 
