@@ -6,8 +6,8 @@ This file mirrors [the catalogue specification](../TEST/CATALOGUE.md), but recor
 
 | Service | Production value | Verification |
 |---|---:|---|
-| Logo Design | USD 99.00 | Shared Supabase row directly verified; production UI deployment pending |
-| Logo & Visual Identity | USD 250.00 | Shared Supabase row directly verified; production UI deployment pending |
+| Logo Design | USD 99.00 fixed | Shared Supabase row and fixed-price note directly verified; production UI deployment pending |
+| Logo & Visual Identity | USD 250.00 fixed | Shared Supabase row and fixed-price note directly verified; production UI deployment pending |
 | Website Design & Development | USD 1,499.00–2,000.00 | Shared Supabase row directly verified; production UI deployment pending |
 | E-commerce Store Design | USD 999.00 | Shared Supabase row directly verified; production UI deployment pending |
 
@@ -19,7 +19,7 @@ This file mirrors [the catalogue specification](../TEST/CATALOGUE.md), but recor
 | Full Web Launch Kit | USD 2,024.10–2,475 | Shared Supabase row directly verified; production UI deployment pending |
 | App & Product Launch Kit | Hidden from public UI | Database row remains published; hidden only in feature frontend, production frontend pending |
 
-Migration `20261209122150` was applied to the shared Supabase project and the above values were confirmed by direct SQL. Catalogue rows are not separately TEST/LIVE tagged, so this database change is visible to both production and preview API reads. The production website has not yet been updated with the feature frontend; the App & Product Launch Kit may still appear until that frontend is promoted.
+Migrations `20261209122150` and `20261209123051` were applied to the shared Supabase project and the above values and fixed-logo notes were confirmed by direct SQL. Catalogue rows are not separately TEST/LIVE tagged, so this database change is visible to both production and preview API reads. The production website has not yet been updated with the feature frontend; the App & Product Launch Kit may still appear until that frontend is promoted.
 
 ## UI acceptance
 
@@ -37,4 +37,4 @@ Planned only; no production implementation until separately approved. Preserve t
 
 ## Execution evidence — 9 December 2026
 
-Direct SQL after migration version `20261209122150` returned the approved service and curated-package values. Vercel preview build `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; production remains on `main` commit `438b1082` with the earlier frontend code. The new UI has not yet been promoted to production.
+Direct SQL after migration versions `20261209122150` and `20261209123051` returned the approved service prices, fixed logo price notes and curated-package values. Vercel preview build `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on feature commit `ffb8a6a1`; production remains on `main` commit `438b1082` with the earlier frontend code. The new UI has not yet been promoted to production.
