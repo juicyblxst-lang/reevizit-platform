@@ -44,8 +44,12 @@ function formatPrice(price: PublicService["indicativePrice"], exchangeRate: Exch
   };
   const min = convert(price.min);
   const max = convert(price.max);
-  if (min === null || max === null) return new Intl.NumberFormat(price.currency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: price.currency, maximumFractionDigits: 0 }).format(price.min) + " (rate unavailable)";
+  if (min === null || max === null) {
+    const prefix = price.note?.startsWith("Starting from") ? "Starting from " : "";
+    return prefix + new Intl.NumberFormat(price.currency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: price.currency, maximumFractionDigits: 0 }).format(price.min) + " (rate unavailable)";
+  }
   const format = (value: number) => new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(value);
+  if (price.note?.startsWith("Starting from")) return "Starting from " + format(min);
   return min === max ? format(min) : format(min) + " – " + format(max);
 }
 
