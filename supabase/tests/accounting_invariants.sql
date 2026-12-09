@@ -277,7 +277,7 @@ begin
     raise exception 'Refund-specific statement matching column remains';
   end if;
   if exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where n.nspname='public' and pg_get_functiondef(p.oid) ilike '%refund%') then
+    where n.nspname='public' and p.prokind='f' and pg_get_functiondef(p.oid) ilike '%refund%') then
     raise exception 'A database function still contains refund workflow or policy logic';
   end if;
   v_reconciliation:=public.reevizit_admin_financial_reconciliation();
