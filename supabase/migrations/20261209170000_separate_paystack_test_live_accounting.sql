@@ -819,7 +819,7 @@ begin
     'where e.environment=p_environment and e.created_at>=c.ledger_enabled_at');
   execute v_definition;
 end
-$;
+$$;
 
 revoke all on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated,service_role;
