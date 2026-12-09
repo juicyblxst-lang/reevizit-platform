@@ -9,7 +9,7 @@
 - Duplicate, late, partial, overpaid, underpaid, wrong-currency and unmatched receipts remain visible and are not silently allocated.
 - Held client funds remain liabilities until explicitly allocated or otherwise resolved under approved policy.
 - Corrections use compensating entries; posted ledger records are immutable.
-- Owner manually handles refunds, external payment capture, follow-up and payout operations.
+- Reevizit does not process or record refunds. Any exceptional refund is handled manually outside the website and outside Reevizit. The owner handles external payment capture, follow-up and payout operations.
 
 ## Implemented in feature branch
 - [x] Double-entry chart of accounts and currency-specific account namespaces.
@@ -19,11 +19,8 @@
 - [x] Consultation credit allocation, underpayment top-ups, non-refundable commitment controls and explicit forfeiture accounting.
 - [x] Versioned consultation commitment acceptance is required by the API and checkout RPC; accepted terms version and timestamp are persisted on the payment attempt.
 - [x] Manual invoice payment capture with idempotency.
-- [x] Manual/offline invoice refund capture with amount limits, actor/reason/reference audit and balanced posting.
-- [x] Consultation commitment refunds blocked through supported refund paths.
 - [x] Paystack payment initialization and HMAC-SHA512 webhook signature verification.
 - [x] Duplicate webhook idempotency, distinct duplicate transaction handling and late/expired payment exceptions.
-- [x] Paystack refund event handling and refund ledger adjustments.
 - [x] CSV bank statement import with duplicate protection, exact auto-match, manual matching and audited ignore.
 - [x] Paystack settlement ingestion, matching and review register.
 - [x] Balanced settlement journal posting: net to bank, fee to processing expense and gross out of Paystack clearing.
