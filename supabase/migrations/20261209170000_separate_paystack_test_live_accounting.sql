@@ -1161,3 +1161,7 @@ drop trigger if exists reevizit_environment_immutable on public.reevizit_paystac
 create trigger reevizit_environment_immutable before update of environment
 on public.reevizit_paystack_invoice_verifications for each row
 execute function public.reevizit_guard_financial_environment_immutable();
+
+alter table public.reevizit_paystack_invoice_verifications
+  add constraint reevizit_paystack_invoice_verifications_environment_check
+  check(environment in ('test','live'));
