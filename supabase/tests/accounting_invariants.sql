@@ -259,7 +259,7 @@ $$;
 
 
 -- Refund functionality and its schema are absent from Reevizit.
-do $
+do $$
 declare
   v_reconciliation jsonb;
   v_finance jsonb;
@@ -289,7 +289,7 @@ begin
     raise exception 'Finance summary still reports refunds';
   end if;
 end
-$;
+$$;
 
 -- Provider settlement ingestion and journal-derived cash-flow reporting are installed.
 do $$
