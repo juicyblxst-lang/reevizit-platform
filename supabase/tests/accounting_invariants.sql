@@ -258,7 +258,7 @@ end
 $$;
 
 
--- Refund functionality is deliberately absent; only the disabled empty tombstone remains.
+-- Refund functionality and its schema are absent from Reevizit.
 do $$
 begin
   if to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is not null
