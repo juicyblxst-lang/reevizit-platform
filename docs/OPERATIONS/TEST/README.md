@@ -67,13 +67,13 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 ## CI and deployment evidence
 
-GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. The current migration-filename alignment commit is undergoing a fresh CI run.
+GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. The current CI runs `48302562687` and `48302562722` are validating the fixed-logo-note migration and final documentation updates.
 
 ## Outstanding TEST acceptance
 
 - Real Paystack automatic retry after a deliberately induced HTTP failure: not verified.
 - Actual Paystack sandbox settlement ingestion and matching: not verified in the handoff; admin sync intentionally deferred.
-- Vercel preview build: READY at deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm`, commit `ffb8a6a1b6e356980a66d31a0bdf62ddadedcd30`. The code changes are included; subsequent commits are documentation/migration filename alignment. Preview is SSO-protected, so automated visual acceptance has not been recorded.
+- Vercel preview build: READY at deployment `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA`, commit `eebd2bcad1bd293cf212b0d4dcc6ca90e2ed0ef5`. The build completed successfully; the only remaining Next.js warning is that the lockfile lacks optional SWC platform dependencies. Autoprefixer `align-items:end` warnings were corrected to `flex-end`. Preview SSO protection is enabled, so manual visual acceptance still requires the owner to open the preview.
 - Physically isolated staging database: not established; current TEST financial records share the Supabase project but are environment-tagged.
 - Physically isolated catalogue TEST data: not established; catalogue rows are shared with production.
 - Manual visual acceptance of the Vercel preview across desktop/tablet/mobile: outstanding.
@@ -95,7 +95,7 @@ GitHub Actions run 48300633480 passed both jobs on the feature source containing
 - CI run 48300022067 passed. The migration has been exercised in isolated PostgreSQL CI but has not been applied to the shared Supabase project.
 
 ### 2026-12-09 — catalogue data applied to shared Supabase
-- Applied migration versions `20261209122150` and `20261209123051`; direct SQL verified all four service prices, the fixed-price notes for the two logo services, and both curated package totals.
+- Applied migration versions `20261209122150` and `20261209123051`; direct SQL verified all four service prices, fixed-price notes for the two logo services, starting-price notes for Website and E-commerce, and both curated package totals.
 - Observed zero live payment rows at the same verification snapshot; this did not create a live payment.
 - Recorded that catalogue rows are shared, not separately TEST/LIVE isolated.
 - Built a Vercel preview for the updated frontend; visual acceptance remains outstanding.
