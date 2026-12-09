@@ -1361,7 +1361,7 @@ async function handleAdminRequest(request, response, url) {
     for(const providerSettlement of settlementRows){
       const providerId=String(providerSettlement.id??"");
       if(!/^\d{1,30}$/.test(providerId))continue;
-      const settlementReference="PAYSTACK-"+providerId;
+      const settlementReference=config.paystackMode+":PAYSTACK-"+providerId;
       const previous=ingestionByProviderId.get(providerId);
       if(previous?.status==="recorded"||settlementReferences.has(settlementReference)){
         results.push({provider_settlement_id:providerId,status:"already_recorded"});continue;
@@ -1421,7 +1421,7 @@ async function handleAdminRequest(request, response, url) {
             });
             ingestion.settlement_id=created.id??created.settlement?.id??created.settlement?.settlement?.id??null;
             if(!ingestion.settlement_id){
-              const stored=await databaseGet("reevizit_paystack_settlements?select=id&settlement_reference=eq."+encodeURIComponent(settlementReference)+"&limit=1");
+              const stored=await databaseGet("reevizit_paystack_settlements?select=id&environment=eq."+config.paystackMode+"&settlement_reference=eq."+encodeURIComponent(settlementReference)+"&limit=1");
               ingestion.settlement_id=stored.data[0]?.id??null;
             }
             if(!ingestion.settlement_id)throw new Error("Settlement journal was created but its record could not be resolved.");
