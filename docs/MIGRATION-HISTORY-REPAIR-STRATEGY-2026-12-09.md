@@ -146,7 +146,7 @@ Use the official Supabase CLI semantics for `supabase migration repair <version.
 
 To avoid rerunning any source SQL, the equivalent database operation is an additive insert of the missing source version strings into `supabase_migrations.schema_migrations(version)`, guarded by `ON CONFLICT (version) DO NOTHING`. Existing generated versions, their statements, names and timestamps remain untouched. This is a metadata-only alignment; it does not run DDL or alter business data.
 
-Before executing, remove the single pending migration that contradicts the owner decision: `20261206001300_restore_existing_refund_policy_for_commitments.sql`. Git history preserves the file's prior existence; the current branch must not advertise it as a migration to apply.
+Completed before alignment: removed the single pending migration that contradicted the owner decision, `20261206001300_restore_existing_refund_policy_for_commitments.sql`. Git history preserves the file's prior existence; the current branch no longer advertises it as a migration to apply.
 
 After the additive alignment:
 
@@ -154,7 +154,7 @@ After the additive alignment:
 2. Verify all pre-existing generated remote versions remain present and unchanged.
 3. Verify no duplicate version primary keys and no source migration is pending.
 4. Verify 54 source-version records were added (57 initial files minus the one obsolete file, minus the two already-exact versions).
-5. Verify Reevizit financial row counts remain unchanged: 14 payments, 14 payment events, 14 receipts, 0 journal entries/lines, 0 settlements.
+5. Recheck Reevizit financial invariants. The later live snapshot is 16 payments, 16 payment events, 16 receipts, 2 balanced journal entries / 4 lines, 0 refunds, 0 settlements and 0 payment exceptions; two additional confirmed Paystack test payments arrived after the earlier 14/14/14 snapshot.
 6. Run the Supabase project health/issues checks and the feature-branch CI database job.
 
 ## Release boundary
@@ -163,9 +163,24 @@ PR #1 remains Draft and unmerged. No production deployment, Paystack live creden
 
 ## Outcome tracking
 
-- [ ] Remove obsolete refund-policy migration from current feature branch.
-- [ ] Additive source-version alignment applied to live ledger.
-- [ ] Live ledger re-read confirms all retained source versions aligned.
-- [ ] Reevizit data invariants rechecked.
-- [ ] Feature CI rerun and green.
-- [ ] PR #1 kept Draft/unmerged.
+- [x] Remove obsolete refund-policy migration from current feature branch.
+- [x] Additive source-version alignment applied to live ledger.
+- [x] Live ledger re-read confirms all retained source versions aligned.
+- [x] Reevizit data invariants rechecked.
+- [x] Feature CI rerun and green.
+- [x] PR #1 kept Draft/unmerged.
+
+## Execution result — 9 December 2026
+
+- Removed the obsolete refund-policy migration from the feature branch. Removal commit: `5d1bc195d3a97722e2d699d6f1d507b55b6a7e4`.
+- Added **54** missing source-version records to the live migration ledger. This was metadata-only; no migration SQL was replayed.
+- Re-read confirms **56/56** retained feature source versions are present. The ledger contains **158 rows**: the original **104** rows remain, plus 54 source-version alignment rows. No old row was deleted or rewritten.
+- The six historical source-name gaps were handled by live-effect/supersession review; no missing historical files were reconstructed. The old checkout RPC is dropped by the newer terms-acceptance migration; current refund behavior follows the final non-refundable owner rule.
+- Current live finance snapshot: 54 accounts (18 NGN, 18 USD, 18 USDT); 16 payments, 16 payment events, 16 receipts; 2 journal entries / 4 journal lines; 0 unbalanced entries; 0 refunds; 0 settlements; 0 payment exceptions. The two additional payments are confirmed Paystack test transactions received on 9 December; each has one balanced two-line journal entry.
+- GitHub Actions on feature head `5d1bc195d3a97722e2d699d6f1d507b55b6a7e4` passed: Reevizit checks run **#884** (database and validate jobs) and CI run **#514**.
+- PR #1 remains Draft and unmerged. Production and Paystack live settings were not changed.
+- Supabase lint still reports a duplicate pair of equivalent indexes on `reevizit_refunds.idempotency_key`, plus shared-project warnings (including the public `handle_new_user()` function and auth RLS init-plan notices). These are separate schema/security/performance cleanup items, not migration-history blockers; no shared-app objects were changed during this repair.
+
+## Forward operating rule
+
+Use the Supabase CLI migration workflow for future changes. Never apply a repository migration through a runner that generates a different version and then repeatedly retry it. After any intentional out-of-band application, reconcile the exact source version once using the documented additive `migration repair --status applied` semantics. Do not reconstruct old history, delete generated ledger rows, or reset the shared project.
