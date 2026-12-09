@@ -2,10 +2,10 @@
 
 **Audit date:** 9 December 2026  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
-**Audited ref:** `feature/branding-catalogue`  
-**Audited head at full commit-index capture:** `1d83e30718feb3bd02932f9db5fb7abdd90912ce` (the index is refreshed after subsequent operating-record commits).  
-**Git history inspected:** 1043 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:23:14Z UTC. PR #1 contains 821 commits in its comparison range; the branch ancestry also includes its base-branch history.  
-**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry.
+**Audited ref:** `main` + `feature/branding-catalogue` (reconciled)  
+**Audited head at full commit-index capture:** `d74a983bc2dd5f214155596c75d239f4b4f7b2df` (later commits are documentation-only and are not included in this snapshot).  
+**Git history inspected:** 1092 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:35:27Z UTC. PR #1 currently contains 856 commits in its comparison range; the branch ancestry also includes its base-branch history.  
+**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry. The [bug-fix register](./BUG-FIX-REGISTER.md) indexes 265 corrective/hardening commit subjects.
 
 This file is a chronological audit of the repository history, not a claim that every runtime behavior has been re-executed. For test outcomes and runtime evidence, use [TEST/README.md](./README.md) and the linked acceptance reports. The source-of-truth commit list is the CSV index.
 
@@ -104,7 +104,7 @@ The handoff reports 17 test payments, 17 events, 17 receipts, 3 test journal ent
 
 ### Migration-history discrepancy retained
 
-A later audit snapshot recorded 163 live migration ledger entries and 20 repeated logical-name groups, while the earlier repair document still stated 158 entries. The older report is stale relative to that later observation. The correct practice is to refresh the inventory and retain provenance, not delete rows or make the count look tidy. See the migration repair strategy and current release audit.
+The latest direct migration inventory after the catalogue migrations records 165 rows total (161 Reevizit and four other-app rows), 19 named repeated logical names (23 extra rows), and 59 unnamed version records. Earlier counts of 103/163 are historical snapshots. Preserve provenance; do not delete rows or make the count look tidy. See the migration repair strategy and current release audit.
 
 ## 6. 9 December — owner-requested catalogue/UI changes in this commit
 
@@ -116,8 +116,8 @@ The latest changes in the audited head implement:
 - Payment-confirmation back control aligned with the receipt card.
 - Responsive receipt details and Download receipt / Continue to WhatsApp actions.
 - New TEST/LIVE operating records and this commit-history index.
-- A forward-only catalogue migration for the approved prices and curated-combination totals; it was applied to the shared Supabase project as version `20261209122150` and verified with direct SQL.
-- The migration manager assigned ledger version `20261209122150` at execution; the source migration file was renamed to match this version. It was executed after `20261209180000` even though the generated version sorts earlier; retain the explicit execution record rather than replaying history.
+- Forward-only catalogue migrations for the approved prices and curated-combination totals were applied to the shared Supabase project as versions `20261209122150` and `20261209123051` and verified with direct SQL.
+- The migration manager assigned ledger version `20261209122150` at execution; the source migration file was renamed to match this version. It was executed after `20261209180000` even though the generated version sorts earlier. The corrective note migration is recorded as `20261209123051`. Retain the explicit execution record rather than replaying history.
 - A Vercel preview build completed READY on feature code commit `ffb8a6a1`; the production frontend remains on the earlier application code.
 
 ## 7. Defects and corrections identifiable in repository history
@@ -151,7 +151,7 @@ At the audited head:
 - PR #1: Draft, open, unmerged, targeting `main`.
 - The catalogue/UI changes and new documentation are feature-branch changes only.
 - No production merge, production deployment, live credential update or live charge was performed by this work.
-- The catalogue migration is source-controlled and must be applied through the approved release migration path; adding the file to Git does not update TEST or LIVE database rows automatically.
+- The catalogue migrations are source-controlled and have been applied to the shared Supabase project. Catalogue rows are shared by TEST and LIVE reads; they are not separately environment-tagged.
 - CI was queued after the latest feature commit at the time of this record; the final result must be appended when GitHub reports completion.
 
 ## 9. Evidence hierarchy
@@ -172,10 +172,22 @@ Never silently overwrite an older snapshot. Add a newer dated observation and ex
 
 - Updated service price display to support explicit “Starting from” labels on the catalogue and service-detail pages.
 - Hid App & Product Launch Kit from public package cards without deleting its underlying record.
-- Added migration `20261209190000_update_catalogue_pricing_and_curated_combinations.sql` for Logo Design $99, Logo & Visual Identity $250, Website Design & Development from $1,499 (existing $2,000 upper estimate retained), and E-commerce Store Design from $999.
+- Added migration `20261209122150_update_catalogue_pricing_and_curated_combinations.sql` and corrective migration `20261209123051_correct_fixed_logo_price_notes.sql` for Logo Design fixed at $99, Logo & Visual Identity fixed at $250, Website Design & Development from $1,499 (existing $2,000 upper estimate retained), and E-commerce Store Design from $999.
 - Recalculated E-commerce Launch Kit to $1,574.10 and Full Web Launch Kit to $2,024.10–$2,475 using the existing 10% package discount.
 - Improved service-page back-control spacing, aligned the payment-confirmation back control with the receipt card, and made receipt details/actions adapt to narrow screens.
 - Confirmed `apps/web/public/favicon.svg` and `apps/web/src/app/icon.svg` both contain the orange Reevizit mark; root metadata already references the favicon. No duplicate favicon change was necessary.
-- GitHub Actions run 48300022067 completed successfully: API syntax, API tests, web production build, public-build secret scan, isolated PostgreSQL 17 migration application, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limiting and Paystack owner-confirmation lifecycle all passed.
-- The new catalogue migration was exercised by isolated PostgreSQL CI. It has not been applied to the shared Supabase project or production.
-- PR #1 remains Draft and unmerged. No production deployment or live payment was performed.
+- GitHub Actions runs 48300633480, 48300965365 and 48301883417 completed successfully. Latest validation for the fixed-price-note correction is in progress.
+- Shared Supabase catalogue migrations `20261209122150` and `20261209123051` were applied and direct SQL verified the fixed logo prices, starting-price offers and curated-package totals.
+- Vercel preview build `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` completed READY on code commit `eebd2bc`; production UI promotion remains pending.
+- PR #1 was merged at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`; production API and website deployments exist. Live Paystack configuration has since been owner-confirmed, but no live transaction has yet been completed.
+
+
+## Reconciled release checkpoint — 9 December 2026
+
+- The 18 feature-only commits and 8 main-only commits are preserved in a two-parent merge; neither branch was force-reset and no commit history was discarded.
+- Main's production callback correction is retained: public consultation checkout, admin consultation top-up and admin invoice payment all pass the configured Paystack callback URL.
+- `vercel.json` retains `git.deploymentEnabled: false`; Git pushes must not trigger Vercel builds. One manual production deployment is reserved for the completed release.
+- Receipt actions are now wired to the existing `payment-confirmation-actions` CSS class. The existing responsive grid rules apply below the receipt; service-page back spacing, payment-success back alignment and orange favicon metadata are retained.
+- The published `Production Payment Verification` service is in the shared catalogue: `production-payment-verification`, Technology / Payment Verification, USD 3.60. At the current USD/NGN rate of 1,389.4583, its 10% commitment is ₦500.205 and the existing checkout rounding rule produces **₦500**. The checkout RPC independently validates that the service is published and calculates the amount server-side.
+- Catalogue records are shared by TEST and LIVE; the service appears in both catalogue reads. Payment and accounting records remain environment-scoped.
+- Database snapshot: TEST has 17 payments, 17 events, 17 receipts and 3 posted journals; LIVE has zero payment, event, receipt and journal rows. No live charge has been initiated by this work.

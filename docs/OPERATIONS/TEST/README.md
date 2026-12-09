@@ -3,10 +3,10 @@
 **Role:** Verified engineering reference and reproduction environment.  
 **Snapshot date:** 9 December 2026.  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
-**Branch:** `feature/branding-catalogue`  
-**Latest application changes:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue pricing); subsequent commits are operating-record updates and migration filename alignment.  
-**PR:** #1, Draft, open, unmerged. No feature application code has been promoted to `main`.  
-**Feature API:** Render preview service.  
+**Canonical branch:** `main` (the feature branch is reconciled to the same release history).  
+**Latest application changes:** catalogue pricing commit `7424d2731f1c11bd970b4a46290c7904dfff4154`, CSS compatibility fixes `5b7981664bb375012eec3b8e51ac424fb696d976` / `eebd2bcad1bd293cf212b0d4dcc6ca90e2ed0ef5`, and catalogue note correction migration `20261209123051`.  
+**PR:** #1 merged to `main` at `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. The `main` and `feature/branding-catalogue` refs are reconciled through the two-parent merge recorded in the commit index.  
+**TEST API:** Render preview service remains separate from the production API.  
 **Database:** Shared Supabase project with explicit `test` / `live` financial environment tagging; this is not a physically isolated staging database.
 
 ## Verified payment evidence
@@ -51,7 +51,7 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 - The forward-only migration-history alignment was recorded as completed: 54 source-version alignment entries added, 104 original ledger entries preserved, 0 existing entries deleted, and 56/56 retained source versions aligned at that point.
 - Environment-separation migrations `20261209170000` and `20261209180000` were reported applied and verified.
 - Catalogue pricing migration was applied to the shared Supabase project through the Supabase migration manager as version `20261209122150` (`update_catalogue_pricing_and_curated_combinations`). A follow-up fixed-price note correction was applied as version `20261209123051` (`correct_fixed_logo_price_notes`). The source files are named to match both applied ledger versions. The management API assigned this version at execution time; it was applied after `20261209180000` even though its timestamp sorts earlier. Preserve this recorded ordering and do not use a blind migration replay.
-- A later production-readiness audit observed 163 live migration records and 20 repeated logical-name groups, while the older repair report still stated 158 records. The older report is stale; do not treat its count as current.
+- Latest direct migration inventory after the two catalogue migrations: 165 records total (161 Reevizit, four other-app records), 63 source migration files in this feature branch, 19 named logical migration names repeated (23 extra rows), and 59 unnamed version records. Older snapshots of 103/163 rows are historical and superseded. The migration ledger is anomalous; preserve it and do not run blind migration sync.
 - No migration reset, blind push, or deletion of original migration history is authorized by this record.
 - The catalogue update changed shared public catalogue rows, not a separate TEST copy. The Supabase project is shared by preview and production reads; financial records are environment-tagged, catalogue rows are not.
 
@@ -67,7 +67,7 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 ## CI and deployment evidence
 
-GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. The current CI runs `48302562687` and `48302562722` are validating the fixed-logo-note migration and final documentation updates.
+GitHub Actions run 48300633480 passed both jobs on the feature source containing the catalogue/UI changes: API syntax, API tests, Next.js production build, public-build secret scan, isolated PostgreSQL 17 migrations, accounting invariants, scheduling/access/concurrency checks, financial lifecycle, inquiry rate limits and Paystack owner-confirmation lifecycle. Run 48300965365 also passed both jobs on the later documentation-only update. The catalogue migration was subsequently applied to the shared Supabase project and its values were directly queried. CI run `48302788318` passed both validation and database jobs on the feature head containing the catalogue migrations; runs `48302405720` and `48302405761` also passed on the migration correction commit.
 
 ## Outstanding TEST acceptance
 
@@ -99,3 +99,20 @@ GitHub Actions run 48300633480 passed both jobs on the feature source containing
 - Observed zero live payment rows at the same verification snapshot; this did not create a live payment.
 - Recorded that catalogue rows are shared, not separately TEST/LIVE isolated.
 - Built a Vercel preview for the updated frontend; visual acceptance remains outstanding.
+
+## Complete engineering history indexes
+
+- [PROJECT-HISTORY.md](./PROJECT-HISTORY.md) — chronological project and implementation audit.
+- [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) — 1,092 commit ancestry entries with timestamp, full SHA and exact subject (snapshot through `d74a983b`).
+- [BUG-FIX-REGISTER.md](./BUG-FIX-REGISTER.md) and [BUG-FIX-REGISTER.csv](./BUG-FIX-REGISTER.csv) — 265 corrective/hardening commit subjects indexed by area.
+
+
+## Reconciled release checkpoint — 9 December 2026
+
+- The 18 feature-only commits and 8 main-only commits are preserved in a two-parent merge; neither branch was force-reset and no commit history was discarded.
+- Main's production callback correction is retained: public consultation checkout, admin consultation top-up and admin invoice payment all pass the configured Paystack callback URL.
+- `vercel.json` retains `git.deploymentEnabled: false`; Git pushes must not trigger Vercel builds. One manual production deployment is reserved for the completed release.
+- Receipt actions are now wired to the existing `payment-confirmation-actions` CSS class. The existing responsive grid rules apply below the receipt; service-page back spacing, payment-success back alignment and orange favicon metadata are retained.
+- The published `Production Payment Verification` service is in the shared catalogue: `production-payment-verification`, Technology / Payment Verification, USD 3.60. At the current USD/NGN rate of 1,389.4583, its 10% commitment is ₦500.205 and the existing checkout rounding rule produces **₦500**. The checkout RPC independently validates that the service is published and calculates the amount server-side.
+- Catalogue records are shared by TEST and LIVE; the service appears in both catalogue reads. Payment and accounting records remain environment-scoped.
+- Database snapshot: TEST has 17 payments, 17 events, 17 receipts and 3 posted journals; LIVE has zero payment, event, receipt and journal rows. No live charge has been initiated by this work.

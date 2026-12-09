@@ -46,3 +46,13 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 
 - Repository config now sets `git.deploymentEnabled` to `false` for all branches. Git pushes no longer trigger Vercel Git deployments; production release is manual after CI and acceptance.
 - Current Vercel production deployment: `dpl_2hbHVR838kNECZjKLrj49URrVoW8`, READY on `2dcfab6b7b1ca048df6b47bccae144467bb50af8`, alias `reevizit.vercel.app`.
+
+
+## Reconciled LIVE release — 9 December 2026
+
+| Surface | Target | Release status | Evidence boundary |
+|---|---|---|---|
+| Render production API | `reevizit-api`, reconciled main commit | Automatic deployment follows the main branch update; verify health and deployment ID before charge | No live transaction initiated |
+| Vercel production website | `reevizit.vercel.app`, reconciled main commit | One manual production deployment after CI; automatic Git deployments disabled | Current READY deployment `dpl_2hbHVR838kNECZjKLrj49URrVoW8` on `2dcfab6b` |
+| Paystack LIVE configuration | Live mode, `sk_live_`, separate `whsec_`, webhook endpoint | Owner-confirmed configured | Key authentication and signed live delivery not independently tested |
+| First live transaction | Production Payment Verification service | Awaiting owner-controlled checkout | Expected NGN commitment ₦500 at current reference rate |

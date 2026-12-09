@@ -1,7 +1,7 @@
 # LIVE production acceptance matrix
 
 **Baseline:** 9 December 2026.  
-**Status:** Feature application release is deployed to production. Real-money acceptance remains blocked by missing Paystack live credentials and configuration.
+**Status:** Application release is deployed. LIVE Paystack configuration is owner-confirmed; first real-money lifecycle verification remains outstanding.
 
 | Component / scenario | LIVE status | Required evidence |
 |---|---|---|
@@ -10,8 +10,8 @@
 | Frontend-to-production-API routing | Previously reported configured; refresh required | Confirm production URL and successful API request |
 | Production database schema | CATALOGUE MIGRATIONS VERIFIED; broader schema baseline still tracked | Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied; direct SQL verifies approved prices/packages |
 | Owner admin sign-in and protected API | NOT VERIFIED | Successful login, session and authorization tests |
-| Live Paystack mode and key configuration | BLOCKED / SAFE MODE SET | Production Render explicitly set to `PAYSTACK_MODE=test`, `PAYSTACK_LIVE_ENABLED=false`; live key/callback/webhook secret still absent |
-| Live webhook signing secret | BLOCKED / NOT CONFIGURED | `PAYSTACK_WEBHOOK_SECRET` absent in production Render |
+| Live Paystack mode and key configuration | OWNER-CONFIRMED; not independently authenticated | Owner confirms `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true` and the `sk_live_` key; secret values are not exposed to connected tools |
+| Live webhook signing secret | OWNER-CONFIRMED; delivery pending | Owner confirms separate `whsec_` secret stored in Render and LIVE webhook registered in Paystack; signed live delivery remains untested |
 | Live checkout initialization | NOT RUN | Paystack live initialization evidence |
 | Real customer payment | NOT RUN | One small, legitimate owner-controlled NGN transaction |
 | Callback verification | NOT RUN | Verified provider transaction |
@@ -62,3 +62,12 @@ The production Vercel deployment is READY on the merged code commit. Automated b
 - Public consultation checkout, admin consultation top-up and admin invoice payment all pass the configured callback URL to Paystack.
 - The confirmation page accepts both `reference` and `trxref`; the API verifies with Paystack and processes the result through the environment-scoped idempotent payment RPC.
 - Live secrets are not present in the direct Render service variable listing. Paystack LIVE dashboard webhook configuration still requires confirmation at `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`.
+
+
+## Current production acceptance update — 9 December 2026
+
+- The owner confirms the production Paystack mode switches, live API key, separate webhook signing secret and LIVE webhook registration are complete. This is owner-confirmed configuration, not independent authentication evidence.
+- Render variable names are present. Production API health and deployment must be rechecked on the reconciled release before the first transaction.
+- Vercel Git deployments remain disabled; one manual production deployment is planned after CI passes.
+- The published `Production Payment Verification` service is available in the shared catalogue and calculates an approximately ₦500 NGN commitment at the current FX rate.
+- Pending: live API authentication, actual signed webhook delivery, first owner-controlled live payment, exactly-once payment/event/receipt/journal, receipt download, WhatsApp handoff, duplicate event behavior and live reconciliation.

@@ -1,7 +1,7 @@
 # TEST acceptance matrix
 
 **As of:** 9 December 2026
-**Application code change:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue prices); documentation/migration filename changes follow.
+**Application code change:** catalogue/UI release plus production callback correction `61763e19`; receipt-action selector correction is included in the reconciliation merge.
 **GitHub Actions:** [run 48300633480](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300633480) and [run 48300965365](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300965365) passed; post-merge [run 48302830269](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48302830269) also passed.
 
 | Component / scenario | Result | Evidence / boundary |
@@ -55,3 +55,12 @@ Therefore:
 - Post-merge GitHub Actions run `48302830269` passed.
 - Production DB query returned TEST: 17 payments, 17 events, 17 receipts, 3 journals; LIVE: zero in all four tables.
 - All 3 posted TEST journals balance: debit 62,400.00 = credit 62,400.00; no unbalanced posted journals.
+
+
+## Reconciled release checks — 9 December 2026
+
+- Main CI run [48305470602](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48305470602) passed on commit `61763e19` before the final receipt-action class correction; the reconciliation merge requires its own CI result.
+- The receipt PDF and WhatsApp actions are rendered after the receipt. The JSX class now matches the responsive CSS selector; automated verification is pending the reconciliation CI run, and visual acceptance remains separate.
+- The published payment-verification service is accepted by the checkout RPC only when published. Its current 10% commitment calculates to ₦500 using the recorded FX rate and existing NGN rounding rule.
+- Catalogue rows are shared between TEST and LIVE. Financial/payment rows are environment-scoped. TEST snapshot: 17 payments, 17 events, 17 receipts, 3 posted journals; LIVE: zero across those tables.
+- Future category dropdown remains unimplemented by approval boundary.

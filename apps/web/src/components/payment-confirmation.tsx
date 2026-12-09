@@ -112,7 +112,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       ) : (
         <p>Your payment is verified. Your receipt details are still being prepared; you can still contact the team using your payment reference.</p>
       )}
-      <div className="checkout-confirmation-actions">
+      <div className="payment-confirmation-actions">
         {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download receipt</a>}
         {whatsappUrl ? (
           <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>

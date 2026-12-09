@@ -2,7 +2,7 @@
 
 **Role:** Authoritative record of actual customer-facing production behavior.  
 **Baseline date:** 9 December 2026.  
-**Important:** The production website and API are deployed. Paystack is deliberately held in test mode until live credentials and webhook configuration are present; no live payment has been taken.
+**Important:** The production website and API are deployed. The owner confirms LIVE Paystack mode, the live API key, the separate `whsec_` signing secret and LIVE webhook registration. No live payment has yet been verified.
 
 ## Production state — 9 December 2026, post-promotion
 
@@ -11,7 +11,7 @@ Current production state:
 - Production branch: `main`, merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. PR #1 merged successfully.
 - Production Render API: service `reevizit-api`, deployment `dep-dcckl749v7es73as7670` live on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`. Build and startup logs confirm API listening on port 10000 and service live.
 - Production Vercel website: deployment `dpl_8H1UjiuniHVYWAzG5TNb6p4cqN6A` READY on merge commit `2229a70d36e9a58c32aa8bf3d81f77a8eb2a7fea`, with production alias `reevizit.vercel.app`.
-- Production Render environment explicitly has `PAYSTACK_MODE=test` and `PAYSTACK_LIVE_ENABLED=false`. `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` are not present in the direct service variable listing. `CORS_ALLOWED_ORIGINS` exists but its value is not exposed by the safe variable audit. Linked environment-group variables are not included by that audit.
+- Production Render variable names include `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL` and `CORS_ALLOWED_ORIGINS`. The owner confirms `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, an `sk_live_` key and the separate `whsec_` signing secret. Secret values are not readable through connected tools. The owner also confirms the LIVE Paystack webhook URL is registered.
 - Live payment activity: zero.
 - Live payment/journal records: zero at the inspected snapshot.
 - The feature Render API remains a separate preview service; production is now on the merged application release.
@@ -124,3 +124,13 @@ The direct Render service-variable audit does not list `PAYSTACK_SECRET_KEY` or 
 The production webhook endpoint implemented by the API is `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`. Paystack Dashboard webhook configuration is external to Render and was not verifiable through the connected tools; confirm the LIVE-mode webhook points to this endpoint before accepting live payments.
 
 All Paystack transaction initialization paths (public consultation checkout, admin consultation top-up and admin invoice payment) now pass the configured callback URL. The callback route accepts Paystack's `reference` and `trxref` query parameters and verifies the transaction server-side before showing a receipt.
+
+
+## Owner-confirmed LIVE activation update — 9 December 2026
+
+- LIVE mode switches and credentials have been entered by the owner in Render; the connected service audit confirms the variable names are present but does not expose secret values.
+- Paystack LIVE webhook registration has been completed by the owner at `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`.
+- Callback URL: `https://reevizit.vercel.app/checkout/confirmation`; production CORS origin: `https://reevizit.vercel.app`.
+- The modern timestamped webhook verifier is implemented. Actual live signature acceptance and Paystack API authentication remain unverified until a real LIVE event/checkout occurs.
+- The public `Production Payment Verification` service is published at USD 3.60. At the current USD/NGN reference rate 1,389.4583, the server-side 10% calculation yields ₦500.205 and rounds to ₦500. The service is in the shared catalogue, so it is visible to TEST and LIVE reads.
+- No live payment, event, receipt or journal exists at the latest database snapshot. The first controlled, legitimate ₦500 payment is the next owner action after deployment and health verification.
