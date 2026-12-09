@@ -26,7 +26,7 @@ A successful TEST deployment or CI run must never be entered as a LIVE deploymen
 ## 9 December 2026 — catalogue data update and feature preview
 
 - Shared Supabase catalogue migrations `20261209122150` and `20261209123051` applied and verified. The second correction ensures Logo Design ($99) and Logo & Visual Identity ($250) are fixed-price offers, while Website and E-commerce retain 'Starting from' labels. E-commerce / Full Web curated package totals were also verified.
-- The feature Vercel preview deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` is READY on commit `ffb8a6a1b6e356980a66d31a0bdf62ddadedcd30`. It is not a production deployment.
+- The feature Vercel preview deployment `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` is READY on commit `eebd2bcad1bd293cf212b0d4dcc6ca90e2ed0ef5`. It is not a production deployment. Preview SSO protection is enabled.
 - The feature Render API preview service is separate. Its last confirmed live deployment is on docs-only commit `1d83e307`; the latest feature branch migration/documentation changes are still being built.
 - Production Render and Vercel are live on `main` commit `438b1082`, which contains documentation-only changes. The catalogue frontend improvements have not been promoted.
 - Live Paystack is blocked because all five required Paystack variables are absent from the production Render service. No live payment was initiated.
