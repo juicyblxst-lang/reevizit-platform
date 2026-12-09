@@ -1263,7 +1263,8 @@ async function handleAdminRequest(request, response, url) {
     const result=await callAdminRpc("reevizit_admin_record_manual_payment",{
       p_invoice_id:input.invoice_id,p_amount:Number(input.amount),p_currency:input.currency,p_method:input.method,
       p_reference:input.reference??null,p_received_at:new Date(input.received_at).toISOString(),
-      p_notes:input.notes??null,p_actor_user_id:user.id,p_environment:config.paystackMode,p_idempotency_key:idempotencyKey,
+      p_notes:input.notes??null,p_actor_user_id:user.id,p_environment:config.paystackMode,
+      p_idempotency_key:createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex"),
     });
     sendJson(response,result.reused?200:201,result);return;
   }
@@ -1293,7 +1294,7 @@ async function handleAdminRequest(request, response, url) {
       p_account_code:input.account_code,p_currency:input.currency,p_statement_from:input.statement_from??null,
       p_statement_to:input.statement_to??null,p_source_filename:input.source_filename??null,
       p_opening_balance:openingBalance,p_closing_balance:closingBalance,
-      p_lines:input.lines,p_actor_user_id:user.id,
+      p_lines:input.lines,p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,201,{result});return;
   }
