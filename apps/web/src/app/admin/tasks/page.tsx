@@ -67,7 +67,7 @@ export default function AdminTasksPage(){
   </aside>
   <section className={styles.main}>
    <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / OPERATIONS</span></header>
-   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>INTERNAL WORK QUEUE</p><h1>Keep things <em>moving.</em></h1><p>Consultation follow-ups, payment checks, refund reviews and internal admin actions.</p></div></div>
+   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>INTERNAL WORK QUEUE</p><h1>Keep things <em>moving.</em></h1><p>Consultation follow-ups, payment checks and internal admin actions.</p></div></div>
    {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
    <div className={styles.catalogueAdminGrid}>
     <section className={styles.catalogueFormCard}>
@@ -77,7 +77,7 @@ export default function AdminTasksPage(){
       <label className={styles.authField}>Description<textarea maxLength={4000} rows={4} value={description} onChange={e=>setDescription(e.target.value)}/></label>
       <label className={styles.authField}>Task type<select value={taskType} onChange={e=>setTaskType(e.target.value)}>
        <option value="consultation_followup">Consultation follow-up</option><option value="payment_followup">Payment follow-up</option>
-       <option value="refund_review">Refund review</option><option value="reconciliation">Reconciliation</option>
+       <option value="reconciliation">Reconciliation</option>
        <option value="expense_review">Expense review</option><option value="admin">Admin</option><option value="other">Other</option>
       </select></label>
       <label className={styles.authField}>Priority<select value={priority} onChange={e=>setPriority(e.target.value)}>
