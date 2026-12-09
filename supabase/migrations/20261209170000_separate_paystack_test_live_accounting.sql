@@ -853,3 +853,83 @@ $$;
 revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid,text) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid,text) to service_role;
+
+
+-- Consultation credit and forfeiture accounting must use the same environment as the
+-- underlying commitment payment and the project receiving its credit.
+create or replace function public.reevizit_admin_forfeit_consultation_commitment(
+  p_consultation_id uuid,p_note text,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid consultation environment' using errcode='22023'; end if;
+  select environment into v_environment from public.reevizit_consultations where id=p_consultation_id;
+  if v_environment is null or v_environment<>p_environment then
+    raise exception 'Consultation belongs to a different payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_forfeit_consultation_commitment(p_consultation_id,p_note,p_actor_user_id);
+  return v_result;
+end
+$$;
+
+create or replace function public.reevizit_admin_allocate_consultation_commitment(
+  p_exception_id uuid,p_note text,p_actor_user_id uuid,p_idempotency_key text,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid commitment environment' using errcode='22023'; end if;
+  select environment into v_environment from public.reevizit_payment_exceptions where id=p_exception_id;
+  if v_environment is null or v_environment<>p_environment then
+    raise exception 'Payment exception belongs to a different payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_allocate_consultation_commitment(p_exception_id,p_note,p_actor_user_id,p_idempotency_key);
+  return v_result;
+end
+$$;
+
+create or replace function public.reevizit_admin_create_invoice_with_consultation_audited(
+  p_project_id uuid,p_quote_id uuid,p_currency text,p_items jsonb,p_actor_user_id uuid,
+  p_due_date date,p_discount numeric,p_consultation_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_project_environment text; v_consultation_environment text; v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid invoice environment' using errcode='22023'; end if;
+  select environment into v_project_environment from public.reevizit_projects where id=p_project_id;
+  select environment into v_consultation_environment from public.reevizit_consultations where id=p_consultation_id;
+  if v_project_environment is null or v_project_environment<>p_environment
+    or v_consultation_environment is null or v_consultation_environment<>p_environment then
+    raise exception 'Project and consultation must belong to the active payment environment' using errcode='23514';
+  end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_create_invoice_with_consultation_audited(
+    p_project_id,p_quote_id,p_currency,p_items,p_actor_user_id,p_due_date,p_discount,p_consultation_id
+  );
+  return v_result;
+end
+$$;
+
+-- Ensure consultation-derived journals inherit the consultation environment.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_sync_financial_environment()'::regprocedure);
+  v_definition:=replace(v_definition,
+    'elsif new.metadata ? ''environment'' then',
+    'elsif new.source_type ilike ''%consultation%'' and new.source_id is not null then
+      select environment into v_environment from public.reevizit_consultations where id=new.source_id;
+    elsif new.metadata ? ''environment'' then');
+  execute v_definition;
+end
+$$;
+
+revoke all on function public.reevizit_admin_forfeit_consultation_commitment(uuid,text,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_create_invoice_with_consultation_audited(uuid,uuid,text,jsonb,uuid,date,numeric,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_forfeit_consultation_commitment(uuid,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_invoice_with_consultation_audited(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_forfeit_consultation_commitment(uuid,text,uuid,text) to service_role;
+grant execute on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text,text) to service_role;
+grant execute on function public.reevizit_admin_create_invoice_with_consultation_audited(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text) to service_role;
