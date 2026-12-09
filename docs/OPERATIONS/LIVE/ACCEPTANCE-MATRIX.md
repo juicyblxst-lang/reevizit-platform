@@ -54,3 +54,11 @@ The production Vercel deployment is READY on the merged code commit. Automated b
 - `vercel.json` now disables Git-triggered deployments for every branch using `git.deploymentEnabled: false`.
 - Current production deployment remains `dpl_2hbHVR838kNECZjKLrj49URrVoW8`, READY on commit `2dcfab6b7b1ca048df6b47bccae144467bb50af8`.
 - Future Vercel production deployments are manual release actions after all code changes and CI verification are complete; documentation-only commits must not trigger builds.
+
+
+## Production callback configuration and coverage — 9 December 2026
+
+- Render's non-secret production settings are staged without deployment: safe TEST mode, live flag disabled, canonical HTTPS callback and canonical frontend CORS origin.
+- Public consultation checkout, admin consultation top-up and admin invoice payment all pass the configured callback URL to Paystack.
+- The confirmation page accepts both `reference` and `trxref`; the API verifies with Paystack and processes the result through the environment-scoped idempotent payment RPC.
+- Live secrets are not present in the direct Render service variable listing. Paystack LIVE dashboard webhook configuration still requires confirmation at `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`.

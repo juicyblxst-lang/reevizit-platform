@@ -108,3 +108,19 @@ Never paste secret keys, webhook secrets, customer card data or full sensitive p
 - Vercel Git auto-deployment is disabled for all branches in the repository `vercel.json` (`git.deploymentEnabled: false`). Git pushes must not create Vercel deployments.
 - Production Vercel releases are to be triggered manually only after the final code changes are complete and CI passes. This avoids a build for every documentation or incremental commit.
 - Current production deployment `dpl_2hbHVR838kNECZjKLrj49URrVoW8` is READY on commit `2dcfab6b7b1ca048df6b47bccae144467bb50af8` and has the `reevizit.vercel.app` alias. It includes the merged application release at `2229a70d`.
+
+
+### Production Paystack configuration prepared — 9 December 2026
+
+The non-secret production settings have been saved on the Render `reevizit-api` service without triggering a deployment. They will apply on its next deployment:
+
+- `PAYSTACK_MODE=test` (safe hold)
+- `PAYSTACK_LIVE_ENABLED=false` (safe hold)
+- `PAYSTACK_CALLBACK_URL=https://reevizit.vercel.app/checkout/confirmation`
+- `CORS_ALLOWED_ORIGINS=https://reevizit.vercel.app`
+
+The direct Render service-variable audit does not list `PAYSTACK_SECRET_KEY` or `PAYSTACK_WEBHOOK_SECRET`. Their values must be entered through Render's secure environment UI. When activating live mode, set `PAYSTACK_MODE=live`, `PAYSTACK_LIVE_ENABLED=true`, the live secret key and the live `whsec_` signing secret together. Do not paste secret values into chat or repository files.
+
+The production webhook endpoint implemented by the API is `https://reevizit-api.onrender.com/api/v1/webhooks/paystack`. Paystack Dashboard webhook configuration is external to Render and was not verifiable through the connected tools; confirm the LIVE-mode webhook points to this endpoint before accepting live payments.
+
+All Paystack transaction initialization paths (public consultation checkout, admin consultation top-up and admin invoice payment) now pass the configured callback URL. The callback route accepts Paystack's `reference` and `trxref` query parameters and verifies the transaction server-side before showing a receipt.

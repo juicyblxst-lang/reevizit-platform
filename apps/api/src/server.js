@@ -1687,6 +1687,7 @@ async function handleAdminRequest(request, response, url) {
         body:JSON.stringify({
           email:created.email,amount:String(Math.round(Number(created.attempt.amount)*100)),currency:"NGN",
           reference:created.attempt.provider_reference,
+          ...(config.paystackCallbackUrl ? {callback_url:config.paystackCallbackUrl} : {}),
           metadata:{consultation_id:consultationTopupMatch[1],attempt_id:created.attempt.id,environment:config.paystackMode,topup:true},
         }),cache:"no-store",
       });
@@ -1733,6 +1734,7 @@ async function handleAdminRequest(request, response, url) {
         body: JSON.stringify({
           email: created.email, amount: String(Math.round(amount*100)), currency: "NGN",
           reference: created.attempt.provider_reference,
+          ...(config.paystackCallbackUrl ? { callback_url: config.paystackCallbackUrl } : {}),
           metadata: { invoice_id: paymentAttemptMatch[1], attempt_id: created.attempt.id, environment: config.paystackMode },
         }), cache: "no-store",
       });
