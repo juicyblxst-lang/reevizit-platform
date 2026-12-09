@@ -1010,3 +1010,34 @@ revoke all on function public.reevizit_admin_allocate_payment_exception(uuid,uui
 revoke all on function public.reevizit_admin_resolve_payment_exception(uuid,text,text,uuid,text) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_allocate_payment_exception(uuid,uuid,numeric,text,uuid,text,text) to service_role;
 grant execute on function public.reevizit_admin_resolve_payment_exception(uuid,text,text,uuid,text) to service_role;
+
+
+-- An environment is a provenance label, not a switch. Once a record is created,
+-- it cannot be reclassified from sandbox to live or vice versa.
+create or replace function public.reevizit_guard_financial_environment_immutable()
+returns trigger language plpgsql set search_path='' as $$
+begin
+  if new.environment is distinct from old.environment then
+    raise exception 'Financial environment is immutable after record creation' using errcode='23514';
+  end if;
+  return new;
+end
+$$;
+do $$
+declare v_table text;
+begin
+  foreach v_table in array array[
+    'reevizit_projects','reevizit_invoices','reevizit_consultations',
+    'reevizit_payment_attempts','reevizit_payments','reevizit_payment_events',
+    'reevizit_receipts','reevizit_payment_exceptions','reevizit_payment_links',
+    'reevizit_payment_allocations','reevizit_consultation_commitment_allocations',
+    'reevizit_journal_entries','reevizit_paystack_settlements',
+    'reevizit_paystack_settlement_ingestions','reevizit_bank_statement_imports',
+    'reevizit_bank_statement_lines','reevizit_finance_export_jobs','reevizit_expenses'
+  ] loop
+    execute format('drop trigger if exists reevizit_environment_immutable on public.%I',v_table);
+    execute format('create trigger reevizit_environment_immutable before update of environment on public.%I for each row execute function public.reevizit_guard_financial_environment_immutable()',v_table);
+  end loop;
+end
+$$;
+revoke all on function public.reevizit_guard_financial_environment_immutable() from public,anon,authenticated,service_role;
