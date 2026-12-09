@@ -143,8 +143,8 @@ begin
   if not v_rejected then
     raise exception 'A refund status was accepted by the payment ledger';
   end if;
-  if exists(select 1 from public.reevizit_refunds) then
-    raise exception 'The disabled refund tombstone contains records';
+  if to_regclass('public.reevizit_refunds') is not null then
+    raise exception 'Refund table must not exist in the Reevizit schema';
   end if;
 
   -- Allocate held overpayment funds to another open invoice for the same client.
@@ -304,7 +304,7 @@ begin
   v_import_id:=(v_statement->'import'->>'id')::uuid;
   select id into v_statement_line from public.reevizit_bank_statement_lines
   where import_id=v_import_id and external_transaction_id='CI-BANK-SETTLEMENT-1';
-  perform public.reevizit_admin_match_statement_line(v_statement_line,null,null,v_settlement_id,v_actor);
+  perform public.reevizit_admin_match_statement_line(v_statement_line,null,v_settlement_id,v_actor);
   if not exists(select 1 from public.reevizit_paystack_settlements
     where id=v_settlement_id and status='matched' and bank_statement_line_id=v_statement_line) then
     raise exception 'Paystack settlement bank statement matching failed';
@@ -316,10 +316,8 @@ begin
     or to_regprocedure('public.reevizit_admin_record_manual_refund(uuid,numeric,text,text,text,timestamptz,uuid,text)') is not null then
     raise exception 'A refund workflow RPC remains installed';
   end if;
-  if not exists(select 1 from pg_constraint
-    where conrelid='public.reevizit_refunds'::regclass
-      and conname='reevizit_refunds_disabled_check') then
-    raise exception 'Refund table is not disabled by its tombstone constraint';
+  if to_regclass('public.reevizit_refunds') is not null then
+    raise exception 'Refund table remains in the Reevizit schema';
   end if;
 
   -- An ingestion exception can be closed with an audit reason without posting a journal.
