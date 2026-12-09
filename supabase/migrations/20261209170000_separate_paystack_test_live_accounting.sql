@@ -920,3 +920,40 @@ revoke all on function public.reevizit_admin_create_invoice_with_consultation_au
 grant execute on function public.reevizit_admin_forfeit_consultation_commitment(uuid,text,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_allocate_consultation_commitment(uuid,text,uuid,text,text) to service_role;
 grant execute on function public.reevizit_admin_create_invoice_with_consultation_audited(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text) to service_role;
+
+
+-- Automatic bank matching searches only records from the statement line's environment.
+do $$
+declare v_definition text;
+begin
+  v_definition:=pg_get_functiondef('public.reevizit_admin_auto_match_statement_line(uuid,uuid)'::regprocedure);
+  v_definition:=replace(v_definition,
+    'where currency=v_line.currency and amount_received=v_line.amount',
+    'where environment=v_line.environment and currency=v_line.currency and amount_received=v_line.amount');
+  v_definition:=replace(v_definition,
+    'where currency=v_line.currency and net_amount=v_line.amount',
+    'where environment=v_line.environment and currency=v_line.currency and net_amount=v_line.amount');
+  if position('environment=v_line.environment' in v_definition)=0 then
+    raise exception 'Automatic statement matching was not environment-scoped';
+  end if;
+  execute v_definition;
+end
+$$;
+
+create or replace function public.reevizit_assert_settlement_ingestion_environment()
+returns trigger language plpgsql set search_path='' as $$
+declare v_environment text;
+begin
+  if new.settlement_id is not null then
+    select environment into v_environment from public.reevizit_paystack_settlements where id=new.settlement_id;
+    if v_environment is null or v_environment<>new.environment then
+      raise exception 'Settlement ingestion and settlement belong to different environments' using errcode='23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+create trigger reevizit_settlement_ingestion_environment_match
+before insert or update of settlement_id,environment on public.reevizit_paystack_settlement_ingestions
+for each row execute function public.reevizit_assert_settlement_ingestion_environment();
+revoke all on function public.reevizit_assert_settlement_ingestion_environment() from public,anon,authenticated,service_role;
