@@ -204,3 +204,14 @@ Latest GitHub Actions run #851 passed both validation and database jobs on the c
 - No production deployment, live credential, Paystack Dashboard setting, charge or refund has been changed.
 
 **Status: accounting schema installed and CI-verified; live ledger smoke tests and migration-ledger reconciliation remain. Paystack application code is CI-verified; provider webhook verification and production credentials remain. Real-money mode remains disabled.**
+
+
+## Live rollback-only smoke tests — 9 December 2026
+
+Executed directly against the live Reevizit database as service_role inside explicit transactions, then rolled back:
+- Journal posting created a balanced two-line test entry; an exact retry reused the same entry; a changed payload for the same source/event was rejected as an idempotency conflict.
+- Paystack charge event with an unknown reference was safely classified as ignored and recorded an exception inside the test transaction; exact repeated event returned duplicate_event.
+- Paystack refund event with an unknown transaction reference was safely classified as unmatched_refund; exact repeated event returned duplicate_event.
+- Post-rollback read-only verification found zero smoke-test journal rows, zero smoke-test payment events/exceptions, and unchanged counts: 14 payments, 14 payment events, 14 receipts, zero journal entries and zero journal lines.
+
+These tests verify database-side posting idempotency and unmatched/duplicate event behavior without leaving test records. They do not substitute for a real Paystack sandbox webhook delivery/signature test, settlement ingestion against provider data, or a real refund workflow.
