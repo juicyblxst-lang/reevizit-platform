@@ -229,3 +229,27 @@ The Supabase migration apply workflow generated current-time version identifiers
 ### Paystack lifecycle status
 
 Feature-branch API code for Paystack pending/reversed/unknown status handling, webhook signature validation, live-mode gates and owner confirmation passed CI run #840 (both validate and PostgreSQL database jobs). The Render feature API is live on `feature/branding-catalogue`; production API remains on `main`. Preview Render environment currently lists PAYSTACK_MODE, PAYSTACK_SECRET_KEY and PAYSTACK_CALLBACK_URL, but does not list PAYSTACK_WEBHOOK_SECRET or PAYSTACK_LIVE_ENABLED. Production API lists no Paystack variables. No Paystack Dashboard webhook configuration, live credentials, production environment or real charge was changed. Sandbox webhook end-to-end verification remains blocked on the preview webhook signing secret and provider dashboard configuration. Real-money mode remains disabled.
+
+## Corrected live execution status — 9 December 2026 (supersedes earlier pre-backup status)
+
+The owner completed a PostgreSQL 17 logical dump and isolated restore. The restored application database had 94 tables; the three legacy payment tables restored with 14 payments, 14 payment events and 14 receipts.
+
+The live forward accounting/payment migrations were subsequently applied. Reconciliation against the source migration directory confirms all 34 expected source migration names are represented in the live Supabase migration ledger. The ledger currently contains 103 records, including repeated migration names/version entries produced during repeated apply attempts. **Do not delete, rewrite, or fabricate migration history. Do not run a routine supabase db push or automated migration sync until the ledger is reconciled against the live schema and source.** The missing historical source version remains preserved as a closed exception.
+
+Live read-only verification:
+- Chart of accounts: 54 rows, comprising 18 each for NGN, USD and USDT.
+- Journal entry and journal line tables exist; there are currently zero journal entries and zero journal lines.
+- No unbalanced journals exist. No historical sandbox payment was backfilled.
+- Legacy payments/events/receipts remain 14/14/14.
+- 48 Reevizit tables have RLS enabled and currently have zero table policies; privileged server-side access remains through the service role.
+- Journal posting, Paystack event processing and refund event processing functions are executable by service_role; anon and authenticated cannot execute them.
+- Daily accounting reconciliation, inquiry rate-limit cleanup and quote-expiry cron jobs are present and active.
+
+The earlier statements in this document that the live DDL gate was still closed and that no accounting migrations had been applied are superseded by this section.
+
+### Current remaining work
+1. Reconcile the 103-row migration ledger into a documented baseline without deleting history or risking a future db push.
+2. Perform controlled live smoke tests of journal posting, exact retry, conflicting retry, manual refund controls, settlement ingestion and owner-confirmation behavior. The CI suite passes, but the live DB has not yet recorded production journal entries.
+3. Establish real-world opening balances from bank/clearing statements before any non-test payment is posted.
+4. Complete preview Paystack webhook verification using the actual test webhook signing secret and Paystack Dashboard configuration.
+5. Production Paystack remains disabled and production deployment remains on main; no live credentials or live charge have been used.
