@@ -805,26 +805,13 @@ begin
     '(select count(*)::integer from public.reevizit_expenses where environment=p_environment) expenses');
   execute v_definition;
 
-  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation()'::regprocedure);
+  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation(text)'::regprocedure);
   v_definition:=replace(v_definition,
     'where e.created_at>=c.ledger_enabled_at',
-    'where e.environment=''live'' and e.created_at>=c.ledger_enabled_at');
+    'where e.environment=p_environment and e.created_at>=c.ledger_enabled_at');
   execute v_definition;
 end
-$$;
-
--- Rebuild the environment-aware accounting reconciliation overload from the live-only version.
-do $$
-declare v_definition text;
-begin
-  v_definition:=pg_get_functiondef('public.reevizit_admin_accounting_reconciliation()'::regprocedure);
-  v_definition:=replace(v_definition,
-    'public.reevizit_admin_accounting_reconciliation()',
-    'public.reevizit_admin_accounting_reconciliation(p_environment text)');
-  v_definition:=replace(v_definition,'environment=''live''','environment=p_environment');
-  execute v_definition;
-end
-$$;
+$;
 
 revoke all on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated,service_role;
