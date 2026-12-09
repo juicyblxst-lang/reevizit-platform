@@ -6,7 +6,7 @@ update public.reevizit_catalogue_services
 set indicative_price_min = 99,
     indicative_price_max = 99,
     indicative_price_currency = 'USD',
-    indicative_price_note = 'Starting from $99. Final scope is confirmed during consultation.',
+    indicative_price_note = 'Fixed price: $99. Final scope is confirmed during consultation.',
     updated_at = now()
 where slug = 'logo-design';
 
@@ -14,7 +14,7 @@ update public.reevizit_catalogue_services
 set indicative_price_min = 250,
     indicative_price_max = 250,
     indicative_price_currency = 'USD',
-    indicative_price_note = 'Starting from $250. Final scope is confirmed during consultation.',
+    indicative_price_note = 'Fixed price: $250. Final scope is confirmed during consultation.',
     updated_at = now()
 where slug = 'logo-visual-identity';
 
