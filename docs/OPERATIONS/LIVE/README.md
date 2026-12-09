@@ -16,7 +16,7 @@ The 9 December production-readiness audit recorded:
 - Live payment/journal records: zero at the inspected snapshot.
 - The feature Render API is separate (`reevizit-api-catalogue-preview`). Vercel preview deployment `dpl_HQ8ctn9bzBR9nwq4BnTqakDz4oFA` is READY on feature commit `eebd2bc`; it is not production. Preview SSO is enabled.
 
-The catalogue pricing migration was applied to the shared Supabase project and directly verified. This changed the catalogue data consumed by production and preview; it did not deploy the new frontend. The production UI therefore still needs the feature release to hide App & Product Launch Kit and include the layout corrections. Never assume a database change is the same as a frontend deployment.
+The catalogue pricing migrations `20261209122150` and `20261209123051` were applied to the shared Supabase project and directly verified. Current migration inventory is 165 rows total (161 Reevizit and four other-app rows), with 19 named repeated logical names (23 extra rows) and 59 unnamed version records; do not normalize or replay this history. This changed the catalogue data consumed by production and preview; it did not deploy the new frontend. The production UI therefore still needs the feature release to hide App & Product Launch Kit and include the layout corrections. Never assume a database change is the same as a frontend deployment.
 
 ## Production activation record
 
