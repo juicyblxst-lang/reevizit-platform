@@ -1059,7 +1059,7 @@ async function handleAdminRequest(request, response, url) {
       sendJson(response,422,{error:{code:"INVALID_FORFEITURE_REASON",message:"Provide a reason of at least five characters."}});return;
     }
     const result=await callAdminRpc("reevizit_admin_forfeit_consultation_commitment",{
-      p_consultation_id:commitmentForfeitMatch[1],p_note:input.note.trim(),p_actor_user_id:user.id,
+      p_consultation_id:commitmentForfeitMatch[1],p_note:input.note.trim(),p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,200,result);return;
   }
@@ -1628,7 +1628,8 @@ async function handleAdminRequest(request, response, url) {
     }
     const result=await callAdminRpc("reevizit_admin_allocate_consultation_commitment",{
       p_exception_id:consultationCommitmentAllocationMatch[1],p_note:input.note.trim(),
-      p_actor_user_id:user.id,p_idempotency_key:idempotencyKey,
+      p_actor_user_id:user.id,p_idempotency_key:createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex"),
+      p_environment:config.paystackMode,
     });
     sendJson(response,result.reused?200:201,result);return;
   }
@@ -1767,9 +1768,13 @@ async function handleAdminRequest(request, response, url) {
       const input=await readJson(request);
       const projectScope=await databaseGet("reevizit_projects?id=eq."+encodeURIComponent(input.project_id??"")+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
       if(!projectScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"Create the invoice from a project in the current payment environment."}});return;}
+      if(input.consultation_id){
+        const consultationScope=await databaseGet("reevizit_consultations?id=eq."+encodeURIComponent(input.consultation_id)+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
+        if(!consultationScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"The consultation belongs to a different payment environment."}});return;}
+      }
       const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
       const result=input.consultation_id
-        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id})
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
         : await callAdminRpc("reevizit_admin_create_invoice_audited",rpcArgs);
       sendJson(response,201,result);return;
     }
