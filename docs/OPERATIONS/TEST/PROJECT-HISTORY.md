@@ -3,9 +3,9 @@
 **Audit date:** 9 December 2026  
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Audited ref:** `feature/branding-catalogue`  
-**Audited head at full commit-index capture:** `1d83e30718feb3bd02932f9db5fb7abdd90912ce` (the index is refreshed after subsequent operating-record commits).  
-**Git history inspected:** 1043 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:23:14Z UTC. PR #1 contains 821 commits in its comparison range; the branch ancestry also includes its base-branch history.  
-**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry.
+**Audited head at full commit-index capture:** `d74a983bc2dd5f214155596c75d239f4b4f7b2df` (later commits are documentation-only and are not included in this snapshot).  
+**Git history inspected:** 1092 commits across the complete `feature/branding-catalogue` branch ancestry, 2026-12-04T15:55:33Z through 2026-12-09T12:35:27Z UTC. PR #1 currently contains 856 commits in its comparison range; the branch ancestry also includes its base-branch history.  
+**Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected branch ancestry. The [bug-fix register](./BUG-FIX-REGISTER.md) indexes 265 corrective/hardening commit subjects.
 
 This file is a chronological audit of the repository history, not a claim that every runtime behavior has been re-executed. For test outcomes and runtime evidence, use [TEST/README.md](./README.md) and the linked acceptance reports. The source-of-truth commit list is the CSV index.
 
