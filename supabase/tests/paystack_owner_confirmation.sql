@@ -86,7 +86,7 @@ begin
 
   select processing_status into v_event_status
   from public.reevizit_payment_events
-  where provider='paystack' and provider_event_id='CI-AUTO-SETTLE-EVENT-1';
+  where provider='paystack' and provider_event_id='test:CI-AUTO-SETTLE-EVENT-1';
   if v_event_status<>'processed' then
     raise exception 'Successful event was not recorded as processed';
   end if;
