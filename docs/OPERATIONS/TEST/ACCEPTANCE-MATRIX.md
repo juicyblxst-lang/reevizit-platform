@@ -1,8 +1,8 @@
 # TEST acceptance matrix
 
 **As of:** 9 December 2026
-**Feature head at this acceptance run:** 76b86f9696fc84ffec2d05ddc17ee7aa82bab085
-**GitHub Actions:** [run 48300022067](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300022067) — both jobs passed.
+**Application code change:** `7424d2731f1c11bd970b4a46290c7904dfff4154` (catalogue prices); documentation/migration filename changes follow.
+**GitHub Actions:** [run 48300633480](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300633480) — both jobs passed; [run 48300965365](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/48300965365) — both jobs passed on the subsequent documentation update.
 
 | Component / scenario | Result | Evidence / boundary |
 |---|---|---|
@@ -30,9 +30,9 @@
 | Paystack automatic retry after actual HTTP 503 | NOT VERIFIED | Controlled rollback test is not the same as provider automatic retry |
 | Actual Paystack sandbox settlement ingestion | NOT VERIFIED / DEFERRED | Admin settlement-sync task was explicitly left out of scope |
 | Actual bank statement settlement match | NOT VERIFIED | No real provider settlement evidence in the supplied audit |
-| New catalogue migration on shared Supabase | NOT APPLIED | CI-only application so far |
-| Current feature Vercel preview | NOT VERIFIED | Earlier handoff reported deployment quota limitation; verify exact commit before promotion |
-| Production checkout / live webhook | NOT RUN | No live charge has been initiated |
+| New catalogue migration on shared Supabase | PASS | Applied as version `20261209122150`; direct SQL verified service prices and package totals |
+| Feature Vercel preview build | PASS | Deployment `dpl_GBbCvPxwmRmvsjAmmyCEqvnvrxGm` READY on commit `ffb8a6a1`; manual visual acceptance still outstanding because preview is SSO-protected |
+| Production checkout / live webhook | BLOCKED | Production Render is missing `PAYSTACK_MODE`, `PAYSTACK_LIVE_ENABLED`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` and `PAYSTACK_WEBHOOK_SECRET` |
 | Production admin login and protected access | NOT VERIFIED | Release gate from the supplied production audit |
 | Independent backup and isolated restore | NOT VERIFIED | Backup runbook exists; automated independent restore evidence remains outstanding |
 | Critical alert delivery | NOT VERIFIED | Operational readiness item remains open |
@@ -44,4 +44,4 @@ The feature Render service and production Render service are separate, and Verce
 Therefore:
 - Do not claim the whole project is physically isolated.
 - Do not apply the catalogue migration to the shared Supabase project until its impact on production catalogue reads is understood and the release sequence is approved.
-- The new migration has passed isolated PostgreSQL CI, but the real TEST catalogue data and LIVE catalogue data are not yet independently deployed.
+- The catalogue migration has now been applied to the shared Supabase project. Catalogue data is not independently isolated between TEST and LIVE; only financial records have explicit environment separation.
