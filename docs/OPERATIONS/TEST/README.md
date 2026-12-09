@@ -50,7 +50,7 @@ These are dated snapshots, not live counters. Recheck before using them for oper
 
 - The forward-only migration-history alignment was recorded as completed: 54 source-version alignment entries added, 104 original ledger entries preserved, 0 existing entries deleted, and 56/56 retained source versions aligned at that point.
 - Environment-separation migrations `20261209170000` and `20261209180000` were reported applied and verified.
-- Catalogue pricing migration was applied to the shared Supabase project through the Supabase migration manager as version `20261209122150` (`update_catalogue_pricing_and_curated_combinations`). The source file is now named `supabase/migrations/20261209122150_update_catalogue_pricing_and_curated_combinations.sql` to match the applied ledger version. The management API assigned this version at execution time; it was applied after `20261209180000` even though its timestamp sorts earlier. Preserve this recorded ordering and do not use a blind migration replay.
+- Catalogue pricing migration was applied to the shared Supabase project through the Supabase migration manager as version `20261209122150` (`update_catalogue_pricing_and_curated_combinations`). A follow-up fixed-price note correction was applied as version `20261209123051` (`correct_fixed_logo_price_notes`). The source files are named to match both applied ledger versions. The management API assigned this version at execution time; it was applied after `20261209180000` even though its timestamp sorts earlier. Preserve this recorded ordering and do not use a blind migration replay.
 - A later production-readiness audit observed 163 live migration records and 20 repeated logical-name groups, while the older repair report still stated 158 records. The older report is stale; do not treat its count as current.
 - No migration reset, blind push, or deletion of original migration history is authorized by this record.
 - The catalogue update changed shared public catalogue rows, not a separate TEST copy. The Supabase project is shared by preview and production reads; financial records are environment-tagged, catalogue rows are not.
@@ -95,7 +95,7 @@ GitHub Actions run 48300633480 passed both jobs on the feature source containing
 - CI run 48300022067 passed. The migration has been exercised in isolated PostgreSQL CI but has not been applied to the shared Supabase project.
 
 ### 2026-12-09 — catalogue data applied to shared Supabase
-- Applied migration version `20261209122150` and verified all four service prices and both curated package totals with direct SQL.
+- Applied migration versions `20261209122150` and `20261209123051`; direct SQL verified all four service prices, the fixed-price notes for the two logo services, and both curated package totals.
 - Observed zero live payment rows at the same verification snapshot; this did not create a live payment.
 - Recorded that catalogue rows are shared, not separately TEST/LIVE isolated.
 - Built a Vercel preview for the updated frontend; visual acceptance remains outstanding.
