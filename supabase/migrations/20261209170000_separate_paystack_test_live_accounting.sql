@@ -833,3 +833,23 @@ revoke all on function public.reevizit_admin_set_expense_payment_status(uuid,tex
 revoke all on function public.reevizit_set_expense_environment() from public,anon,authenticated,service_role;
 grant execute on function public.reevizit_admin_create_expense(text,text,text,numeric,date,text,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_set_expense_payment_status(uuid,text,text,text,timestamptz,uuid,text) to service_role;
+
+
+-- Compatibility wrapper for statement imports that omit opening/closing balances.
+create or replace function public.reevizit_admin_import_bank_statement(
+  p_account_code text,p_currency text,p_statement_from date,p_statement_to date,
+  p_source_filename text,p_lines jsonb,p_actor_user_id uuid,p_environment text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_result jsonb;
+begin
+  if p_environment not in ('test','live') then raise exception 'Invalid statement environment' using errcode='22023'; end if;
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+  v_result:=public.reevizit_admin_import_bank_statement(
+    p_account_code,p_currency,p_statement_from,p_statement_to,p_source_filename,p_lines,p_actor_user_id
+  );
+  return v_result;
+end
+$$;
+revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_import_bank_statement(text,text,date,date,text,jsonb,uuid,text) to service_role;
