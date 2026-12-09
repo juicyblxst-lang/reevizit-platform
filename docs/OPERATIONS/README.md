@@ -5,6 +5,8 @@
 
 ## The two records
 
+The environment variable and endpoint crosswalk is maintained in [ENVIRONMENT-MAPPING.md](./ENVIRONMENT-MAPPING.md).
+
 - [TEST](./TEST/README.md) is the engineering reference. It records what was built, what broke, where it broke, the root cause, the correction, the exact verification performed, and any known limitation.
 - [LIVE](./LIVE/README.md) records the corresponding production implementation, real provider configuration (variable names and secret references only), real payment activity, deployments, incidents, and recovery evidence.
 
