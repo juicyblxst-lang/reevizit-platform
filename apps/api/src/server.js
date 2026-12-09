@@ -1279,7 +1279,7 @@ async function handleAdminRequest(request, response, url) {
     const result=await callAdminRpc("reevizit_admin_set_expense_payment_status",{
       p_expense_id:expensePaymentMatch[1],p_payment_status:input.payment_status,
       p_payment_method:input.payment_method??null,p_payment_reference:input.payment_reference??null,
-      p_paid_at:input.paid_at?new Date(input.paid_at).toISOString():null,p_actor_user_id:user.id,
+      p_paid_at:input.paid_at?new Date(input.paid_at).toISOString():null,p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,200,{expense:result});return;
   }
@@ -1566,7 +1566,7 @@ async function handleAdminRequest(request, response, url) {
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/expenses") {
     const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
     const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") ?? "50") || 50));
-    const path = "reevizit_expenses?select=*&order=incurred_at.desc,created_at.desc&limit=" + limit + "&offset=" + ((page-1)*limit);
+    const path = "reevizit_expenses?select=*&environment=eq."+config.paystackMode+"&order=incurred_at.desc,created_at.desc&limit=" + limit + "&offset=" + ((page-1)*limit);
     const result = await databaseGet(path, { prefer: "count=exact" });
     sendJson(response, 200, { expenses: result.data, pagination: { page, limit, total: parseCount(result.contentRange) } }); return;
   }
@@ -1579,7 +1579,7 @@ async function handleAdminRequest(request, response, url) {
     }
     const expense = await callAdminRpc("reevizit_admin_create_expense", {
       p_description: input.description, p_category: input.category, p_currency: input.currency,
-      p_amount: input.amount, p_incurred_at: input.incurred_at, p_notes: input.notes ?? null, p_actor_user_id: user.id,
+      p_amount: input.amount, p_incurred_at: input.incurred_at, p_notes: input.notes ?? null, p_actor_user_id: user.id,p_environment:config.paystackMode,
     });
     sendJson(response, 201, { expense }); return;
   }
