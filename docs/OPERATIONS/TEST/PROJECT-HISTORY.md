@@ -4,14 +4,18 @@
 **Repository:** `juicyblxst-lang/reevizit-platform`  
 **Audited ref:** `feature/branding-catalogue`  
 **Audited head at full commit-index capture:** `76b86f9696fc84ffec2d05ddc17ee7aa82bab085`  
-**Git history inspected:** 1026 commits, 5 December 2026 through 9 December 2026 UTC.  
+**Git history inspected:** 1026 commits, 4 December 2026 through 9 December 2026 UTC.  
 **Complete commit index:** [GIT-COMMIT-INDEX.csv](./GIT-COMMIT-INDEX.csv) contains the exact commit timestamp, SHA and subject for every commit in the inspected 1026-commit history.
 
 This file is a chronological audit of the repository history, not a claim that every runtime behavior has been re-executed. For test outcomes and runtime evidence, use [TEST/README.md](./README.md) and the linked acceptance reports. The source-of-truth commit list is the CSV index.
 
+## 0. 4 December — repository and product foundation
+
+The first commits initialized the Reevizit platform, established the Node workspace structure, API and Next.js web application, shared package, environment examples, initial Stage 1 verification checklist, Stage 2 public-site structure, shared brand configuration and responsive visual foundation. These are the first recorded implementation artifacts in the inspected Git history.
+
 ## 1. 5 December — catalogue, inquiry and checkout foundations
 
-Repository history begins in this audited branch on 5 December with package-selection validation and persistence. The initial work established:
+Repository history begins on 4 December 2026 with the platform scaffold. The initial commits created the monorepo, API and web workspaces, environment examples, shared brand configuration, Stage 1 verification checklist, Stage 2 public-site structure, and responsive visual foundation. On 5 December, work expanded into package-selection validation and persistence. The subsequent work established:
 
 - Shared contracts and validation for service/package selections.
 - Persistence of selected packages with public inquiries and package snapshots.
