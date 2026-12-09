@@ -3,10 +3,10 @@ import { deflateRawSync } from "node:zlib";
 
 const BUCKET = "reevizit-finance-exports";
 const TYPES = {
-  payments:{table:"reevizit_payments",date:"received_at",columns:["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Reference","Provider","Currency","Received","Applied","Status","Received at"]},
+  payments:{table:"reevizit_payments",date:"received_at",columns:["environment","provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Environment","Reference","Provider","Currency","Received","Applied","Status","Received at"]},
   expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
-  invoices:{table:"reevizit_invoices",date:"issued_at",columns:["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
-  receipts:{table:"reevizit_receipts",date:"issued_at",columns:["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
+  invoices:{table:"reevizit_invoices",date:"issued_at",columns:["environment","invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Environment","Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
+  receipts:{table:"reevizit_receipts",date:"issued_at",columns:["environment","receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Environment","Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
 };
 const headers = key => ({apikey:key,authorization:"Bearer "+key,"content-type":"application/json"});
 async function rest(config,path,options={}) {
@@ -39,11 +39,14 @@ export function createFinanceZipArchive(files){
  }
  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(files.length,8);end.writeUInt16LE(files.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...local,cd,end]);
 }
-async function rowsFor(config,type,from,to){
+async function rowsFor(config,type,from,to,environment){
  const cfg=TYPES[type],rows=[];
+ if(type==="expenses"&&environment!=="live")return{cfg,rows:[]};
  for(let offset=0;offset<10000;offset+=1000){
   const start=type==="expenses"?from.toISOString().slice(0,10):from.toISOString(),end=type==="expenses"?to.toISOString().slice(0,10):to.toISOString();
-  const q=new URLSearchParams({select:cfg.columns.join(","),and:"("+cfg.date+".gte."+start+","+cfg.date+".lt."+end+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)});
+  const params={select:cfg.columns.join(","),and:"("+cfg.date+".gte."+start+","+cfg.date+".lt."+end+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)};
+  if(type!=="expenses")params.environment="eq."+environment;
+  const q=new URLSearchParams(params);
   const batch=await rest(config,cfg.table+"?"+q);
   rows.push(...batch.map(r=>cfg.columns.map(k=>r[k]??"")));
   if(batch.length<1000)return{cfg,rows};
@@ -51,8 +54,8 @@ async function rowsFor(config,type,from,to){
  throw new Error("EXPORT_ROW_LIMIT_EXCEEDED");
 }
 async function processJob(config,job){
- const from=new Date(job.date_from),to=new Date(job.date_to),files=[],summary=["REEVIZIT FINANCE EXPORT","","Reference: "+job.export_reference,"Period: "+from.toISOString()+" through "+to.toISOString(),"Generated: "+new Date().toISOString(),"All currencies are reported separately; no FX conversion is performed.",""];
- for(const type of job.export_types){const {cfg,rows}=await rowsFor(config,type,from,to);files.push({name:type+".csv",content:"\uFEFF"+[cfg.headers,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n")+"\r\n"});summary.push(type+": "+rows.length+" rows");}
+ const from=new Date(job.date_from),to=new Date(job.date_to),files=[],summary=["REEVIZIT FINANCE EXPORT","","Reference: "+job.export_reference,"Environment: "+job.environment,"Period: "+from.toISOString()+" through "+to.toISOString(),"Generated: "+new Date().toISOString(),"All currencies are reported separately; no FX conversion is performed.",""];
+ for(const type of job.export_types){const {cfg,rows}=await rowsFor(config,type,from,to,job.environment);files.push({name:type+".csv",content:"\uFEFF"+[cfg.headers,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n")+"\r\n"});summary.push(type+": "+rows.length+" rows");}
  files.push({name:"README.txt",content:summary.join("\n")},{name:"summary.pdf",content:simplePdf(summary)});
  const archive=createFinanceZipArchive(files);if(archive.length>50*1024*1024)throw new Error("EXPORT_FILE_TOO_LARGE");
  const filename="reevizit-finance-"+job.export_reference+".zip",path=job.id+"/"+filename;
@@ -69,7 +72,7 @@ async function cleanExpired(config){
 }
 export async function createFinanceExportJob(config,actor,types,from,to){
  const ref="RVZEXP-"+randomUUID().replace(/-/g,"").slice(0,20).toUpperCase();
- const jobs=await rest(config,"reevizit_finance_export_jobs",{method:"POST",headers:{prefer:"return=representation"},body:JSON.stringify({export_reference:ref,requested_by:actor,export_types:types,date_from:from.toISOString(),date_to:to.toISOString()})});
+ const jobs=await rest(config,"reevizit_finance_export_jobs",{method:"POST",headers:{prefer:"return=representation"},body:JSON.stringify({export_reference:ref,requested_by:actor,export_types:types,date_from:from.toISOString(),date_to:to.toISOString(),environment:config.paystackMode})});
  return jobs[0];
 }
 export async function getFinanceExportJob(config,id,actor){
