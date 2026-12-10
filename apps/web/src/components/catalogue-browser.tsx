@@ -49,15 +49,16 @@ function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency
   return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
 }
 
+function isStartingFrom(price: PublicPrice | undefined) {
+  return Boolean(price?.note?.startsWith("Starting from"));
+}
+
 function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   if (!price) return null;
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
-  if (min === null || max === null) {
-    const prefix = price.note?.startsWith("Starting from") ? "Starting from " : "";
-    return prefix + currency(price.min, price.currency) + " (rate unavailable)";
-  }
-  if (price.note?.startsWith("Starting from")) return "Starting from " + currency(min, displayCurrency);
+  if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
+  if (isStartingFrom(price)) return currency(min, displayCurrency);
   return min === max ? currency(min, displayCurrency) : currency(min, displayCurrency) + " – " + currency(max, displayCurrency);
 }
 
@@ -191,7 +192,7 @@ export function CatalogueBrowser({
                   <h3>{service.name}</h3>
                   <p className="catalogue-best-for">{service.summary}</p>
                   <div className="catalogue-service-price">
-                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                    {service.indicativePrice ? <>{isStartingFrom(service.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
                     {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
@@ -236,7 +237,7 @@ export function CatalogueBrowser({
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
                     <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
