@@ -67,7 +67,7 @@ export default function AdminPreviewPage() {
   const current = nav.find(n => n.id === active)!;
   return <main className={styles.shell}>
     <aside className={styles.sidebar}>
-      <a className={styles.brand} href="/">REEVIZIT<span> / ADMIN</span></a>
+      <a className={styles.brand} href="/admin" aria-label="Reevizit admin"><img src="/brand/reevizit-wordmark.svg" alt="Reevizit" /><span>ADMIN</span></a>
       <div className={styles.previewMark}>PREVIEW MODE <i>READ ONLY</i></div>
       {["WORKSPACE", "DELIVERY", "CONTROL"].map(group => <div className={styles.navGroup} key={group}>
         <p>{group}</p>{nav.filter(n => n.group === group).map(item => <button key={item.id} className={active === item.id ? styles.active : ""} onClick={() => setActive(item.id)}>{item.label}{item.id === "inquiries" && <small>04</small>}</button>)}
