@@ -6,7 +6,7 @@ import styles from "./admin.module.css";
 
 type AccessState = "checking" | "authorized" | "unauthorized" | "error";
 
-export default function AdminGuard({ children }: { children: React.ReactNode }) {
+export default function AdminGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [state, setState] = useState<AccessState>("checking");
 
