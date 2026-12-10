@@ -185,7 +185,7 @@ export default function AdminPage() {
   if (!user) {
     return (
       <main className={styles.authPage}>
-        <a className={styles.authBrand} href="/">REEVIZIT<span> / ADMIN</span></a>
+        <a className={styles.authBrand} href="/"><span className={styles.brandMark}>r</span>reevizit<span> / ADMIN</span></a>
         <section className={styles.authCard}>
           <p className={styles.eyebrow}>PRIVATE WORKSPACE</p>
           <h1>Admin sign in.</h1>
@@ -210,7 +210,7 @@ export default function AdminPage() {
   return (
     <main className={styles.dashboard}>
       <aside className={styles.sidebar}>
-        <a className={styles.brand} href="/">REEVIZIT<span> / ADMIN</span></a>
+        <a className={styles.brand} href="/admin" aria-label="Reevizit admin"><img src="/brand/reevizit-wordmark.svg" alt="Reevizit" /><span>ADMIN</span></a>
         <p className={styles.sideLabel}>WORKSPACE</p>
         <div className={styles.activeNav}>Inquiries <span>01</span></div>
         <div className={styles.sideLinks}><a href="/admin/catalogue">Catalogue</a><a href="/admin/operations">Quotes / Projects / Invoices</a><a href="/admin/finance">Finance</a><a href="/admin/tasks">Operations tasks</a><a href="/admin/activity">Activity</a></div>
