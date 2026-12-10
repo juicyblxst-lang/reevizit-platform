@@ -123,35 +123,59 @@ function createSimplePdf(lines) {
   for (const line of lines) {
     const value = String(line ?? "");
     if (!value) { wrapped.push(""); continue; }
-    for (let i=0;i<value.length;i+=92) wrapped.push(value.slice(i,i+92));
+    for (let i = 0; i < value.length; i += 82) wrapped.push(value.slice(i, i + 82));
   }
+  const pageSize = 43;
   const pages = [];
-  for (let i=0;i<wrapped.length;i+=48) pages.push(wrapped.slice(i,i+48));
+  for (let i = 0; i < wrapped.length; i += pageSize) pages.push(wrapped.slice(i, i + pageSize));
   if (!pages.length) pages.push([""]);
   const objects = [];
   const pageRefs = [];
   objects.push("<< /Type /Catalog /Pages 2 0 R >>");
   objects.push("");
-  for (const page of pages) {
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  pages.forEach((page, pageIndex) => {
     const pageNumber = objects.length + 1;
     const contentNumber = pageNumber + 1;
     pageRefs.push(pageNumber + " 0 R");
-    const commands = ["BT","/F1 10 Tf","48 790 Td","14 TL"];
-    for (const line of page) commands.push("(" + pdfEscape(line) + ") Tj","T*");
-    commands.push("ET");
+    const commands = [
+      "q", "1 1 1 rg", "0 0 595 842 re f", "Q",
+      "q", "0.10 0.08 0.09 rg", "0 710 595 132 re f", "Q",
+      "q", "1 0.57 0.16 rg", "0 704 595 6 re f", "Q",
+      "BT", "/F2 23 Tf", "1 1 1 rg", "48 786 Td", "(reevizit) Tj", "ET",
+      "q", "1 0.57 0.16 rg", "145 790 9 9 re f", "Q",
+      "BT", "/F1 8 Tf", "0.82 0.78 0.77 rg", "48 765 Td", "(CREATIVE  /  TECHNOLOGY  /  STUDIO) Tj", "ET",
+      "BT", "/F2 14 Tf", "1 0.57 0.16 rg", "48 735 Td", "(OFFICIAL PAYMENT RECEIPT) Tj", "ET",
+      "q", "0.91 0.89 0.88 RG", "48 690 499 0 m", "547 690 l", "S", "Q",
+      "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "48 38 Td", "(REEVIZIT  |  Thank you for choosing us.) Tj", "ET",
+      "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "500 38 Td", "(" + (pageIndex + 1) + " / " + pages.length + ") Tj", "ET",
+    ];
+    let y = 666;
+    for (const line of page) {
+      if (!line) { y -= 8; continue; }
+      const isHeading = /^[A-Z][A-Z ()&/-]{3,}$/.test(line);
+      commands.push("BT", isHeading ? "/F2 9 Tf" : "/F1 9 Tf",
+        isHeading ? "0.10 0.08 0.09 rg" : "0.22 0.20 0.21 rg",
+        "48 " + y + " Td", "(" + pdfEscape(line) + ") Tj", "ET");
+      y -= isHeading ? 19 : 15;
+    }
     const stream = commands.join("\n");
-    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents " + contentNumber + " 0 R >>");
-    objects.push("<< /Length " + Buffer.byteLength(stream,"ascii") + " >>\nstream\n" + stream + "\nendstream");
-  }
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + contentNumber + " 0 R >>");
+    objects.push("<< /Length " + Buffer.byteLength(stream, "ascii") + " >>\nstream\n" + stream + "\nendstream");
+  });
   objects[1] = "<< /Type /Pages /Kids [" + pageRefs.join(" ") + "] /Count " + pages.length + " >>";
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
-  objects.forEach((object,index) => { offsets.push(Buffer.byteLength(pdf,"ascii")); pdf += (index+1) + " 0 obj\n" + object + "\nendobj\n"; });
-  const xref = Buffer.byteLength(pdf,"ascii");
-  pdf += "xref\n0 " + (objects.length+1) + "\n0000000000 65535 f \n";
-  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10,"0") + " 00000 n \n";
-  pdf += "trailer\n<< /Size " + (objects.length+1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
-  return Buffer.from(pdf,"ascii");
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, "ascii"));
+    pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+  });
+  const xref = Buffer.byteLength(pdf, "ascii");
+  pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  return Buffer.from(pdf, "ascii");
 }
 
 function sendPdf(response, filename, lines) {
@@ -715,7 +739,7 @@ async function handlePublicRequest(request, response, url) {
         "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
-        "Amount received: " + Number(receipt.amount).toFixed(2) + " " + receipt.currency,
+        "Amount received: " + Number(project.title?.startsWith("Consultation -") ? payment.amount_applied : receipt.amount).toFixed(2) + " " + receipt.currency,
         "Commitment amount: USD " + Number(consultation.commitment_fee_usd).toFixed(2),
         "Indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2),
         "Project credit status: " + consultation.credit_status,
