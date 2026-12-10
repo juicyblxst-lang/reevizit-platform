@@ -35,8 +35,12 @@ do $$
 begin
   if (select count(*) from public.reevizit_catalogue_services
       where division = 'technology'
-        and slug in ('ai-customer-support-agent','payment-wallet-platform','crypto-trading-bot-analytics-dashboard')) <> 3 then
-    raise exception 'Expected all three published Technology catalogue services to exist; no partial price release.';
+        and (
+          (slug = 'ai-customer-support-agent' and indicative_price_min = 1500 and indicative_price_max = 15000 and indicative_price_note like 'Starting from $1,500%')
+          or (slug = 'payment-wallet-platform' and indicative_price_min = 10000 and indicative_price_max = 30000 and indicative_price_note like 'Starting from $10,000%')
+          or (slug = 'crypto-trading-bot-analytics-dashboard' and indicative_price_min = 1499 and indicative_price_max = 12000 and indicative_price_note like 'Starting from $1,499%')
+        )) <> 3 then
+    raise exception 'Technology starting-price verification failed; rolling back the catalogue update.';
   end if;
 end $$;
 
