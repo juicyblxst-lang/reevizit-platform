@@ -121,7 +121,7 @@ export default function AdminOperationsPage(){
  </div>;
 
  return <main className={styles.dashboard}><section className={styles.main}>
-  <header className={styles.topbar}><button type="button" onClick={()=>router.push("/admin")}>← Inquiries</button><span>ADMINISTRATION / OPERATIONS</span></header>
+  <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit" /><span>ADMIN</span></a><span>ADMINISTRATION / OPERATIONS</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT OPERATIONS</p><h1>Commercial <em>workspace.</em></h1><p>Quotes, projects and invoices. All changes require an authorized administrator.</p></div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   <nav className={styles.toolbar} aria-label="Operations sections">

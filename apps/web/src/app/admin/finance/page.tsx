@@ -344,7 +344,7 @@ export default function AdminFinancePage(){
  }
 
  return <main className={styles.dashboard}><section className={styles.main}>
-  <header className={styles.topbar}><a href="/admin">← Inquiries</a><span>ADMINISTRATION / FINANCE</span></header>
+  <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit" /><span>ADMIN</span></a><span>ADMINISTRATION / FINANCE</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p>{paymentEnvironment==="test"?<p role="status" className={styles.environmentNotice}>SANDBOX ENVIRONMENT — these records are test transactions and are excluded from live financial statements.</p>:paymentEnvironment==="live"?<p role="status" className={styles.environmentNotice}>LIVE ENVIRONMENT — showing production financial records.</p>:null}</div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
   <section className={styles.financeCard}>
