@@ -60,3 +60,16 @@ The Supabase migration manager recorded the primary price migration as version `
 - Price and curated-combination changes recorded.
 - App & Product Launch Kit is to be hidden, not deleted.
 - Category dropdown is documented as a future improvement only.
+
+
+## Technology catalogue starting prices — owner-approved 10 December 2026
+
+The three published Technology offers should use the same public **STARTING AT** treatment as Design services. The catalogue renderer already supports this when the price note begins with `Starting from`; no card-layout redesign is needed.
+
+| Technology service | Public starting price | Retained upper estimate (consultation guidance) |
+|---|---:|---:|
+| AI Customer Support Agent | USD 1,499 | USD 15,000 |
+| Payment & Wallet Platform (Fintech / Payments) | USD 10,000 | USD 30,000 |
+| Crypto Trading Bot & Analytics Dashboard (Trading / Analytics) | USD 1,499 | USD 12,000 |
+
+Stable service slugs remain unchanged. Migration `20261210100000_technology_catalogue_starting_prices.sql` updates only these three catalogue price fields and notes; it does not alter payment, quote, invoice, or journal history. The migration must be applied and verified against the shared Supabase catalogue before these values are considered live. Because catalogue rows are shared by TEST and LIVE, the database update will be visible to both environments once applied.
