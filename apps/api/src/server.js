@@ -739,7 +739,7 @@ async function handlePublicRequest(request, response, url) {
         "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
-        "Amount received: " + Number(project.title?.startsWith("Consultation -") ? payment.amount_applied : receipt.amount).toFixed(2) + " " + receipt.currency,
+        "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
         "Commitment amount: USD " + Number(consultation.commitment_fee_usd).toFixed(2),
         "Indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2),
         "Project credit status: " + consultation.credit_status,
@@ -768,7 +768,7 @@ async function handlePublicRequest(request, response, url) {
         "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
-        "Amount received: " + Number(receipt.amount).toFixed(2) + " " + receipt.currency,
+        "Amount received: " + Number(project.title?.startsWith("Consultation -") ? payment.amount_applied : receipt.amount).toFixed(2) + " " + receipt.currency,
         "", "This receipt confirms payment received by Reevizit.", "Thank you for choosing Reevizit.",
       ];
     } else {
