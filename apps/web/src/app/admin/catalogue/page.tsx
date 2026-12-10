@@ -211,7 +211,7 @@ export default function AdminCataloguePage() {
   return (
     <main className={styles.dashboard}>
       <aside className={styles.sidebar}>
-        <a className={styles.brand} href="/admin">REEVIZIT<span> / ADMIN</span></a>
+        <a className={styles.brand} href="/admin" aria-label="Reevizit admin"><img src="/brand/reevizit-wordmark.svg" alt="Reevizit" /><span>ADMIN</span></a>
         <p className={styles.sideLabel}>WORKSPACE</p>
         <a className={styles.sideNavLink} href="/admin">Inquiries</a>
         <div className={styles.activeNav}>Catalogue <span>02</span></div>
