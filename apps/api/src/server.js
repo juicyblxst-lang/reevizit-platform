@@ -644,7 +644,11 @@ async function handlePublicRequest(request, response, url) {
           receipt = {
             receiptId: officialReceipt.id, receiptNumber: officialReceipt.receipt_number,
             invoiceNumber: null, projectNumber: null, consultationReference: consultation.reference,
-            amount: Number(officialReceipt.amount), currency: officialReceipt.currency,
+            amount: Number(payment.amount_applied), currency: officialReceipt.currency,
+            isConsultationPayment: true,
+            startingValueAmount: Number(consultation.commitment_fee_usd) > 0
+              ? Number(payment.amount_applied) * Number(consultation.starting_value_usd) / Number(consultation.commitment_fee_usd)
+              : null,
             paidAt: officialReceipt.issued_at ?? payment.confirmed_at ?? data.paid_at ?? data.transaction_date ?? null,
             services: (consultation.selected_services ?? []).map((item) => item.name).filter(Boolean),
             packages: (consultation.selected_packages ?? []).map((item) => item.name).filter(Boolean),
