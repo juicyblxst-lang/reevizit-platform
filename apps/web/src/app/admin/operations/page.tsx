@@ -120,7 +120,19 @@ export default function AdminOperationsPage(){
   <button type="button" disabled={disabled} onClick={()=>setItems([...items,{description:"",quantity:1,unit_price:0}])}>Add line</button>
  </div>;
 
- return <main className={styles.dashboard}><section className={styles.main}>
+ return <main className={styles.dashboard}>
+ <aside className={styles.sidebar}>
+  <a className={styles.brand} href="/admin" aria-label="Reevizit admin"><img src="/brand/reevizit-wordmark.svg" alt="Reevizit" /><span>ADMIN</span></a>
+  <p className={styles.sideLabel}>WORKSPACE</p>
+  <div className={styles.sideLinks}>
+   <a href="/admin">Inquiries</a><a href="/admin/catalogue">Catalogue</a>
+   <a href="/admin/operations">Quotes / Projects / Invoices</a>
+   <a href="/admin/finance">Finance</a><a href="/admin/tasks">Operations tasks</a>
+   <a href="/admin/activity">Activity</a>
+  </div>
+  <a className={styles.sideBack} href="/">← Public site</a>
+ </aside>
+ <section className={styles.main}>
   <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit" /><span>ADMIN</span></a><span>ADMINISTRATION / OPERATIONS</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT OPERATIONS</p><h1>Commercial <em>workspace.</em></h1><p>Quotes, projects and invoices. All changes require an authorized administrator.</p></div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
