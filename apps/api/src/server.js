@@ -659,7 +659,10 @@ async function handlePublicRequest(request, response, url) {
             receiptId: officialReceipt.id, receiptNumber: officialReceipt.receipt_number,
             invoiceNumber: invoice.invoice_number, projectNumber: project?.project_number ?? null,
             consultationReference: inquiryResult.data[0]?.reference ?? null,
-            amount: Number(officialReceipt.amount), currency: officialReceipt.currency,
+            amount: Number(project?.title?.startsWith("Consultation -") ? payment.amount_applied : officialReceipt.amount),
+            currency: officialReceipt.currency,
+            isConsultationPayment: Boolean(project?.title?.startsWith("Consultation -")),
+            startingValueAmount: project?.title?.startsWith("Consultation -") ? Number(payment.amount_applied) * 10 : null,
             paidAt: officialReceipt.issued_at ?? payment.confirmed_at ?? null, services, packages,
           };
         }
