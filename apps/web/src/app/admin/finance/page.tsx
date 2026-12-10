@@ -343,7 +343,19 @@ export default function AdminFinancePage(){
   });
  }
 
- return <main className={styles.dashboard}><section className={styles.main}>
+ return <main className={styles.dashboard}>
+ <aside className={styles.sidebar}>
+  <a className={styles.brand} href="/admin" aria-label="Reevizit admin"><img src="/brand/reevizit-wordmark.svg" alt="Reevizit" /><span>ADMIN</span></a>
+  <p className={styles.sideLabel}>WORKSPACE</p>
+  <div className={styles.sideLinks}>
+   <a href="/admin">Inquiries</a><a href="/admin/catalogue">Catalogue</a>
+   <a href="/admin/operations">Quotes / Projects / Invoices</a>
+   <a href="/admin/finance">Finance</a><a href="/admin/tasks">Operations tasks</a>
+   <a href="/admin/activity">Activity</a>
+  </div>
+  <a className={styles.sideBack} href="/">← Public site</a>
+ </aside>
+ <section className={styles.main}>
   <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit" /><span>ADMIN</span></a><span>ADMINISTRATION / FINANCE</span></header>
   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE</p><h1>Financial <em>control.</em></h1><p>Recorded receipts, expenses, outstanding invoices and payment exceptions. NGN, USD and USDT remain separate.</p>{paymentEnvironment==="test"?<p role="status" className={styles.environmentNotice}>SANDBOX ENVIRONMENT — these records are test transactions and are excluded from live financial statements.</p>:paymentEnvironment==="live"?<p role="status" className={styles.environmentNotice}>LIVE ENVIRONMENT — showing production financial records.</p>:null}</div></div>
   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{checkoutUrl&&<p><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout</a></p>}
