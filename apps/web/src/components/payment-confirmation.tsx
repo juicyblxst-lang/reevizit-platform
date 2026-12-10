@@ -12,6 +12,8 @@ type Receipt = {
   currency: string;
   commitmentFeeUsd?: number;
   startingValueUsd?: number;
+  isConsultationPayment?: boolean;
+  startingValueAmount?: number | null;
   paidAt: string | null;
   services: string[];
   packages: string[];
@@ -64,7 +66,12 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       "PAYMENT RECEIPT",
       "Receipt number: " + receipt.receiptNumber,
       "Payment reference: " + result.reference,
-      "Amount received: " + formatMoney(receipt.amount, receipt.currency),
+      ...(receipt.isConsultationPayment && receipt.startingValueAmount != null
+        ? ["Selected work starting value (catalogue estimate): " + formatMoney(receipt.startingValueAmount, receipt.currency)]
+        : []),
+      ...(receipt.isConsultationPayment
+        ? ["Consultation commitment fee paid (10%): " + formatMoney(receipt.amount, receipt.currency)]
+        : ["Amount received: " + formatMoney(receipt.amount, receipt.currency)]),
       "Payment status: PAID",
       "Payment method: Paystack",
       receipt.paidAt ? "Date paid: " + new Date(receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "",
@@ -98,7 +105,8 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           </div>
           <div className="checkout-summary-math">
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            <div><span>Amount received</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
+            {result.receipt.isConsultationPayment && result.receipt.startingValueAmount != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueAmount, result.receipt.currency)}</strong></div>}
+            <div><span>{result.receipt.isConsultationPayment ? "Commitment fee paid" : "Amount received"}</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
             {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
             <div><span>Payment reference</span><strong>{result.reference}</strong></div>
           </div>
