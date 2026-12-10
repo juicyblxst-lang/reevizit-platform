@@ -68,7 +68,7 @@ The three published Technology offers should use the same public **STARTING AT**
 
 | Technology service | Public starting price | Retained upper estimate (consultation guidance) |
 |---|---:|---:|
-| AI Customer Support Agent | USD 1,500 | USD 15,000 |
+| AI Customer Support Agent | USD 1,499 | USD 15,000 |
 | Payment & Wallet Platform (Fintech / Payments) | USD 10,000 | USD 30,000 |
 | Crypto Trading Bot & Analytics Dashboard (Trading / Analytics) | USD 1,499 | USD 12,000 |
 
