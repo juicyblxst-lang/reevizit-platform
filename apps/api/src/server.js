@@ -1862,10 +1862,62 @@ async function handleAdminRequest(request, response, url) {
     }
   }
 
+
+  const projectInstalmentAttemptMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/project-instalments\\/([0-9a-f-]{36})\\/payment-attempts$/i);
+  if(request.method==="POST"&&projectInstalmentAttemptMatch){
+    if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack server credentials are not configured."}});return;}
+    const input=await readJson(request);
+    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
+    if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
+      sendJson(response,422,{error:{code:"INVALID_INSTALMENT_ATTEMPT",message:"Provide a valid idempotency key."}});return;
+    }
+    const scopedKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const created=await callAdminRpc("reevizit_admin_create_project_instalment_attempt",{
+      p_instalment_id:projectInstalmentAttemptMatch[1],p_idempotency_key:scopedKey,
+      p_actor_user_id:user.id,p_environment:config.paystackMode,
+    });
+    if(created.reused&&created.attempt?.checkout_url){
+      sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
+    }
+    if(created.reused&&created.attempt?.status!=="created"){
+      sendJson(response,409,{error:{code:"INSTALMENT_ATTEMPT_NOT_REUSABLE",message:"This payment attempt has already been processed. Create a new request if the instalment remains open."}});return;
+    }
+    const amountKobo=parseNgnKobo(created.attempt.amount);
+    try{
+      const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
+        method:"POST",
+        headers:{authorization:"Bearer "+config.paystackSecretKey,"content-type":"application/json"},
+        body:JSON.stringify({
+          email:created.email,amount:String(amountKobo),currency:"NGN",
+          reference:created.attempt.provider_reference,
+          ...(config.paystackCallbackUrl?{callback_url:config.paystackCallbackUrl}:{}),
+          metadata:{project_instalment_id:projectInstalmentAttemptMatch[1],attempt_id:created.attempt.id,
+            invoice_id:created.attempt.invoice_id,environment:config.paystackMode,instalment:true},
+        }),cache:"no-store",
+      });
+      const providerPayload=await initialized.json().catch(()=>({}));
+      if(!initialized.ok||providerPayload.status!==true||typeof providerPayload.data?.authorization_url!=="string"){
+        await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"});
+        sendJson(response,502,{error:{code:"PAYSTACK_INSTALMENT_INITIALIZATION_FAILED",message:"Paystack could not initialize this instalment. Try a new request."}});return;
+      }
+      const attempt=await callAdminRpc("reevizit_admin_finalize_paystack_attempt",{
+        p_attempt_id:created.attempt.id,p_checkout_url:providerPayload.data.authorization_url,
+      });
+      sendJson(response,201,{attempt,checkout_url:providerPayload.data.authorization_url,reused:false});return;
+    }catch(error){
+      await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"}).catch(()=>{});
+      throw error;
+    }
+  }
+
   const paymentAttemptMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-attempts$/);
   if (request.method === "POST" && paymentAttemptMatch) {
     if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
     if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
+    const scheduled = await databaseGet("reevizit_project_payment_instalments?invoice_id=eq."+paymentAttemptMatch[1]+"&select=id&limit=1");
+    if(scheduled.data.length){
+      sendJson(response,409,{error:{code:"FIXED_INSTALMENT_REQUEST_REQUIRED",message:"This project invoice uses fixed 50/50 instalments. Create a payment request for the exact open instalment instead."}});return;
+    }
     const input = await readJson(request);
     const amount = Number(input.amount);
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotency_key;
