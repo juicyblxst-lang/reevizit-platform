@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../../admin.module.css";
 
 type Professional={id:string;professional_reference:string;full_name:string;email:string;phone:string|null;service_categories:string[];status:string};
+type ProjectOption={id:string;project_number:string;title:string;status:string;client_name?:string|null};
 type Assignment={id:string;project_id:string;professional_id:string;agreed_fee:number;currency:string;status:string;availability_confirmed_at:string|null;accepted_at:string|null;professional?:Professional|null};
 type Payable={id:string;assignment_id:string;project_id:string;milestone:string;amount:number;currency:string;status:string;due_at:string|null;journal_entry_id:string|null};
 type Payout={id:string;payout_reference:string;payable_id:string;amount:number;currency:string;funding_source:string;settlement_id:string|null;status:string;bank_reference:string|null;initiated_at:string;confirmed_at:string|null};
@@ -18,11 +19,14 @@ async function api(path:string,init:RequestInit={}){
 }
 const money=(amount:number,currency="NGN")=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0);
 const statusLabel=(value:string)=>value.replaceAll("_"," ");
+const dateLabel=(value:string|null|undefined)=>value?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(value)):"—";
 
 export default function ProfessionalFinancePage(){
  const [professionals,setProfessionals]=useState<Professional[]>([]);
+ const [projects,setProjects]=useState<ProjectOption[]>([]);
  const [projectId,setProjectId]=useState("");
  const [projectFinance,setProjectFinance]=useState<ProjectFinance|null>(null);
+ const [payoutQueue,setPayoutQueue]=useState<Payout[]>([]);
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [name,setName]=useState("");
  const [email,setEmail]=useState("");
@@ -53,10 +57,27 @@ export default function ProfessionalFinancePage(){
   setProjectFinance(result);
  },[projectId]);
 
+ const loadPayoutQueue=useCallback(async()=>{
+  const result=await api("/finance/professional-payouts");
+  setPayoutQueue(result.payouts??[]);
+ },[]);
+
+ const refreshProjectAndQueue=useCallback(async()=>{
+  await Promise.all([loadProjectFinance(),loadPayoutQueue()]);
+ },[loadProjectFinance,loadPayoutQueue]);
+
  useEffect(()=>{
   let active=true;
-  void api("/professionals").then(result=>{if(active){setProfessionals(result.professionals??[]);if(result.professionals?.length)setProfessionalId(result.professionals[0].id);}})
-   .catch(cause=>{if(active)setError(cause instanceof Error?cause.message:"Unable to load professionals.");})
+  void Promise.all([api("/professionals"),api("/projects?limit=50"),api("/finance/professional-payouts")])
+   .then(([professionalData,projectData,payoutData])=>{
+    if(!active)return;
+    const list=professionalData.professionals??[];
+    setProfessionals(list);
+    setProfessionalId(list[0]?.id??"");
+    setProjects(projectData.projects??[]);
+    setPayoutQueue(payoutData.payouts??[]);
+   })
+   .catch(cause=>{if(active)setError(cause instanceof Error?cause.message:"Unable to load the professional-finance workspace.");})
    .finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
  },[]);
@@ -93,11 +114,16 @@ export default function ProfessionalFinancePage(){
  }
 
  async function acceptAssignment(id:string){
-  await run(async()=>{await api("/professional-assignments/"+id+"/accept",{method:"POST",body:JSON.stringify({availability_confirmed_at:new Date().toISOString()})});await loadProjectFinance();},"Professional acceptance and availability recorded; payable instalments created.");
+  if(!window.confirm("Have you received the professional's explicit acceptance of this scope and fee, and confirmed their availability? Continue only if both are confirmed."))return;
+  await run(async()=>{
+   await api("/professional-assignments/"+id+"/accept",{method:"POST",body:JSON.stringify({availability_confirmed_at:new Date().toISOString()})});
+   await loadProjectFinance();
+  },"Professional acceptance and availability recorded; payable instalments created.");
  }
 
- async function markDue(id:string){
-  await run(async()=>{await api("/professional-payables/"+id+"/mark-due",{method:"POST",body:JSON.stringify({})});await loadProjectFinance();},"Professional payable recognized in the ledger.");
+ async function markDue(payable:Payable){
+  if(!window.confirm("Recognize this "+payable.milestone.replaceAll("_"," ")+" payable only if its contractual milestone has actually been met. Continue?"))return;
+  await run(async()=>{await api("/professional-payables/"+payable.id+"/mark-due",{method:"POST",body:JSON.stringify({})});await loadProjectFinance();},"Professional payable recognized in the ledger.");
  }
 
  async function createInstalmentPaymentRequest(instalment:Instalment){
@@ -106,34 +132,57 @@ export default function ProfessionalFinancePage(){
     method:"POST",headers:{"idempotency-key":crypto.randomUUID()},body:JSON.stringify({}),
    });
    setCheckoutUrl(result.checkout_url??"");
+   await loadProjectFinance();
   },"Paystack payment request created for the exact instalment amount.");
  }
 
  async function initiatePayout(payable:Payable){
+  if(fundingSource==="client_settled_funds"&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(settlementId.trim())){
+   setError("Enter the ID of a matched, bank-reconciled NGN Paystack settlement.");return;
+  }
+  if(fundingSource==="working_capital"&&workingCapitalReason.trim().length<5){
+   setError("Record the working-capital approval reason (at least five characters).");return;
+  }
+  const fundingLabel=fundingSource==="working_capital"?"approved company working capital":"the selected reconciled client settlement";
+  if(!window.confirm("Initiate a manual bank-transfer payout of "+money(payable.amount,payable.currency)+" from "+fundingLabel+"? This records an initiated transfer; it does not confirm that money has left the bank."))return;
   await run(async()=>{
    const key=crypto.randomUUID();
    await api("/professional-payables/"+payable.id+"/payouts",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({funding_source:fundingSource,settlement_id:fundingSource==="client_settled_funds"?settlementId:null,working_capital_reason:fundingSource==="working_capital"?workingCapitalReason:null})});
-   await loadProjectFinance();
-  },"Professional payout initiated. Confirm it only after the bank transfer is verified.");
+   await refreshProjectAndQueue();
+  },"Payout initiated. Complete the bank transfer separately, then record its reference after verifying the debit.");
  }
 
  async function confirmPayout(payout:Payout){
+  const bankReference=bankReferences[payout.id]?.trim();
+  if(!bankReference||bankReference.length<3){setError("Enter a valid bank transfer reference before confirming this payout.");return;}
+  if(!window.confirm("Have you independently verified that the bank transfer was completed and the funds left the correct account? Only then confirm this payout."))return;
   await run(async()=>{
-   const bankReference=bankReferences[payout.id]?.trim();
-   if(!bankReference)throw new Error("Enter the bank transfer reference before confirming this payout.");
    await api("/professional-payouts/"+payout.id+"/confirm",{method:"POST",body:JSON.stringify({bank_reference:bankReference,evidence_note:"Bank transfer manually verified by administrator."})});
-   await loadProjectFinance();
+   await refreshProjectAndQueue();
   },"Payout confirmation recorded and professional payable settled.");
  }
 
  async function reconcilePayout(payout:Payout){
+  const lineId=statementLines[payout.id]?.trim();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(lineId??"")){
+   setError("Enter the UUID of the imported bank statement line.");return;
+  }
   await run(async()=>{
-   const lineId=statementLines[payout.id]?.trim();
-   if(!lineId)throw new Error("Enter the bank statement line ID before reconciling.");
    await api("/professional-payouts/"+payout.id+"/statement-match",{method:"POST",body:JSON.stringify({statement_line_id:lineId,note:"Matched to imported bank statement."})});
-   await loadProjectFinance();
+   await refreshProjectAndQueue();
   },"Professional payout matched to the bank statement.");
  }
+
+ const metrics=useMemo(()=>{
+  const payables=projectFinance?.payables??[];
+  const instalments=projectFinance?.instalments??[];
+  return {
+   assignments:projectFinance?.assignments.length??0,
+   due:payables.filter(x=>x.status==="due").reduce((sum,x)=>sum+Number(x.amount),0),
+   pendingInstalments:instalments.filter(x=>x.status==="pending").length,
+   initiated:payoutQueue.filter(x=>x.status==="initiated").length,
+  };
+ },[projectFinance,payoutQueue]);
 
  return <main className={styles.dashboard}>
   <aside className={styles.sidebar}>
@@ -141,57 +190,92 @@ export default function ProfessionalFinancePage(){
    <p className={styles.sideLabel}>WORKSPACE</p>
    <div className={styles.sideLinks}>
     <a href="/admin">Inquiries</a><a href="/admin/catalogue">Catalogue</a><a href="/admin/operations">Quotes / Projects / Invoices</a>
-    <a href="/admin/finance">Finance</a><a href="/admin/finance/professionals">Professional finance</a><a href="/admin/tasks">Operations tasks</a><a href="/admin/activity">Activity</a>
+    <a href="/admin/finance">Finance</a><a href="/admin/finance/professionals" aria-current="page">Professional finance</a><a href="/admin/tasks">Operations tasks</a><a href="/admin/activity">Activity</a>
    </div>
    <a className={styles.sideBack} href="/">← Public site</a>
   </aside>
   <section className={styles.main}>
    <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit"/><span>ADMIN</span></a><span>ADMINISTRATION / PROFESSIONAL FINANCE</span></header>
-   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE / PART 2</p><h1>Professional <em>finance.</em></h1><p>Manage professional assignments, payable obligations, transfers and bank reconciliation.</p></div></div>
-   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p className={styles.successNotice} role="status">{notice}</p>}{checkoutUrl&&<p role="status"><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout for this instalment</a></p>}
+   <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE / PART 2</p><h1>Professional <em>finance.</em></h1><p>Assignments, client instalments, professional obligations and bank-confirmed payouts.</p></div></div>
+   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}
+   {notice&&<p className={styles.successNotice} role="status">{notice}</p>}
+   {checkoutUrl&&<p className={styles.financeCheckout} role="status">Payment request created. <a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout ↗</a></p>}
+   <div className={styles.professionalFinanceMetrics}>
+    <article><span>PROFESSIONALS</span><strong>{professionals.length}</strong><small>Registered profiles</small></article>
+    <article><span>PROJECT ASSIGNMENTS</span><strong>{metrics.assignments}</strong><small>In selected project</small></article>
+    <article><span>DUE PAYABLES</span><strong>{money(metrics.due)}</strong><small>Selected project · NGN</small></article>
+    <article><span>TRANSFERS TO CONFIRM</span><strong>{metrics.initiated}</strong><small>Across current environment</small></article>
+   </div>
+   {loading?<p className={styles.emptyState}>Loading professional-finance workspace…</p>:<>
    <section className={styles.financeCard}>
-    <h2>Professional directory</h2>
-    <p>Register approved independent professionals. This directory is separate from client collection records.</p>
-    {loading?<p>Loading professionals…</p>:<p>{professionals.length} professional profiles</p>}
-    <form onSubmit={createProfessional} className={styles.financeActions}>
-     <label>Full name<input required maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label>
-     <label>Email<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
-     <label>Phone<input maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label>
-     <label>Service categories<input placeholder="Brand design, Web development" value={categories} onChange={e=>setCategories(e.target.value)}/></label>
-     <button type="submit" disabled={busy}>Add professional</button>
+    <div className={styles.professionalFinanceSectionHeading}><div><p className={styles.eyebrow}>NETWORK</p><h2>Professional directory</h2><p>Register approved independent professionals. Profiles are separate from client payment records.</p></div><span>{professionals.length} profiles</span></div>
+    <form onSubmit={createProfessional} className={styles.professionalFinanceForm}>
+     <label>Full name<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Professional's legal or business name"/></label>
+     <label>Email<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label>
+     <label>Phone<input maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+234…"/></label>
+     <label>Service categories<input value={categories} onChange={e=>setCategories(e.target.value)} placeholder="Brand design, Web development"/></label>
+     <button type="submit" disabled={busy}>Add professional <span>＋</span></button>
     </form>
-    {professionals.length>0&&<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Professional</th><th>Service categories</th><th>Status</th></tr></thead><tbody>{professionals.map(p=><tr key={p.id}><td>{p.professional_reference}</td><td>{p.full_name}<small>{p.email}</small></td><td>{p.service_categories?.join(", ")||"—"}</td><td>{statusLabel(p.status)}</td></tr>)}</tbody></table>}
+    {professionals.length>0?<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Reference</th><th>Professional</th><th>Service categories</th><th>Status</th></tr></thead><tbody>{professionals.map(p=><tr key={p.id}><td>{p.professional_reference}</td><td><strong>{p.full_name}</strong><small>{p.email}</small></td><td>{p.service_categories?.join(", ")||"—"}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td></tr>)}</tbody></table></div>:<p className={styles.emptyState}>No professional profiles have been registered yet.</p>}
    </section>
+
    <section className={styles.financeCard}>
-    <h2>Project assignment and payables</h2>
-    <p>Enter the canonical project ID to load its professional-finance records. Assignment and payout records remain linked to this project ID.</p>
-    <form onSubmit={loadProject} className={styles.financeActions}>
-     <label>Project ID<input required value={projectId} onChange={e=>setProjectId(e.target.value)} placeholder="Project UUID"/></label>
-     <button type="submit" disabled={busy||!projectId.trim()}>Load project</button>
+    <div className={styles.professionalFinanceSectionHeading}><div><p className={styles.eyebrow}>PROJECT WORKFLOW</p><h2>Project assignments and obligations</h2><p>Select a project from the existing register. The canonical project ID is used behind the scenes.</p></div><span>{projects.length} recent projects</span></div>
+    <form onSubmit={loadProject} className={styles.professionalFinanceProjectPicker}>
+     <label>Project<select required value={projectId} onChange={e=>{setProjectId(e.target.value);setProjectFinance(null);}}><option value="">Choose a project…</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_number} · {p.title} · {statusLabel(p.status)}</option>)}</select></label>
+     <button type="submit" disabled={busy||!projectId}>Load project finance</button>
     </form>
+    {projects.length===0&&<p className={styles.emptyState}>No projects are available in this environment yet. Create a project from an accepted quote first.</p>}
     {projectFinance&&<>
-     <h3>Offer an assignment</h3>
-     <form onSubmit={assignProfessional} className={styles.financeActions}>
-      <label>Professional<select required value={professionalId} onChange={e=>setProfessionalId(e.target.value)}>{professionals.map(p=><option key={p.id} value={p.id}>{p.professional_reference} — {p.full_name}</option>)}</select></label>
-      <label>Agreed professional fee (NGN)<input required inputMode="decimal" value={fee} onChange={e=>setFee(e.target.value)} placeholder="e.g. 350000"/></label>
-      <label>Scope snapshot (JSON)<textarea rows={2} value={scope} onChange={e=>setScope(e.target.value)} placeholder='{"deliverables":["..."]}'/></label>
-      <button type="submit" disabled={busy||!professionalId}>Offer assignment</button>
-     </form>
-     <h3>Client payment instalments</h3>
-     {projectFinance.instalments?.length?<table className={styles.financeTable}><thead><tr><th>Instalment</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{projectFinance.instalments.map(i=><tr key={i.id}><td>{statusLabel(i.instalment_type)}</td><td>{money(i.amount,i.currency)}</td><td>{statusLabel(i.status)}</td><td>{i.status==="pending"?<button type="button" disabled={busy} onClick={()=>void createInstalmentPaymentRequest(i)}>Create exact payment request</button>:"—"}</td></tr>)}</tbody></table>:<p>Client instalments appear after an invoice is issued and a professional has accepted the assignment.</p>}
-     <h3>Assignments</h3>
-     {projectFinance.assignments.length===0?<p>No professional assignments yet.</p>:<table className={styles.financeTable}><thead><tr><th>Professional</th><th>Agreed fee</th><th>Status</th><th>Action</th></tr></thead><tbody>{projectFinance.assignments.map(a=><tr key={a.id}><td>{a.professional?.full_name??a.professional_id}</td><td>{money(a.agreed_fee,a.currency)}</td><td>{statusLabel(a.status)}</td><td>{a.status==="offered"?<button type="button" disabled={busy} onClick={()=>void acceptAssignment(a.id)}>Confirm acceptance</button>:"—"}</td></tr>)}</tbody></table>}
-     <h3>Professional payables</h3>
-     {projectFinance.payables.length===0?<p>Payables are created when the professional accepts the assignment.</p>:<table className={styles.financeTable}><thead><tr><th>Milestone</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{projectFinance.payables.map(p=><tr key={p.id}><td>{statusLabel(p.milestone)}</td><td>{money(p.amount,p.currency)}</td><td>{statusLabel(p.status)}</td><td>{p.status==="pending"?<button type="button" disabled={busy} onClick={()=>void markDue(p.id)}>Recognize when eligible</button>:p.status==="due"?<button type="button" disabled={busy} onClick={()=>void initiatePayout(p)}>Initiate payout</button>:"—"}</td></tr>)}</tbody></table>}
-     <h3>Payout funding source</h3>
-     <div className={styles.financeActions}>
-      <label>Funding source<select value={fundingSource} onChange={e=>setFundingSource(e.target.value)}><option value="client_settled_funds">Reconciled client settlement</option><option value="working_capital">Approved working capital</option></select></label>
-      {fundingSource==="client_settled_funds"?<label>Paystack settlement ID<input value={settlementId} onChange={e=>setSettlementId(e.target.value)} placeholder="Settlement UUID"/></label>:<label>Working-capital approval reason<input value={workingCapitalReason} onChange={e=>setWorkingCapitalReason(e.target.value)} placeholder="Reason for early payout"/></label>}
+     <div className={styles.professionalFinanceProjectSummary}>
+      <div><span>SELECTED PROJECT</span><strong>{projects.find(p=>p.id===projectId)?.project_number??"Project"}</strong><small>{projects.find(p=>p.id===projectId)?.title??projectId}</small></div>
+      <div><span>CLIENT INSTALMENTS</span><strong>{metrics.pendingInstalments} pending</strong><small>Fixed 50% / 50% schedule</small></div>
+      <div><span>PROFESSIONAL OBLIGATIONS</span><strong>{projectFinance.payables.length}</strong><small>Separate payable records</small></div>
      </div>
-     <h3>Payout history</h3>
-     {projectFinance.payouts.length===0?<p>No payouts initiated for this project.</p>:<table className={styles.financeTable}><thead><tr><th>Reference</th><th>Amount</th><th>Funding</th><th>Status / confirmation</th><th>Bank statement match</th></tr></thead><tbody>{projectFinance.payouts.map(p=><tr key={p.id}><td>{p.payout_reference}</td><td>{money(p.amount,p.currency)}</td><td>{statusLabel(p.funding_source)}</td><td>{statusLabel(p.status)}{p.status==="initiated"&&<div><input aria-label="Bank transfer reference" value={bankReferences[p.id]??""} onChange={e=>setBankReferences(v=>({...v,[p.id]:e.target.value}))} placeholder="Bank transfer reference"/><button type="button" disabled={busy} onClick={()=>void confirmPayout(p)}>Confirm transfer</button></div>}{p.bank_reference&&<small>{p.bank_reference}</small>}</td><td>{p.status==="confirmed"?<div><input aria-label="Bank statement line ID" value={statementLines[p.id]??""} onChange={e=>setStatementLines(v=>({...v,[p.id]:e.target.value}))} placeholder="Statement line UUID"/><button type="button" disabled={busy} onClick={()=>void reconcilePayout(p)}>Match statement line</button></div>:"Awaiting confirmed transfer"}</td></tr>)}</tbody></table>}
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Offer a professional assignment</h3>
+      <p>Confirm the agreed fee and scope snapshot before sending the offer. The professional must explicitly accept and confirm availability before commencement.</p>
+      <form onSubmit={assignProfessional} className={styles.professionalFinanceForm}>
+       <label>Professional<select required value={professionalId} onChange={e=>setProfessionalId(e.target.value)}><option value="">Choose professional</option>{professionals.filter(p=>p.status==="active").map(p=><option key={p.id} value={p.id}>{p.professional_reference} — {p.full_name}</option>)}</select></label>
+       <label>Agreed professional fee (NGN)<input required inputMode="decimal" value={fee} onChange={e=>setFee(e.target.value)} placeholder="e.g. 350000"/></label>
+       <label className={styles.professionalFinanceWide}>Scope snapshot (JSON)<textarea rows={3} value={scope} onChange={e=>setScope(e.target.value)} placeholder='{"deliverables":["Brand identity","Source files"]}'/></label>
+       <button type="submit" disabled={busy||!professionalId}>Offer assignment <span>→</span></button>
+      </form>
+     </div>
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Client payment instalments</h3>
+      <p>Each request uses the fixed instalment amount. The existing Paystack verification and settlement pipeline remains authoritative.</p>
+      {projectFinance.instalments?.length?<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Instalment</th><th>Amount</th><th>Status</th><th>Paid</th><th>Action</th></tr></thead><tbody>{projectFinance.instalments.map(i=><tr key={i.id}><td>{statusLabel(i.instalment_type)}</td><td>{money(i.amount,i.currency)}</td><td><span className={styles.financeStatus} data-status={i.status}>{statusLabel(i.status)}</span></td><td>{dateLabel(i.paid_at)}</td><td>{i.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void createInstalmentPaymentRequest(i)}>Create exact request</button>:"—"}</td></tr>)}</tbody></table></div>:<p className={styles.emptyState}>Instalments appear after an invoice is issued and a professional accepts the assignment.</p>}
+     </div>
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Professional assignments</h3>
+      {projectFinance.assignments.length===0?<p className={styles.emptyState}>No professional has been offered this project yet.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Professional</th><th>Agreed fee</th><th>Status</th><th>Availability</th><th>Action</th></tr></thead><tbody>{projectFinance.assignments.map(a=><tr key={a.id}><td><strong>{a.professional?.full_name??a.professional_id}</strong><small>{a.professional?.professional_reference??""}</small></td><td>{money(a.agreed_fee,a.currency)}</td><td><span className={styles.financeStatus} data-status={a.status}>{statusLabel(a.status)}</span></td><td>{dateLabel(a.availability_confirmed_at)}</td><td>{a.status==="offered"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void acceptAssignment(a.id)}>Record acceptance</button>:"—"}</td></tr>)}</tbody></table></div>}
+     </div>
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Professional payables</h3>
+      <p>Recognition is gated by the relevant milestone and project funding state in the database.</p>
+      {projectFinance.payables.length===0?<p className={styles.emptyState}>Payables are created when a professional accepts the assignment.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Milestone</th><th>Amount</th><th>Status</th><th>Ledger</th><th>Action</th></tr></thead><tbody>{projectFinance.payables.map(p=><tr key={p.id}><td>{statusLabel(p.milestone)}</td><td>{money(p.amount,p.currency)}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td><td>{p.journal_entry_id?"Recognized":"Not yet recognized"}</td><td>{p.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void markDue(p)}>Recognize payable</button>:p.status==="due"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void initiatePayout(p)}>Initiate payout</button>:"—"}</td></tr>)}</tbody></table></div>}
+     </div>
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Payout funding controls</h3>
+      <p>Client-funded payouts require a bank-reconciled Paystack settlement. Working-capital payouts require an explicit approval reason.</p>
+      <div className={styles.professionalFinanceForm}>
+       <label>Funding source<select value={fundingSource} onChange={e=>setFundingSource(e.target.value)}><option value="client_settled_funds">Reconciled client settlement</option><option value="working_capital">Approved working capital</option></select></label>
+       {fundingSource==="client_settled_funds"?<label>Paystack settlement ID<input value={settlementId} onChange={e=>setSettlementId(e.target.value)} placeholder="Settlement UUID"/></label>:<label>Working-capital approval reason<input value={workingCapitalReason} onChange={e=>setWorkingCapitalReason(e.target.value)} placeholder="Approval reference / reason"/></label>}
+      </div>
+     </div>
+     <div className={styles.professionalFinanceSubsection}>
+      <h3>Project payout history</h3>
+      {projectFinance.payouts.length===0?<p className={styles.emptyState}>No payouts initiated for this project.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Reference</th><th>Amount</th><th>Funding</th><th>Status</th><th>Transfer / reconciliation</th></tr></thead><tbody>{projectFinance.payouts.map(p=><tr key={p.id}><td><strong>{p.payout_reference}</strong><small>{dateLabel(p.initiated_at)}</small></td><td>{money(p.amount,p.currency)}</td><td>{statusLabel(p.funding_source)}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td><td>{p.status==="initiated"?<div className={styles.professionalFinanceInlineAction}><input aria-label="Bank transfer reference" value={bankReferences[p.id]??""} onChange={e=>setBankReferences(v=>({...v,[p.id]:e.target.value}))} placeholder="Bank transfer reference"/><button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void confirmPayout(p)}>Confirm verified transfer</button></div>:p.status==="confirmed"?<div className={styles.professionalFinanceInlineAction}><span>{p.bank_reference??"Confirmed"}</span><input aria-label="Bank statement line ID" value={statementLines[p.id]??""} onChange={e=>setStatementLines(v=>({...v,[p.id]:e.target.value}))} placeholder="Statement line UUID"/><button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void reconcilePayout(p)}>Match statement</button></div>:p.bank_reference??"—"}</td></tr>)}</tbody></table></div>}
+     </div>
     </>}
    </section>
+
+   <section className={styles.financeCard}>
+    <div className={styles.professionalFinanceSectionHeading}><div><p className={styles.eyebrow}>TRANSFER CONTROL</p><h2>Recent professional payouts</h2><p>Environment-wide queue for transfers that still need confirmation or statement matching.</p></div><span>{payoutQueue.length} recent records</span></div>
+    {payoutQueue.length===0?<p className={styles.emptyState}>No professional payouts have been initiated in this environment.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Reference</th><th>Amount</th><th>Funding source</th><th>Status</th><th>Bank reference</th><th>Initiated</th></tr></thead><tbody>{payoutQueue.slice(0,30).map(p=><tr key={p.id}><td>{p.payout_reference}</td><td>{money(p.amount,p.currency)}</td><td>{statusLabel(p.funding_source)}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td><td>{p.bank_reference??"Awaiting confirmation"}</td><td>{dateLabel(p.initiated_at)}</td></tr>)}</tbody></table></div>}
+   </section>
+   </>}
   </section>
  </main>;
 }
