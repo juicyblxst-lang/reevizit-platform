@@ -94,11 +94,10 @@ jobs:
       - name: Apply December 10 invoice accounting repair
         run: |
           set -euo pipefail
-          for migration in supabase/migrations/20261210*.sql; do
-            echo "::group::Applying $migration"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-            echo "::endgroup::"
-          done
+          migration=supabase/migrations/20261210091746_fix_invoice_insert_accounting_posting.sql
+          echo "::group::Applying $migration"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          echo "::endgroup::"
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
