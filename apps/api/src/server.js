@@ -1867,6 +1867,7 @@ async function handleAdminRequest(request, response, url) {
 
   const projectInstalmentAttemptMatch=url.pathname.match(new RegExp("^/api/v1/admin/project-instalments/([0-9a-f-]{36})/payment-attempts$","i"));
   if(request.method==="POST"&&projectInstalmentAttemptMatch){
+    if(!UUID_PATTERN.test(projectInstalmentAttemptMatch[1])){sendJson(response,404,{error:{code:"INSTALMENT_NOT_FOUND",message:"Project instalment not found."}});return;}
     if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack server credentials are not configured."}});return;}
     const input=await readJson(request),key=request.headers["idempotency-key"]??input.idempotency_key;
     if(typeof key!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(key)){sendJson(response,422,{error:{code:"INVALID_INSTALMENT_ATTEMPT",message:"Provide a valid idempotency key."}});return;}
