@@ -1124,15 +1124,16 @@ async function handleAdminRequest(request, response, url) {
     const projectId=projectProfessionalFinanceMatch[1];
     const scope=await databaseGet("reevizit_projects?id=eq."+projectId+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
     if(!scope.data.length){sendJson(response,404,{error:{code:"PROJECT_NOT_FOUND",message:"Project not found in this payment environment."}});return;}
-    const [assignments,payables]=await Promise.all([
+    const [assignments,payables,instalments]=await Promise.all([
       databaseGet("reevizit_project_professional_assignments?project_id=eq."+projectId+"&environment=eq."+config.paystackMode+"&select=*&order=created_at.desc"),
       databaseGet("reevizit_professional_payables?project_id=eq."+projectId+"&select=*&order=created_at.asc"),
+      databaseGet("reevizit_project_payment_instalments?project_id=eq."+projectId+"&select=*&order=created_at.asc"),
     ]);
     const payableIds=payables.data.map(x=>x.id);
     const payouts=payableIds.length?await databaseGet("reevizit_professional_payouts?payable_id=in.("+payableIds.join(",")+")&environment=eq."+config.paystackMode+"&select=*&order=initiated_at.desc"):{data:[]};
     const professionalIds=[...new Set(assignments.data.map(x=>x.professional_id))];
     const professionals=professionalIds.length?await databaseGet("reevizit_professionals?id=in.("+professionalIds.join(",")+")&select=id,professional_reference,full_name,email,phone,status"):{data:[]};
-    sendJson(response,200,{assignments:assignments.data.map(x=>({...x,professional:professionals.data.find(p=>p.id===x.professional_id)??null})),payables:payables.data,payouts:payouts.data});return;
+    sendJson(response,200,{assignments:assignments.data.map(x=>({...x,professional:professionals.data.find(p=>p.id===x.professional_id)??null})),payables:payables.data,payouts:payouts.data,instalments:instalments.data});return;
   }
   const projectAssignmentMatch=url.pathname.match(new RegExp("^/api/v1/admin/projects/([0-9a-f-]{36})/professional-assignments$","i"));
   if(request.method==="POST"&&projectAssignmentMatch){
