@@ -52,5 +52,21 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_fail_paystack_attempt") {
     return json({ id: body.p_attempt_id, status: "failed" });
   }
+
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_assign_professional_to_project") {
+    return json({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "offered", agreed_fee: body.p_agreed_fee, currency: "NGN" });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_accept_professional_assignment") {
+    return json({ assignment: { id: body.p_assignment_id, status: "accepted" }, payables: [
+      { milestone: "commencement", amount: "250.00" },
+      { milestone: "completion", amount: "250.00" },
+    ] });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_initiate_professional_payout") {
+    return json({ payout: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", status: "initiated", amount: "250.00", funding_source: body.p_funding_source }, reused: false });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_confirm_professional_payout") {
+    return json({ payout: { id: body.p_payout_id, status: "confirmed", bank_reference: body.p_bank_reference } });
+  }
   throw new Error("Unexpected outbound request in HTTP test: " + method + " " + url.toString());
 };
