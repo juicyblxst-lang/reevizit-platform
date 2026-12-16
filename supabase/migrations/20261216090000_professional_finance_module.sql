@@ -173,7 +173,7 @@ declare
   v_assignment public.reevizit_project_professional_assignments;
 begin
   if p_project_id is null or p_professional_id is null or p_actor_user_id is null
-    or p_environment not in ('test','live')
+    or p_environment is null or p_environment not in ('test','live')
     or p_agreed_fee is null or p_agreed_fee<=0 or p_agreed_fee<>round(p_agreed_fee,2)
     or mod((p_agreed_fee*100)::bigint,2)<>0
     or jsonb_typeof(coalesce(p_scope_snapshot,'{}'::jsonb))<>'object' then
@@ -260,11 +260,30 @@ begin
     where id=v_payable.assignment_id and environment=p_environment;
   select * into v_project from public.reevizit_projects
     where id=v_payable.project_id and environment=p_environment;
-  if not found or v_assignment.status not in ('accepted','completed') then
+  if not found then
+    raise exception 'Project not found in the selected payment environment' using errcode='23514';
+  end if;
+  if v_assignment.id is null or v_assignment.status not in ('accepted','completed') then
     raise exception 'Accepted professional assignment and matching project are required' using errcode='23514';
   end if;
-  if v_payable.milestone='commencement' and v_project.status<>'in_progress' then
-    raise exception 'Commencement payable becomes due only when the project is activated' using errcode='23514';
+  if v_payable.milestone='commencement' then
+    if v_project.status<>'in_progress' then
+      raise exception 'Commencement payable becomes due only when the project is activated' using errcode='23514';
+    end if;
+    if not exists (
+      select 1
+      from public.reevizit_paystack_settlement_payments sp
+      join public.reevizit_paystack_settlements s on s.id=sp.settlement_id
+      join public.reevizit_payments pay on pay.id=sp.payment_id
+      left join public.reevizit_invoices inv on inv.id=pay.invoice_id
+      where s.status='matched' and s.bank_statement_line_id is not null
+        and s.environment=p_environment and s.currency='NGN'
+        and pay.status='confirmed' and pay.environment=p_environment
+        and (inv.project_id=v_project.id
+          or (v_project.consultation_id is not null and pay.consultation_id=v_project.consultation_id))
+    ) then
+      raise exception 'A matched client settlement for this project or its originating consultation is required before the commencement payable is due' using errcode='23514';
+    end if;
   end if;
   if v_payable.milestone='completion' and v_project.client_accepted_at is null then
     raise exception 'Completion payable becomes due only after client acceptance' using errcode='23514';
@@ -310,7 +329,8 @@ declare
   v_settled_project_gross numeric(20,2);
   v_already_allocated numeric(20,2);
 begin
-  if p_funding_source not in ('client_settled_funds','working_capital')
+  if p_funding_source is null or p_funding_source not in ('client_settled_funds','working_capital')
+    or p_environment is null or p_environment not in ('test','live')
     or length(coalesce(p_idempotency_key,'')) not between 16 and 128
     or p_idempotency_key !~ '^[A-Za-z0-9._:-]+$'
     or p_actor_user_id is null or p_environment not in ('test','live') then
@@ -340,7 +360,8 @@ begin
     where id=v_payable.assignment_id and environment=p_environment;
   select * into v_project from public.reevizit_projects
     where id=v_payable.project_id and environment=p_environment;
-  if not found then raise exception 'Project assignment environment mismatch' using errcode='23514'; end if;
+  if not found then raise exception 'Project not found in the selected payment environment' using errcode='23514'; end if;
+  if v_assignment.id is null then raise exception 'Professional assignment not found in the selected payment environment' using errcode='23514'; end if;
 
   if p_funding_source='client_settled_funds' then
     if p_settlement_id is null or nullif(btrim(p_working_capital_reason),'') is not null then
@@ -356,8 +377,9 @@ begin
     join public.reevizit_invoices inv on inv.id=pay.invoice_id
     where sp.settlement_id=v_settlement.id and inv.project_id=v_project.id
       and inv.environment=p_environment and pay.status='confirmed';
-    if v_settled_project_gross<=0 then
-      raise exception 'Selected settlement contains no confirmed payment for this project' using errcode='23514';
+    if v_settled_project_gross<=0
+      or round(v_settled_project_gross*v_settlement.net_amount/v_settlement.gross_amount,2)<v_payable.amount then
+      raise exception 'Selected settlement does not contain sufficient net settled funds attributable to this project' using errcode='23514';
     end if;
     select coalesce(sum(amount),0) into v_already_allocated
     from public.reevizit_professional_payouts
