@@ -40,3 +40,61 @@
 .adminGatePanel a{display:inline-flex;align-items:center;justify-content:center;margin-top:20px;padding:14px 20px;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
 @media(max-width:950px){.adminGate{grid-template-columns:200px minmax(0,1fr)}}
 @media(max-width:620px){.adminGate{display:block}.adminGate .sidebar{min-height:auto;padding:20px 22px}.adminGate .sideLabel{display:none}.adminGatePanel{padding:40px 22px}}
+
+
+/* Professional finance workspace */
+.professionalFinanceMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.professionalFinanceMetrics article{min-width:0;padding:18px;background:#fbfbf8;border:1px solid #deded7;display:grid;gap:8px}
+.professionalFinanceMetrics article span,.professionalFinanceProjectSummary span{font-size:8px;letter-spacing:.13em;color:#888;font-weight:700}
+.professionalFinanceMetrics article strong{font-size:clamp(20px,2.5vw,29px);letter-spacing:-.05em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.professionalFinanceMetrics article small{font-size:9px;color:#888}
+.professionalFinanceSectionHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.professionalFinanceSectionHeading>div{min-width:0}
+.professionalFinanceSectionHeading .eyebrow{margin-bottom:9px}
+.professionalFinanceSectionHeading h2{margin:0 0 8px;font-size:22px;letter-spacing:-.045em}
+.professionalFinanceSectionHeading p:not(.eyebrow){margin:0;max-width:620px;font-size:11px;line-height:1.7;color:#777}
+.professionalFinanceSectionHeading>span{flex:0 0 auto;padding-bottom:3px;font-size:9px;letter-spacing:.1em;color:#888}
+.professionalFinanceForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:18px 0 24px}
+.professionalFinanceForm label,.professionalFinanceProjectPicker label{display:grid;gap:7px;min-width:0;font-size:10px;font-weight:700;color:#555}
+.professionalFinanceForm input,.professionalFinanceForm select,.professionalFinanceForm textarea,.professionalFinanceProjectPicker select,.professionalFinanceInlineAction input{width:100%;min-width:0;border:1px solid #d8d8d0;background:#fff;color:#222;padding:11px 12px;font:inherit;font-size:11px;border-radius:0}
+.professionalFinanceForm textarea{resize:vertical;line-height:1.6}
+.professionalFinanceForm button,.professionalFinanceProjectPicker button{align-self:end;justify-self:start;min-height:40px;padding:0 16px;border:0;background:var(--ink);color:#fff;font-size:10px;font-weight:700;cursor:pointer}
+.professionalFinanceForm button span{margin-left:12px;color:#ff912a}
+.professionalFinanceForm button:disabled,.professionalFinanceProjectPicker button:disabled{opacity:.5;cursor:not-allowed}
+.professionalFinanceWide{grid-column:1/-1}
+.professionalFinanceProjectPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;max-width:850px;margin:18px 0 24px}
+.professionalFinanceProjectSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:22px 0;background:#e4e4dd;border:1px solid #e4e4dd}
+.professionalFinanceProjectSummary>div{display:grid;gap:7px;min-width:0;padding:15px;background:#f4f3ee}
+.professionalFinanceProjectSummary strong{font-size:14px;letter-spacing:-.025em;overflow-wrap:anywhere}
+.professionalFinanceProjectSummary small{font-size:9px;color:#888;overflow-wrap:anywhere}
+.professionalFinanceSubsection{margin-top:26px;padding-top:22px;border-top:1px solid #e4e4dd}
+.professionalFinanceSubsection h3{margin:0 0 8px;font-size:14px;letter-spacing:-.025em}
+.professionalFinanceSubsection>p{margin:0 0 12px;font-size:10px;line-height:1.7;color:#777}
+.financeTableWrap{width:100%;min-width:0;overflow-x:auto}
+.financeTable{min-width:620px}
+.financeTable td strong{display:block;font-size:10px}
+.financeTable td small{display:block;margin-top:4px;font-size:9px;color:#888;overflow-wrap:anywhere}
+.financeStatus{display:inline-flex;align-items:center;padding:5px 7px;background:#eeeee8;color:#555;font-size:9px;text-transform:capitalize;white-space:nowrap}
+.financeStatus[data-status="active"],.financeStatus[data-status="accepted"],.financeStatus[data-status="paid"],.financeStatus[data-status="confirmed"],.financeStatus[data-status="matched"]{background:#e8eee4;color:#42613b}
+.financeStatus[data-status="failed"],.financeStatus[data-status="suspended"],.financeStatus[data-status="exception_review"]{background:#f5e9e6;color:#8b342d}
+.financeStatus[data-status="initiated"],.financeStatus[data-status="due"],.financeStatus[data-status="offered"]{background:#fff1e6;color:#a95420}
+.financeActionButton{border:1px solid #c9c9c0;background:transparent;color:#222;padding:8px 10px;font-size:9px;font-weight:700;cursor:pointer;white-space:nowrap}
+.financeActionButton:disabled{opacity:.45;cursor:not-allowed}
+.professionalFinanceInlineAction{display:grid;gap:7px;min-width:160px}
+.professionalFinanceInlineAction>span{font-size:9px;color:#666;overflow-wrap:anywhere}
+.professionalFinanceInlineAction input{padding:8px;font-size:10px}
+.professionalFinanceSubsection .emptyState{padding:14px 0}
+.professionalFinanceForm input:focus-visible,.professionalFinanceForm select:focus-visible,.professionalFinanceForm textarea:focus-visible,.professionalFinanceProjectPicker select:focus-visible,.professionalFinanceInlineAction input:focus-visible,.financeActionButton:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:900px){.professionalFinanceMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+ .professionalFinanceMetrics{gap:8px}
+ .professionalFinanceMetrics article{padding:13px}
+ .professionalFinanceSectionHeading{align-items:flex-start;flex-direction:column;gap:8px}
+ .professionalFinanceForm{grid-template-columns:1fr}
+ .professionalFinanceWide{grid-column:auto}
+ .professionalFinanceProjectPicker{grid-template-columns:1fr}
+ .professionalFinanceProjectPicker button{width:100%}
+ .professionalFinanceProjectSummary{grid-template-columns:1fr}
+ .professionalFinanceSubsection{margin-top:22px;padding-top:18px}
+ .financeCard{padding:16px}
+}
