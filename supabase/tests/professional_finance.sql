@@ -63,10 +63,10 @@ begin
   end if;
 
   insert into public.reevizit_invoices(
-    invoice_number,project_id,currency,subtotal,discount,amount_paid,status,environment,issued_at
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status,environment,issued_at,created_by
   ) values (
     'CI-PRO-INV-'||replace(gen_random_uuid()::text,'-',''),
-    v_project,'NGN',1000,0,0,'issued','test',now()
+    v_project,'NGN',1000,0,0,'issued','test',now(),v_actor
   ) returning id into v_invoice;
 
   if (select count(*) from public.reevizit_project_payment_instalments
