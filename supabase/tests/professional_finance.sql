@@ -56,7 +56,7 @@ begin
   v_completion_payable:=(v_accepted->'payables'->1->>'id')::uuid;
   if (v_accepted->'payables'->0->>'amount')::numeric<>350
     or (v_accepted->'payables'->1->>'amount')::numeric<>350 then
-    raise exception 'Professional fee was not split into two exact 50% obligations';
+    raise exception 'Professional fee was not split into two exact 50 percent obligations';
   end if;
 
   insert into public.reevizit_invoices(
