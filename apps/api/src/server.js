@@ -1874,8 +1874,15 @@ async function handleAdminRequest(request, response, url) {
     const created=await callAdminRpc("reevizit_admin_create_project_instalment_attempt",{
       p_instalment_id:projectInstalmentAttemptMatch[1],p_idempotency_key:scoped,p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
-    if(created.reused&&created.attempt?.checkout_url){sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;}
-    if(created.reused&&created.attempt?.status!=="created"){sendJson(response,409,{error:{code:"INSTALMENT_ATTEMPT_NOT_REUSABLE",message:"This payment attempt has already been processed. Create a new request if the instalment remains open."}});return;}
+    if(created.reused){
+      const reusablePending=created.attempt?.status==="pending"
+        &&typeof created.attempt?.checkout_url==="string"
+        &&Date.parse(created.attempt?.expires_at)>Date.now();
+      if(reusablePending){sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;}
+      if(created.attempt?.status!=="created"||created.attempt?.checkout_url){
+        sendJson(response,409,{error:{code:"INSTALMENT_ATTEMPT_NOT_REUSABLE",message:"This payment attempt has expired or already been processed. Create a new request if the instalment remains open."}});return;
+      }
+    }
     const amountKobo=parseNgnKobo(created.attempt.amount);
     try{
       const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
