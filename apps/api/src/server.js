@@ -7,6 +7,7 @@ import { verifyPaystackSignature, parsePaystackChargeEvent, classifyPaystackTran
 import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
 import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-settlements.js";
 import { parseCbnUsdNgnCentralRate } from "./cbn-rates.js";
+import { parseNgnKobo } from "./project-finance-policy.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
@@ -115,7 +116,7 @@ async function allowInquirySubmission(email) {
 
 
 function pdfEscape(value) {
-  return String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  return String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
 function createSimplePdf(lines) {
@@ -1098,27 +1099,27 @@ async function handleAdminRequest(request, response, url) {
 
   // Part 2 — professional finance. Additive admin APIs; the consultation checkout is untouched.
   if (request.method === "GET" && url.pathname === "/api/v1/admin/professionals") {
-    const status = url.searchParams.get("status");
-    if (status && !["active","suspended","archived"].includes(status)) { sendJson(response,422,{error:{code:"INVALID_PROFESSIONAL_STATUS",message:"Choose a valid status."}}); return; }
-    const query = new URLSearchParams({select:"id,professional_reference,full_name,email,phone,service_categories,status,created_at,updated_at",order:"created_at.desc",limit:"200"});
-    if (status) query.set("status","eq."+status);
-    const result = await databaseGet("reevizit_professionals?"+query.toString());
-    sendJson(response,200,{professionals:result.data}); return;
+    const status=url.searchParams.get("status");
+    if(status&&!["active","suspended","archived"].includes(status)){sendJson(response,422,{error:{code:"INVALID_PROFESSIONAL_STATUS",message:"Choose a valid status."}});return;}
+    const query=new URLSearchParams({select:"id,professional_reference,full_name,email,phone,service_categories,status,created_at,updated_at",order:"created_at.desc",limit:"200"});
+    if(status)query.set("status","eq."+status);
+    const result=await databaseGet("reevizit_professionals?"+query.toString());
+    sendJson(response,200,{professionals:result.data});return;
   }
-  if (request.method === "POST" && url.pathname === "/api/v1/admin/professionals") {
-    const input = await readJson(request);
-    if (typeof input.full_name!=="string" || typeof input.email!=="string" ||
-      (input.phone!=null && typeof input.phone!=="string") ||
-      (input.service_categories!=null && (!Array.isArray(input.service_categories)||!input.service_categories.every(x=>typeof x==="string")))) {
-      sendJson(response,422,{error:{code:"INVALID_PROFESSIONAL",message:"Provide a name, email, optional phone and service categories."}}); return;
+  if(request.method==="POST"&&url.pathname==="/api/v1/admin/professionals"){
+    const input=await readJson(request);
+    if(typeof input.full_name!=="string"||typeof input.email!=="string"||
+      (input.phone!=null&&typeof input.phone!=="string")||
+      (input.service_categories!=null&&(!Array.isArray(input.service_categories)||!input.service_categories.every(x=>typeof x==="string")))){
+      sendJson(response,422,{error:{code:"INVALID_PROFESSIONAL",message:"Provide a name, email, optional phone and service categories."}});return;
     }
-    const professional = await callAdminRpc("reevizit_admin_create_professional",{
+    const professional=await callAdminRpc("reevizit_admin_create_professional",{
       p_full_name:input.full_name,p_email:input.email,p_phone:input.phone??null,
       p_service_categories:input.service_categories??[],p_actor_user_id:user.id,
     });
-    sendJson(response,201,{professional}); return;
+    sendJson(response,201,{professional});return;
   }
-  const projectProfessionalFinanceMatch=url.pathname.match(/^\/api\/v1\/admin\/projects\/([0-9a-f-]{36})\/professional-finance$/i);
+  const projectProfessionalFinanceMatch=url.pathname.match(new RegExp("^/api/v1/admin/projects/([0-9a-f-]{36})/professional-finance$","i"));
   if(request.method==="GET"&&projectProfessionalFinanceMatch){
     const projectId=projectProfessionalFinanceMatch[1];
     const scope=await databaseGet("reevizit_projects?id=eq."+projectId+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
@@ -1133,7 +1134,7 @@ async function handleAdminRequest(request, response, url) {
     const professionals=professionalIds.length?await databaseGet("reevizit_professionals?id=in.("+professionalIds.join(",")+")&select=id,professional_reference,full_name,email,phone,status"):{data:[]};
     sendJson(response,200,{assignments:assignments.data.map(x=>({...x,professional:professionals.data.find(p=>p.id===x.professional_id)??null})),payables:payables.data,payouts:payouts.data});return;
   }
-  const projectAssignmentMatch=url.pathname.match(/^\/api\/v1\/admin\/projects\/([0-9a-f-]{36})\/professional-assignments$/i);
+  const projectAssignmentMatch=url.pathname.match(new RegExp("^/api/v1/admin/projects/([0-9a-f-]{36})/professional-assignments$","i"));
   if(request.method==="POST"&&projectAssignmentMatch){
     const input=await readJson(request),fee=Number(input.agreed_fee);
     if(!UUID_PATTERN.test(input.professional_id??"")||!Number.isFinite(fee)||fee<=0||
@@ -1147,7 +1148,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,201,{assignment});return;
   }
-  const acceptAssignmentMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-assignments\/([0-9a-f-]{36})\/accept$/i);
+  const acceptAssignmentMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-assignments/([0-9a-f-]{36})/accept$","i"));
   if(request.method==="POST"&&acceptAssignmentMatch){
     const input=await readJson(request),confirmedAt=input.availability_confirmed_at?new Date(input.availability_confirmed_at):new Date();
     if(!Number.isFinite(confirmedAt.getTime())){sendJson(response,422,{error:{code:"INVALID_AVAILABILITY_CONFIRMATION",message:"Provide a valid availability confirmation date."}});return;}
@@ -1157,14 +1158,14 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,result);return;
   }
-  const payableDueMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payables\/([0-9a-f-]{36})\/mark-due$/i);
+  const payableDueMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payables/([0-9a-f-]{36})/mark-due$","i"));
   if(request.method==="POST"&&payableDueMatch){
     const result=await callAdminRpc("reevizit_admin_mark_professional_payable_due",{
       p_payable_id:payableDueMatch[1],p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,200,result);return;
   }
-  const payoutInitiateMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payables\/([0-9a-f-]{36})\/payouts$/i);
+  const payoutInitiateMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payables/([0-9a-f-]{36})/payouts$","i"));
   if(request.method==="POST"&&payoutInitiateMatch){
     const input=await readJson(request),key=request.headers["idempotency-key"]??input.idempotency_key;
     if(typeof key!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(key)||
@@ -1181,7 +1182,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,result.reused?200:201,result);return;
   }
-  const payoutConfirmMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/confirm$/i);
+  const payoutConfirmMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payouts/([0-9a-f-]{36})/confirm$","i"));
   if(request.method==="POST"&&payoutConfirmMatch){
     const input=await readJson(request);
     if(typeof input.bank_reference!=="string"||input.bank_reference.trim().length<3||
@@ -1194,7 +1195,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,result);return;
   }
-  const payoutFailMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/fail$/i);
+  const payoutFailMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payouts/([0-9a-f-]{36})/fail$","i"));
   if(request.method==="POST"&&payoutFailMatch){
     const input=await readJson(request);
     if(typeof input.reason!=="string"||input.reason.trim().length<5||input.reason.length>1000){
@@ -1205,7 +1206,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,{payout:result});return;
   }
-  const payoutStatementMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/statement-match$/i);
+  const payoutStatementMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payouts/([0-9a-f-]{36})/statement-match$","i"));
   if(request.method==="POST"&&payoutStatementMatch){
     const input=await readJson(request);
     if(!UUID_PATTERN.test(input.statement_line_id??"")){sendJson(response,422,{error:{code:"INVALID_PAYOUT_STATEMENT_MATCH",message:"Choose a valid bank statement line."}});return;}
@@ -1863,47 +1864,33 @@ async function handleAdminRequest(request, response, url) {
   }
 
 
-  const projectInstalmentAttemptMatch=url.pathname.match(/^\/api\/v1\/admin\/project-instalments\/([0-9a-f-]{36})\/payment-attempts$/i);
+  const projectInstalmentAttemptMatch=url.pathname.match(new RegExp("^/api/v1/admin/project-instalments/([0-9a-f-]{36})/payment-attempts$","i"));
   if(request.method==="POST"&&projectInstalmentAttemptMatch){
     if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack server credentials are not configured."}});return;}
-    const input=await readJson(request);
-    const idempotencyKey=request.headers["idempotency-key"]??input.idempotency_key;
-    if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
-      sendJson(response,422,{error:{code:"INVALID_INSTALMENT_ATTEMPT",message:"Provide a valid idempotency key."}});return;
-    }
-    const scopedKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const input=await readJson(request),key=request.headers["idempotency-key"]??input.idempotency_key;
+    if(typeof key!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(key)){sendJson(response,422,{error:{code:"INVALID_INSTALMENT_ATTEMPT",message:"Provide a valid idempotency key."}});return;}
+    const scoped=createHash("sha256").update(config.paystackMode+":"+key).digest("hex");
     const created=await callAdminRpc("reevizit_admin_create_project_instalment_attempt",{
-      p_instalment_id:projectInstalmentAttemptMatch[1],p_idempotency_key:scopedKey,
-      p_actor_user_id:user.id,p_environment:config.paystackMode,
+      p_instalment_id:projectInstalmentAttemptMatch[1],p_idempotency_key:scoped,p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
-    if(created.reused&&created.attempt?.checkout_url){
-      sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
-    }
-    if(created.reused&&created.attempt?.status!=="created"){
-      sendJson(response,409,{error:{code:"INSTALMENT_ATTEMPT_NOT_REUSABLE",message:"This payment attempt has already been processed. Create a new request if the instalment remains open."}});return;
-    }
+    if(created.reused&&created.attempt?.checkout_url){sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;}
+    if(created.reused&&created.attempt?.status!=="created"){sendJson(response,409,{error:{code:"INSTALMENT_ATTEMPT_NOT_REUSABLE",message:"This payment attempt has already been processed. Create a new request if the instalment remains open."}});return;}
     const amountKobo=parseNgnKobo(created.attempt.amount);
     try{
       const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
-        method:"POST",
-        headers:{authorization:"Bearer "+config.paystackSecretKey,"content-type":"application/json"},
-        body:JSON.stringify({
-          email:created.email,amount:String(amountKobo),currency:"NGN",
-          reference:created.attempt.provider_reference,
+        method:"POST",headers:{authorization:"Bearer "+config.paystackSecretKey,"content-type":"application/json"},
+        body:JSON.stringify({email:created.email,amount:String(amountKobo),currency:"NGN",reference:created.attempt.provider_reference,
           ...(config.paystackCallbackUrl?{callback_url:config.paystackCallbackUrl}:{}),
           metadata:{project_instalment_id:projectInstalmentAttemptMatch[1],attempt_id:created.attempt.id,
-            invoice_id:created.attempt.invoice_id,environment:config.paystackMode,instalment:true},
-        }),cache:"no-store",
+            invoice_id:created.attempt.invoice_id,environment:config.paystackMode,instalment:true}}),cache:"no-store",
       });
-      const providerPayload=await initialized.json().catch(()=>({}));
-      if(!initialized.ok||providerPayload.status!==true||typeof providerPayload.data?.authorization_url!=="string"){
+      const payload=await initialized.json().catch(()=>({}));
+      if(!initialized.ok||payload.status!==true||typeof payload.data?.authorization_url!=="string"){
         await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"});
         sendJson(response,502,{error:{code:"PAYSTACK_INSTALMENT_INITIALIZATION_FAILED",message:"Paystack could not initialize this instalment. Try a new request."}});return;
       }
-      const attempt=await callAdminRpc("reevizit_admin_finalize_paystack_attempt",{
-        p_attempt_id:created.attempt.id,p_checkout_url:providerPayload.data.authorization_url,
-      });
-      sendJson(response,201,{attempt,checkout_url:providerPayload.data.authorization_url,reused:false});return;
+      const attempt=await callAdminRpc("reevizit_admin_finalize_paystack_attempt",{p_attempt_id:created.attempt.id,p_checkout_url:payload.data.authorization_url});
+      sendJson(response,201,{attempt,checkout_url:payload.data.authorization_url,reused:false});return;
     }catch(error){
       await callAdminRpc("reevizit_admin_fail_paystack_attempt",{p_attempt_id:created.attempt.id,p_reason:"Provider initialization failed"}).catch(()=>{});
       throw error;
@@ -1915,9 +1902,7 @@ async function handleAdminRequest(request, response, url) {
     if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
     if (!config.paystackSecretKey) { sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Paystack server credentials are not configured." } }); return; }
     const scheduled = await databaseGet("reevizit_project_payment_instalments?invoice_id=eq."+paymentAttemptMatch[1]+"&select=id&limit=1");
-    if(scheduled.data.length){
-      sendJson(response,409,{error:{code:"FIXED_INSTALMENT_REQUEST_REQUIRED",message:"This project invoice uses fixed 50/50 instalments. Create a payment request for the exact open instalment instead."}});return;
-    }
+    if(scheduled.data.length){sendJson(response,409,{error:{code:"FIXED_INSTALMENT_REQUEST_REQUIRED",message:"This project invoice uses fixed 50/50 instalments. Create a payment request for the exact open instalment instead."}});return;}
     const input = await readJson(request);
     const amount = Number(input.amount);
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotency_key;
