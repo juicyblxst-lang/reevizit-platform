@@ -187,10 +187,8 @@ declare
   v_instalment public.reevizit_project_payment_instalments;
   v_invoice public.reevizit_invoices;
   v_project public.reevizit_projects;
-  v_attempt public.reevizit_payment_attempts;
   v_mapping public.reevizit_project_instalment_attempts;
   v_created jsonb;
-  v_hash text;
 begin
   if p_instalment_id is null or p_actor_user_id is null
     or p_environment is null or p_environment not in ('test','live')
@@ -206,11 +204,13 @@ begin
     if v_mapping.instalment_id<>p_instalment_id then
       raise exception 'Instalment idempotency key was reused for a different payment request' using errcode='23505';
     end if;
-    select * into v_attempt from public.reevizit_payment_attempts where id=v_mapping.attempt_id;
+    select * into v_instalment from public.reevizit_project_payment_instalments
+      where id=v_mapping.instalment_id;
     select * into v_invoice from public.reevizit_invoices where id=v_instalment.invoice_id;
-    return jsonb_build_object('attempt',to_jsonb(v_attempt),'email',
-      (select client_email from public.reevizit_projects where id=v_invoice.project_id),
-      'instalment_id',v_instalment.id,'reused',true);
+    return jsonb_build_object('attempt',
+      (select to_jsonb(pa) from public.reevizit_payment_attempts pa where pa.id=v_mapping.attempt_id),
+      'email',(select client_email from public.reevizit_projects where id=v_invoice.project_id),
+      'instalment_id',v_instalment.id,'mapping',to_jsonb(v_mapping),'reused',true);
   end if;
 
   select * into v_instalment from public.reevizit_project_payment_instalments
@@ -233,27 +233,25 @@ begin
       raise exception 'Commencement payment can only be requested before project activation' using errcode='23514';
     end if;
   else
-    if v_project.client_accepted_at is null
-      or v_invoice.amount_paid<>(
-        select amount from public.reevizit_project_payment_instalments
-        where invoice_id=v_invoice.id and instalment_type='commencement' and status='paid'
-      ) then
+    if v_project.client_accepted_at is null or not exists (
+      select 1 from public.reevizit_project_payment_instalments first_instalment
+      where first_instalment.invoice_id=v_invoice.id
+        and first_instalment.instalment_type='commencement'
+        and first_instalment.status='paid'
+        and first_instalment.amount=v_invoice.amount_paid
+    ) then
       raise exception 'Final payment can only be requested after client acceptance and the commencement instalment' using errcode='23514';
     end if;
   end if;
 
   if exists(select 1 from public.reevizit_project_instalment_attempts
-    where instalment_id=v_instalment.id and status='pending') then
-    raise exception 'A payment request is already active for this instalment' using errcode='23514';
+    where instalment_id=v_instalment.id and status in ('pending','exception_review')) then
+    raise exception 'An active payment request or unresolved payment exception exists for this instalment' using errcode='23514';
   end if;
 
-  v_hash:=encode(extensions.digest(convert_to(jsonb_build_object(
-    'instalment_id',v_instalment.id,'amount',v_instalment.amount,'currency','NGN'
-  )::text,'UTF8'),'sha256'),'hex');
   v_created:=public.reevizit_admin_create_paystack_attempt(
     v_invoice.id,v_instalment.amount,p_idempotency_key,p_actor_user_id,p_environment
   );
-  v_attempt:=(v_created->'attempt')::text::jsonb;
   insert into public.reevizit_project_instalment_attempts(
     instalment_id,attempt_id,idempotency_key,requested_amount,status,created_by
   ) values (
