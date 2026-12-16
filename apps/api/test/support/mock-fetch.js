@@ -19,7 +19,10 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/auth/v1/logout") return json({});
   if (url.hostname === "api.paystack.co" && url.pathname === "/transaction/initialize") {
-    if (process.env.MOCK_PAYSTACK_FAIL === "true") return json({ status: false, message: "mock provider failure" }, 400);
+    if (body?.currency !== "NGN" || body?.amount !== "50000") {
+      throw new Error("Fixed NGN instalment was not converted to the exact 50,000 kobo request.");
+    }
+    if (String(body.reference).endsWith("5555")) return json({ status: false, message: "mock provider failure" }, 400);
     return json({ status: true, data: { authorization_url: "https://checkout.paystack.test/mock-reference" } });
   }
   if (url.pathname === "/rest/v1/reevizit_project_payment_instalments") {
