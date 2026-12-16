@@ -184,6 +184,17 @@ begin
   if not found or v_project.status not in ('awaiting_payment','in_progress') then
     raise exception 'Project is not available for professional assignment' using errcode='23514';
   end if;
+  if v_project.quote_id is not null and exists (
+    select 1 from public.reevizit_quotes q where q.id=v_project.quote_id and q.currency<>'NGN'
+  ) then
+    raise exception 'Professional assignments in Financial Operations V1 require an NGN project quote' using errcode='23514';
+  end if;
+  if exists (
+    select 1 from public.reevizit_invoices i
+    where i.project_id=v_project.id and i.environment=p_environment and i.currency<>'NGN'
+  ) then
+    raise exception 'Professional assignments in Financial Operations V1 require NGN project invoices' using errcode='23514';
+  end if;
   select * into v_professional from public.reevizit_professionals
     where id=p_professional_id and status='active' for update;
   if not found then raise exception 'Active professional not found' using errcode='23503'; end if;
