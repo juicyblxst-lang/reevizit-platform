@@ -211,6 +211,21 @@ begin
     raise exception 'Completion payable did not become due after client acceptance';
   end if;
 
+  -- The same project's net settlement proceeds cannot fund both 50% payables
+  -- when the first payout has already consumed most of the attributable net.
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_initiate_professional_payout(
+      v_completion_payable,'client_settled_funds',v_settlement,null,
+      'ci-prof-payout-project-cap-01',v_actor,'test'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'Project settlement net was over-allocated across professional payouts';
+  end if;
+
   -- Working capital is an explicit, auditable exception when client funds are not the payout source.
   v_payout_result:=public.reevizit_admin_initiate_professional_payout(
     v_completion_payable,'working_capital',null,
