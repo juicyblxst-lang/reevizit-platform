@@ -17,41 +17,18 @@ test("parses and formats NGN in exact kobo without floating-point arithmetic", (
   assert.throws(() => parseNgnKobo("-1"), /non-negative/);
 });
 
-test("applies approved consultation credit toward the first 50% funding target", () => {
-  const schedule = calculateClientInstalments({
-    projectTotalKobo: 100000000,
-    approvedCommitmentCreditKobo: 10000000,
-  });
+test("splits the existing invoice balance exactly 50/50 after approved consultation credit", () => {
+  const schedule = calculateClientInstalments({ invoiceTotalKobo: 90000000 });
   assert.deepEqual(schedule, {
     currency: "NGN",
-    projectTotalKobo: 100000000,
-    approvedCommitmentCreditKobo: 10000000,
-    commencementTargetKobo: 50000000,
-    commencementDueKobo: 40000000,
-    finalDueKobo: 50000000,
-    totalRemainingKobo: 90000000,
+    invoiceTotalKobo: 90000000,
+    commencementDueKobo: 45000000,
+    finalDueKobo: 45000000,
   });
-});
-
-test("does not require a second commencement collection when credit covers that instalment", () => {
-  const schedule = calculateClientInstalments({
-    projectTotalKobo: 100000000,
-    approvedCommitmentCreditKobo: 60000000,
-  });
-  assert.equal(schedule.commencementDueKobo, 0);
-  assert.equal(schedule.finalDueKobo, 40000000);
-  assert.equal(schedule.totalRemainingKobo + schedule.approvedCommitmentCreditKobo, 100000000);
-});
-
-test("rejects commitment credit greater than project total", () => {
-  assert.throws(() => calculateClientInstalments({
-    projectTotalKobo: 100000000,
-    approvedCommitmentCreditKobo: 100000001,
-  }), /between zero and the project total/);
 });
 
 test("requires exact 50/50 splits at kobo precision", () => {
-  assert.throws(() => calculateClientInstalments({ projectTotalKobo: 100000001 }), /exactly equal/);
+  assert.throws(() => calculateClientInstalments({ invoiceTotalKobo: 100000001 }), /exactly equal/);
   assert.throws(() => calculateProfessionalInstalments(100001), /exactly equal/);
 });
 
