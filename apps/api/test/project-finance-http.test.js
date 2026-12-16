@@ -166,3 +166,90 @@ test("blocks generic invoice payment attempts when a fixed instalment schedule e
   assert.equal(response.status, 409);
   assert.equal((await response.json()).error.code, "FIXED_INSTALMENT_REQUEST_REQUIRED");
 });
+
+
+test("rejects professional assignments with fees that cannot be represented to two decimals", async () => {
+  const response = await post(
+    "/api/v1/admin/projects/11111111-1111-4111-8111-111111111111/professional-assignments",
+    { professional_id: "22222222-2222-4222-8222-222222222222", agreed_fee: "125.001" },
+  );
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_PROFESSIONAL_FEE");
+});
+
+test("creates a professional assignment through the admin RPC", async () => {
+  const response = await post(
+    "/api/v1/admin/projects/11111111-1111-4111-8111-111111111111/professional-assignments",
+    {
+      professional_id: "22222222-2222-4222-8222-222222222222",
+      agreed_fee: "500.00",
+      scope_snapshot: { deliverables: ["Brand identity"] },
+    },
+  );
+  assert.equal(response.status, 201);
+  const payload = await response.json();
+  assert.equal(payload.assignment.status, "offered");
+  assert.equal(payload.assignment.agreed_fee, 500);
+});
+
+test("rejects invalid professional availability confirmation dates", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-assignments/33333333-3333-4333-8333-333333333333/accept",
+    { availability_confirmed_at: "not-a-date" },
+  );
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_AVAILABILITY_CONFIRMATION");
+});
+
+test("accepts a professional assignment only with a valid availability confirmation", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-assignments/33333333-3333-4333-8333-333333333333/accept",
+    { availability_confirmed_at: "2026-12-16T12:00:00.000Z" },
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.assignment.status, "accepted");
+  assert.equal(payload.payables.length, 2);
+});
+
+test("rejects professional payout requests without an idempotency key", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-payables/44444444-4444-4444-8444-444444444444/payouts",
+    { funding_source: "working_capital", working_capital_reason: "Approved bridge funding" },
+  );
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_PROFESSIONAL_PAYOUT");
+});
+
+test("initiates a working-capital payout through the controlled payout RPC", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-payables/44444444-4444-4444-8444-444444444444/payouts",
+    { funding_source: "working_capital", working_capital_reason: "Approved bridge funding" },
+    { idempotencyKey: "http-payout-working-capital-01" },
+  );
+  assert.equal(response.status, 201);
+  const payload = await response.json();
+  assert.equal(payload.payout.status, "initiated");
+  assert.equal(payload.payout.funding_source, "working_capital");
+  assert.equal(payload.reused, false);
+});
+
+test("requires a bank transfer reference before confirming a professional payout", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-payouts/55555555-5555-4555-8555-555555555555/confirm",
+    {},
+  );
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_PAYOUT_CONFIRMATION");
+});
+
+test("confirms a professional payout with a bank transfer reference", async () => {
+  const response = await post(
+    "/api/v1/admin/professional-payouts/55555555-5555-4555-8555-555555555555/confirm",
+    { bank_reference: "BANK-TRANSFER-REF-001", evidence_note: "Transfer receipt reviewed" },
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.payout.status, "confirmed");
+  assert.equal(payload.payout.bank_reference, "BANK-TRANSFER-REF-001");
+});
