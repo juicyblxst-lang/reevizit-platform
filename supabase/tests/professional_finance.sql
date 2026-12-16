@@ -9,6 +9,8 @@ declare
   v_first_instalment_id uuid;
   v_attempt_id uuid;
   v_attempt_result jsonb;
+  v_payment_result jsonb;
+  v_payment_id uuid;
   v_professional jsonb;
   v_professional_id uuid;
   v_assignment jsonb;
@@ -84,17 +86,23 @@ begin
     raise exception 'Fixed commencement instalment did not create an exact NGN Paystack attempt';
   end if;
 
-  insert into public.reevizit_payments(
-    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,currency,
-    amount_received,amount_applied,status,received_at,confirmed_at,environment
-  ) values (
-    v_invoice,v_attempt_id,'paystack','CI-PRO-TXN-'||replace(gen_random_uuid()::text,'-',''),
-    'CI-PRO-REF-'||replace(gen_random_uuid()::text,'-',''),'NGN',
-    500,500,'confirmed',now(),now(),'test'
+  perform public.reevizit_admin_finalize_paystack_attempt(
+    v_attempt_id,'https://checkout.paystack.com/ci-professional-finance'
   );
-
-  update public.reevizit_invoices set amount_paid=500,status='partially_paid'
-    where id=v_invoice;
+  v_payment_result:=public.reevizit_process_paystack_event(
+    'CI-PRO-EVENT-'||replace(gen_random_uuid()::text,'-',''),
+    'charge.success',repeat('a',64),
+    (select provider_reference from public.reevizit_payment_attempts where id=v_attempt_id),
+    'CI-PRO-TXN-'||replace(gen_random_uuid()::text,'-',''),
+    500,'NGN',now(),true,'test'
+  );
+  v_payment_id:=(v_payment_result->>'payment_id')::uuid;
+  if v_payment_result->>'status'<>'confirmed' or v_payment_id is null then
+    raise exception 'Existing Paystack event processor did not confirm the fixed instalment payment';
+  end if;
+  if (select amount_paid from public.reevizit_invoices where id=v_invoice)<>500 then
+    raise exception 'Existing Paystack event processor did not update the invoice balance exactly once';
+  end if;
 
   if not exists(select 1 from public.reevizit_project_payment_instalments
       where id=v_first_instalment_id and status='paid')
@@ -130,8 +138,7 @@ begin
   ) returning id into v_settlement;
 
   insert into public.reevizit_paystack_settlement_payments(settlement_id,payment_id,allocated_gross)
-  select v_settlement,id,500 from public.reevizit_payments
-  where invoice_id=v_invoice and provider_reference like 'CI-PRO-REF-%';
+  values (v_settlement,v_payment_id,500);
 
   update public.reevizit_bank_statement_lines
     set match_status='matched',matched_at=now(),matched_by=v_actor,
