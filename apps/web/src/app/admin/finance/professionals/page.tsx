@@ -7,7 +7,8 @@ type Professional={id:string;professional_reference:string;full_name:string;emai
 type Assignment={id:string;project_id:string;professional_id:string;agreed_fee:number;currency:string;status:string;availability_confirmed_at:string|null;accepted_at:string|null;professional?:Professional|null};
 type Payable={id:string;assignment_id:string;project_id:string;milestone:string;amount:number;currency:string;status:string;due_at:string|null;journal_entry_id:string|null};
 type Payout={id:string;payout_reference:string;payable_id:string;amount:number;currency:string;funding_source:string;settlement_id:string|null;status:string;bank_reference:string|null;initiated_at:string;confirmed_at:string|null};
-type ProjectFinance={assignments:Assignment[];payables:Payable[];payouts:Payout[]};
+type Instalment={id:string;invoice_id:string;project_id:string;instalment_type:string;amount:number;currency:string;status:string;payment_id:string|null;paid_at:string|null};
+type ProjectFinance={assignments:Assignment[];payables:Payable[];payouts:Payout[];instalments:Instalment[]};
 
 async function api(path:string,init:RequestInit={}){
  const response=await fetch("/api/v1/admin"+path,{...init,credentials:"include",cache:"no-store",headers:{"content-type":"application/json",...init.headers}});
@@ -22,6 +23,7 @@ export default function ProfessionalFinancePage(){
  const [professionals,setProfessionals]=useState<Professional[]>([]);
  const [projectId,setProjectId]=useState("");
  const [projectFinance,setProjectFinance]=useState<ProjectFinance|null>(null);
+ const [checkoutUrl,setCheckoutUrl]=useState("");
  const [name,setName]=useState("");
  const [email,setEmail]=useState("");
  const [phone,setPhone]=useState("");
@@ -98,6 +100,15 @@ export default function ProfessionalFinancePage(){
   await run(async()=>{await api("/professional-payables/"+id+"/mark-due",{method:"POST",body:JSON.stringify({})});await loadProjectFinance();},"Professional payable recognized in the ledger.");
  }
 
+ async function createInstalmentPaymentRequest(instalment:Instalment){
+  await run(async()=>{
+   const result=await api("/project-instalments/"+instalment.id+"/payment-attempts",{
+    method:"POST",headers:{"idempotency-key":crypto.randomUUID()},body:JSON.stringify({}),
+   });
+   setCheckoutUrl(result.checkout_url??"");
+  },"Paystack payment request created for the exact instalment amount.");
+ }
+
  async function initiatePayout(payable:Payable){
   await run(async()=>{
    const key=crypto.randomUUID();
@@ -137,7 +148,7 @@ export default function ProfessionalFinancePage(){
   <section className={styles.main}>
    <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit"/><span>ADMIN</span></a><span>ADMINISTRATION / PROFESSIONAL FINANCE</span></header>
    <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE / PART 2</p><h1>Professional <em>finance.</em></h1><p>Manage professional assignments, payable obligations, transfers and bank reconciliation.</p></div></div>
-   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p className={styles.successNotice} role="status">{notice}</p>}
+   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}{notice&&<p className={styles.successNotice} role="status">{notice}</p>}{checkoutUrl&&<p role="status"><a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout for this instalment</a></p>}
    <section className={styles.financeCard}>
     <h2>Professional directory</h2>
     <p>Register approved independent professionals. This directory is separate from client collection records.</p>
@@ -166,6 +177,8 @@ export default function ProfessionalFinancePage(){
       <label>Scope snapshot (JSON)<textarea rows={2} value={scope} onChange={e=>setScope(e.target.value)} placeholder='{"deliverables":["..."]}'/></label>
       <button type="submit" disabled={busy||!professionalId}>Offer assignment</button>
      </form>
+     <h3>Client payment instalments</h3>
+     {projectFinance.instalments?.length?<table className={styles.financeTable}><thead><tr><th>Instalment</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody>{projectFinance.instalments.map(i=><tr key={i.id}><td>{statusLabel(i.instalment_type)}</td><td>{money(i.amount,i.currency)}</td><td>{statusLabel(i.status)}</td><td>{i.status==="pending"?<button type="button" disabled={busy} onClick={()=>void createInstalmentPaymentRequest(i)}>Create exact payment request</button>:"—"}</td></tr>)}</tbody></table>:<p>Client instalments appear after an invoice is issued and a professional has accepted the assignment.</p>}
      <h3>Assignments</h3>
      {projectFinance.assignments.length===0?<p>No professional assignments yet.</p>:<table className={styles.financeTable}><thead><tr><th>Professional</th><th>Agreed fee</th><th>Status</th><th>Action</th></tr></thead><tbody>{projectFinance.assignments.map(a=><tr key={a.id}><td>{a.professional?.full_name??a.professional_id}</td><td>{money(a.agreed_fee,a.currency)}</td><td>{statusLabel(a.status)}</td><td>{a.status==="offered"?<button type="button" disabled={busy} onClick={()=>void acceptAssignment(a.id)}>Confirm acceptance</button>:"—"}</td></tr>)}</tbody></table>}
      <h3>Professional payables</h3>
