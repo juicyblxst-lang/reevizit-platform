@@ -30,28 +30,15 @@ function assertEvenKobo(totalKobo, label) {
   }
 }
 
-export function calculateClientInstalments({ projectTotalKobo, approvedCommitmentCreditKobo = 0 }) {
-  assertEvenKobo(projectTotalKobo, "Project total");
-  if (!Number.isSafeInteger(approvedCommitmentCreditKobo) ||
-      approvedCommitmentCreditKobo < 0 ||
-      approvedCommitmentCreditKobo > projectTotalKobo) {
-    throw new RangeError("Approved commitment credit must be between zero and the project total.");
-  }
-
-  // The existing commitment payment counts toward the client's first 50% funding
-  // requirement. It is a credit, not a second cash collection.
-  const commencementTargetKobo = projectTotalKobo / 2;
-  const commencementDueKobo = Math.max(0, commencementTargetKobo - approvedCommitmentCreditKobo);
-  const finalDueKobo = projectTotalKobo - approvedCommitmentCreditKobo - commencementDueKobo;
-
+export function calculateClientInstalments({ invoiceTotalKobo }) {
+  // The existing invoice's generated total is already net of any approved
+  // consultation credit. Part 2 splits that remaining invoice balance exactly 50/50.
+  assertEvenKobo(invoiceTotalKobo, "Invoice total");
   return Object.freeze({
     currency: "NGN",
-    projectTotalKobo,
-    approvedCommitmentCreditKobo,
-    commencementTargetKobo,
-    commencementDueKobo,
-    finalDueKobo,
-    totalRemainingKobo: commencementDueKobo + finalDueKobo,
+    invoiceTotalKobo,
+    commencementDueKobo: invoiceTotalKobo / 2,
+    finalDueKobo: invoiceTotalKobo / 2,
   });
 }
 
