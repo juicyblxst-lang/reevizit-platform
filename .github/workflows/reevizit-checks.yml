@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/branding-catalogue
+      - feature/financial-operations-v1
   pull_request:
     branches:
       - main
