@@ -229,3 +229,23 @@ Latest CI run: 49846740372 — both database and validation jobs passed. The dat
 - No external Paystack test transaction or real webhook signature exchange has yet been performed against a hosted preview. CI exercises the existing database event processor after signature verification, not the external provider network boundary.
 - The next integration branch should be created from the current main baseline, which already contains the catalogue work. Do not base future integration on the stale feature/branding-catalogue branch without first reconciling it to current main.
 - Before hosted test-mode checkout, create an integration preview that uses the existing non-production API service only after an explicit branch plan is agreed. Do not change the current catalogue preview or point it at production credentials.
+
+
+## 13. Backend HTTP verification — 16 December 2026
+
+The isolated API HTTP test harness exercises the additive Part 2 admin endpoints with a child API server and mocked Supabase/Paystack requests. No live payout, bank transfer, provider charge, or production database write is performed by these tests.
+
+Coverage includes:
+- Admin authentication and rejection of malformed instalment IDs/idempotency keys.
+- Exact fixed-NGN instalment checkout creation through the existing Paystack attempt RPCs, reuse only of a pending unexpired checkout, provider initialization failure handling, and rejection of generic invoice attempts where a fixed instalment schedule exists.
+- Professional assignment fee validation and assignment creation.
+- Professional availability-confirmation date validation and assignment acceptance.
+- Payout request idempotency-key validation and working-capital payout initiation through the controlled payout RPC.
+- Mandatory bank transfer reference before payout confirmation.
+
+Latest verified feature-branch CI:
+- Commit: `5793b27997fda57201c736a72a4023ef9ddeaa6f`
+- Workflow run: [49848904759](https://github.com/juicyblxst-lang/reevizit-platform/actions/runs/49848904759)
+- Result: both `validate` and `database` jobs completed successfully. API tests, web build, public-asset credential scan, isolated PostgreSQL migration application, accounting invariants, financial lifecycle tests and professional finance lifecycle tests passed.
+
+This is automated test evidence, not production-readiness approval. The new migrations remain unapplied to live Supabase, the feature branch remains separate from `main`, and the existing Part 1 consultation commitment checkout remains outside this module's change boundary.
