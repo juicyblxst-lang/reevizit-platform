@@ -844,6 +844,61 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/password-recovery") {
+    const input = await readJson(request);
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      sendJson(response, 422, { error: { code: "INVALID_EMAIL", message: "Enter a valid administrator email address." } });
+      return;
+    }
+    const redirectTo = new URL("/admin/access/recovery", config.allowedOrigins[0]).toString();
+    const recovery = await fetch(`${config.supabaseUrl}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+      method: "POST",
+      headers: { apikey: config.supabaseAnonKey, "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+      cache: "no-store",
+    });
+    if (!recovery.ok) {
+      const detail = await recovery.json().catch(() => ({}));
+      console.error("Admin password recovery request failed.", recovery.status, detail.code ?? detail.error_code ?? "");
+      sendJson(response, 503, { error: { code: "PASSWORD_RECOVERY_UNAVAILABLE", message: "We couldn't send the recovery email. Check the authentication email settings and try again." } });
+      return;
+    }
+    sendJson(response, 200, { sent: true, message: "If this address belongs to an administrator, a recovery email has been sent." });
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/v1/admin/password-recovery/complete") {
+    const input = await readJson(request);
+    const accessToken = typeof input.access_token === "string" ? input.access_token : "";
+    const password = typeof input.password === "string" ? input.password : "";
+    if (!accessToken || accessToken.length > 8192 || password.length < 10 || password.length > 256) {
+      sendJson(response, 422, { error: { code: "INVALID_RECOVERY_INPUT", message: "Use a valid recovery link and a password of at least 10 characters." } });
+      return;
+    }
+    const verified = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: config.supabaseAnonKey, authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    const account = await verified.json().catch(() => ({}));
+    if (!verified.ok || !(account.app_metadata?.role === "admin" || (Array.isArray(account.app_metadata?.roles) && account.app_metadata.roles.includes("admin")))) {
+      sendJson(response, 403, { error: { code: "ADMIN_RECOVERY_REQUIRED", message: "This recovery link is invalid, expired, or does not belong to an administrator." } });
+      return;
+    }
+    const changed = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
+      method: "PUT",
+      headers: { apikey: config.supabaseAnonKey, authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ password }),
+      cache: "no-store",
+    });
+    if (!changed.ok) {
+      sendJson(response, 422, { error: { code: "PASSWORD_UPDATE_FAILED", message: "Supabase could not update this password. Request a fresh recovery email and try again." } });
+      return;
+    }
+    sendJson(response, 200, { updated: true });
+    return;
+  }
+
   if (request.method === "POST" && url.pathname === "/api/v1/admin/session") {
     const result = await createAdminSession(request, response, config, readJson);
     sendJson(response, result.status, result.body);
