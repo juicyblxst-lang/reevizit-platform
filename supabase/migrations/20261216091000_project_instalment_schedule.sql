@@ -61,7 +61,7 @@ begin
   end if;
   v_total_kobo:=round(v_invoice.total*100)::bigint;
   if mod(v_total_kobo,2)<>0 then
-    raise exception 'Project invoice total cannot be split into two exactly equal 50% instalments at kobo precision' using errcode='23514';
+    raise exception 'Project invoice total cannot be split into two exactly equal 50 percent instalments at kobo precision' using errcode='23514';
   end if;
   if exists(select 1 from public.reevizit_project_payment_instalments where invoice_id=v_invoice.id) then
     return;
