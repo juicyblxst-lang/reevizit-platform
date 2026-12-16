@@ -52,7 +52,7 @@ export default function AdminAccessPage() {
           {error && <p className={styles.errorNotice} role="alert">{error}</p>}
           <button className={styles.primaryButton} type="submit" disabled={busy}>{busy ? "Signing in…" : "Open workspace"}</button>
         </form>
-        <p className={styles.authFoot}>Administrator permissions are verified by the API. Browser-supplied role information is never trusted.</p>
+        <p className={styles.authFoot}><a href="/admin/access/recover">Forgot your password?</a></p><p className={styles.authFoot}>Administrator permissions are verified by the API. Browser-supplied role information is never trusted.</p>
       </section>
       <a className={styles.backToSite} href="/admin">← Return to dashboard</a>
     </main>
