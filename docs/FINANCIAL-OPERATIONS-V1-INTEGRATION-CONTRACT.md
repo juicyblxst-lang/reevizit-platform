@@ -201,3 +201,31 @@ Still required before release:
 3. Review accounting recognition and Nigerian legal/consumer obligations with the relevant professionals.
 4. Review the admin UI in a deployed preview and complete owner acceptance.
 5. Prepare a reviewed forward-only production migration and release plan; apply only after explicit approval.
+
+
+## 12. Review and validation update — 16 December 2026
+
+The CI database workflow now applies the specific December 10 invoice-accounting repair migration before the Part 2 migrations. It deliberately does not apply unrelated December 10 catalogue seed/price migrations to the schema-only fixture.
+
+Additional controls added to the Part 2 draft:
+- Commencement payable recognition now requires the exact paid commencement instalment and a bank-matched settlement allocation for that payment. The originating consultation commitment payment is not accepted as project funding.
+- Settlement-funded professional payouts are capped by the remaining net proceeds attributable to that project within the selected settlement, as well as the settlement-wide remaining net amount.
+- Payout bank-statement matching requires the NGN Bank ledger account (1010) and rejects a null/mismatched account code.
+- Reused fixed-instalment checkout attempts are returned only while the same Paystack attempt remains pending, has a checkout URL and has not expired. Failed, expired or processed attempts require a new request.
+
+The professional-finance database test now:
+- Creates a fixed instalment attempt through the existing Paystack attempt RPC.
+- Finalizes that attempt through the existing Paystack finalization RPC.
+- Exercises the existing post-signature Paystack event-processing function to create the confirmed payment, update the invoice and trigger instalment capture.
+- Verifies project-attributable net settlement allocation, payout idempotency, rejection of over-allocation across the two professional payables, ledger balancing and bank statement matching.
+
+Latest CI run: 49846740372 — both database and validation jobs passed. The database job applied the December 10 invoice-accounting repair and both December 16 migrations to disposable PostgreSQL 17, then ran the full database test suite. The validation job passed API syntax/tests, the web build and public-asset secret scanning.
+
+## 13. Preview and release boundary
+
+- The existing Render preview API remains on feature/branding-catalogue; it was not repointed or replaced.
+- The production API remains on main. The main branch tree has been restored to its pre-financial-operations baseline; no Part 2 migration was applied to Supabase.
+- The financial-operations work remains isolated on feature/financial-operations-v1.
+- No external Paystack test transaction or real webhook signature exchange has yet been performed against a hosted preview. CI exercises the existing database event processor after signature verification, not the external provider network boundary.
+- The next integration branch should be created from the current main baseline, which already contains the catalogue work. Do not base future integration on the stale feature/branding-catalogue branch without first reconciling it to current main.
+- Before hosted test-mode checkout, create an integration preview that uses the existing non-production API service only after an explicit branch plan is agreed. Do not change the current catalogue preview or point it at production credentials.
