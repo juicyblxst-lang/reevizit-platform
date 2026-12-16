@@ -1,0 +1,177 @@
+# Reevizit Financial Operations V1 — Integration Contract
+
+Status: implementation specification
+Date: 2026-12-16
+Target branch: feature/financial-operations-v1
+Base: main
+Scope: build the second financial-operations module and integrate it with the existing consultation checkout without rewriting that checkout.
+
+## 1. Architecture decision
+
+Reevizit has two separately maintainable modules:
+
+- **Part 1 — Consultation commitment checkout (existing, frozen):** the public 10% commitment-fee checkout, Paystack initialization and verification, consultation record, receipt, consultation-credit decision/allocation and existing webhook handling.
+- **Part 2 — Project financial operations (new):** agreed NGN project price, 50/50 client collection schedule, professional assignment/fee, 50/50 professional payable schedule, payout execution and project-level financial visibility.
+- **Shared financial infrastructure:** existing project identity, payment/event records, Paystack settlement ingestion, bank reconciliation, journal ledger, audit log and admin authentication.
+
+The modules have separate application services/routes and tests. They must not create separate payment truth, settlement truth or accounting ledgers.
+
+## 2. Existing Part 1 — freeze boundary
+
+Do not rewrite, rename, refactor or change the behaviour of these existing flows as part of Part 2:
+
+- `POST /api/v1/consultations/checkout`
+- Existing Paystack callback/verification and webhook processing for consultation payments
+- Existing consultation and commitment-credit records and decision actions
+- Existing consultation receipts and receipt PDF behaviour
+- Existing project creation/linkage from an accepted consultation
+- Existing consultation commitment accounting postings
+
+Existing records remain authoritative. Part 2 consumes the existing consultation/project/credit state through an explicit adapter. It must never create a second consultation payment, duplicate the commitment receipt, or independently post the same commitment payment to the ledger.
+
+Any required correction to Part 1 must be proposed separately, with a regression test and explicit review; it is not silently included in Part 2.
+
+## 3. Existing infrastructure to reuse
+
+The repository and connected database already contain substantial infrastructure. Part 2 must reuse rather than duplicate it:
+
+- `reevizit_projects` and `reevizit_consultations`: permanent project and consultation identities; projects can reference their originating consultation.
+- `reevizit_quotes`, quote versions and quote items: versioned commercial quote and agreed scope.
+- `reevizit_invoices` and invoice items: project invoice records, including consultation-credit application.
+- `reevizit_payment_attempts`, `reevizit_payment_links`, `reevizit_payments`, `reevizit_payment_events`, `reevizit_receipts`: Paystack attempts, provider references, verified collections, event deduplication and receipts.
+- `reevizit_payment_allocations` and consultation commitment allocation tables: controlled allocation of receipts and commitment credit.
+- `reevizit_paystack_settlements`, settlement-payment allocations, settlement ingestions and bank statement tables: provider-to-bank settlement and reconciliation.
+- `reevizit_accounts`, `reevizit_journal_entries`, `reevizit_journal_lines`: existing central double-entry ledger.
+- `reevizit_audit_log`, project activity and financial activity: audit and operational history.
+- Existing admin API, admin finance page and Paystack security/settlement modules.
+
+The existing API already exposes quote, project, invoice and invoice payment-attempt operations. Inspect their SQL RPC contracts and tests before extending them. Do not create a second invoice/payment/settlement implementation.
+
+## 4. Part 2 — business rules to implement
+
+### Client project collections
+- V1 project pricing, invoices, client payment requests and professional fees/payouts are NGN.
+- Client pays exactly 50% of the agreed project price before commencement and exactly 50% after completion/acceptance.
+- No partial payment is permitted against either instalment.
+- Each payment request is immutable. If the agreed amount changes, cancel the old request and issue a new request with a new internal ID and provider reference.
+- A successful Paystack webhook confirms a collection; it does not mean bank settlement, professional payout or project commencement has occurred.
+- Final deliverables are not released until the final client payment is confirmed, per the agreed workflow.
+- Commitment credit is applied only through the existing consultation-credit approval/allocation mechanism and exactly once against the linked project invoice. Do not treat it as a new cash collection.
+
+### Professional obligations and payouts
+- A professional must be assigned, accept the scope/fee and confirm availability before the project is ready to commence.
+- The agreed professional fee is recorded against the project and must not be inferred from the client invoice or Reevizit's markup.
+- Professional compensation is 50% on commencement and 50% after successful completion/client acceptance.
+- The ordinary payout target is within 24–48 hours after the relevant payout condition is met and funds are available. Payout and settlement are separate states.
+- In the initial operating stage, payouts normally follow settlement of the corresponding client funds. As Reevizit builds working capital, an authorised admin may pay from company funds to avoid unreasonable delay.
+- An early/working-capital payout must still be linked to the same professional obligation and project; later client settlement must not pay that obligation twice.
+- Failed/returned transfers remain outstanding obligations and require a new controlled payout attempt, not a second payable.
+- Professional payout must never be triggered merely by a Paystack charge-success webhook.
+
+### Delivery operations (financially relevant events only)
+- Client-facing delivery target is a maximum promised window, not a mandatory waiting period.
+- Professional production deadline is separate from the client-facing delivery target.
+- Internal quality control, client acceptance, final payment confirmation, bank settlement and professional payout are distinct events/states.
+- Operational acceptance is supplied by the project workflow; the financial module consumes the acceptance event rather than inventing its own acceptance policy.
+
+### Rare exceptions
+- Duplicate actual payments, overpayments, chargebacks, provider reversals and exceptional/legal refunds are rare-case exceptions.
+- V1 needs safe recording, quarantine/review and auditability; it does not need an elaborate automated exception product.
+- Never delete or overwrite a real payment. Never count an excess or duplicate receipt as earned revenue automatically.
+
+## 5. Integration contract
+
+### Part 1 → Part 2
+The handoff is a stable internal project/consultation identity, not a copied payment record.
+
+Required facts:
+- `project_id` (canonical, immutable)
+- `consultation_id` (originating consultation)
+- client identity/contact reference
+- selected service/package snapshots
+- commitment payment/receipt reference (read-only reference)
+- commitment-credit state and approved amount/currency
+- environment (test/live)
+
+Part 2 must verify that the consultation is linked to the same project and environment. It must not infer linkage from client email, name, amount or date.
+
+### Part 2 → shared payment/accounting infrastructure
+Part 2 creates project invoices and fixed-amount payment obligations using existing invoice/payment-attempt primitives, with an explicit purpose/instalment identity. Paystack references and webhook verification remain owned by the existing payment service.
+
+A provider payment is posted once to the existing `reevizit_payments` record and existing journal pipeline. Settlement ingestion/reconciliation continues to use that payment ID and provider reference. Part 2 reads the resulting payment and settlement state; it does not post a second collection or settlement journal.
+
+### Professional payout boundary
+Professional payout is a new module because the current database has no first-class professional assignment/payable/transfer records. Add a separate professional-finance domain that references `project_id`, professional ID, agreed fee, instalment obligation and payout attempt. Do not overload client payment tables to represent professional transfers.
+
+Payout records must connect to the central ledger using unique source IDs/events and existing account codes. A transfer confirmation or bank debit is the evidence of cash leaving; an admin-entered status alone must not fabricate a completed transfer.
+
+## 6. State boundaries — never collapse these
+
+For client collection:
+1. payment request created
+2. Paystack attempt initialized
+3. payment verified/confirmed
+4. Paystack settlement ingested
+5. bank credit reconciled
+
+For professional payout:
+1. professional assigned/accepted
+2. payable obligation established
+3. payout authorized
+4. transfer initiated
+5. transfer confirmed / bank debit reconciled
+
+For project:
+1. project accepted and priced
+2. professional confirmed
+3. commencement instalment settled / funding gate met
+4. project commenced
+5. work submitted and internally quality-checked
+6. client acceptance recorded
+7. final client payment confirmed
+8. final deliverables released
+9. professional final payable settled
+10. project financially closed
+
+A state transition in one sequence must not silently imply completion in another.
+
+## 7. Data and safety invariants
+
+- NGN-only for new Part 2 project commerce in V1; preserve original currency/FX snapshots on existing consultation records and historical transactions.
+- Store NGN amounts in integer kobo at API/domain boundaries; do not use floating-point arithmetic for financial decisions. Existing numeric database columns may be retained where migration compatibility requires them, with exact decimal validation/conversion.
+- Every financial record includes environment and stable internal IDs; test and live data never mix.
+- Every payment attempt has an immutable amount, currency, purpose, invoice/project and unique idempotency key/provider reference.
+- Database RPCs own transactional multi-record financial mutations.
+- Journal entries are balanced, immutable after posting and corrected only by reversal/adjustment.
+- All operations are idempotent. Replayed webhooks, retries or admin requests cannot duplicate a collection, payable or payout.
+- No secrets or provider credentials in browser code.
+- No live database migration or production data mutation during this implementation phase. Migrations are authored and tested locally/isolated first.
+
+## 8. Confirmed implementation gaps from initial inspection
+
+- Existing project, quote, invoice, Paystack collection, settlement and double-entry infrastructure is present and should be reused.
+- Existing code contains invoice creation/issue and Paystack invoice payment-attempt routes.
+- Existing central accounting and Paystack settlement/reconciliation modules are present.
+- The current schema inspection did not find first-class professional directory/assignment, professional payable instalments or professional transfer/payout tables.
+- Existing invoice payment-attempt endpoint accepts an amount parameter. Part 2 must constrain this at the business/domain layer to the exact approved 50% instalment amount, rather than exposing arbitrary partial-payment behaviour.
+- Existing invoice/payment models must be reviewed for any mismatch with the new NGN-only project-commercial policy before wiring UI. Do not change the existing consultation checkout to achieve this.
+
+## 9. Build sequence
+
+1. Freeze and regression-test Part 1 checkout behaviour.
+2. Add a Part 2 domain boundary and read-only adapter for consultation → project → commitment-credit handoff.
+3. Build professional identity/assignment, agreed fee and payable instalment records.
+4. Add fixed 50/50 project instalment schedule and immutable payment-request enforcement on top of existing invoice/payment infrastructure.
+5. Add professional payout authorization/transfer records and ledger postings, including working-capital payout support.
+6. Add admin project-finance and professional-payout views without changing the existing consultation checkout UI.
+7. Test end-to-end in isolated/test environment: commitment → same project → approved credit → agreed NGN quote/invoice → exact 50% collection → settlement → first payout → completion/acceptance → exact final 50% collection → settlement → final payout → reconciliation.
+8. Only after tests and owner review, prepare a forward-only migration/release plan. No production apply or merge without explicit approval.
+
+## 10. Non-goals for V1
+
+- Rebuilding or redesigning the existing 10% consultation checkout.
+- Multi-currency project commerce or USDT transactions.
+- Automated complex refunds, chargeback case management or overpayment allocation.
+- Automatic professional transfers unless provider eligibility and transfer API setup are verified.
+- Automatically changing client/professional communication policy.
+- Replacing existing settlement, accounting or reconciliation systems.
