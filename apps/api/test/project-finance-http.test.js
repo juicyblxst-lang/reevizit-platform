@@ -92,6 +92,16 @@ test("requires an authenticated administrator before project finance actions", a
   assert.equal((await response.json()).error.code, "ADMIN_SESSION_REQUIRED");
 });
 
+test("rejects malformed instalment identifiers before calling the database", async () => {
+  const response = await post(
+    "/api/v1/admin/project-instalments/00000000-0000-0000-0000-000000000000/payment-attempts",
+    {},
+    { idempotencyKey: "http-test-bad-id-00000005" },
+  );
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error.code, "INSTALMENT_NOT_FOUND");
+});
+
 test("rejects malformed idempotency keys before creating a payment attempt", async () => {
   const response = await post(
     "/api/v1/admin/project-instalments/11111111-1111-4111-8111-111111111111/payment-attempts",
@@ -125,6 +135,16 @@ test("reuses only an unexpired pending checkout without initializing Paystack ag
   const payload = await response.json();
   assert.equal(payload.reused, true);
   assert.equal(payload.checkout_url, "https://checkout.paystack.test/existing");
+});
+
+test("marks a fixed instalment attempt failed when Paystack initialization fails", async () => {
+  const response = await post(
+    "/api/v1/admin/project-instalments/55555555-5555-4555-8555-555555555555/payment-attempts",
+    {},
+    { idempotencyKey: "http-test-provider-fail-0006" },
+  );
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).error.code, "PAYSTACK_INSTALMENT_INITIALIZATION_FAILED");
 });
 
 test("rejects expired reused instalment attempts", async () => {
