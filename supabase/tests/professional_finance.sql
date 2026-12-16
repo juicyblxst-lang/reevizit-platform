@@ -60,10 +60,10 @@ begin
   end if;
 
   insert into public.reevizit_invoices(
-    invoice_number,project_id,currency,subtotal,discount,amount_paid,status,total,environment,issued_at
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status,environment,issued_at
   ) values (
     'CI-PRO-INV-'||replace(gen_random_uuid()::text,'-',''),
-    v_project,'NGN',1000,0,0,'issued',1000,'test',now()
+    v_project,'NGN',1000,0,0,'issued','test',now()
   ) returning id into v_invoice;
 
   insert into public.reevizit_payments(
