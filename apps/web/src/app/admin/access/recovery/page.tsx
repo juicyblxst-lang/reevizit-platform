@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import styles from "../../../admin.module.css";
+import styles from "../../admin.module.css";
 
 export default function CompleteAdminRecoveryPage() {
   const router = useRouter();
