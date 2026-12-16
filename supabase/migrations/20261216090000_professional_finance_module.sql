@@ -283,18 +283,22 @@ begin
     end if;
     if not exists (
       select 1
-      from public.reevizit_paystack_settlement_payments sp
+      from public.reevizit_project_payment_instalments inst
+      join public.reevizit_payments pay on pay.id=inst.payment_id
+      join public.reevizit_paystack_settlement_payments sp on sp.payment_id=pay.id
       join public.reevizit_paystack_settlements s on s.id=sp.settlement_id
-      join public.reevizit_payments pay on pay.id=sp.payment_id
-      left join public.reevizit_invoices inv on inv.id=pay.invoice_id
-      where s.status='matched' and s.bank_statement_line_id is not null
-        and s.environment=p_environment and s.currency='NGN'
+      where inst.project_id=v_project.id
+        and inst.instalment_type='commencement' and inst.status='paid'
         and pay.status='confirmed' and pay.environment=p_environment
-        and (inv.project_id=v_project.id
-          or (v_project.consultation_id is not null and pay.consultation_id=v_project.consultation_id))
-      having coalesce(sum(sp.allocated_gross),0)>=v_payable.amount
+        and pay.amount_received=inst.amount and pay.amount_applied=inst.amount
+        and s.status='matched' and s.bank_statement_line_id is not null
+        and s.environment=p_environment and s.currency='NGN'
+      group by inst.id
+      having coalesce(sum(
+        sp.allocated_gross*s.net_amount/nullif(s.gross_amount,0)
+      ),0)>=v_payable.amount
     ) then
-      raise exception 'A matched client settlement for this project or its originating consultation is required before the commencement payable is due' using errcode='23514';
+      raise exception 'A matched settlement for the exact paid commencement instalment must cover the payable amount' using errcode='23514';
     end if;
   end if;
   if v_payable.milestone='completion' and v_project.client_accepted_at is null then
@@ -339,6 +343,8 @@ declare
   v_payout public.reevizit_professional_payouts;
   v_fingerprint text;
   v_settled_project_gross numeric(20,2);
+  v_project_net_available numeric(20,2);
+  v_project_already_allocated numeric(20,2);
   v_already_allocated numeric(20,2);
 begin
   if p_funding_source is null or p_funding_source not in ('client_settled_funds','working_capital')
@@ -389,9 +395,19 @@ begin
     join public.reevizit_invoices inv on inv.id=pay.invoice_id
     where sp.settlement_id=v_settlement.id and inv.project_id=v_project.id
       and inv.environment=p_environment and pay.status='confirmed';
-    if v_settled_project_gross<=0
-      or round(v_settled_project_gross*v_settlement.net_amount/v_settlement.gross_amount,2)<v_payable.amount then
-      raise exception 'Selected settlement does not contain sufficient net settled funds attributable to this project' using errcode='23514';
+    if v_settled_project_gross<=0 or v_settlement.gross_amount<=0 then
+      raise exception 'Selected settlement has no attributable project receipts' using errcode='23514';
+    end if;
+    v_project_net_available:=round(
+      v_settled_project_gross*v_settlement.net_amount/nullif(v_settlement.gross_amount,0),2
+    );
+    select coalesce(sum(p.amount),0) into v_project_already_allocated
+    from public.reevizit_professional_payouts p
+    join public.reevizit_professional_payables pp on pp.id=p.payable_id
+    where p.settlement_id=v_settlement.id and pp.project_id=v_project.id
+      and p.status in ('initiated','confirmed');
+    if v_project_already_allocated+v_payable.amount>v_project_net_available then
+      raise exception 'Selected settlement has insufficient remaining net funds attributable to this project' using errcode='23514';
     end if;
     select coalesce(sum(amount),0) into v_already_allocated
     from public.reevizit_professional_payouts
@@ -515,7 +531,7 @@ begin
   select * into v_line from public.reevizit_bank_statement_lines
     where id=p_statement_line_id and environment=p_environment for update;
   if not found or v_line.match_status<>'unmatched' or v_line.direction<>'debit'
-    or v_line.currency<>'NGN' or v_line.amount<>v_payout.amount
+    or v_line.currency<>'NGN' or v_line.account_code is distinct from '1010' or v_line.amount<>v_payout.amount
     or (v_line.reference is not null and v_line.reference not in (v_payout.bank_reference,v_payout.payout_reference)) then
     raise exception 'Bank statement debit does not match this professional payout' using errcode='23514';
   end if;
