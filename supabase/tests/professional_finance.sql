@@ -21,6 +21,7 @@ declare
   v_settlement uuid;
   v_credit_line uuid;
   v_debit_line uuid;
+  v_import_id uuid;
   v_journal jsonb;
   v_rejected boolean:=false;
   v_debits numeric(20,2);
@@ -77,11 +78,20 @@ begin
   update public.reevizit_invoices set amount_paid=500,status='partially_paid'
     where id=v_invoice;
 
+  insert into public.reevizit_bank_statement_imports(
+    import_reference,account_code,currency,statement_from,statement_to,source_filename,
+    imported_by,row_count,environment
+  ) values (
+    'CI-PRO-IMPORT-'||replace(gen_random_uuid()::text,'-',''),
+    '1010','NGN',current_date,current_date,'professional-finance-ci.csv',
+    v_actor,2,'test'
+  ) returning id into v_import_id;
+
   insert into public.reevizit_bank_statement_lines(
     import_id,transaction_date,currency,direction,amount,reference,description,
     external_transaction_id,match_status,account_code,environment
   ) values (
-    (select id from public.reevizit_bank_statement_imports limit 1),
+    v_import_id,
     now(),'NGN','credit',490,'CI-PRO-SETTLEMENT','CI project client settlement',
     'CI-PRO-BANK-CREDIT-'||replace(gen_random_uuid()::text,'-',''),'unmatched','1010','test'
   ) returning id into v_credit_line;
