@@ -1,0 +1,215 @@
+-- Isolated Part 2 professional finance lifecycle test. Run after 20261216090000 migration.
+begin;
+
+do $$
+declare
+  v_actor uuid:=gen_random_uuid();
+  v_project uuid;
+  v_invoice uuid;
+  v_professional jsonb;
+  v_professional_id uuid;
+  v_assignment jsonb;
+  v_assignment_id uuid;
+  v_accepted jsonb;
+  v_commencement_payable uuid;
+  v_completion_payable uuid;
+  v_payable_result jsonb;
+  v_payout_result jsonb;
+  v_payout_repeat jsonb;
+  v_payout_id uuid;
+  v_payout_reference text;
+  v_settlement uuid;
+  v_credit_line uuid;
+  v_debit_line uuid;
+  v_journal jsonb;
+  v_rejected boolean:=false;
+  v_debits numeric(20,2);
+  v_credits numeric(20,2);
+begin
+  insert into auth.users(id) values(v_actor);
+
+  insert into public.reevizit_projects(
+    project_number,client_name,client_email,title,status,environment
+  ) values (
+    'CI-PRO-'||replace(gen_random_uuid()::text,'-',''),
+    'Professional Finance CI','professional-ci@example.invalid',
+    'Professional finance lifecycle','awaiting_payment','test'
+  ) returning id into v_project;
+
+  v_professional:=public.reevizit_admin_create_professional(
+    'CI Professional','ci-professional@example.invalid','08000000000',
+    array['Brand Design'],v_actor
+  );
+  v_professional_id:=(v_professional->>'id')::uuid;
+  if v_professional_id is null then raise exception 'Professional record was not created'; end if;
+
+  v_assignment:=public.reevizit_admin_assign_professional_to_project(
+    v_project,v_professional_id,700,'{"deliverables":["CI deliverable"]}'::jsonb,
+    v_actor,'test'
+  );
+  v_assignment_id:=(v_assignment->>'id')::uuid;
+  v_accepted:=public.reevizit_admin_accept_professional_assignment(
+    v_assignment_id,now(),v_actor,'test'
+  );
+  v_commencement_payable:=(v_accepted->'payables'->0->>'id')::uuid;
+  v_completion_payable:=(v_accepted->'payables'->1->>'id')::uuid;
+  if (v_accepted->'payables'->0->>'amount')::numeric<>350
+    or (v_accepted->'payables'->1->>'amount')::numeric<>350 then
+    raise exception 'Professional fee was not split into two exact 50% obligations';
+  end if;
+
+  insert into public.reevizit_invoices(
+    invoice_number,project_id,currency,subtotal,discount,amount_paid,status,total,environment,issued_at
+  ) values (
+    'CI-PRO-INV-'||replace(gen_random_uuid()::text,'-',''),
+    v_project,'NGN',1000,0,0,'issued',1000,'test',now()
+  ) returning id into v_invoice;
+
+  insert into public.reevizit_payments(
+    invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,currency,
+    amount_received,amount_applied,status,received_at,confirmed_at,environment
+  ) values (
+    v_invoice,null,'paystack','CI-PRO-TXN-'||replace(gen_random_uuid()::text,'-',''),
+    'CI-PRO-REF-'||replace(gen_random_uuid()::text,'-',''),'NGN',
+    500,500,'confirmed',now(),now(),'test'
+  );
+
+  update public.reevizit_invoices set amount_paid=500,status='partially_paid'
+    where id=v_invoice;
+
+  insert into public.reevizit_bank_statement_lines(
+    import_id,transaction_date,currency,direction,amount,reference,description,
+    external_transaction_id,match_status,account_code,environment
+  ) values (
+    (select id from public.reevizit_bank_statement_imports limit 1),
+    now(),'NGN','credit',490,'CI-PRO-SETTLEMENT','CI project client settlement',
+    'CI-PRO-BANK-CREDIT-'||replace(gen_random_uuid()::text,'-',''),'unmatched','1010','test'
+  ) returning id into v_credit_line;
+
+  insert into public.reevizit_paystack_settlements(
+    settlement_reference,currency,gross_amount,fees_amount,net_amount,settled_at,
+    bank_reference,bank_statement_line_id,status,environment
+  ) values (
+    'CI-PRO-SET-'||replace(gen_random_uuid()::text,'-',''),
+    'NGN',500,10,490,now(),'CI-PRO-BANK-CREDIT',v_credit_line,'matched','test'
+  ) returning id into v_settlement;
+
+  insert into public.reevizit_paystack_settlement_payments(settlement_id,payment_id,allocated_gross)
+  select v_settlement,id,500 from public.reevizit_payments
+  where invoice_id=v_invoice and provider_reference like 'CI-PRO-REF-%';
+
+  update public.reevizit_bank_statement_lines
+    set match_status='matched',matched_at=now(),matched_by=v_actor,
+        matched_settlement_id=v_settlement
+    where id=v_credit_line;
+
+  update public.reevizit_projects set status='in_progress' where id=v_project;
+  v_payable_result:=public.reevizit_admin_mark_professional_payable_due(
+    v_commencement_payable,v_actor,'test'
+  );
+  if v_payable_result->'payable'->>'status'<>'due'
+    or v_payable_result->'payable'->>'journal_entry_id' is null then
+    raise exception 'Commencement payable was not recognized when the project started';
+  end if;
+
+  v_payout_result:=public.reevizit_admin_initiate_professional_payout(
+    v_commencement_payable,'client_settled_funds',v_settlement,null,
+    'ci-prof-payout-first-0001',v_actor,'test'
+  );
+  v_payout_id:=(v_payout_result->'payout'->>'id')::uuid;
+  v_payout_reference:=v_payout_result->'payout'->>'payout_reference';
+  if v_payout_id is null or v_payout_result->'payout'->>'status'<>'initiated' then
+    raise exception 'Client-funded professional payout was not initiated';
+  end if;
+
+  v_payout_repeat:=public.reevizit_admin_initiate_professional_payout(
+    v_commencement_payable,'client_settled_funds',v_settlement,null,
+    'ci-prof-payout-first-0001',v_actor,'test'
+  );
+  if coalesce((v_payout_repeat->>'reused')::boolean,false) is not true
+    or (v_payout_repeat->'payout'->>'id')::uuid<>v_payout_id then
+    raise exception 'Professional payout retry was not idempotent';
+  end if;
+
+  v_journal:=public.reevizit_admin_confirm_professional_payout(
+    v_payout_id,'CI-PRO-BANK-DEBIT-1','Manual bank transfer verified',v_actor,'test'
+  );
+  if v_journal->'payable'->>'status'<>'paid'
+    or v_journal->'payout'->>'status'<>'confirmed' then
+    raise exception 'Professional payout confirmation did not settle the payable';
+  end if;
+
+  insert into public.reevizit_bank_statement_lines(
+    import_id,transaction_date,currency,direction,amount,reference,description,
+    external_transaction_id,match_status,account_code,environment
+  ) values (
+    (select id from public.reevizit_bank_statement_imports limit 1),
+    now(),'NGN','debit',350,'CI-PRO-BANK-DEBIT-1','Professional payout',
+    'CI-PRO-BANK-DEBIT-ROW-1','unmatched','1010','test'
+  ) returning id into v_debit_line;
+
+  perform public.reevizit_admin_match_professional_payout_statement_line(
+    v_payout_id,v_debit_line,'Matched to bank statement',v_actor,'test'
+  );
+  if not exists(
+    select 1 from public.reevizit_professional_payout_statement_matches
+    where payout_id=v_payout_id and statement_line_id=v_debit_line
+  ) then raise exception 'Professional payout bank reconciliation failed'; end if;
+
+  -- A real payout cannot be confirmed twice or paid twice.
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_confirm_professional_payout(
+      v_payout_id,'CI-PRO-BANK-DEBIT-1','Duplicate confirmation',v_actor,'test'
+    );
+  exception when others then v_rejected:=true;
+  end;
+  if not v_rejected then raise exception 'Duplicate professional payout confirmation was accepted'; end if;
+
+  update public.reevizit_projects
+    set status='final_payment',client_accepted_at=now()
+    where id=v_project;
+  v_payable_result:=public.reevizit_admin_mark_professional_payable_due(
+    v_completion_payable,v_actor,'test'
+  );
+  if v_payable_result->'payable'->>'status'<>'due' then
+    raise exception 'Completion payable did not become due after client acceptance';
+  end if;
+
+  -- Working capital is an explicit, auditable exception when client funds are not the payout source.
+  v_payout_result:=public.reevizit_admin_initiate_professional_payout(
+    v_completion_payable,'working_capital',null,
+    'Approved to avoid an unreasonable professional payout delay',
+    'ci-prof-payout-final-0001',v_actor,'test'
+  );
+  v_payout_id:=(v_payout_result->'payout'->>'id')::uuid;
+  v_journal:=public.reevizit_admin_confirm_professional_payout(
+    v_payout_id,'CI-PRO-BANK-DEBIT-2','Working-capital transfer verified',v_actor,'test'
+  );
+  if v_journal->'payable'->>'status'<>'paid' then
+    raise exception 'Working-capital payout did not settle the completion payable';
+  end if;
+
+  select sum(l.debit),sum(l.credit) into v_debits,v_credits
+  from public.reevizit_journal_entries j
+  join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+  where j.source_type in ('professional_payable','professional_payout')
+    and j.source_id in (
+      select id from public.reevizit_professional_payables where assignment_id=v_assignment_id
+      union all
+      select id from public.reevizit_professional_payouts
+        where payable_id in (select id from public.reevizit_professional_payables where assignment_id=v_assignment_id)
+    )
+    and j.status='posted';
+  if v_debits<>1400 or v_credits<>1400 then
+    raise exception 'Professional payable/payout journals do not balance to the full professional fee';
+  end if;
+
+  if (select count(*) from public.reevizit_professional_financial_events
+      where entity_type='payout' and entity_id=v_payout_id and event_type='professional_payout_confirmed')<>1 then
+    raise exception 'Professional financial event audit history is incomplete';
+  end if;
+end
+$$;
+
+rollback;
