@@ -26,7 +26,8 @@ export default function ProfessionalFinancePage(){
  const [projects,setProjects]=useState<ProjectOption[]>([]);
  const [projectId,setProjectId]=useState("");
  const [projectFinance,setProjectFinance]=useState<ProjectFinance|null>(null);
- const [payoutQueue,setPayoutQueue]=useState<Payout[]>([]);\n const [paymentEnvironment,setPaymentEnvironment]=useState<"test"|"live"|null>(null);
+ const [payoutQueue,setPayoutQueue]=useState<Payout[]>([]);
+ const [paymentEnvironment,setPaymentEnvironment]=useState<"test"|"live"|null>(null);
  const [checkoutUrl,setCheckoutUrl]=useState("");
  const [name,setName]=useState("");
  const [email,setEmail]=useState("");
@@ -75,7 +76,8 @@ export default function ProfessionalFinancePage(){
     setProfessionals(list);
     setProfessionalId(list[0]?.id??"");
     setProjects(projectData.projects??[]);
-    setPayoutQueue(payoutData.payouts??[]);\n    setPaymentEnvironment(financeData.environment==="live"?"live":"test");
+    setPayoutQueue(payoutData.payouts??[]);
+    setPaymentEnvironment(financeData.environment==="live"?"live":"test");
    })
    .catch(cause=>{if(active)setError(cause instanceof Error?cause.message:"Unable to load the professional-finance workspace.");})
    .finally(()=>{if(active)setLoading(false);});
@@ -197,7 +199,8 @@ export default function ProfessionalFinancePage(){
   <section className={styles.main}>
    <header className={styles.topbar}><a className={styles.adminWordmark} href="/admin"><img src="/brand/reevizit-wordmark-dark.svg" alt="Reevizit"/><span>ADMIN</span></a><span>ADMINISTRATION / PROFESSIONAL FINANCE</span></header>
    <div className={styles.pageIntro}><div><p className={styles.eyebrow}>REEVIZIT FINANCE / PART 2</p><h1>Professional <em>finance.</em></h1><p>Assignments, client instalments, professional obligations and bank-confirmed payouts.</p></div></div>
-   {paymentEnvironment&&<p role="status" className={styles.environmentNotice}>{paymentEnvironment==="test"?"SANDBOX ENVIRONMENT — test records only; do not treat these as live payouts or collections.":"LIVE ENVIRONMENT — changes here affect production financial records. Verify every action before proceeding."}</p>}\n   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}
+   {paymentEnvironment&&<p role="status" className={styles.environmentNotice}>{paymentEnvironment==="test"?"SANDBOX ENVIRONMENT — test records only; do not treat these as live payouts or collections.":"LIVE ENVIRONMENT — changes here affect production financial records. Verify every action before proceeding."}</p>}
+   {error&&<p className={styles.errorNotice} role="alert">{error}</p>}
    {notice&&<p className={styles.successNotice} role="status">{notice}</p>}
    {checkoutUrl&&<p className={styles.financeCheckout} role="status">Payment request created. <a href={checkoutUrl} target="_blank" rel="noreferrer">Open Paystack checkout ↗</a></p>}
    <div className={styles.professionalFinanceMetrics}>
