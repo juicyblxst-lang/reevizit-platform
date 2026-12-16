@@ -115,7 +115,7 @@ async function allowInquirySubmission(email) {
 
 
 function pdfEscape(value) {
-  return String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  return String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
 function createSimplePdf(lines) {
@@ -1118,7 +1118,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,201,{professional}); return;
   }
-  const projectProfessionalFinanceMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/projects\\/([0-9a-f-]{36})\\/professional-finance$/i);
+  const projectProfessionalFinanceMatch=url.pathname.match(/^\/api\/v1\/admin\/projects\/([0-9a-f-]{36})\/professional-finance$/i);
   if(request.method==="GET"&&projectProfessionalFinanceMatch){
     const projectId=projectProfessionalFinanceMatch[1];
     const scope=await databaseGet("reevizit_projects?id=eq."+projectId+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
@@ -1133,7 +1133,7 @@ async function handleAdminRequest(request, response, url) {
     const professionals=professionalIds.length?await databaseGet("reevizit_professionals?id=in.("+professionalIds.join(",")+")&select=id,professional_reference,full_name,email,phone,status"):{data:[]};
     sendJson(response,200,{assignments:assignments.data.map(x=>({...x,professional:professionals.data.find(p=>p.id===x.professional_id)??null})),payables:payables.data,payouts:payouts.data});return;
   }
-  const projectAssignmentMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/projects\\/([0-9a-f-]{36})\\/professional-assignments$/i);
+  const projectAssignmentMatch=url.pathname.match(/^\/api\/v1\/admin\/projects\/([0-9a-f-]{36})\/professional-assignments$/i);
   if(request.method==="POST"&&projectAssignmentMatch){
     const input=await readJson(request),fee=Number(input.agreed_fee);
     if(!UUID_PATTERN.test(input.professional_id??"")||!Number.isFinite(fee)||fee<=0||
@@ -1147,7 +1147,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,201,{assignment});return;
   }
-  const acceptAssignmentMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-assignments\\/([0-9a-f-]{36})\\/accept$/i);
+  const acceptAssignmentMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-assignments\/([0-9a-f-]{36})\/accept$/i);
   if(request.method==="POST"&&acceptAssignmentMatch){
     const input=await readJson(request),confirmedAt=input.availability_confirmed_at?new Date(input.availability_confirmed_at):new Date();
     if(!Number.isFinite(confirmedAt.getTime())){sendJson(response,422,{error:{code:"INVALID_AVAILABILITY_CONFIRMATION",message:"Provide a valid availability confirmation date."}});return;}
@@ -1157,14 +1157,14 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,result);return;
   }
-  const payableDueMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-payables\\/([0-9a-f-]{36})\\/mark-due$/i);
+  const payableDueMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payables\/([0-9a-f-]{36})\/mark-due$/i);
   if(request.method==="POST"&&payableDueMatch){
     const result=await callAdminRpc("reevizit_admin_mark_professional_payable_due",{
       p_payable_id:payableDueMatch[1],p_actor_user_id:user.id,p_environment:config.paystackMode,
     });
     sendJson(response,200,result);return;
   }
-  const payoutInitiateMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-payables\\/([0-9a-f-]{36})\\/payouts$/i);
+  const payoutInitiateMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payables\/([0-9a-f-]{36})\/payouts$/i);
   if(request.method==="POST"&&payoutInitiateMatch){
     const input=await readJson(request),key=request.headers["idempotency-key"]??input.idempotency_key;
     if(typeof key!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(key)||
@@ -1181,7 +1181,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,result.reused?200:201,result);return;
   }
-  const payoutConfirmMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-payouts\\/([0-9a-f-]{36})\\/confirm$/i);
+  const payoutConfirmMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/confirm$/i);
   if(request.method==="POST"&&payoutConfirmMatch){
     const input=await readJson(request);
     if(typeof input.bank_reference!=="string"||input.bank_reference.trim().length<3||
@@ -1194,7 +1194,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,result);return;
   }
-  const payoutFailMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-payouts\\/([0-9a-f-]{36})\\/fail$/i);
+  const payoutFailMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/fail$/i);
   if(request.method==="POST"&&payoutFailMatch){
     const input=await readJson(request);
     if(typeof input.reason!=="string"||input.reason.trim().length<5||input.reason.length>1000){
@@ -1205,7 +1205,7 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,{payout:result});return;
   }
-  const payoutStatementMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/professional-payouts\\/([0-9a-f-]{36})\\/statement-match$/i);
+  const payoutStatementMatch=url.pathname.match(/^\/api\/v1\/admin\/professional-payouts\/([0-9a-f-]{36})\/statement-match$/i);
   if(request.method==="POST"&&payoutStatementMatch){
     const input=await readJson(request);
     if(!UUID_PATTERN.test(input.statement_line_id??"")){sendJson(response,422,{error:{code:"INVALID_PAYOUT_STATEMENT_MATCH",message:"Choose a valid bank statement line."}});return;}
@@ -1863,7 +1863,7 @@ async function handleAdminRequest(request, response, url) {
   }
 
 
-  const projectInstalmentAttemptMatch=url.pathname.match(/^\\/api\\/v1\\/admin\\/project-instalments\\/([0-9a-f-]{36})\\/payment-attempts$/i);
+  const projectInstalmentAttemptMatch=url.pathname.match(/^\/api\/v1\/admin\/project-instalments\/([0-9a-f-]{36})\/payment-attempts$/i);
   if(request.method==="POST"&&projectInstalmentAttemptMatch){
     if(!config.paystackSecretKey){sendJson(response,503,{error:{code:"PAYSTACK_NOT_CONFIGURED",message:"Paystack server credentials are not configured."}});return;}
     const input=await readJson(request);
