@@ -37,7 +37,7 @@ export default function AdminGuard({ children }: { children: ReactNode }) {
         <div className={styles.sideLinks}>
           <a href="/admin">Inquiries</a><a href="/admin/catalogue">Catalogue</a>
           <a href="/admin/operations">Quotes / Projects / Invoices</a>
-          <a href="/admin/finance">Finance</a><a href="/admin/tasks">Operations tasks</a>
+          <a href="/admin/finance">Finance</a><a href="/admin/finance/professionals">Professional finance</a><a href="/admin/tasks">Operations tasks</a>
           <a href="/admin/activity">Activity</a>
         </div>
         <a className={styles.sideBack} href="/">← Public site</a>
