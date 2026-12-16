@@ -281,6 +281,7 @@ begin
         and pay.status='confirmed' and pay.environment=p_environment
         and (inv.project_id=v_project.id
           or (v_project.consultation_id is not null and pay.consultation_id=v_project.consultation_id))
+      having coalesce(sum(sp.allocated_gross),0)>=v_payable.amount
     ) then
       raise exception 'A matched client settlement for this project or its originating consultation is required before the commencement payable is due' using errcode='23514';
     end if;
