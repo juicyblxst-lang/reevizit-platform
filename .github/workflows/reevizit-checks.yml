@@ -91,6 +91,17 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply December 10 invoice accounting repair
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261210*.sql; do
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Apply new financial operations module migration
         run: |
           set -euo pipefail
