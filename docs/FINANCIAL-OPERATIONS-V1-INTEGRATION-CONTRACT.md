@@ -175,3 +175,29 @@ A state transition in one sequence must not silently imply completion in another
 - Automatic professional transfers unless provider eligibility and transfer API setup are verified.
 - Automatically changing client/professional communication policy.
 - Replacing existing settlement, accounting or reconciliation systems.
+
+
+## 11. Implementation status — 16 December 2026
+
+Working branch: `feature/financial-operations-v1` (based on `main`).
+
+Implemented in this branch:
+- `apps/api/src/project-finance-policy.js` and unit tests for exact NGN/kobo handling, 50/50 instalments and payout gating.
+- `20261216090000_professional_finance_module.sql`: professional directory, project assignment, 50/50 payable obligations, manual payout records, ledger recognition/settlement, audit events and payout statement matching.
+- `20261216091000_project_instalment_schedule.sql`: immutable 50/50 client instalments, fixed-amount Paystack attempt mapping and payment capture linkage.
+- Additive admin API routes for professional directory, project assignment/acceptance, payable recognition, payout initiation/confirmation/failure, bank statement matching, project instalment listing and Paystack payment request creation.
+- `/admin/finance/professionals` admin workspace for professional profiles, assignments, client instalments and professional payout operations.
+- Isolated PostgreSQL lifecycle test covering professional acceptance, payable creation, fixed client instalment creation and payment capture, matched settlement funding, idempotent payout, bank debit matching and working-capital payout.
+
+Validation:
+- GitHub Actions run `49843831219` passed both validation and database jobs on the current branch.
+- The database job applied the new migrations to an isolated PostgreSQL 17 test database and ran the existing accounting and financial lifecycle suites plus the new professional-finance lifecycle test.
+- The API validation job passed syntax checks, API tests and the web application build.
+- No live Supabase migration was applied. No production checkout behaviour was changed. No merge or deployment was performed.
+
+Still required before release:
+1. Run the new admin workflow against an isolated Supabase project and Paystack test mode, including a real test checkout/webhook/settlement cycle.
+2. Verify the actual bank account custody/ownership representation before recording production settlement and payout bank statements.
+3. Review accounting recognition and Nigerian legal/consumer obligations with the relevant professionals.
+4. Review the admin UI in a deployed preview and complete owner acceptance.
+5. Prepare a reviewed forward-only production migration and release plan; apply only after explicit approval.
