@@ -6,6 +6,9 @@ declare
   v_actor uuid:=gen_random_uuid();
   v_project uuid;
   v_invoice uuid;
+  v_first_instalment_id uuid;
+  v_attempt_id uuid;
+  v_attempt_result jsonb;
   v_professional jsonb;
   v_professional_id uuid;
   v_assignment jsonb;
@@ -66,17 +69,39 @@ begin
     v_project,'NGN',1000,0,0,'issued','test',now()
   ) returning id into v_invoice;
 
+  if (select count(*) from public.reevizit_project_payment_instalments
+      where invoice_id=v_invoice and amount=500 and currency='NGN')<>2 then
+    raise exception 'Issued project invoice did not produce two exact 50/50 instalments';
+  end if;
+  select id into v_first_instalment_id from public.reevizit_project_payment_instalments
+    where invoice_id=v_invoice and instalment_type='commencement';
+  v_attempt_result:=public.reevizit_admin_create_project_instalment_attempt(
+    v_first_instalment_id,'ci-project-instalment-attempt-0001',v_actor,'test'
+  );
+  v_attempt_id:=(v_attempt_result->'attempt'->>'id')::uuid;
+  if v_attempt_id is null or (v_attempt_result->'attempt'->>'amount')::numeric<>500
+    or v_attempt_result->'attempt'->>'currency'<>'NGN' then
+    raise exception 'Fixed commencement instalment did not create an exact NGN Paystack attempt';
+  end if;
+
   insert into public.reevizit_payments(
     invoice_id,attempt_id,provider,provider_transaction_id,provider_reference,currency,
     amount_received,amount_applied,status,received_at,confirmed_at,environment
   ) values (
-    v_invoice,null,'paystack','CI-PRO-TXN-'||replace(gen_random_uuid()::text,'-',''),
+    v_invoice,v_attempt_id,'paystack','CI-PRO-TXN-'||replace(gen_random_uuid()::text,'-',''),
     'CI-PRO-REF-'||replace(gen_random_uuid()::text,'-',''),'NGN',
     500,500,'confirmed',now(),now(),'test'
   );
 
   update public.reevizit_invoices set amount_paid=500,status='partially_paid'
     where id=v_invoice;
+
+  if not exists(select 1 from public.reevizit_project_payment_instalments
+      where id=v_first_instalment_id and status='paid')
+    or not exists(select 1 from public.reevizit_project_instalment_attempts
+      where attempt_id=v_attempt_id and status='paid') then
+    raise exception 'Confirmed payment did not mark the linked fixed instalment as paid';
+  end if;
 
   insert into public.reevizit_bank_statement_imports(
     import_reference,account_code,currency,statement_from,statement_to,source_filename,
