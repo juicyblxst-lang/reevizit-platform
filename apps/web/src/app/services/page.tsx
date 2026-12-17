@@ -50,11 +50,6 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           <p className="services-page-intro">Explore our Design and Technology services. Choose a starting point that fits your goals; we’ll take it from there.</p>
           <p className="services-page-reassurance">Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins.</p>
         </div>
-        <nav className="catalogue-filters" aria-label="Filter services by division">
-          <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
-          <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
-          <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
-        </nav>
         {catalogue === null ? (
           <section className="service-empty-state" role="status">
             <h2>Services are temporarily unavailable.</h2>
