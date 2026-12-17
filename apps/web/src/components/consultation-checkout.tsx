@@ -146,15 +146,15 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Consultation details</h2></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Contact details</h2></div></div>
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
           </section>
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Complete your commitment</h2><p>Choose a secure payment method to confirm your private consultation.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Complete your commitment</h2><p>Choose a secure method to reserve your private consultation.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
               <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small></span>
-              <span className="checkout-provider-wordmark">paystack</span>
+              <span className="checkout-provider-due"><small>Due today</small><strong>{displayFee}</strong></span><span className="checkout-provider-wordmark">paystack</span>
             </div>
             <div className="checkout-provider-details">
               <span aria-hidden="true">⌑</span>
@@ -168,7 +168,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
-            {submitting ? "Connecting to Paystack…" : "Confirm private consultation"} 
+            {submitting ? "Connecting to Paystack…" : "Reserve consultation · " + displayFee} 
           </button>
 
         </div>
