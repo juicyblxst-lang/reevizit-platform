@@ -2130,3 +2130,46 @@ body:has(.site-shell)::before {
 .site-shell .catalogue-bundle-card .catalogue-service-action:hover > .catalogue-selection-indicator {
   transform: scale(1.06);
 }
+
+
+/* Customer-experience refinement — presentation only; catalogue and payment rules remain unchanged. */
+.site-shell .services-page-heading h1 em { color: #FF912A; }
+.site-shell .services-page-reassurance {
+  max-width: 560px;
+  margin: 13px 0 0;
+  color: #8F898E;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.site-shell .catalogue-controls { justify-content: flex-end; }
+.site-shell .catalogue-controls .currency-switcher select {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.035);
+  color: #BDB5BB;
+}
+.site-shell .catalogue-bundle-featured { border-color: rgba(255,255,255,.17) !important; }
+.site-shell .catalogue-bundle-featured .catalogue-service-topline::after { content: none !important; }
+.site-shell .catalogue-best-for-label {
+  display: block;
+  margin: 0 0 6px;
+  color: #FF912A;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.site-shell .catalogue-selection-bar-pro {
+  border-color: rgba(255,255,255,.13);
+  background: rgba(28,26,28,.94);
+}
+.site-shell .catalogue-selection-bar-pro p { color: #AAA2A6; }
+@media (max-width: 680px) {
+  .site-shell .services-page { padding-top: 18px; }
+  .site-shell .services-page-heading { margin-bottom: 14px; padding-top: 10px; }
+  .site-shell .services-page-heading h1 { max-width: 13ch; font-size: clamp(40px, 10.8vw, 55px); }
+  .site-shell .services-page-intro { max-width: 34ch; margin-top: 11px; }
+  .site-shell .services-page-reassurance { max-width: 34ch; margin-top: 9px; font-size: 10px; }
+  .site-shell .catalogue-filters { margin-top: 12px; margin-bottom: 14px; }
+  .site-shell .catalogue-controls { margin: 8px 0 18px; }
+  .site-shell .catalogue-controls .currency-switcher select { min-height: 36px; }
+  .site-shell .catalogue-selection-bar-pro { bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
