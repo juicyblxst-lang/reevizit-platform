@@ -132,8 +132,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               <p className="eyebrow">CONSULTATION TERMS</p>
               <Link className="consent-close" href={backHref} aria-label="Close and return to services">×</Link>
             </div>
-            <h2 id="checkout-consent-title">Your consultation commitment</h2>
-            <p>A consultation commitment equal to 10% of the selected engagement’s starting value confirms dedicated time with our team to review your goals, clarify scope, and prepare next steps. This payment is non-refundable and is not applied to subsequent project fees.</p>
+            <h2 id="checkout-consent-title">Before we map your solution</h2>
+            <p>A consultation commitment equal to 10% of the selected engagement’s starting value confirms a private working session with our team. We’ll use it to understand your goals, clarify the scope, and outline the right path forward.</p>
+            <p>This payment is non-refundable and separate from subsequent project fees. It covers dedicated consultation time, not the project implementation itself.</p>
             <div className="consent-price-breakdown" aria-label="Selected engagement and consultation commitment">
               {selected.packages.map((item) => <div className="consent-price-line" key={item.id}><span>{item.name} · {money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)} starting value</span></div>)}
               {selected.services.map((item) => <div className="consent-price-line" key={item.id}><span>{item.name} · {money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)} starting value</span></div>)}
@@ -150,7 +151,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         document.body,
       )}
       <div className="checkout-steps" aria-label="Private engagement progress">
-        <span className="is-complete"><i aria-hidden="true">✓</i><b>Private brief</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Consultation commitment</b></span><span><i aria-hidden="true">3</i><b>Confirmation</b></span>
+        <span className="is-complete"><i aria-hidden="true">✓</i><b>Your starting point</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Private consultation</b></span><span><i aria-hidden="true">3</i><b>Next steps</b></span>
       </div>
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
@@ -159,10 +160,10 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
           </section>
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Complete your commitment</h2><p>Choose a secure method to reserve your private consultation.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Reserve your consultation</h2><p>Secure your private consultation session with our team.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
-              <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small></span>
+              <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small><small className="checkout-provider-context">For your private consultation—not the full project.</small></span>
               <span className="checkout-provider-due"><small>Due today</small><strong>{displayFee}</strong></span><span className="checkout-provider-wordmark">paystack</span>
             </div>
             <div className="checkout-provider-details">
@@ -173,24 +174,25 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
 
           <section className="checkout-reassurance checkout-reassurance-standard">
-            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> Your consultation commitment confirms a private conversation with our team. It gives us the opportunity to understand your goals, clarify the scope and establish appropriate next steps. The commitment is non-refundable and separate from any subsequent project fees.</p>
+            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> This session moves us from an initial direction toward a clearly defined solution. We’ll review your goals, clarify the scope, and outline the next steps together. The consultation commitment is non-refundable and separate from subsequent project fees.</p>
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || submitting}>
-            {submitting ? "Connecting to Paystack…" : "Reserve consultation · " + displayFee} 
+            {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
         </div>
 
         <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Engagement summary</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
-          <p className="checkout-summary-caption">Your selected engagement</p>
+          <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
+          <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{item.name.toLowerCase() === "foundation" ? "Branding & Identity · Foundation engagement" : item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
             {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
-          <div className="checkout-summary-math"><div><span>Estimated engagement total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Consultation commitment due today</span><strong>{displayFee}</strong><small>Calculated from the estimated engagement total of {displayTotalMin}</small></div>
+          <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
+          <div className="checkout-summary-due"><span>Private consultation commitment</span><strong>{displayFee}</strong><small>Calculated from the selected engagement starting value of {displayTotalMin}</small></div>
+          <p className="checkout-summary-next-step">This step reserves the session where your scope and solution are defined.</p>
         </aside>
       </form>
     </div>
