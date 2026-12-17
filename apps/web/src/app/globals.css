@@ -1529,7 +1529,7 @@ body:has(.site-shell)::before {
  .site-shell .catalogue-selection-bar-pro p { max-width:min(43vw,190px); font-size:9px; line-height:1.35; }
  .site-shell .catalogue-selection-bar-pro .button { flex:0 0 auto; min-height:43px; padding:0 13px; font-size:10px; white-space:nowrap; }
 
- .site-shell .checkout-page { width:100%; max-width:100%; padding:24px 16px calc(44px + env(safe-area-inset-bottom)); overflow-x:clip; }
+ .site-shell .checkout-page { width:100%; max-width:100%; padding:24px 16px calc(112px + env(safe-area-inset-bottom)); overflow-x:clip; }
  .site-shell .checkout-page .page-back-control { width:44px; height:44px; margin:0 0 22px; }
  .site-shell .checkout-page h1 { max-width:100%; font-size:clamp(39px,10.5vw,54px); line-height:1.02; letter-spacing:-.065em; }
  .site-shell .checkout-page .content-intro { max-width:34ch; margin-top:12px; font-size:13px; line-height:1.65; }
@@ -1553,7 +1553,7 @@ body:has(.site-shell)::before {
  .site-shell .checkout-provider-copy { min-width:0; }
  .site-shell .checkout-provider-copy strong { font-size:12px; }
  .site-shell .checkout-provider-copy small { display:block; font-size:9px; line-height:1.45; }
- .site-shell .checkout-provider-wordmark { flex:0 0 auto; font-size:10px; }
+ .site-shell .checkout-provider-wordmark { flex:0 0 auto; font-size:10px; }\n  .site-shell .checkout-provider-due { gap:2px; }\n  .site-shell .checkout-provider-due small { font-size:8px; }\n  .site-shell .checkout-provider-due strong { font-size:11px; }
  .site-shell .checkout-provider-details { align-items:flex-start; gap:9px; padding-top:13px; }
  .site-shell .checkout-provider-details p { font-size:11px; line-height:1.55; }
  .site-shell .checkout-reassurance-standard { padding:14px; gap:10px; border-radius:14px; }
@@ -2418,3 +2418,9 @@ body:has(.site-shell)::before {
   .site-shell .checkout-summary-title .currency-switcher { grid-column:2; grid-row:1; }
   .site-shell .checkout-summary-title > a { grid-column:2; grid-row:2; justify-self:end; }
 }
+
+
+/* Consultation payment amount is visible before leaving Reevizit. */
+.site-shell .checkout-provider-due { display:grid; justify-items:end; gap:3px; margin-left:auto; white-space:nowrap; }
+.site-shell .checkout-provider-due small { color:var(--muted); font-size:9px; line-height:1.2; }
+.site-shell .checkout-provider-due strong { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
