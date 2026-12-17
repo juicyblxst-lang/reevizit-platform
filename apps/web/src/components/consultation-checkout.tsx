@@ -7,7 +7,7 @@ import { CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
 type Service = { id: string; name: string; slug: string; summary: string; indicativePrice?: Price };
-type Package = { id: string; name: string; summary: string; includedServices: Array<{ id: string; name: string }>; indicativePrice?: Price; discountPercent?: number };
+type Package = { id: string; name: string; summary: string; includedServices: Array<{ id: string; name: string }>; componentServiceIds?: string[]; indicativePrice?: Price; discountPercent?: number };
 type Catalogue = { services: Service[]; packages: Package[]; exchangeRate: { rate: number; source: string; observedAt: string } | null };
 
 const money = (amount: number, currency: "USD" | "NGN") => new Intl.NumberFormat(currency === "USD" ? "en-US" : "en-NG", {
@@ -48,7 +48,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const selected = useMemo(() => {
     if (!catalogue) return null;
     const packages = catalogue.packages.filter((item) => initialPackageIds.includes(item.id));
-    const packageServiceIds = new Set(packages.flatMap((item) => item.includedServices.map((service) => service.id)));
+    const packageServiceIds = new Set(packages.flatMap((item) => item.componentServiceIds ?? item.includedServices.map((service) => service.id)));
     const services = catalogue.services.filter((item) => initialServiceIds.includes(item.id) && !packageServiceIds.has(item.id));
     const items = [...services, ...packages];
     const validPrices = items.length > 0 && items.every((item) =>
