@@ -2339,3 +2339,82 @@ body:has(.site-shell)::before {
   .site-shell .catalogue-brief-action { min-height: 50px; }
   .site-shell .catalogue-brief-indicator { flex-basis: 24px; width: 24px; height: 24px; }
 }
+
+
+/* Private engagement checkout refinement */
+.site-shell .checkout-steps > span {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:rgba(243,240,237,.52);
+}
+.site-shell .checkout-steps > span > i {
+  display:inline-grid;
+  width:30px;
+  height:30px;
+  flex:0 0 30px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:50%;
+  background:#211D21;
+  color:#AAA2A6;
+  font-style:normal;
+  font-size:11px;
+  font-weight:700;
+}
+.site-shell .checkout-steps > span.is-complete { color:#E8E1E5; }
+.site-shell .checkout-steps > span.is-complete > i {
+  border-color:rgba(255,145,42,.52);
+  color:#FFB66F;
+}
+.site-shell .checkout-steps > span.is-current { color:#F5F0ED; }
+.site-shell .checkout-steps > span.is-current > i {
+  border:2px solid #FF912A;
+  color:#FFB66F;
+  background:rgba(255,145,42,.08);
+}
+.site-shell .checkout-summary-title {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.site-shell .checkout-summary-title h2 { margin-right:auto; }
+.site-shell .checkout-summary-title .currency-switcher select {
+  min-height:34px;
+  min-width:88px;
+  padding:0 26px 0 10px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  background:rgba(255,255,255,.045);
+  color:#D8D1D5;
+  font-size:10px;
+}
+.site-shell .checkout-summary-caption { margin-top:8px; }
+.site-shell .checkout-summary-due > span { color:#E8DED8; }
+@media (max-width:680px) {
+  .site-shell .checkout-page {
+    padding-bottom:calc(124px + env(safe-area-inset-bottom));
+  }
+  .site-shell .checkout-steps > span {
+    align-items:flex-start;
+    gap:7px;
+  }
+  .site-shell .checkout-steps > span > i {
+    width:25px;
+    height:25px;
+    flex-basis:25px;
+  }
+  .site-shell .checkout-steps > span > b {
+    font-size:9px;
+    line-height:1.3;
+  }
+  .site-shell .checkout-summary-title {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:9px;
+  }
+  .site-shell .checkout-summary-title h2 { grid-column:1; }
+  .site-shell .checkout-summary-title .currency-switcher { grid-column:2; grid-row:1; }
+  .site-shell .checkout-summary-title > a { grid-column:2; grid-row:2; justify-self:end; }
+}
