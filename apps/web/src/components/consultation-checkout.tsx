@@ -70,7 +70,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     const feeUsd = rate > 0 ? Math.round((feeNgn / rate) * 100) / 100 : 0;
     // Package components are resolved server-side from the package record.
     // Only standalone services explicitly selected by the client are sent as service IDs.
-    const serviceIds = Array.from(new Set(initialServiceIds));
+    const serviceIds = Array.from(new Set(services.map((service) => service.id)));
     return { services, packages, totalMin, totalMax, feeUsd, feeNgn, valid: feeNgn > 0, serviceIds };
   }, [catalogue, initialServiceIds, initialPackageIds]);
 
