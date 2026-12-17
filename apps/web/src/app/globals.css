@@ -2305,9 +2305,20 @@ body:has(.site-shell)::before {
   background: rgba(255,255,255,.065);
   color: #F3F0ED;
 }
+.site-shell .catalogue-brief-action.is-selected {
+  border-color: rgba(255,145,42,.34);
+  background: rgba(255,145,42,.055);
+}
 .site-shell .catalogue-brief-action.is-selected .catalogue-brief-indicator {
-  color: #FF912A;
-  font-size: 16px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255,145,42,.52);
+  border-radius: 50%;
+  background: rgba(255,145,42,.10);
+  color: #FFB66F;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(255,145,42,.16);
 }
 .site-shell .catalogue-bundle-card.is-selected {
   border-color: rgba(255,255,255,.22) !important;
