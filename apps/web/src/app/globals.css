@@ -2173,3 +2173,91 @@ body:has(.site-shell)::before {
   .site-shell .catalogue-controls .currency-switcher select { min-height: 36px; }
   .site-shell .catalogue-selection-bar-pro { bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Mobile catalogue tightening — visual layout only. */
+@media (max-width: 680px) {
+  .site-shell .services-page {
+    padding-top: 12px;
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+  .site-shell .services-page-heading {
+    margin-bottom: 8px;
+    padding: 8px 0 4px;
+  }
+  .site-shell .services-page-heading h1 {
+    max-width: 13ch;
+    font-size: clamp(40px, 10.5vw, 54px);
+  }
+  .site-shell .services-page-intro {
+    max-width: 36ch;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .site-shell .services-page-reassurance {
+    max-width: 36ch;
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+  .site-shell .catalogue-controls.catalogue-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .site-shell .catalogue-toolbar .catalogue-filters {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .site-shell .catalogue-toolbar .catalogue-filters a {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 10px;
+  }
+  .site-shell .catalogue-toolbar .currency-switcher {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .site-shell .catalogue-toolbar .currency-switcher select {
+    min-width: 88px;
+    min-height: 36px;
+    padding: 0 25px 0 9px;
+    border: 0;
+    background: transparent;
+    color: #AAA2A6;
+    font-size: 10px;
+  }
+  .site-shell .catalogue-bundles-section {
+    margin-top: 8px;
+  }
+  .site-shell .catalogue-bundles-section .catalogue-section-heading {
+    display: none;
+  }
+  .site-shell .catalogue-bundles-section .catalogue-bundle-grid {
+    margin-top: 0;
+  }
+  .site-shell .catalogue-selection-bar-pro {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .site-shell .catalogue-selection-bar-pro > div {
+    flex: 1 1 auto;
+  }
+  .site-shell .catalogue-selection-bar-pro strong {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .site-shell .catalogue-selection-bar-pro p {
+    max-width: none;
+    font-size: 8px;
+  }
+  .site-shell .catalogue-selection-bar-pro .button {
+    font-size: 9px;
+  }
+}
