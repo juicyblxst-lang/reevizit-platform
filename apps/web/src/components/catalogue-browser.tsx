@@ -223,7 +223,7 @@ export function CatalogueBrowser({
       {visiblePackages.length > 0 && (
         <section className="catalogue-section catalogue-bundles-section">
           <div className="catalogue-section-heading">
-            <div><p className="eyebrow">CURATED COMBINATIONS</p><h2>Launch kits</h2><p>Related services brought together in one package. Every priced launch kit saves 10% compared with buying its included services separately.</p></div>
+            <div><p className="eyebrow">CURATED COMBINATIONS</p><h2>Packages</h2><p>Purpose-built packages that bring the right services and deliverables together.</p></div>
           </div>
           <div className="catalogue-professional-grid catalogue-bundle-grid">
             {visiblePackages.map((item) => {
@@ -232,19 +232,19 @@ export function CatalogueBrowser({
               const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
                 <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
-                  <div className="catalogue-service-topline"><span>DESIGN LAUNCH KIT</span>{!waitlist && <span className="catalogue-status catalogue-status-saving">Save 10%</span>}</div>
+                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
                   <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
                   <div className="catalogue-service-price">
-                    {item.indicativePrice ? <><small>Separate total: {separatePriceLabel(item, exchangeRate, displayCurrency)}</small>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small><small>{savings ?? "10% bundle saving"}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                    {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
                     <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
-                      <span>{isSelected ? "Added to selection" : "Select this launch kit"}</span>
+                      <span>{isSelected ? "Added to selection" : "Select this package"}</span>
                       <span aria-hidden="true">{isSelected ? "✓" : "+"}</span>
                     </label>
                   )}
