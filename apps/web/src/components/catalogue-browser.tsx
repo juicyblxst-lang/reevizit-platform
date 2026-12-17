@@ -187,11 +187,11 @@ export function CatalogueBrowser({
               const isSelected = selectedPackageIds.includes(item.id);
               const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
-                <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
+                <article className={"catalogue-service-card catalogue-bundle-card" + (/foundation\s*\+\s*launch/i.test(item.name) ? " catalogue-bundle-featured" : "") + (isSelected ? " is-selected" : "")} key={item.id}>
                   <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
-                  {item.outcome && <div className="catalogue-package-outcome"><h4>Outcome</h4><p>{item.outcome}</p></div>}
+                  {item.outcome && <div className="catalogue-package-outcome"><h4>What you’ll have</h4><p>{item.outcome}</p></div>}
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
                     {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
                   </button>
