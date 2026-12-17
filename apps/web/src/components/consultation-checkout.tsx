@@ -28,8 +28,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [email, setEmail] = useState("");
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
-  const [consentChecked, setConsentChecked] = useState(false);
-  const [consentError, setConsentError] = useState("");
+  const [paymentTermsAccepted, setPaymentTermsAccepted] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
@@ -75,7 +74,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected?.valid || submitting) return;
+    if (!selected?.valid || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -85,7 +84,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey, commitmentTermsAccepted: true, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
@@ -129,22 +128,14 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         <div className="consent-backdrop">
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
             <div className="consent-dialog-topline">
-              <p className="eyebrow">CONSULTATION TERMS</p>
+              <p className="eyebrow">A QUICK CLARIFICATION</p>
             </div>
-            <h2 id="checkout-consent-title">Before we map your solution</h2>
-            <p>A consultation commitment equal to 10% of the selected engagement’s starting value confirms a private working session with our team. We’ll use it to understand your goals, clarify the scope, and outline the right path forward.</p>
-            <p>This payment is non-refundable and separate from subsequent project fees. It covers dedicated consultation time, not the project implementation itself.</p>
-            <div className="consent-price-breakdown" aria-label="Consultation commitment amount">
-              <div className="consent-price-total">
-                <span>Consultation commitment for {[...selected.packages, ...selected.services].length === 1 ? [...selected.packages, ...selected.services][0].name : "your selected engagements"}</span>
-                <strong>{displayFee}</strong>
-              </div>
-            </div>
-            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> <span>I understand and agree.</span></label>
-            {consentError && <p className="consent-validation" role="alert">{consentError}</p>}
+            <h2 id="checkout-consent-title">A little about the consultation</h2>
+            <p>The next step is a private working session with our team. We’ll take time to understand your goals, clarify what you need, and outline a considered path forward.</p>
+            <p>The consultation commitment covers this dedicated session. It is non-refundable and separate from any subsequent project fees; it does not pay for project implementation.</p>
             <div className="consent-actions">
               <Link className="button button-quiet" href={backHref}>Back to starting points</Link>
-              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => { if (!consentChecked) return; setConsentError(""); setShowConsent(false); }}>Agree &amp; continue</button>
+              <button className="button button-dark" type="button" onClick={() => setShowConsent(false)}>Continue</button>
             </div>
           </section>
         </div>,
@@ -177,7 +168,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> This session moves us from an initial direction toward a clearly defined solution. We’ll review your goals, clarify the scope, and outline the next steps together. The consultation commitment is non-refundable and separate from subsequent project fees.</p>
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || submitting}>
+          <label className="checkout-terms-acknowledgement">
+            <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
+            <span>I understand that the consultation commitment is non-refundable and separate from subsequent project fees.</span>
+          </label>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || !paymentTermsAccepted || submitting}>
             {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
