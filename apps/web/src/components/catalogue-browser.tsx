@@ -114,9 +114,10 @@ export function CatalogueBrowser({
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
   const visibleServices = services.filter((service) => service.division !== "design" && (selectedDivision === "all" || service.division === selectedDivision));
+  const designOutcomePackages = new Set(["foundation", "launch", "foundation + launch"]);
   const visiblePackages = packages.filter((item) =>
     (selectedDivision === "all" || item.division === selectedDivision) &&
-    !/app\s*(?:&|and)\s*product\s*launch\s*kit/i.test(item.name)
+    (item.division !== "design" || designOutcomePackages.has(item.name.trim().toLowerCase()))
   );
   const grouped = useMemo(() => {
     const map = new Map<string, PublicService[]>();
@@ -162,7 +163,7 @@ export function CatalogueBrowser({
   }
 
   const isWaitlist = (service: PublicService) => !service.indicativePrice;
-  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice || item.includedServices.some((service) => !service.indicativePrice);
+  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice;
 
   return (
     <div className="catalogue-browser catalogue-professional">
