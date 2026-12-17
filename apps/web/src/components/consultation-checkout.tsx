@@ -127,9 +127,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       {showConsent && portalReady && createPortal(
         <div className="consent-backdrop">
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
-            <p className="eyebrow">BEFORE YOU PAY</p>
-            <h2 id="checkout-consent-title">Please confirm.</h2>
-            <p>The 10% consultation commitment fee is non-refundable. It reserves your private consultation and is not a credit toward project fees. If you decide not to proceed after the consultation, the fee is not returned.</p>
+            <p className="eyebrow">CONSULTATION TERMS</p>
+            <h2 id="checkout-consent-title">A note on the consultation commitment.</h2>
+            <p>A consultation commitment equal to 10% of the selected engagement’s starting value is required to confirm your private consultation. This payment is non-refundable and is not applied to subsequent project fees.</p>
             <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> I understand and agree.</label>
             {consentError && <p className="consent-validation" role="alert">{consentError}</p>}
             <div className="consent-actions">
@@ -141,16 +141,16 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         document.body,
       )}
       <div className="checkout-steps" aria-label="Private engagement progress">
-        <span className="is-complete"><i aria-hidden="true">✓</i><b>Private brief</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Kickoff retainer</b></span><span><i aria-hidden="true">3</i><b>Confirmation</b></span>
+        <span className="is-complete"><i aria-hidden="true">✓</i><b>Private brief</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Consultation commitment</b></span><span><i aria-hidden="true">3</i><b>Confirmation</b></span>
       </div>
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Payment email</h2></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Consultation details</h2></div></div>
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
           </section>
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Payment method</h2><p>Choose a secure way to complete your consultation payment.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Complete your commitment</h2><p>Choose a secure payment method to confirm your private consultation.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
               <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small></span>
@@ -164,11 +164,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
 
           <section className="checkout-reassurance checkout-reassurance-standard">
-            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> Your 10% kickoff retainer reserves a private consultation with our team to understand your goals, clarify the scope and establish the right next steps. The retainer is non-refundable and separate from any subsequent project fees.</p>
+            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> Your consultation commitment confirms a private conversation with our team. It gives us the opportunity to understand your goals, clarify the scope and establish appropriate next steps. The commitment is non-refundable and separate from any subsequent project fees.</p>
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
-            {submitting ? "Connecting to Paystack…" : "Continue to secure reservation"} 
+            {submitting ? "Connecting to Paystack…" : "Confirm private consultation"} 
           </button>
 
         </div>
@@ -180,8 +180,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{item.name.toLowerCase() === "foundation" ? "Branding & Identity · Foundation engagement" : item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
             {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
-          <div className="checkout-summary-math"><div><span>Estimated engagement total</span><strong>{displayRange}</strong></div><div><span>Kickoff retainer</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Kickoff retainer due today</span><strong>{displayFee}</strong><small>Calculated from the starting investment of {displayTotalMin}</small></div>
+          <div className="checkout-summary-math"><div><span>Estimated engagement total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
+          <div className="checkout-summary-due"><span>Consultation commitment due today</span><strong>{displayFee}</strong><small>Calculated from the starting investment of {displayTotalMin}</small></div>
         </aside>
       </form>
     </div>
