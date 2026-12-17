@@ -113,7 +113,7 @@ export function CatalogueBrowser({
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
-  const visibleServices = services.filter((service) => selectedDivision === "all" || service.division === selectedDivision);
+  const visibleServices = services.filter((service) => service.division !== "design" && (selectedDivision === "all" || service.division === selectedDivision));
   const visiblePackages = packages.filter((item) =>
     (selectedDivision === "all" || item.division === selectedDivision) &&
     !/app\s*(?:&|and)\s*product\s*launch\s*kit/i.test(item.name)
@@ -179,7 +179,7 @@ export function CatalogueBrowser({
       {visiblePackages.length > 0 && (
         <section className="catalogue-section catalogue-bundles-section">
           <div className="catalogue-section-heading">
-            <div><p className="eyebrow">CURATED COMBINATIONS</p><h2>Packages</h2><p>Purpose-built packages that bring the right services and deliverables together.</p></div>
+            <div><p className="eyebrow">{selectedDivision === "design" ? "A MORE THOUGHTFUL WAY TO BUILD YOUR BRAND" : selectedDivision === "technology" ? "PURPOSE-BUILT SOLUTIONS" : "THOUGHTFULLY BUILT ENGAGEMENTS"}</p><h2>{selectedDivision === "design" ? "Design engagements" : selectedDivision === "technology" ? "Technology engagements" : "Our engagements"}</h2><p>{selectedDivision === "design" ? "Choose the engagement that fits where your business is going. Each brings together the creative direction, expertise and deliverables to build a distinctive brand and a confident market presence." : selectedDivision === "technology" ? "Focused technology engagements that bring the right expertise and capabilities together to solve meaningful business challenges." : "Explore carefully structured engagements across design and technology, each built around the work your business needs."}</p></div>
           </div>
           <div className="catalogue-professional-grid catalogue-bundle-grid">
             {visiblePackages.map((item) => {
@@ -188,7 +188,7 @@ export function CatalogueBrowser({
               const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
                 <article className={"catalogue-service-card catalogue-bundle-card" + (/foundation\s*\+\s*launch/i.test(item.name) ? " catalogue-bundle-featured" : "") + (isSelected ? " is-selected" : "")} key={item.id}>
-                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
+                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY ENGAGEMENT" : "DESIGN ENGAGEMENT"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
                   {item.outcome && <div className="catalogue-package-outcome"><h4>What you’ll have</h4><p>{item.outcome}</p></div>}
