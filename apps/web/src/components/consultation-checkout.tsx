@@ -129,7 +129,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
             <p className="eyebrow">BEFORE YOU PAY</p>
             <h2 id="checkout-consent-title">Please confirm.</h2>
-            <p>The 10% consultation commitment is non-refundable. If you proceed with a project, it is credited toward your final agreed price. If you do not proceed, it is forfeited.</p>
+            <p>The 10% consultation commitment fee is non-refundable. It reserves your private consultation and is not a credit toward project fees. If you decide not to proceed after the consultation, the fee is not returned.</p>
             <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> I understand and agree.</label>
             {consentError && <p className="consent-validation" role="alert">{consentError}</p>}
             <div className="consent-actions">
@@ -140,16 +140,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>,
         document.body,
       )}
-      <div className="checkout-currency-row">
-        <label className="currency-switcher"><span className="visually-hidden">Currency</span>
-          <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}>
-            <option value="USD">USD ($)</option>
-            <option value="NGN">NGN (₦)</option>
-          </select>
-        </label>
-      </div>
-      <div className="checkout-steps" aria-label="Checkout progress">
-        <span className="is-complete"><i>1</i> Your selection</span><span className="is-current"><i>2</i> Payment</span><span><i>3</i> Confirmation</span>
+      <div className="checkout-steps" aria-label="Private engagement progress">
+        <span className="is-complete"><i aria-hidden="true">✓</i><b>Private brief</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Kickoff retainer</b></span><span><i aria-hidden="true">3</i><b>Confirmation</b></span>
       </div>
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
@@ -172,24 +164,24 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           </section>
 
           <section className="checkout-reassurance checkout-reassurance-standard">
-            <span aria-hidden="true">✓</span><p><strong>Your consultation is the next step.</strong> The 10% commitment secures a conversation with our team to understand your goals, clarify the scope and agree on the right next steps. It is credited toward your final project quotation if you proceed.</p>
+            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> Your 10% kickoff retainer reserves a private consultation with our team to understand your goals, clarify the scope and establish the right next steps. The retainer is non-refundable and separate from any subsequent project fees.</p>
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
-            {submitting ? "Connecting to Paystack…" : "Pay securely"} 
+            {submitting ? "Connecting to Paystack…" : "Continue to secure reservation"} 
           </button>
 
         </div>
 
         <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Order summary</h2><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
-          <p className="checkout-summary-caption">Your selected services</p>
+          <div className="checkout-summary-title"><h2>Engagement summary</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
+          <p className="checkout-summary-caption">Your selected engagement</p>
           <div className="checkout-summary-items">
-            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
-            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{item.name.toLowerCase() === "foundation" ? "Branding & Identity · Foundation engagement" : item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
-          <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
+          <div className="checkout-summary-math"><div><span>Estimated engagement total</span><strong>{displayRange}</strong></div><div><span>Kickoff retainer</span><strong>10%</strong></div></div>
+          <div className="checkout-summary-due"><span>Kickoff retainer due today</span><strong>{displayFee}</strong><small>Calculated from the starting investment of {displayTotalMin}</small></div>
         </aside>
       </form>
     </div>
