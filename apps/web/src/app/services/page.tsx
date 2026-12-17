@@ -8,7 +8,7 @@ type PublicService = {
   exclusions?: string[]; name: string; slug: string; summary: string; indicativePrice?: PublicPrice;
 };
 type PublicPackage = {
-  id: string; division: "design" | "technology"; name: string; summary: string; scope: string[];
+  id: string; division: "design" | "technology"; name: string; summary: string; outcome?: string | null; scope: string[];
   includedServices: Array<{ id: string; name: string; slug: string; indicativePrice?: PublicPrice }>;
   indicativePrice?: PublicPrice;
 };
