@@ -94,6 +94,7 @@ function mapDivisionPackage(row, packageServices, services) {
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
+    componentServiceIds: packageServices.filter((item) => item.package_id === row.id).map((item) => item.service_id),
     discountPercent,
     publishedAt: row.published_at,
     displayOrder: row.display_order,
