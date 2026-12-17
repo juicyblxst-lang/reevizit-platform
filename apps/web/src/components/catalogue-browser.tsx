@@ -188,7 +188,7 @@ export function CatalogueBrowser({
               const savings = savingsLabel(item, exchangeRate, displayCurrency);
               return (
                 <article className={"catalogue-service-card catalogue-bundle-card" + (/foundation\s*\+\s*launch/i.test(item.name) ? " catalogue-bundle-featured" : "") + (isSelected ? " is-selected" : "")} key={item.id}>
-                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY ENGAGEMENT" : "DESIGN ENGAGEMENT"}</span></div>
+                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY ENGAGEMENT" : "BRANDING & IDENTITY"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
                   {item.outcome && <div className="catalogue-package-outcome"><h4>What you’ll have</h4><p>{item.outcome}</p></div>}
