@@ -2697,3 +2697,16 @@ body:has(.site-shell)::before {
     bottom: 20px;
   }
 }
+
+
+/* Tighten the landing-page gateway composition without adding copy. */
+.site-shell .rv-discipline-link {
+  min-height: 148px;
+  padding: 22px 24px;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-discipline-link {
+    min-height: 132px;
+    padding: 20px 22px;
+  }
+}
