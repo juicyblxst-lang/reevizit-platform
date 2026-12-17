@@ -2424,3 +2424,38 @@ body:has(.site-shell)::before {
 .site-shell .checkout-provider-due { display:grid; justify-items:end; gap:3px; margin-left:auto; white-space:nowrap; }
 .site-shell .checkout-provider-due small { color:var(--muted); font-size:9px; line-height:1.2; }
 .site-shell .checkout-provider-due strong { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+
+/* Final mobile checkout polish: clear active CTA, readable disabled state,
+   and additional scroll room above Safari's bottom browser controls. */
+.site-shell .checkout-pay-button:not(:disabled) {
+  background:#FF912A;
+  color:#1A1518;
+  opacity:1;
+}
+.site-shell .checkout-pay-button:disabled {
+  background:#8D6848;
+  color:#211A16;
+  opacity:.72;
+  cursor:not-allowed;
+}
+@media (max-width:680px) {
+  .site-shell .checkout-page {
+    padding-bottom:calc(184px + env(safe-area-inset-bottom));
+  }
+  /* Hide known third-party support/chat launchers only on the mobile
+     consultation checkout, where they can cover the payment cards. */
+  body:has(.site-shell .checkout-page) .crisp-client,
+  body:has(.site-shell .checkout-page) #crisp-chatbox,
+  body:has(.site-shell .checkout-page) #tawkchat-container,
+  body:has(.site-shell .checkout-page) .tawk-min-container,
+  body:has(.site-shell .checkout-page) #hubspot-messages-iframe-container,
+  body:has(.site-shell .checkout-page) .intercom-lightweight-app,
+  body:has(.site-shell .checkout-page) #intercom-container,
+  body:has(.site-shell .checkout-page) [data-chat-widget],
+  body:has(.site-shell .checkout-page) [data-support-widget] {
+    display:none !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+  }
+}
