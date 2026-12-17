@@ -1950,18 +1950,13 @@ body:has(.site-shell)::before {
   }
 }
 
-/* Package card hierarchy — customer-first presentation. */
+/* Engagement cards retain the same glass surface as Technology service cards. */
 .site-shell .catalogue-bundle-card {
   display:flex;
   flex-direction:column;
   padding:clamp(22px,2.5vw,30px);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(255,145,42,.075), transparent 43%),
-    linear-gradient(155deg, rgba(38,32,37,.98), rgba(27,24,28,.98));
-  border:1px solid rgba(255,255,255,.13);
   border-radius:18px;
-  box-shadow:0 16px 42px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.045);
-  transition:border-color .22s ease, transform .22s ease, box-shadow .22s ease;
+  transition:border-color .4s cubic-bezier(.25,1,.5,1), transform .4s cubic-bezier(.25,1,.5,1), box-shadow .4s cubic-bezier(.25,1,.5,1);
 }
 .site-shell .catalogue-bundle-card:hover {
   border-color:rgba(255,145,42,.38);
@@ -2073,10 +2068,6 @@ body:has(.site-shell)::before {
 }
 .site-shell .catalogue-bundle-featured {
   border-color:rgba(255,145,42,.48);
-  background:
-    radial-gradient(ellipse at 100% 0%,rgba(255,145,42,.15),transparent 48%),
-    linear-gradient(155deg,rgba(43,33,34,.99),rgba(27,24,28,.99));
-  box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,145,42,.08);
 }
 .site-shell .catalogue-bundle-featured .catalogue-service-topline::after {
   content:"COMPLETE ENGAGEMENT";
@@ -2094,37 +2085,3 @@ body:has(.site-shell)::before {
 }
 
 
-/* Keep every catalogue card on the brighter frosted-glass surface. */
-.site-shell .catalogue-service-card,
-.site-shell .catalogue-bundle-card {
-  background:
-    linear-gradient(135deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.075) 52%, rgba(255,145,42,.055) 100%) !important;
-  border: 1px solid rgba(255,255,255,.25);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.17),
-    inset 0 0 28px rgba(255,255,255,.03),
-    0 16px 42px rgba(0,0,0,.16);
-  backdrop-filter: blur(30px) saturate(155%);
-  -webkit-backdrop-filter: blur(30px) saturate(155%);
-}
-.site-shell .catalogue-bundle-featured {
-  background:
-    linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.075) 52%, rgba(255,145,42,.055)) !important;
-  border-color: rgba(255,145,42,.48);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.17),
-    inset 0 0 28px rgba(255,255,255,.03),
-    0 16px 42px rgba(0,0,0,.16);
-}
-.site-shell .catalogue-service-card:hover,
-.site-shell .catalogue-bundle-card:hover {
-  border-color: rgba(255,255,255,.36);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 22px 48px rgba(0,0,0,.2);
-}
-@media (max-width: 680px) {
-  .site-shell .catalogue-service-card,
-  .site-shell .catalogue-bundle-card {
-    backdrop-filter: blur(26px) saturate(150%);
-    -webkit-backdrop-filter: blur(26px) saturate(150%);
-  }
-}
