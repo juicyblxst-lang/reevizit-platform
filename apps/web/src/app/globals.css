@@ -2593,3 +2593,28 @@ body:has(.site-shell)::before {
   .site-shell .catalogue-scope-bridge { font-size:10px; }
   .site-shell .checkout-summary-next-step { font-size:10px; }
 }
+
+
+/* Keep the consultation clarification informational; reserve explicit acceptance for payment initiation. */
+.site-shell .checkout-terms-acknowledgement {
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  margin:16px 0 12px;
+  padding:12px 14px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;
+  color:#C9C1C6;
+  font-size:11px;
+  line-height:1.65;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.site-shell .checkout-terms-acknowledgement input {
+  flex:0 0 auto;
+  width:16px;
+  height:16px;
+  margin:1px 0 0;
+  accent-color:#FF912A;
+}
+.site-shell .checkout-terms-acknowledgement span { flex:1 1 auto; }
