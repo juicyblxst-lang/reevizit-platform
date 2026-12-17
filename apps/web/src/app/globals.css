@@ -2092,3 +2092,41 @@ body:has(.site-shell)::before {
   .site-shell .catalogue-package-outcome p { font-size:12px; line-height:1.7; }
   .site-shell .catalogue-bundle-card .catalogue-service-price > strong { font-size:26px; }
 }
+
+
+/* Restore the original pronounced Reevizit glass treatment on catalogue cards. */
+.site-shell .catalogue-service-card,
+.site-shell .catalogue-bundle-card {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.15) 0%, rgba(255,255,255,.065) 48%, rgba(255,145,42,.055) 100%) !important;
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 0 28px rgba(255,255,255,.025),
+    0 18px 48px rgba(0,0,0,.2);
+  backdrop-filter: blur(30px) saturate(155%);
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+}
+.site-shell .catalogue-bundle-featured {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.075) 52%, rgba(255,145,42,.095)) !important;
+  border-color: rgba(255,145,42,.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.19),
+    inset 0 0 32px rgba(255,145,42,.045),
+    0 20px 52px rgba(0,0,0,.22);
+}
+.site-shell .catalogue-service-card:hover,
+.site-shell .catalogue-bundle-card:hover {
+  border-color: rgba(255,255,255,.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    0 22px 55px rgba(0,0,0,.24);
+}
+@media (max-width: 680px) {
+  .site-shell .catalogue-service-card,
+  .site-shell .catalogue-bundle-card {
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+  }
+}
