@@ -194,7 +194,7 @@ export function CatalogueBrowser({
                   <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{item.summary}</p>
                   {item.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{item.outcome}</p></div>}
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
-                    {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
+                    {expanded.includes(item.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
                   </button>
                   {expanded.includes(item.id) && (
                     <div className="catalogue-scope-content catalogue-bundle-includes">
@@ -207,10 +207,10 @@ export function CatalogueBrowser({
                   {waitlist ? (
                     <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
                   ) : (
-                    <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
-                      <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
-                      <span>{isSelected ? "Added to selection" : "Add to selection"}</span>
-                      <span className={"catalogue-selection-indicator" + (isSelected ? " is-selected" : "")} aria-hidden="true">{isSelected ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg> : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}</span>
+                    <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
+                      <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
+                      <span>{isSelected ? "Added to brief" : "Add to brief"}</span>
+                      <span className="catalogue-brief-indicator" aria-hidden="true">{isSelected ? "✓" : "+"}</span>
                     </label>
                   )}
                 </article>
@@ -252,10 +252,10 @@ export function CatalogueBrowser({
                   {waitlist ? (
                     <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
                   ) : (
-                    <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
-                      <input type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
-                      <span>{isSelected ? "Added to selection" : "Add to selection"}</span>
-                      <span className={"catalogue-selection-indicator" + (isSelected ? " is-selected" : "")} aria-hidden="true">{isSelected ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg> : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}</span>
+                    <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
+                      <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
+                      <span>{isSelected ? "Added to brief" : "Add to brief"}</span>
+                      <span className="catalogue-brief-indicator" aria-hidden="true">{isSelected ? "✓" : "+"}</span>
                     </label>
                   )}
                 </article>
