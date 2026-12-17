@@ -167,7 +167,6 @@ export function CatalogueBrowser({
   return (
     <div className="catalogue-browser catalogue-professional">
       <div className="catalogue-controls">
-        <p>{selectedDivision === "all" ? "All services" : selectedDivision === "design" ? "Design services" : "Technology services"}</p>
         <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
             <option value="USD">USD ($)</option>
@@ -190,8 +189,8 @@ export function CatalogueBrowser({
                 <article className={"catalogue-service-card catalogue-bundle-card" + (/foundation\s*\+\s*launch/i.test(item.name) ? " catalogue-bundle-featured" : "") + (isSelected ? " is-selected" : "")} key={item.id}>
                   <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY ENGAGEMENT" : "BRANDING & IDENTITY"}</span></div>
                   <h3>{item.name}</h3>
-                  <p className="catalogue-best-for">{item.summary}</p>
-                  {item.outcome && <div className="catalogue-package-outcome"><h4>What you’ll have</h4><p>{item.outcome}</p></div>}
+                  <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{item.summary}</p>
+                  {item.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{item.outcome}</p></div>}
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
                     {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
                   </button>
@@ -208,7 +207,7 @@ export function CatalogueBrowser({
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
-                      <span>{isSelected ? "Added to selection" : "Select this service"}</span>
+                      <span>{isSelected ? "Added to selection" : "Add to selection"}</span>
                       <span className={"catalogue-selection-indicator" + (isSelected ? " is-selected" : "")} aria-hidden="true">{isSelected ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg> : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}</span>
                     </label>
                   )}
@@ -253,7 +252,7 @@ export function CatalogueBrowser({
                   ) : (
                     <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
                       <input type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
-                      <span>{isSelected ? "Added to selection" : "Select this service"}</span>
+                      <span>{isSelected ? "Added to selection" : "Add to selection"}</span>
                       <span className={"catalogue-selection-indicator" + (isSelected ? " is-selected" : "")} aria-hidden="true">{isSelected ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg> : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}</span>
                     </label>
                   )}
@@ -266,10 +265,12 @@ export function CatalogueBrowser({
 
 
 
-      <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-        <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "10% consultation commitment: " + selectionFeeLabel : "Select a service or launch kit to continue."}</p></div>
-        <Link className="button button-dark" aria-disabled={!selectionCount} tabIndex={selectionCount ? 0 : -1} href={checkoutHref}>Continue to checkout</Link>
-      </div>
+      {selectionCount > 0 && (
+        <div className="catalogue-selection-bar catalogue-selection-bar-pro">
+          <div><strong>Your selection · {selectionCount} {selectionCount === 1 ? "item" : "items"}</strong><p>10% consultation commitment · {selectionFeeLabel}</p></div>
+          <Link className="button button-dark" href={checkoutHref}>Continue to consultation</Link>
+        </div>
+      )}
 
     </div>
   );
