@@ -2459,3 +2459,101 @@ body:has(.site-shell)::before {
     pointer-events:none !important;
   }
 }
+
+
+/* Consultation consent: clear amount hierarchy, full-row checkbox target, and quiet close control. */
+.site-shell .consent-dialog-topline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.site-shell .consent-dialog-topline .eyebrow { margin:0; }
+.site-shell .consent-close {
+  display:inline-grid;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:50%;
+  color:#BDB5BB;
+  font-size:22px;
+  line-height:1;
+  text-decoration:none;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+.site-shell .consent-close:hover {
+  border-color:rgba(255,145,42,.4);
+  background:rgba(255,145,42,.08);
+  color:#FFB66F;
+}
+.site-shell .consent-price-breakdown {
+  display:grid;
+  gap:10px;
+  margin:20px 0;
+  padding:16px 17px;
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:12px;
+  background:rgba(255,255,255,.035);
+}
+.site-shell .consent-price-line {
+  color:#D0C8CD;
+  font-size:12px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.site-shell .consent-price-total {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-top:4px;
+  padding-top:13px;
+  border-top:1px solid rgba(255,255,255,.12);
+  color:#F3EFEC;
+  font-size:12px;
+}
+.site-shell .consent-price-total strong {
+  color:#FFB66F;
+  font-size:18px;
+  font-weight:750;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.site-shell .consent-check {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  margin:14px 0 4px;
+  padding:10px 12px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+  cursor:pointer;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.site-shell .consent-check input { flex:0 0 auto; }
+.site-shell .consent-check span { flex:1 1 auto; }
+.site-shell .consent-actions button:disabled {
+  border-color:rgba(255,255,255,.10);
+  background:#76583F;
+  color:#211A16;
+  opacity:.62;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+.site-shell .consent-actions button:not(:disabled) {
+  border-color:#FF912A;
+  background:#FF912A;
+  color:#1A1518;
+  opacity:1;
+}
+@media (max-width:680px) {
+  .site-shell .consent-price-breakdown { padding:14px; }
+  .site-shell .consent-price-line { font-size:11px; }
+  .site-shell .consent-price-total strong { font-size:16px; }
+  .site-shell .consent-check { min-height:52px; }
+}
