@@ -1994,7 +1994,7 @@ body:has(.site-shell)::before {
 }
 .site-shell .catalogue-package-outcome h4 {
   margin:0 0 9px;
-  color:#FFB36D;
+  color:var(--accent);
   font-size:9px;
   font-weight:800;
   letter-spacing:.14em;
@@ -2072,7 +2072,7 @@ body:has(.site-shell)::before {
 .site-shell .catalogue-bundle-featured .catalogue-service-topline::after {
   content:"FULL BRAND LAUNCH";
   margin-left:auto;
-  color:#FFB36D;
+  color:var(--accent);
   font-size:8px;
   letter-spacing:.12em;
 }
