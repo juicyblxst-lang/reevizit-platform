@@ -192,7 +192,7 @@ export function CatalogueBrowser({
                   <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY ENGAGEMENT" : "BRANDING & IDENTITY"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{item.summary}</p>
-                  {item.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{item.outcome}</p></div>}
+                  {item.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{item.outcome}</p><small className="catalogue-scope-bridge">We’ll refine the scope together during your private consultation, so the recommended solution reflects your actual business needs.</small></div>}
                   <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
                     {expanded.includes(item.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
                   </button>
@@ -271,9 +271,9 @@ export function CatalogueBrowser({
         <div className="catalogue-selection-bar catalogue-selection-bar-pro">
           <div>
             <strong>{selectedItems[0] ? (selectedItems[0].name + " · " + ("category" in selectedItems[0] ? selectedItems[0].category : selectedItems[0].division === "design" ? "Design" : "Technology")) : "Your selection"}</strong>
-            <p>Consultation commitment · 10% · {selectionFeeLabel}</p>
+            <p>Private consultation · 10% commitment · {selectionFeeLabel}</p>
           </div>
-          <Link className="button button-dark" href={checkoutHref}>Continue to private brief</Link>
+          <Link className="button button-dark" href={checkoutHref}>Continue to define your brief</Link>
         </div>
       )}
 
