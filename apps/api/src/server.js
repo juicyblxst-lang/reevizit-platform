@@ -97,7 +97,7 @@ function mapDivisionPackage(row, packageServices, services) {
     discountPercent,
     publishedAt: row.published_at,
     displayOrder: row.display_order,
-    indicativePrice: calculatedPrice ?? storedPrice,
+    indicativePrice: storedPrice ?? calculatedPrice,
   };
 }
 
