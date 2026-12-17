@@ -1965,7 +1965,7 @@ body:has(.site-shell)::before {
 }
 .site-shell .catalogue-bundle-card .catalogue-service-topline {
   margin-bottom:4px;
-  color:#FF912A;
+  color:#8A8A8A;
   font-size:9px;
   letter-spacing:.16em;
 }
@@ -2070,7 +2070,7 @@ body:has(.site-shell)::before {
   border-color:rgba(255,145,42,.48);
 }
 .site-shell .catalogue-bundle-featured .catalogue-service-topline::after {
-  content:"COMPLETE ENGAGEMENT";
+  content:"FULL BRAND LAUNCH";
   margin-left:auto;
   color:#FFB36D;
   font-size:8px;
