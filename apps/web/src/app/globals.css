@@ -2261,3 +2261,69 @@ body:has(.site-shell)::before {
     font-size: 9px;
   }
 }
+
+
+/* Catalogue refinement: brief language, single affordance and quieter selected states. */
+.site-shell .catalogue-brief-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.site-shell .catalogue-brief-checkbox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+.site-shell .catalogue-brief-action:focus-within {
+  outline: 2px solid #FF912A;
+  outline-offset: 3px;
+}
+.site-shell .catalogue-brief-indicator {
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  color: #FF912A;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1;
+}
+.site-shell .catalogue-brief-action.is-selected {
+  border-color: rgba(255,255,255,.17);
+  background: rgba(255,255,255,.065);
+  color: #F3F0ED;
+}
+.site-shell .catalogue-brief-action.is-selected .catalogue-brief-indicator {
+  color: #FF912A;
+  font-size: 16px;
+}
+.site-shell .catalogue-bundle-card.is-selected {
+  border-color: rgba(255,255,255,.22) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035), 0 10px 30px rgba(0,0,0,.16) !important;
+}
+.site-shell .catalogue-package-outcome {
+  border: 1px solid rgba(255,255,255,.09);
+  border-left: 1px solid rgba(255,255,255,.09);
+  background: rgba(255,255,255,.025);
+}
+.site-shell .catalogue-package-outcome h4 {
+  color: #BDB5BB;
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-toggle {
+  color: #E7DFE3;
+}
+@media (max-width: 680px) {
+  .site-shell .catalogue-brief-action { min-height: 50px; }
+  .site-shell .catalogue-brief-indicator { flex-basis: 24px; width: 24px; height: 24px; }
+}
