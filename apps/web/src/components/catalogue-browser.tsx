@@ -175,6 +175,48 @@ export function CatalogueBrowser({
         </label>
       </div>
 
+      {visiblePackages.length > 0 && (
+        <section className="catalogue-section catalogue-bundles-section">
+          <div className="catalogue-section-heading">
+            <div><p className="eyebrow">CURATED COMBINATIONS</p><h2>Packages</h2><p>Purpose-built packages that bring the right services and deliverables together.</p></div>
+          </div>
+          <div className="catalogue-professional-grid catalogue-bundle-grid">
+            {visiblePackages.map((item) => {
+              const waitlist = packageIsWaitlist(item);
+              const isSelected = selectedPackageIds.includes(item.id);
+              const savings = savingsLabel(item, exchangeRate, displayCurrency);
+              return (
+                <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
+                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
+                  <h3>{item.name}</h3>
+                  <p className="catalogue-best-for">{item.summary}</p>
+                  <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
+                    {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
+                  </button>
+                  {expanded.includes(item.id) && (
+                    <div className="catalogue-scope-content catalogue-bundle-includes">
+                      <ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul>
+                    </div>
+                  )}
+                  <div className="catalogue-service-price">
+                    {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                  </div>
+                  {waitlist ? (
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                  ) : (
+                    <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
+                      <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
+                      <span>{isSelected ? "Added to selection" : "Select this package"}</span>
+                      <span aria-hidden="true">{isSelected ? "✓" : "+"}</span>
+                    </label>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {grouped.map(([category, items]) => (
         <section className="catalogue-section catalogue-category-section" key={category}>
           <div className="catalogue-section-heading">
@@ -220,47 +262,7 @@ export function CatalogueBrowser({
         </section>
       ))}
 
-      {visiblePackages.length > 0 && (
-        <section className="catalogue-section catalogue-bundles-section">
-          <div className="catalogue-section-heading">
-            <div><p className="eyebrow">CURATED COMBINATIONS</p><h2>Packages</h2><p>Purpose-built packages that bring the right services and deliverables together.</p></div>
-          </div>
-          <div className="catalogue-professional-grid catalogue-bundle-grid">
-            {visiblePackages.map((item) => {
-              const waitlist = packageIsWaitlist(item);
-              const isSelected = selectedPackageIds.includes(item.id);
-              const savings = savingsLabel(item, exchangeRate, displayCurrency);
-              return (
-                <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
-                  <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
-                  <h3>{item.name}</h3>
-                  <p className="catalogue-best-for">{item.summary}</p>
-                  <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
-                    {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
-                  </button>
-                  {expanded.includes(item.id) && (
-                    <div className="catalogue-scope-content catalogue-bundle-includes">
-                      <ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul>
-                    </div>
-                  )}
-                  <div className="catalogue-service-price">
-                    {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
-                  </div>
-                  {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
-                  ) : (
-                    <label className={"catalogue-service-action" + (isSelected ? " is-selected" : "")}>
-                      <input type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
-                      <span>{isSelected ? "Added to selection" : "Select this package"}</span>
-                      <span aria-hidden="true">{isSelected ? "✓" : "+"}</span>
-                    </label>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
+
 
       <div className="catalogue-selection-bar catalogue-selection-bar-pro">
         <div><strong>{selectionCount} {selectionCount === 1 ? "item" : "items"} selected</strong><p>{selectionCount ? "10% consultation commitment: " + selectionFeeLabel : "Select a service or launch kit to continue."}</p></div>
