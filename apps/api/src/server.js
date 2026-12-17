@@ -71,7 +71,7 @@ function mapDivisionPackage(row, packageServices, services) {
     item.service.indicative_price_min != null && item.service.indicative_price_max != null
   );
   const multiplier = 1 - discountPercent / 100;
-  const calculatedPrice = discountPercent > 0 && canCalculate ? {
+  const calculatedPrice = canCalculate ? {
     min: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_min), 0) * multiplier * 100) / 100,
     max: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_max), 0) * multiplier * 100) / 100,
     currency: includedRows[0].service.indicative_price_currency,
