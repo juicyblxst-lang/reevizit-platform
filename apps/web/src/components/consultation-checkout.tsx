@@ -118,6 +118,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const feeUsd = money(selected.feeUsd, "USD");
   const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const displayTotalMin = money(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency);
   const displayTotalMax = money(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
@@ -167,7 +168,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> Your consultation commitment confirms a private conversation with our team. It gives us the opportunity to understand your goals, clarify the scope and establish appropriate next steps. The commitment is non-refundable and separate from any subsequent project fees.</p>
           </section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={submitting}>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || submitting}>
             {submitting ? "Connecting to Paystack…" : "Reserve consultation · " + displayFee} 
           </button>
 
@@ -181,7 +182,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
           <div className="checkout-summary-math"><div><span>Estimated engagement total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Consultation commitment due today</span><strong>{displayFee}</strong><small>Calculated from the starting investment of {displayTotalMin}</small></div>
+          <div className="checkout-summary-due"><span>Consultation commitment due today</span><strong>{displayFee}</strong><small>Calculated from the estimated engagement total of {displayTotalMin}</small></div>
         </aside>
       </form>
     </div>
