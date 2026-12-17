@@ -2618,3 +2618,40 @@ body:has(.site-shell)::before {
   accent-color:#FF912A;
 }
 .site-shell .checkout-terms-acknowledgement span { flex:1 1 auto; }
+
+
+/* Landing-page refinements: preserve negative space and make discipline cards read as navigation. */
+.site-shell .rv-hero-glow {
+  transform: translateY(28px);
+}
+.site-shell .rv-discipline-link {
+  min-height: 166px;
+}
+.site-shell .rv-discipline-arrow {
+  display: inline-flex;
+  width: auto;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid rgba(255,145,42,.42);
+  border-radius: 999px;
+  color: #FFB66F;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+.site-shell .rv-discipline-arrow svg {
+  display: block;
+  flex: 0 0 auto;
+}
+.site-shell .rv-discipline-link:hover .rv-discipline-arrow {
+  background: #FF912A;
+  color: #161316;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-hero-glow { transform: translateY(24px); }
+  .site-shell .rv-discipline-link { min-height: 148px; }
+  .site-shell .rv-discipline-arrow { right: 20px; bottom: 20px; }
+}
