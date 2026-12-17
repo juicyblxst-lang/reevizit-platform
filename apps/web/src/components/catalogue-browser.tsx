@@ -235,7 +235,14 @@ export function CatalogueBrowser({
                   <div className="catalogue-service-topline"><span>{item.division === "technology" ? "TECHNOLOGY PACKAGE" : "DESIGN PACKAGE"}</span></div>
                   <h3>{item.name}</h3>
                   <p className="catalogue-best-for">{item.summary}</p>
-                  <div className="catalogue-bundle-includes"><h4>Included services</h4><ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul></div>
+                  <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(item.id)} onClick={() => toggleExpanded(item.id)}>
+                    {expanded.includes(item.id) ? "Hide included services" : "Included services"} <span aria-hidden="true">{expanded.includes(item.id) ? "−" : "+"}</span>
+                  </button>
+                  {expanded.includes(item.id) && (
+                    <div className="catalogue-scope-content catalogue-bundle-includes">
+                      <ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul>
+                    </div>
+                  )}
                   <div className="catalogue-service-price">
                     {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
