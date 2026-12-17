@@ -86,6 +86,11 @@ function mapDivisionPackage(row, packageServices, services) {
     division: row.division,
     name: row.name,
     summary: row.summary,
+    outcome: ({
+      "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
+      "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
+      "Foundation + Launch": "A complete brand identity and professional market presence, developed as one connected engagement.",
+    })[row.name] ?? null,
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
