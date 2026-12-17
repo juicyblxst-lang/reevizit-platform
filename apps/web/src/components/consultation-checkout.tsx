@@ -128,14 +128,22 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       {showConsent && portalReady && createPortal(
         <div className="consent-backdrop">
           <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
-            <p className="eyebrow">CONSULTATION TERMS</p>
-            <h2 id="checkout-consent-title">A note on the consultation commitment.</h2>
-            <p>A consultation commitment equal to 10% of the selected engagement’s starting value is required to confirm your private consultation. This payment is non-refundable and is not applied to subsequent project fees.</p>
-            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> I understand and agree.</label>
+            <div className="consent-dialog-topline">
+              <p className="eyebrow">CONSULTATION TERMS</p>
+              <Link className="consent-close" href={backHref} aria-label="Close and return to services">×</Link>
+            </div>
+            <h2 id="checkout-consent-title">Your consultation commitment</h2>
+            <p>A consultation commitment equal to 10% of the selected engagement’s starting value confirms dedicated time with our team to review your goals, clarify scope, and prepare next steps. This payment is non-refundable and is not applied to subsequent project fees.</p>
+            <div className="consent-price-breakdown" aria-label="Selected engagement and consultation commitment">
+              {selected.packages.map((item) => <div className="consent-price-line" key={item.id}><span>{item.name} · {money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)} starting value</span></div>)}
+              {selected.services.map((item) => <div className="consent-price-line" key={item.id}><span>{item.name} · {money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)} starting value</span></div>)}
+              <div className="consent-price-total"><span>Consultation commitment</span><strong>{displayFee}</strong></div>
+            </div>
+            <label className="consent-check"><input type="checkbox" checked={consentChecked} onChange={(event) => { setConsentChecked(event.target.checked); if (event.target.checked) setConsentError(""); }} /> <span>I understand and agree.</span></label>
             {consentError && <p className="consent-validation" role="alert">{consentError}</p>}
             <div className="consent-actions">
               <Link className="button button-quiet" href={backHref}>Back to services</Link>
-              <button className="button button-dark" type="button" onClick={() => { if (!consentChecked) { setConsentError("Please tick the box to confirm you understand the commitment terms."); return; } setConsentError(""); setShowConsent(false); }}>Agree &amp; continue</button>
+              <button className="button button-dark" type="button" disabled={!consentChecked} onClick={() => { if (!consentChecked) return; setConsentError(""); setShowConsent(false); }}>Agree &amp; continue</button>
             </div>
           </section>
         </div>,
