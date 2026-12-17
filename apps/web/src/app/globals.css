@@ -2299,7 +2299,8 @@ body:has(.site-shell)::before {
   font-weight: 500;
   line-height: 1;
 }
-.site-shell .catalogue-brief-action.is-selected {
+.site-shell .catalogue-brief-action.is-selected,
+.site-shell .catalogue-bundle-card .catalogue-brief-action.is-selected {
   border-color: rgba(255,255,255,.17);
   background: rgba(255,255,255,.065);
   color: #F3F0ED;
