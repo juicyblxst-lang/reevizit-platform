@@ -179,7 +179,7 @@ export function CatalogueBrowser({
       {visiblePackages.length > 0 && (
         <section className="catalogue-section catalogue-bundles-section">
           <div className="catalogue-section-heading">
-            <div><p className="eyebrow">{selectedDivision === "design" ? "A MORE THOUGHTFUL WAY TO BUILD YOUR BRAND" : selectedDivision === "technology" ? "PURPOSE-BUILT SOLUTIONS" : "THOUGHTFULLY BUILT ENGAGEMENTS"}</p><h2>{selectedDivision === "design" ? "Design engagements" : selectedDivision === "technology" ? "Technology engagements" : "Our engagements"}</h2><p>{selectedDivision === "design" ? "Choose the engagement that fits where your business is going. Each brings together the creative direction, expertise and deliverables to build a distinctive brand and a confident market presence." : selectedDivision === "technology" ? "Focused technology engagements that bring the right expertise and capabilities together to solve meaningful business challenges." : "Explore carefully structured engagements across design and technology, each built around the work your business needs."}</p></div>
+            <div><p>The expertise to shape your brand, build your product and move your business forward.</p></div>
           </div>
           <div className="catalogue-professional-grid catalogue-bundle-grid">
             {visiblePackages.map((item) => {
