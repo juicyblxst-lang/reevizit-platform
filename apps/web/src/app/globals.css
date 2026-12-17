@@ -2557,3 +2557,39 @@ body:has(.site-shell)::before {
   .site-shell .consent-price-total strong { font-size:16px; }
   .site-shell .consent-check { min-height:52px; }
 }
+
+
+/* Solution-led journey language: restrained supporting copy and clear next-step cues. */
+.site-shell .catalogue-scope-bridge {
+  display:block;
+  margin-top:11px;
+  color:#BDB5BB;
+  font-size:10px;
+  line-height:1.65;
+}
+.site-shell .checkout-provider-context {
+  display:block;
+  margin-top:5px;
+  color:#BDB5BB;
+  font-size:10px;
+  line-height:1.45;
+}
+.site-shell .checkout-summary-next-step {
+  margin:15px 0 0;
+  padding-top:13px;
+  border-top:1px solid rgba(255,255,255,.10);
+  color:#BDB5BB;
+  font-size:11px;
+  line-height:1.65;
+}
+.site-shell .consent-dialog > p:not(.eyebrow) {
+  color:#C9C1C6;
+  line-height:1.8;
+}
+.site-shell .consent-dialog > p + p:not(.eyebrow) {
+  margin-top:10px;
+}
+@media (max-width:680px) {
+  .site-shell .catalogue-scope-bridge { font-size:10px; }
+  .site-shell .checkout-summary-next-step { font-size:10px; }
+}
