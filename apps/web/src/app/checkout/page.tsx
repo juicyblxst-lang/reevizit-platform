@@ -2,8 +2,8 @@ import { ContentPage } from "../../components/content-page";
 import { ConsultationCheckout } from "../../components/consultation-checkout";
 
 export const metadata = {
-  title: "Reserve your private consultation",
-  description: "Review your selected engagement and reserve a private consultation with Reevizit.",
+  title: "Begin your private engagement",
+  description: "Review your selected engagement and begin a private consultation with Reevizit.",
 };
 
 export default async function CheckoutPage({
@@ -19,8 +19,8 @@ export default async function CheckoutPage({
   return (
     <ContentPage
       eyebrow="REEVIZIT / PRIVATE ENGAGEMENT"
-      title={<>Reserve your<br /><em>private consultation.</em></>}
-      intro="Review your engagement below. Share your details to reserve your 10% kickoff retainer and begin a private conversation about scope and next steps."
+      title={<>Begin your<br /><em>private engagement.</em></>}
+      intro="Review your selected engagement and share a few details so we can understand your requirements and prepare for a private consultation with Reevizit."
       backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
       backLabel="Back to selection"
       backIconOnly
