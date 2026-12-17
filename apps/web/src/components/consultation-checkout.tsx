@@ -52,14 +52,25 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     const packageServiceIds = new Set(packages.flatMap((item) => item.includedServices.map((service) => service.id)));
     const services = catalogue.services.filter((item) => initialServiceIds.includes(item.id) && !packageServiceIds.has(item.id));
     const items = [...services, ...packages];
-    const valid = items.length > 0 && items.every((item) => item.indicativePrice?.currency === "USD" && Number.isFinite(item.indicativePrice.min));
-    if (!valid) return { services, packages, totalMin: 0, totalMax: 0, feeUsd: 0, feeNgn: 0, valid: false, serviceIds: [] as string[] };
-    const totalMin = items.reduce((sum, item) => sum + (item.indicativePrice?.min ?? 0), 0);
-    const totalMax = items.reduce((sum, item) => sum + (item.indicativePrice?.max ?? 0), 0);
-    const feeUsd = Math.round(totalMin * 10) / 100;
-    const feeNgn = catalogue.exchangeRate?.rate ? Math.round((feeUsd * catalogue.exchangeRate.rate) / 100) * 100 : 0;
+    const validPrices = items.length > 0 && items.every((item) =>
+      item.indicativePrice != null &&
+      Number.isFinite(item.indicativePrice.min) &&
+      Number.isFinite(item.indicativePrice.max) &&
+      item.indicativePrice.min > 0 &&
+      ["USD", "NGN"].includes(item.indicativePrice.currency)
+    );
+    const rate = catalogue.exchangeRate?.rate ?? 0;
+    const needsFx = items.some((item) => item.indicativePrice?.currency === "USD");
+    if (!validPrices || (needsFx && (!Number.isFinite(rate) || rate <= 0))) {
+      return { services, packages, totalMin: 0, totalMax: 0, feeUsd: 0, feeNgn: 0, valid: false, serviceIds: [] as string[] };
+    }
+    const toNgn = (amount: number, currency: "USD" | "NGN") => currency === "NGN" ? amount : amount * rate;
+    const totalMin = items.reduce((sum, item) => sum + toNgn(item.indicativePrice!.min, item.indicativePrice!.currency), 0);
+    const totalMax = items.reduce((sum, item) => sum + toNgn(item.indicativePrice!.max, item.indicativePrice!.currency), 0);
+    const feeNgn = Math.max(100, Math.round((totalMin * 0.10) / 100) * 100);
+    const feeUsd = rate > 0 ? Math.round((feeNgn / rate) * 100) / 100 : 0;
     const serviceIds = Array.from(new Set([...initialServiceIds, ...packages.flatMap((item) => item.includedServices.map((service) => service.id))]));
-    return { services, packages, totalMin, totalMax, feeUsd, feeNgn, valid: Boolean(catalogue.exchangeRate?.rate && feeNgn > 0), serviceIds };
+    return { services, packages, totalMin, totalMax, feeUsd, feeNgn, valid: feeNgn > 0, serviceIds };
   }, [catalogue, initialServiceIds, initialPackageIds]);
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
@@ -103,13 +114,13 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     </div>
   );
 
-  const rate = catalogue.exchangeRate!.rate;
+  const rate = catalogue.exchangeRate?.rate ?? 0;
   const totalUsd = selected.totalMin === selected.totalMax ? money(selected.totalMin, "USD") : money(selected.totalMin, "USD") + " – " + money(selected.totalMax, "USD");
   const feeUsd = money(selected.feeUsd, "USD");
   const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
-  const displayTotalMin = money(convertAmount(selected.totalMin, "USD", displayCurrency, rate), displayCurrency);
-  const displayTotalMax = money(convertAmount(selected.totalMax, "USD", displayCurrency, rate), displayCurrency);
+  const displayTotalMin = money(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency);
+  const displayTotalMax = money(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
 
   return (
@@ -175,7 +186,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <div className="checkout-summary-title"><h2>Order summary</h2><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">Your selected services</p>
           <div className="checkout-summary-items">
-            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
             {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
           <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
