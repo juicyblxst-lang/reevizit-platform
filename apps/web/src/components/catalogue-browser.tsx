@@ -166,7 +166,12 @@ export function CatalogueBrowser({
 
   return (
     <div className="catalogue-browser catalogue-professional">
-      <div className="catalogue-controls">
+      <div className="catalogue-controls catalogue-toolbar">
+        <nav className="catalogue-filters" aria-label="Filter services by division">
+          <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
+          <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
+          <Link aria-current={selectedDivision === "technology" ? "page" : undefined} href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
+        </nav>
         <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
           <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
             <option value="USD">USD ($)</option>
@@ -177,9 +182,6 @@ export function CatalogueBrowser({
 
       {visiblePackages.length > 0 && (
         <section className="catalogue-section catalogue-bundles-section">
-          <div className="catalogue-section-heading">
-            <div><p>The expertise to shape your brand, build your product and move your business forward.</p></div>
-          </div>
           <div className="catalogue-professional-grid catalogue-bundle-grid">
             {visiblePackages.map((item) => {
               const waitlist = packageIsWaitlist(item);
@@ -267,8 +269,11 @@ export function CatalogueBrowser({
 
       {selectionCount > 0 && (
         <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-          <div><strong>Your selection · {selectionCount} {selectionCount === 1 ? "item" : "items"}</strong><p>10% consultation commitment · {selectionFeeLabel}</p></div>
-          <Link className="button button-dark" href={checkoutHref}>Continue to consultation</Link>
+          <div>
+            <strong>{selectedItems[0] ? (selectedItems[0].name + " · " + ("category" in selectedItems[0] ? selectedItems[0].category : selectedItems[0].division === "design" ? "Design" : "Technology")) : "Your selection"}</strong>
+            <p>10% non-refundable consultation commitment · {selectionFeeLabel}</p>
+          </div>
+          <Link className="button button-dark" href={checkoutHref}>Continue to private brief</Link>
         </div>
       )}
 
