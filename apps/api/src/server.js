@@ -71,7 +71,7 @@ function mapDivisionPackage(row, packageServices, services) {
     item.service.indicative_price_min != null && item.service.indicative_price_max != null
   );
   const multiplier = 1 - discountPercent / 100;
-  const calculatedPrice = discountPercent > 0 && canCalculate ? {
+  const calculatedPrice = canCalculate ? {
     min: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_min), 0) * multiplier * 100) / 100,
     max: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_max), 0) * multiplier * 100) / 100,
     currency: includedRows[0].service.indicative_price_currency,
@@ -86,13 +86,18 @@ function mapDivisionPackage(row, packageServices, services) {
     division: row.division,
     name: row.name,
     summary: row.summary,
+    outcome: ({
+      "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
+      "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
+      "Foundation + Launch": "A complete brand identity and professional market presence, developed as one connected engagement.",
+    })[row.name] ?? null,
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
     discountPercent,
     publishedAt: row.published_at,
     displayOrder: row.display_order,
-    indicativePrice: calculatedPrice ?? storedPrice,
+    indicativePrice: storedPrice ?? calculatedPrice,
   };
 }
 
