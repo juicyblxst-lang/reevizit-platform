@@ -115,7 +115,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   );
 
   const rate = catalogue.exchangeRate?.rate ?? 0;
-  const totalUsd = selected.totalMin === selected.totalMax ? money(selected.totalMin, "USD") : money(selected.totalMin, "USD") + " – " + money(selected.totalMax, "USD");
   const feeUsd = money(selected.feeUsd, "USD");
   const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
@@ -187,7 +186,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <p className="checkout-summary-caption">Your selected services</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Package · {item.includedServices.length} included services</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
-            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, "USD", displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Individual service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
           <div className="checkout-summary-math"><div><span>Starting total</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
           <div className="checkout-summary-due"><span>Due today</span><strong>{displayFee}</strong><small>Based on {displayTotalMin} starting value</small></div>
