@@ -66,7 +66,7 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
 function formatCommitment(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   if (!price) return null;
   const amount = convertAmount(price.min * 0.1, price.currency, displayCurrency, exchangeRate);
-  return amount === null ? "10% to start · rate unavailable" : "10% to start · " + currency(amount, displayCurrency);
+  return amount === null ? "Consultation commitment · rate unavailable" : "Consultation commitment · " + currency(amount, displayCurrency);
 }
 
 function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -271,7 +271,7 @@ export function CatalogueBrowser({
         <div className="catalogue-selection-bar catalogue-selection-bar-pro">
           <div>
             <strong>{selectedItems[0] ? (selectedItems[0].name + " · " + ("category" in selectedItems[0] ? selectedItems[0].category : selectedItems[0].division === "design" ? "Design" : "Technology")) : "Your selection"}</strong>
-            <p>10% non-refundable consultation commitment · {selectionFeeLabel}</p>
+            <p>Consultation commitment · 10% · {selectionFeeLabel}</p>
           </div>
           <Link className="button button-dark" href={checkoutHref}>Continue to private brief</Link>
         </div>
