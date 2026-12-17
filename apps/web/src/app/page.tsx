@@ -15,9 +15,9 @@ export default function HomePage() {
         <section className="rv-hero rv-hero-minimal" aria-labelledby="rv-hero-title">
           <div className="rv-hero-copy">
             <h1 id="rv-hero-title">Creative work.<br /><em>Engineered well.</em></h1>
-            <p className="rv-hero-intro">We build brands, digital experiences and technology that move businesses forward.</p>
+            <p className="rv-hero-intro">Big ideas deserve equally capable hands.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="/services">Start here <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></Link>
+              <Link className="button button-dark" href="/services">Find your starting point <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></Link>
             </div>
           </div>
           <div className="rv-hero-glow" aria-hidden="true"><span className="rv-hero-orb" /><span className="rv-hero-ring" /></div>
@@ -30,11 +30,11 @@ export default function HomePage() {
           <div className="rv-discipline-actions">
             <Link className="rv-discipline-link" href="/services?division=design">
               <strong>Design</strong>
-              <span className="rv-discipline-arrow" aria-hidden="true">+</span>
+              <span className="rv-discipline-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
             </Link>
             <Link className="rv-discipline-link" href="/services?division=technology">
               <strong>Technology</strong>
-              <span className="rv-discipline-arrow" aria-hidden="true">+</span>
+              <span className="rv-discipline-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
             </Link>
           </div>
         </section>

@@ -95,13 +95,13 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
   if (result.status === "confirmed") return (
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">✓</span>
-      <p className="eyebrow">PAYMENT CONFIRMED</p>
-      <h2>Payment successful.</h2>
-      <p>Your consultation is secured. Next, send your receipt to our team on WhatsApp to arrange your consultation.</p>
+      <p className="eyebrow">CONSULTATION CONFIRMED</p>
+      <h2>Your next step starts here.</h2>
+      <p>Your consultation commitment has been received and your selected direction is on record. Send your receipt to our team on WhatsApp so we can review your brief and coordinate the consultation.</p>
       {result.receipt ? (
         <section className="checkout-card" aria-label="Payment receipt">
           <div className="checkout-card-heading">
-            <div><h2>Payment receipt</h2></div>
+            <div><h2>Receipt for your consultation</h2></div>
           </div>
           <div className="checkout-summary-math">
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>

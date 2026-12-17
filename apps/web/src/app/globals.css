@@ -1529,7 +1529,7 @@ body:has(.site-shell)::before {
  .site-shell .catalogue-selection-bar-pro p { max-width:min(43vw,190px); font-size:9px; line-height:1.35; }
  .site-shell .catalogue-selection-bar-pro .button { flex:0 0 auto; min-height:43px; padding:0 13px; font-size:10px; white-space:nowrap; }
 
- .site-shell .checkout-page { width:100%; max-width:100%; padding:24px 16px calc(44px + env(safe-area-inset-bottom)); overflow-x:clip; }
+ .site-shell .checkout-page { width:100%; max-width:100%; padding:24px 16px calc(112px + env(safe-area-inset-bottom)); overflow-x:clip; }
  .site-shell .checkout-page .page-back-control { width:44px; height:44px; margin:0 0 22px; }
  .site-shell .checkout-page h1 { max-width:100%; font-size:clamp(39px,10.5vw,54px); line-height:1.02; letter-spacing:-.065em; }
  .site-shell .checkout-page .content-intro { max-width:34ch; margin-top:12px; font-size:13px; line-height:1.65; }
@@ -1553,7 +1553,7 @@ body:has(.site-shell)::before {
  .site-shell .checkout-provider-copy { min-width:0; }
  .site-shell .checkout-provider-copy strong { font-size:12px; }
  .site-shell .checkout-provider-copy small { display:block; font-size:9px; line-height:1.45; }
- .site-shell .checkout-provider-wordmark { flex:0 0 auto; font-size:10px; }
+ .site-shell .checkout-provider-wordmark { flex:0 0 auto; font-size:10px; }\n  .site-shell .checkout-provider-due { gap:2px; }\n  .site-shell .checkout-provider-due small { font-size:8px; }\n  .site-shell .checkout-provider-due strong { font-size:11px; }
  .site-shell .checkout-provider-details { align-items:flex-start; gap:9px; padding-top:13px; }
  .site-shell .checkout-provider-details p { font-size:11px; line-height:1.55; }
  .site-shell .checkout-reassurance-standard { padding:14px; gap:10px; border-radius:14px; }
@@ -1947,5 +1947,766 @@ body:has(.site-shell)::before {
 @media (max-width: 680px) {
   .site-shell .catalogue-service-price > strong {
     font-size: 25px;
+  }
+}
+
+/* Engagement cards retain the same glass surface as Technology service cards. */
+.site-shell .catalogue-bundle-card {
+  display:flex;
+  flex-direction:column;
+  padding:clamp(22px,2.5vw,30px);
+  border-radius:18px;
+  transition:border-color .4s cubic-bezier(.25,1,.5,1), transform .4s cubic-bezier(.25,1,.5,1), box-shadow .4s cubic-bezier(.25,1,.5,1);
+}
+.site-shell .catalogue-bundle-card:hover {
+  border-color:rgba(255,145,42,.38);
+  transform:translateY(-2px);
+  box-shadow:0 22px 50px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.site-shell .catalogue-bundle-card .catalogue-service-topline {
+  margin-bottom:4px;
+  color:#8A8A8A;
+  font-size:9px;
+  letter-spacing:.16em;
+}
+.site-shell .catalogue-bundle-card h3 {
+  margin:12px 0 9px;
+  color:#F5F1ED;
+  font-size:clamp(27px,3vw,35px);
+  font-weight:700;
+  line-height:1.04;
+  letter-spacing:-.065em;
+}
+.site-shell .catalogue-bundle-card .catalogue-best-for {
+  max-width:42ch;
+  margin:0;
+  color:#BDB5BB;
+  font-size:12px;
+  line-height:1.75;
+}
+.site-shell .catalogue-package-outcome {
+  margin-top:23px;
+  padding:17px 18px 18px;
+  border:1px solid rgba(255,145,42,.20);
+  border-left:2px solid #FF912A;
+  border-radius:11px;
+  background:linear-gradient(115deg,rgba(255,145,42,.105),rgba(255,255,255,.025));
+}
+.site-shell .catalogue-package-outcome h4 {
+  margin:0 0 9px;
+  color:var(--accent);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.site-shell .catalogue-package-outcome p {
+  margin:0;
+  color:#F1EAE7;
+  font-size:13px;
+  font-weight:500;
+  line-height:1.7;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-price {
+  order:0;
+  margin-top:21px;
+  padding-top:17px;
+  border-top:1px solid rgba(255,255,255,.11);
+}
+.site-shell .catalogue-bundle-card .catalogue-service-price > strong {
+  color:#FFF8F2;
+  font-size:clamp(25px,2.8vw,32px);
+  letter-spacing:-.06em;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-price > small:not(.catalogue-price-kicker) {
+  color:#AFA6AD;
+  font-size:10px;
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-toggle {
+  order:1;
+  min-height:48px;
+  margin-top:13px;
+  padding:0;
+  border:0;
+  border-top:1px solid rgba(255,255,255,.10);
+  border-radius:0;
+  background:transparent;
+  color:#E7DFE3;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-toggle span {
+  color:#FF912A;
+  font-size:18px;
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-content {
+  order:2;
+  margin-top:0;
+  padding:12px 15px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-content ul {
+  margin:0;
+  padding-left:17px;
+  color:#C7BEC4;
+  font-size:11px;
+  line-height:1.85;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action {
+  order:3;
+  margin-top:auto;
+  min-height:50px;
+  padding:12px 15px;
+  border-radius:999px;
+  font-size:11px;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action:not(.is-selected) {
+  margin-top:17px;
+}
+.site-shell .catalogue-bundle-featured {
+  border-color:rgba(255,145,42,.48);
+}
+.site-shell .catalogue-bundle-featured .catalogue-service-topline::after {
+  content:"FULL BRAND LAUNCH";
+  margin-left:auto;
+  color:var(--accent);
+  font-size:8px;
+  letter-spacing:.12em;
+}
+@media (max-width:680px) {
+  .site-shell .catalogue-bundle-card { padding:20px; }
+  .site-shell .catalogue-bundle-card h3 { font-size:27px; }
+  .site-shell .catalogue-package-outcome { margin-top:19px; padding:15px; }
+  .site-shell .catalogue-package-outcome p { font-size:12px; line-height:1.7; }
+  .site-shell .catalogue-bundle-card .catalogue-service-price > strong { font-size:26px; }
+}
+
+
+
+
+/* Apply the complete Technology service-card interaction to Design engagement cards. */
+.site-shell .catalogue-bundle-card {
+  transition: border-color .4s cubic-bezier(.25,1,.5,1), box-shadow .4s cubic-bezier(.25,1,.5,1), transform .4s cubic-bezier(.25,1,.5,1);
+}
+.site-shell .catalogue-bundle-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,145,42,.7);
+  box-shadow: 0 12px 40px rgba(255,145,42,.07);
+}
+.site-shell .catalogue-bundle-card.is-selected {
+  border-color: #FF912A;
+  box-shadow: inset 0 0 0 1px #FF912A, 0 10px 35px rgba(255,145,42,.09);
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action.is-selected {
+  border-color: #FF912A;
+  background: #FF912A;
+  color: #161316;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action input {
+  accent-color: #FF912A;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action > .catalogue-selection-indicator {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid rgba(255,145,42,.48);
+  border-radius: 50%;
+  color: #FF912A;
+  font-size: 0;
+  line-height: 1;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action.is-selected > .catalogue-selection-indicator {
+  border-color: rgba(23,20,22,.3);
+  background: rgba(23,20,22,.1);
+  color: #171416;
+}
+.site-shell .catalogue-bundle-card .catalogue-service-action:hover > .catalogue-selection-indicator {
+  transform: scale(1.06);
+}
+
+
+/* Customer-experience refinement — presentation only; catalogue and payment rules remain unchanged. */
+.site-shell .services-page-heading h1 em { color: #FF912A; }
+.site-shell .services-page-reassurance {
+  max-width: 520px;
+  margin: 20px 0 0;
+  color: #AAA2A6;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.site-shell .catalogue-controls { justify-content: flex-end; }
+.site-shell .catalogue-controls .currency-switcher select {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.035);
+  color: #BDB5BB;
+}
+.site-shell .catalogue-bundle-featured { border-color: rgba(255,255,255,.17) !important; }
+.site-shell .catalogue-bundle-featured .catalogue-service-topline::after { content: none !important; }
+.site-shell .catalogue-best-for-label {
+  display: block;
+  margin: 0 0 6px;
+  color: #FF912A;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.site-shell .catalogue-selection-bar-pro {
+  border-color: rgba(255,255,255,.13);
+  background: rgba(28,26,28,.94);
+}
+.site-shell .catalogue-selection-bar-pro p { color: #AAA2A6; }
+@media (max-width: 680px) {
+  .site-shell .services-page { padding-top: 18px; }
+  .site-shell .services-page-heading { margin-bottom: 14px; padding-top: 10px; }
+  .site-shell .services-page-heading h1 { max-width: 13ch; font-size: clamp(40px, 10.8vw, 55px); }
+  .site-shell .services-page-intro { max-width: 34ch; margin-top: 11px; }
+  .site-shell .services-page-reassurance { max-width: 36ch; margin-top: 8px; font-size: 12px; line-height: 1.5; }
+  .site-shell .catalogue-filters { margin-top: 12px; margin-bottom: 14px; }
+  .site-shell .catalogue-controls { margin: 8px 0 18px; }
+  .site-shell .catalogue-controls .currency-switcher select { min-height: 36px; }
+  .site-shell .catalogue-selection-bar-pro { bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+
+/* Mobile catalogue tightening — visual layout only. */
+@media (max-width: 680px) {
+  .site-shell .services-page {
+    padding-top: 12px;
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+  .site-shell .services-page-heading {
+    margin-bottom: 8px;
+    padding: 8px 0 4px;
+  }
+  .site-shell .services-page-heading h1 {
+    max-width: 13ch;
+    font-size: clamp(40px, 10.5vw, 54px);
+  }
+  .site-shell .services-page-intro {
+    max-width: 36ch;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .site-shell .services-page-reassurance {
+    max-width: 36ch;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .site-shell .catalogue-controls.catalogue-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .site-shell .catalogue-toolbar .catalogue-filters {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .site-shell .catalogue-toolbar .catalogue-filters a {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 10px;
+  }
+  .site-shell .catalogue-toolbar .currency-switcher {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .site-shell .catalogue-toolbar .currency-switcher select {
+    min-width: 88px;
+    min-height: 36px;
+    padding: 0 25px 0 9px;
+    border: 0;
+    background: transparent;
+    color: #AAA2A6;
+    font-size: 10px;
+  }
+  .site-shell .catalogue-bundles-section {
+    margin-top: 8px;
+  }
+  .site-shell .catalogue-bundles-section .catalogue-section-heading {
+    display: none;
+  }
+  .site-shell .catalogue-bundles-section .catalogue-bundle-grid {
+    margin-top: 0;
+  }
+  .site-shell .catalogue-selection-bar-pro {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .site-shell .catalogue-selection-bar-pro > div {
+    flex: 1 1 auto;
+  }
+  .site-shell .catalogue-selection-bar-pro strong {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .site-shell .catalogue-selection-bar-pro p {
+    max-width: none;
+    font-size: 8px;
+  }
+  .site-shell .catalogue-selection-bar-pro .button {
+    font-size: 9px;
+  }
+}
+
+
+/* Catalogue refinement: brief language, single affordance and quieter selected states. */
+.site-shell .catalogue-brief-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.site-shell .catalogue-brief-checkbox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+.site-shell .catalogue-brief-action:focus-within {
+  outline: 2px solid #FF912A;
+  outline-offset: 3px;
+}
+.site-shell .catalogue-brief-indicator {
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  color: #FF912A;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1;
+}
+.site-shell .catalogue-brief-action.is-selected,
+.site-shell .catalogue-bundle-card .catalogue-brief-action.is-selected {
+  border-color: rgba(255,255,255,.17);
+  background: rgba(255,255,255,.065);
+  color: #F3F0ED;
+}
+.site-shell .catalogue-brief-action.is-selected {
+  border-color: rgba(255,145,42,.34);
+  background: rgba(255,145,42,.055);
+}
+.site-shell .catalogue-brief-action.is-selected .catalogue-brief-indicator {
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255,145,42,.52);
+  border-radius: 50%;
+  background: rgba(255,145,42,.10);
+  color: #FFB66F;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(255,145,42,.16);
+}
+.site-shell .catalogue-bundle-card.is-selected {
+  border-color: rgba(255,255,255,.22) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035), 0 10px 30px rgba(0,0,0,.16) !important;
+}
+.site-shell .catalogue-package-outcome {
+  border: 1px solid rgba(255,255,255,.09);
+  border-left: 1px solid rgba(255,255,255,.09);
+  background: rgba(255,255,255,.025);
+}
+.site-shell .catalogue-package-outcome h4 {
+  color: #BDB5BB;
+}
+.site-shell .catalogue-bundle-card .catalogue-scope-toggle {
+  color: #E7DFE3;
+}
+@media (max-width: 680px) {
+  .site-shell .catalogue-brief-action { min-height: 50px; }
+  .site-shell .catalogue-brief-indicator { flex-basis: 24px; width: 24px; height: 24px; }
+}
+
+
+/* Private engagement checkout refinement */
+.site-shell .checkout-steps > span {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:rgba(243,240,237,.52);
+}
+.site-shell .checkout-steps > span > i {
+  display:inline-grid;
+  width:30px;
+  height:30px;
+  flex:0 0 30px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:50%;
+  background:#211D21;
+  color:#AAA2A6;
+  font-style:normal;
+  font-size:11px;
+  font-weight:700;
+}
+.site-shell .checkout-steps > span.is-complete { color:#E8E1E5; }
+.site-shell .checkout-steps > span.is-complete > i {
+  border-color:rgba(255,145,42,.52);
+  color:#FFB66F;
+}
+.site-shell .checkout-steps > span.is-current { color:#F5F0ED; }
+.site-shell .checkout-steps > span.is-current > i {
+  border:2px solid #FF912A;
+  color:#FFB66F;
+  background:rgba(255,145,42,.08);
+}
+.site-shell .checkout-summary-title {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.site-shell .checkout-summary-title h2 { margin-right:auto; }
+.site-shell .checkout-summary-title .currency-switcher select {
+  min-height:34px;
+  min-width:88px;
+  padding:0 26px 0 10px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  background:rgba(255,255,255,.045);
+  color:#D8D1D5;
+  font-size:10px;
+}
+.site-shell .checkout-summary-caption { margin-top:8px; }
+.site-shell .checkout-summary-due > span { color:#E8DED8; }
+@media (max-width:680px) {
+  .site-shell .checkout-page {
+    padding-bottom:calc(124px + env(safe-area-inset-bottom));
+  }
+  .site-shell .checkout-steps > span {
+    align-items:flex-start;
+    gap:7px;
+  }
+  .site-shell .checkout-steps > span > i {
+    width:25px;
+    height:25px;
+    flex-basis:25px;
+  }
+  .site-shell .checkout-steps > span > b {
+    font-size:9px;
+    line-height:1.3;
+  }
+  .site-shell .checkout-summary-title {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:9px;
+  }
+  .site-shell .checkout-summary-title h2 { grid-column:1; }
+  .site-shell .checkout-summary-title .currency-switcher { grid-column:2; grid-row:1; }
+  .site-shell .checkout-summary-title > a { grid-column:2; grid-row:2; justify-self:end; }
+}
+
+
+/* Consultation payment amount is visible before leaving Reevizit. */
+.site-shell .checkout-provider-due { display:grid; justify-items:end; gap:3px; margin-left:auto; white-space:nowrap; }
+.site-shell .checkout-provider-due small { color:var(--muted); font-size:9px; line-height:1.2; }
+.site-shell .checkout-provider-due strong { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+
+/* Final mobile checkout polish: clear active CTA, readable disabled state,
+   and additional scroll room above Safari's bottom browser controls. */
+.site-shell .checkout-pay-button:not(:disabled) {
+  background:#FF912A;
+  color:#1A1518;
+  opacity:1;
+}
+.site-shell .checkout-pay-button:disabled {
+  background:#8D6848;
+  color:#211A16;
+  opacity:.72;
+  cursor:not-allowed;
+}
+@media (max-width:680px) {
+  .site-shell .checkout-page {
+    padding-bottom:calc(184px + env(safe-area-inset-bottom));
+  }
+  /* Hide known third-party support/chat launchers only on the mobile
+     consultation checkout, where they can cover the payment cards. */
+  body:has(.site-shell .checkout-page) .crisp-client,
+  body:has(.site-shell .checkout-page) #crisp-chatbox,
+  body:has(.site-shell .checkout-page) #tawkchat-container,
+  body:has(.site-shell .checkout-page) .tawk-min-container,
+  body:has(.site-shell .checkout-page) #hubspot-messages-iframe-container,
+  body:has(.site-shell .checkout-page) .intercom-lightweight-app,
+  body:has(.site-shell .checkout-page) #intercom-container,
+  body:has(.site-shell .checkout-page) [data-chat-widget],
+  body:has(.site-shell .checkout-page) [data-support-widget] {
+    display:none !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+  }
+}
+
+
+/* Consultation consent: clear amount hierarchy, full-row checkbox target, and quiet close control. */
+.site-shell .consent-dialog-topline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.site-shell .consent-dialog-topline .eyebrow { margin:0; }
+.site-shell .consent-close {
+  display:inline-grid;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:50%;
+  color:#BDB5BB;
+  font-size:22px;
+  line-height:1;
+  text-decoration:none;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+.site-shell .consent-close:hover {
+  border-color:rgba(255,145,42,.4);
+  background:rgba(255,145,42,.08);
+  color:#FFB66F;
+}
+.site-shell .consent-price-breakdown {
+  display:grid;
+  gap:10px;
+  margin:20px 0;
+  padding:16px 17px;
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:12px;
+  background:rgba(255,255,255,.035);
+}
+.site-shell .consent-price-line {
+  color:#D0C8CD;
+  font-size:12px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.site-shell .consent-price-total {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-top:4px;
+  padding-top:13px;
+  border-top:1px solid rgba(255,255,255,.12);
+  color:#F3EFEC;
+  font-size:12px;
+}
+.site-shell .consent-price-total strong {
+  color:#FFB66F;
+  font-size:18px;
+  font-weight:750;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.site-shell .consent-check {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  margin:14px 0 4px;
+  padding:10px 12px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+  cursor:pointer;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.site-shell .consent-check input { flex:0 0 auto; }
+.site-shell .consent-check span { flex:1 1 auto; }
+.site-shell .consent-actions button:disabled {
+  border-color:rgba(255,255,255,.10);
+  background:#76583F;
+  color:#211A16;
+  opacity:.62;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+.site-shell .consent-actions button:not(:disabled) {
+  border-color:#FF912A;
+  background:#FF912A;
+  color:#1A1518;
+  opacity:1;
+}
+@media (max-width:680px) {
+  .site-shell .consent-price-breakdown { padding:14px; }
+  .site-shell .consent-price-line { font-size:11px; }
+  .site-shell .consent-price-total strong { font-size:16px; }
+  .site-shell .consent-check { min-height:52px; }
+}
+
+
+/* Solution-led journey language: restrained supporting copy and clear next-step cues. */
+.site-shell .catalogue-scope-bridge {
+  display:block;
+  margin-top:11px;
+  color:#BDB5BB;
+  font-size:10px;
+  line-height:1.65;
+}
+.site-shell .checkout-provider-context {
+  display:block;
+  margin-top:5px;
+  color:#BDB5BB;
+  font-size:10px;
+  line-height:1.45;
+}
+.site-shell .checkout-summary-next-step {
+  margin:15px 0 0;
+  padding-top:13px;
+  border-top:1px solid rgba(255,255,255,.10);
+  color:#BDB5BB;
+  font-size:11px;
+  line-height:1.65;
+}
+.site-shell .consent-dialog > p:not(.eyebrow) {
+  color:#C9C1C6;
+  line-height:1.8;
+}
+.site-shell .consent-dialog > p + p:not(.eyebrow) {
+  margin-top:10px;
+}
+@media (max-width:680px) {
+  .site-shell .catalogue-scope-bridge { font-size:10px; }
+  .site-shell .checkout-summary-next-step { font-size:10px; }
+}
+
+
+/* Keep the consultation clarification informational; reserve explicit acceptance for payment initiation. */
+.site-shell .checkout-terms-acknowledgement {
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  margin:16px 0 12px;
+  padding:12px 14px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;
+  color:#C9C1C6;
+  font-size:11px;
+  line-height:1.65;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.site-shell .checkout-terms-acknowledgement input {
+  flex:0 0 auto;
+  width:16px;
+  height:16px;
+  margin:1px 0 0;
+  accent-color:#FF912A;
+}
+.site-shell .checkout-terms-acknowledgement span { flex:1 1 auto; }
+
+
+/* Landing-page refinements: preserve negative space and make discipline cards read as navigation. */
+.site-shell .rv-hero-glow {
+  transform: translateY(28px);
+}
+.site-shell .rv-discipline-link {
+  min-height: 166px;
+}
+.site-shell .rv-discipline-arrow {
+  display: inline-flex;
+  width: auto;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid rgba(255,145,42,.42);
+  border-radius: 999px;
+  color: #FFB66F;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+.site-shell .rv-discipline-arrow svg {
+  display: block;
+  flex: 0 0 auto;
+}
+.site-shell .rv-discipline-link:hover .rv-discipline-arrow {
+  background: #FF912A;
+  color: #161316;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-hero-glow { transform: translateY(24px); }
+  .site-shell .rv-discipline-link { min-height: 148px; }
+  .site-shell .rv-discipline-arrow { right: 20px; bottom: 20px; }
+}
+
+
+/* Landing-page correction: balanced hero spacing and identical, upright card arrows. */
+.site-shell .rv-hero-minimal .rv-hero-glow {
+  margin-top: 24px;
+  transform: translateY(34px);
+}
+.site-shell .rv-discipline-arrow {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255,145,42,.62);
+  border-radius: 50%;
+  background: rgba(255,145,42,.08);
+  color: #FFB66F;
+  transform: none !important;
+  rotate: none !important;
+}
+.site-shell .rv-discipline-arrow span { display: none; }
+.site-shell .rv-discipline-arrow svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  transform: none !important;
+  rotate: none !important;
+}
+.site-shell .rv-discipline-link:hover .rv-discipline-arrow {
+  background: #FF912A;
+  color: #161316;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-hero-minimal .rv-hero-glow {
+    margin-top: 36px;
+    transform: translateY(24px);
+  }
+  .site-shell .rv-discipline-arrow {
+    right: 20px;
+    bottom: 20px;
+  }
+}
+
+
+/* Tighten the landing-page gateway composition without adding copy. */
+.site-shell .rv-discipline-link {
+  min-height: 148px;
+  padding: 22px 24px;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-discipline-link {
+    min-height: 132px;
+    padding: 20px 22px;
   }
 }
