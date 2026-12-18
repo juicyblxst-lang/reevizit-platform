@@ -1,8 +1,8 @@
-// Project Finance domain entrypoint.
+// Project Finance domain public interface.
 export {
   parseNgnKobo,
   formatNgnKobo,
   calculateProjectPaymentSchedule,
   calculateClientInstalments,
   assertExactInstalmentPayment,
-} from "../../project-finance-policy.js";
+} from "./policy.js";
