@@ -140,12 +140,12 @@ export default function ProfessionalFinancePage(){
 
  async function initiatePayout(payable:Payable){
   if(fundingSource==="client_settled_funds"&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(settlementId.trim())){
-   setError("Enter the ID of a matched, bank-reconciled NGN Paystack settlement.");return;
+   setError("Enter the ID of a verified, settled NGN Paystack settlement. Bank reconciliation is tracked separately.");return;
   }
   if(fundingSource==="working_capital"&&workingCapitalReason.trim().length<5){
    setError("Record the working-capital approval reason (at least five characters).");return;
   }
-  const fundingLabel=fundingSource==="working_capital"?"approved company working capital":"the selected reconciled client settlement";
+  const fundingLabel=fundingSource==="working_capital"?"approved company working capital":"the selected settled customer funds";
   if(!window.confirm("Initiate a manual bank-transfer payout of "+money(payable.amount,payable.currency)+" from "+fundingLabel+"? This records an initiated transfer; it does not confirm that money has left the bank."))return;
   await run(async()=>{
    const key=crypto.randomUUID();
@@ -232,12 +232,12 @@ export default function ProfessionalFinancePage(){
     {projectFinance&&<>
      <div className={styles.professionalFinanceProjectSummary}>
       <div><span>SELECTED PROJECT</span><strong>{projects.find(p=>p.id===projectId)?.project_number??"Project"}</strong><small>{projects.find(p=>p.id===projectId)?.title??projectId}</small></div>
-      <div><span>CLIENT INSTALMENTS</span><strong>{metrics.pendingInstalments} pending</strong><small>Fixed 50% / 50% schedule</small></div>
+      <div><span>CLIENT INSTALMENTS</span><strong>{metrics.pendingInstalments} pending</strong><small>Approved 10% / 40% / 50% schedule</small></div>
       <div><span>PROFESSIONAL OBLIGATIONS</span><strong>{projectFinance.payables.length}</strong><small>Separate payable records</small></div>
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Offer a professional assignment</h3>
-      <p>Confirm the agreed fee and scope snapshot before sending the offer. The professional must explicitly accept and confirm availability before commencement.</p>
+      <p>Confirm the agreed fee and scope snapshot before sending the offer. The professional must explicitly accept the agreed scope and fee and confirm availability before commencement.</p>
       <form onSubmit={assignProfessional} className={styles.professionalFinanceForm}>
        <label>Professional<select required value={professionalId} onChange={e=>setProfessionalId(e.target.value)}><option value="">Choose professional</option>{professionals.filter(p=>p.status==="active").map(p=><option key={p.id} value={p.id}>{p.professional_reference} — {p.full_name}</option>)}</select></label>
        <label>Agreed professional fee (NGN)<input required inputMode="decimal" value={fee} onChange={e=>setFee(e.target.value)} placeholder="e.g. 350000"/></label>
@@ -246,9 +246,9 @@ export default function ProfessionalFinancePage(){
       </form>
      </div>
      <div className={styles.professionalFinanceSubsection}>
-      <h3>Client payment instalments</h3>
+      <h3>Customer payment instalments</h3>
       <p>Each request uses the fixed instalment amount. The existing Paystack verification and settlement pipeline remains authoritative.</p>
-      {projectFinance.instalments?.length?<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Instalment</th><th>Amount</th><th>Status</th><th>Paid</th><th>Action</th></tr></thead><tbody>{projectFinance.instalments.map(i=><tr key={i.id}><td>{statusLabel(i.instalment_type)}</td><td>{money(i.amount,i.currency)}</td><td><span className={styles.financeStatus} data-status={i.status}>{statusLabel(i.status)}</span></td><td>{dateLabel(i.paid_at)}</td><td>{i.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void createInstalmentPaymentRequest(i)}>Create exact request</button>:"—"}</td></tr>)}</tbody></table></div>:<p className={styles.emptyState}>Instalments appear after an invoice is issued and a professional accepts the assignment.</p>}
+      {projectFinance.instalments?.length?<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Instalment</th><th>Amount</th><th>Status</th><th>Paid</th><th>Action</th></tr></thead><tbody>{projectFinance.instalments.map(i=><tr key={i.id}><td>{statusLabel(i.instalment_type)}</td><td>{money(i.amount,i.currency)}</td><td><span className={styles.financeStatus} data-status={i.status}>{statusLabel(i.status)}</span></td><td>{dateLabel(i.paid_at)}</td><td>{i.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void createInstalmentPaymentRequest(i)}>Create exact request</button>:"—"}</td></tr>)}</tbody></table></div>:<p className={styles.emptyState}>Instalments are generated from the approved customer payment schedule; they do not depend on professional assignment.</p>}
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Professional assignments</h3>
@@ -256,14 +256,14 @@ export default function ProfessionalFinancePage(){
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Professional payables</h3>
-      <p>Recognition is gated by the relevant milestone and project funding state in the database.</p>
-      {projectFinance.payables.length===0?<p className={styles.emptyState}>Payables are created when a professional accepts the assignment.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Milestone</th><th>Amount</th><th>Status</th><th>Ledger</th><th>Action</th></tr></thead><tbody>{projectFinance.payables.map(p=><tr key={p.id}><td>{statusLabel(p.milestone)}</td><td>{money(p.amount,p.currency)}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td><td>{p.journal_entry_id?"Recognized":"Not yet recognized"}</td><td>{p.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void markDue(p)}>Recognize payable</button>:p.status==="due"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void initiatePayout(p)}>Initiate payout</button>:"—"}</td></tr>)}</tbody></table></div>}
+      <p>Recognition follows the professional's agreed milestone and approved funding rules; client acceptance is not a substitute for professional work completion.</p>
+      {projectFinance.payables.length===0?<p className={styles.emptyState}>Payables are created when a professional accepts the assignment. The commencement and completion obligations are tracked separately.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Milestone</th><th>Amount</th><th>Status</th><th>Ledger</th><th>Action</th></tr></thead><tbody>{projectFinance.payables.map(p=><tr key={p.id}><td>{statusLabel(p.milestone)}</td><td>{money(p.amount,p.currency)}</td><td><span className={styles.financeStatus} data-status={p.status}>{statusLabel(p.status)}</span></td><td>{p.journal_entry_id?"Recognized":"Not yet recognized"}</td><td>{p.status==="pending"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void markDue(p)}>Recognize payable</button>:p.status==="due"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void initiatePayout(p)}>Initiate payout</button>:"—"}</td></tr>)}</tbody></table></div>}
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Payout funding controls</h3>
-      <p>Client-funded payouts require a bank-reconciled Paystack settlement. Working-capital payouts require an explicit approval reason.</p>
+      <p>Client-funded payouts require verified settled customer funds (bank reconciliation is separate). Working-capital payouts require an explicit approval reason.</p>
       <div className={styles.professionalFinanceForm}>
-       <label>Funding source<select value={fundingSource} onChange={e=>setFundingSource(e.target.value)}><option value="client_settled_funds">Reconciled client settlement</option><option value="working_capital">Approved working capital</option></select></label>
+       <label>Funding source<select value={fundingSource} onChange={e=>setFundingSource(e.target.value)}><option value="client_settled_funds">Settled customer funds</option><option value="working_capital">Approved working capital</option></select></label>
        {fundingSource==="client_settled_funds"?<label>Paystack settlement ID<input value={settlementId} onChange={e=>setSettlementId(e.target.value)} placeholder="Settlement UUID"/></label>:<label>Working-capital approval reason<input value={workingCapitalReason} onChange={e=>setWorkingCapitalReason(e.target.value)} placeholder="Approval reference / reason"/></label>}
       </div>
      </div>
