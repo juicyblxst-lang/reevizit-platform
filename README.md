@@ -1,31 +1,45 @@
 # Reevizit Platform
 
-Reevizit is a progressive-build monorepo for the public services website and the owner's internal business platform.
+Reevizit is a monorepo for the public customer website and the internal business operating platform.
 
-## Current architecture
+## Source of truth
 
-- `apps/web` — Next.js App Router public website, service catalogue, consultation checkout and owner admin workspace.
-- `apps/api` — Node.js HTTP API for catalogue, inquiries, admin operations, payment processing, finance and exports.
-- `packages/shared` — shared contracts, catalogue rules and non-secret application constants.
-- `supabase/migrations` — Reevizit database migrations. The connected Supabase project is shared with other applications; all database work must remain Reevizit-scoped.
-- `supabase/tests` — isolated PostgreSQL migration, accounting-invariant, financial-lifecycle and inquiry-rate-limit tests.
-- `docs` — stage checklists, owner decisions, migration reconciliation and execution handoff.
+- `main` is the sole permanent source-of-truth branch and production code line.
+- Production consists of one public web application and one Reevizit API service.
+- Short-lived branches may be used for isolated work, but approved work is integrated into `main`; they are not parallel permanent development lines.
+- The technology starting-prices work is intentionally left unchanged until it is explicitly resumed.
+
+## Current system architecture
+
+- `apps/web` — Next.js App Router public website, service catalogue, consultation checkout and internal admin workspace.
+- `apps/api` — one Node.js HTTP API for catalogue, inquiries, admin operations, payments, finance, project finance, professional management and exports.
+- `packages/shared` — shared contracts, catalogue validation and non-secret application constants.
+- `supabase/migrations` — Reevizit database schema, constraints and business procedures. The connected Supabase project is shared with other applications; all database work must remain Reevizit-scoped.
+- `supabase/tests` — isolated PostgreSQL migration, accounting-invariant, financial-lifecycle and business-process tests.
+- `docs` — architecture, owner decisions, operational records, migration reconciliation and execution handoffs.
+
+### Target API domain boundaries
+
+The API remains one deployable service. Its business logic is organised into four domains:
+
+1. **Catalogue** — services, packages, pricing, inquiries and client acquisition.
+2. **Financial Operations** — payments, Paystack, receipts, accounting ledger, expenses, bills, settlements and reconciliation.
+3. **Project Finance** — project budgets, invoices, client instalments, payment schedules and balances.
+4. **Professional Management** — professional records, engagement, project assignments, compensation, payables and payouts.
+
+Shared infrastructure supports all four domains: authentication and authorization, Supabase access, payment-provider integration, audit history, idempotency and transaction controls, background jobs, exports, configuration and observability.
+
+These are logical modules inside one API, not separate backend services. The current implementation is being modularised incrementally; do not describe the target boundaries as fully completed until route ownership, service ownership and tests confirm the separation.
 
 ## Hosting and environments
 
 - Vercel hosts the web application.
-- Render hosts the API.
-- Supabase provides Auth, PostgreSQL and private Storage.
-- `main` is the production branch.
-- `feature/branding-catalogue` is the working feature branch and must not be confused with production.
-- Pull request #1 is the integration/review path. It remains Draft until explicitly approved.
-
-Known service URLs:
+- Render hosts the single production API service.
+- Supabase provides PostgreSQL, Auth and private Storage.
 - Production web: https://reevizit.vercel.app
 - Production API: https://reevizit-api.onrender.com
-- Feature API: https://reevizit-api-catalogue-preview.onrender.com
 
-The current feature web preview may lag the feature branch when Vercel's deployment quota blocks a new deployment. Always verify the deployed commit before treating a preview as current.
+Do not route production traffic to suspended preview APIs.
 
 ## Requirements
 
@@ -57,35 +71,29 @@ npm run test:api
 npm run build:web
 ```
 
-The feature-branch GitHub Actions workflow also starts an isolated PostgreSQL 17 instance with pg_cron, restores the schema-only Reevizit baseline fixture, applies the December 7 migrations, and runs accounting, financial-lifecycle and inquiry-rate-limit SQL tests. This is incremental isolated validation, not a clean replay of the missing historical Stage 7/8 migration sources and not a managed Supabase production integration test.
+GitHub Actions validates API syntax and tests, builds the web application, scans public build assets for server credentials, and runs the database suite against an isolated PostgreSQL instance with a schema-only Reevizit baseline. This is isolated validation, not proof that historical migration provenance has been fully reconciled or that migrations have been applied to the live Supabase project.
 
 ## Financial and payment rules
 
 - NGN, USD and USDT are separate accounting currencies. Never silently convert or combine them.
-- USD is the commercial base currency.
-- Consultation commitment is 10% and credited to the project if the client proceeds. Reevizit has no refund workflow; any exceptional refund is handled manually outside the website and is not recorded in Reevizit.
-- Paystack is sandbox-first. Production payment activation is not authorized.
-- USDT customer payment support remains in scope but is not activated until token precision, network, provider, custody/settlement and confirmation policy are resolved.
+- USD is the commercial base currency unless an approved product-specific rule says otherwise.
+- Consultation commitment is 10% and is credited to the project if the client proceeds. The approved commitment is non-refundable.
+- Client project instalment and professional compensation rules are enforced by the relevant finance policy and database controls; do not duplicate or override them in the frontend.
 - Posted accounting entries are immutable; corrections use traceable reversals or adjustments.
 
 ## Critical safety boundaries
 
-- Do not merge or deploy to production without explicit owner approval.
-- Do not apply the December 7 feature migrations to the shared live Supabase project until the migration-history mismatch has a reviewed, non-destructive resolution.
+- Do not apply migrations to the shared live Supabase project without a reviewed, non-destructive migration-history resolution and explicit owner approval.
 - Do not fake migration-history entries, replay renamed historical migrations, reset the database or run a blind `supabase db push`.
 - Never expose Supabase service-role or Paystack secrets in browser code, source files, commits, logs or chat.
 - Do not change shared Known/AgentForge objects or policies without a scoped impact review and explicit authorization.
 - Do not introduce paid infrastructure or billing changes without approval.
+- Do not create additional permanent Reevizit backend services; the target is one API deployment.
 
 ## Source-of-truth project documents
 
-- `docs/ACCEPTED-BASELINE-V2.md` — owner-accepted V2 design and customer-journey baseline; preserve it when building forward.
-- `docs/REPOSITORY-AUDIT-2026-12-08.md` — current repository audit, evidence boundaries, blockers and next execution order.
-- `docs/INFRASTRUCTURE-PLAN-AND-AUDIT-2026-12-08.md` — owner-supplied infrastructure plan mapped to source evidence, existing decisions, gaps and safe next steps.
-- `docs/COMPLETE-PROJECT-AUDIT-AND-HANDOFF-2026-12-08.md` — complete stage-by-stage project audit, settled decisions, evidence boundaries and new-chat continuation instructions.
+- `docs/ARCHITECTURE.md` — current architecture, target module boundaries and implementation status.
 - `docs/OWNER-DECISION-REGISTER.md` — settled owner decisions and genuine approval gates.
-- `docs/EXECUTION-REGISTER-2026-12-07.md` — work performed and evidence observed.
-- `docs/STAGE-1-CHECKLIST.md` through `docs/STAGE-10-CHECKLIST.md` — stage status and acceptance gates.
-- `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md` — live migration-history mismatch and safe handling rules.
+- `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md` — migration-history mismatch and safe handling rules.
 
-A passing build, green CI run, live API service or preview URL is not by itself production acceptance.
+A passing build, green CI run or live API service is not by itself production acceptance.
