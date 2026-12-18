@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { createCataloguePublicRoutes } from "./modules/catalogue/routes.js";
+import { createCatalogueAdminRoutes } from "./modules/catalogue/admin-routes.js";
 import { createHash, createHmac } from "node:crypto";
 import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, hasAcceptedConsultationCommitmentTerms, mapCatalogueService, mapDivisionPackage, packagePayload, servicePayload } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
@@ -13,6 +14,7 @@ import { parseNgnKobo } from "./modules/project-finance/index.js";
 
 const config = readConfig();
 const handleCataloguePublicRequest = createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRate, sendJson });
+const handleCatalogueAdminRequest = createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN });
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INQUIRY_RATE_MAX = 5;
@@ -1848,89 +1850,7 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
-  if (request.method === "GET" && url.pathname === "/api/v1/admin/catalogue") {
-    const [services, packages] = await Promise.all([
-      databaseGet("reevizit_catalogue_services?select=*&order=updated_at.desc"),
-      databaseGet("reevizit_catalogue_packages?select=*&order=display_order.asc"),
-    ]);
-    sendJson(response, 200, { services: services.data, packages: packages.data });
-    return;
-  }
-
-  if (request.method === "POST" && url.pathname === "/api/v1/admin/catalogue") {
-    const input = await readJson(request);
-    const payload = servicePayload(input, true);
-    if (!payload) {
-      sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Check the service name, division, slug, summary and price range." } });
-      return;
-    }
-    const service = await callAdminRpc("reevizit_admin_create_catalogue_service_audited", {
-      p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { slug: payload.slug, division: payload.division },
-    });
-    sendJson(response, 201, { service });
-    return;
-  }
-
-  const packageCreateMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/([^/]+)\/packages$/);
-  if (request.method === "POST" && packageCreateMatch) {
-    const serviceId = packageCreateMatch[1];
-    if (!UUID_PATTERN.test(serviceId)) {
-      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
-      return;
-    }
-    const payload = packagePayload(await readJson(request), true);
-    if (!payload) {
-      sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Check the package name, summary, scope and price range." } });
-      return;
-    }
-    const item = await callAdminRpc("reevizit_admin_create_catalogue_package_audited", {
-      p_service_id: serviceId, p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { service_id: serviceId },
-    });
-    sendJson(response, 201, { package: item });
-    return;
-  }
-
-  const packageUpdateMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/packages\/([^/]+)$/);
-  if (request.method === "PATCH" && packageUpdateMatch) {
-    const id = packageUpdateMatch[1];
-    if (!UUID_PATTERN.test(id)) {
-      sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
-      return;
-    }
-    const payload = packagePayload(await readJson(request));
-    if (!payload || !Object.keys(payload).length) {
-      sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Provide valid package fields to update." } });
-      return;
-    }
-    const item = await callAdminRpc("reevizit_admin_update_catalogue_package_audited", {
-      p_package_id: id, p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { fields: Object.keys(payload) },
-    });
-    sendJson(response, 200, { package: item });
-    return;
-  }
-
-  const serviceMatch = url.pathname.match(/^\/api\/v1\/admin\/catalogue\/([^/]+)$/);
-  if (request.method === "PATCH" && serviceMatch) {
-    const id = serviceMatch[1];
-    if (!UUID_PATTERN.test(id)) {
-      sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
-      return;
-    }
-    const payload = servicePayload(await readJson(request));
-    if (!payload || !Object.keys(payload).length) {
-      sendJson(response, 422, { error: { code: "INVALID_SERVICE", message: "Provide valid service fields to update." } });
-      return;
-    }
-    const service = await callAdminRpc("reevizit_admin_update_catalogue_service_audited", {
-      p_service_id: id, p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { fields: Object.keys(payload) },
-    });
-    sendJson(response, 200, { service });
-    return;
-  }
+  if (await handleCatalogueAdminRequest(request, response, url, user)) return;
 
   const actionMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)\/(status|notes)$/);
   if (request.method === "POST" && actionMatch) {
