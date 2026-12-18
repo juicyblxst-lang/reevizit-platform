@@ -1,6 +1,53 @@
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
-    const { config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement } = deps;
+    const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement } = deps;
+  const invoiceMatch=url.pathname.match(/^\/api\/v1\/admin\/invoices(?:\/([^/]+)(?:\/(issue))?)?$/);
+  if(invoiceMatch){
+    const id=invoiceMatch[1],action=invoiceMatch[2];
+    if(request.method==="GET"&&!id){
+      const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
+      const query=new URLSearchParams({select:"*,project:reevizit_projects(client_email,consultation_id)",environment:"eq."+config.paystackMode,order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
+      const result=await databaseGet(`reevizit_invoices?${query}`,{prefer:"count=exact"});
+      sendJson(response,200,{invoices:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});return;
+    }
+    if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
+    if(id){
+      const scopedInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id&limit=1`);
+      if(!scopedInvoice.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found in this payment environment."}});return;}
+    }
+    if(request.method==="POST"&&!id){
+      const input=await readJson(request);
+      const projectScope=await databaseGet("reevizit_projects?id=eq."+encodeURIComponent(input.project_id??"")+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
+      if(!projectScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"Create the invoice from a project in the current payment environment."}});return;}
+      if(input.consultation_id){
+        const consultationScope=await databaseGet("reevizit_consultations?id=eq."+encodeURIComponent(input.consultation_id)+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
+        if(!consultationScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"The consultation belongs to a different payment environment."}});return;}
+      }
+      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
+      const result=input.consultation_id
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
+        : await callAdminRpc("reevizit_admin_create_invoice_audited",rpcArgs);
+      sendJson(response,201,result);return;
+    }
+    if(request.method==="GET"&&id&&!action){
+      const [invoices,items]=await Promise.all([
+        databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=*&limit=1`),
+        databaseGet(`reevizit_invoice_items?invoice_id=eq.${id}&select=*&order=display_order.asc`),
+      ]);
+      if(!invoices.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
+      sendJson(response,200,{invoice:invoices.data[0],items:items.data});return;
+    }
+    if(request.method==="PATCH"&&id&&!action){
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_update_draft_invoice",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:input.discount??0,p_actor_user_id:user.id});
+      sendJson(response,200,result);return;
+    }
+    if(request.method==="POST"&&id&&action==="issue"){
+      const invoice=await callAdminRpc("reevizit_admin_issue_invoice_audited",{p_invoice_id:id,p_actor_user_id:user.id});
+      sendJson(response,200,{invoice});return;
+    }
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/reconciliation") {
     const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_financial_reconciliation`, {
       method: "POST", headers: supabaseHeaders(), body: JSON.stringify({p_environment:config.paystackMode}), cache: "no-store",
