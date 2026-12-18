@@ -44,7 +44,7 @@ Use each approved corporate document at the correct point in the client journey.
 - The consultation receipt must identify the payment as a consultation commitment; it must not imply the full project has been paid.
 - A quote is not an invoice. An invoice is not proof of payment. A receipt confirms payment received.
 - Quote acceptance is manually recorded. Project creation follows quote acceptance.
-- The project start payment/deposit requirement is configurable per project. Use the agreed project terms; do not impose an unapproved universal payment split.
+- Subsequent project payments follow Reevizit's approved 50/50 structure: 50% upfront and 50% at final payment. Do not accept ad hoc partial-payment arrangements outside an explicitly approved project structure.
 - Reevizit absorbs applicable processing fees under the approved financial policy.
 - All payments must be associated with the relevant project/consultation and preserve environment provenance.
 - Provider webhooks alone do not settle invoice payments; owner confirmation remains required where the existing finance workflow specifies it.
