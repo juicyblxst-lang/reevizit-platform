@@ -57,3 +57,20 @@ export function calculateClientInstalments({ projectTotalKobo, commitmentPaidKob
   return calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo });
 }
 
+export function assertExactInstalmentPayment({ requestedKobo, receivedKobo }) {
+  if (!Number.isSafeInteger(requestedKobo) || requestedKobo <= 0 ||
+      !Number.isSafeInteger(receivedKobo) || receivedKobo <= 0) {
+    throw new TypeError("Requested and received amounts must be positive safe integer amounts of kobo.");
+  }
+  if (receivedKobo < requestedKobo) {
+    const error = new Error("Partial payment is not accepted. The exact requested amount is required.");
+    error.code = "PAYMENT_UNDERPAYMENT";
+    throw error;
+  }
+  if (receivedKobo > requestedKobo) {
+    const error = new Error("Payment exceeds the fixed request amount and requires administrative review.");
+    error.code = "PAYMENT_OVERPAYMENT";
+    throw error;
+  }
+  return true;
+}
