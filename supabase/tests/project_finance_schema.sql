@@ -55,6 +55,17 @@ begin
     raise exception '10/40/50 project payment allocation invariant failed';
   end if;
 
+  -- Odd-kobo gross project total preserves the exact approved rounded 10/40/50 allocation.
+  v_total := 100.09;
+  v_commitment := round(v_total * 0.10, 2);
+  v_remaining := v_total - v_commitment;
+  v_upfront := floor(round(v_total * 100) * 0.40 + 0.5) / 100;
+  v_completion := v_remaining - v_upfront;
+  if v_commitment<>10.01 or v_upfront<>40.04 or v_completion<>50.04
+    or v_commitment+v_upfront+v_completion<>v_total then
+    raise exception 'Odd-kobo gross project payment allocation invariant failed';
+  end if;
+
   -- Odd-kobo professional fees split without losing a kobo.
   if floor(10001/2.0)+ceil(10001/2.0)<>10001 then
     raise exception 'Odd-kobo professional fee split invariant failed';
