@@ -15,14 +15,22 @@ let child;
 let cookie;
 
 async function waitForServer() {
+  let lastError;
   for (let attempt = 0; attempt < 80; attempt += 1) {
+    if (child?.exitCode !== null && child?.exitCode !== undefined) {
+      throw new Error(`Mock API server exited before becoming ready (code ${child.exitCode}).`);
+    }
     try {
-      const response = await fetch(baseUrl + "/api/v1/health");
-      if (response.ok) return;
-    } catch {}
+      // Readiness is about the TCP listener, not whether this path returns 2xx.
+      // Middleware may legitimately return 404/503 while still proving the server is up.
+      await fetch(baseUrl + "/api/v1/health");
+      return;
+    } catch (error) {
+      lastError = error;
+    }
     await delay(100);
   }
-  throw new Error("Mock API server did not become ready.");
+  throw new Error(`Mock API server did not become ready: ${lastError?.message ?? "connection timed out"}`);
 }
 
 async function post(pathname, body, { auth = true, idempotencyKey } = {}) {
