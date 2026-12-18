@@ -18,6 +18,10 @@ declare
   v_reused jsonb;
   v_credit jsonb;
   v_count integer;
+  v_checkout_exception jsonb;
+  v_exception_attempt jsonb;
+  v_exception_consultation uuid;
+  v_exception_result jsonb;
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -96,6 +100,43 @@ begin
   select count(*) into v_count from public.reevizit_projects where consultation_id=v_consultation;
   if v_count<>1 or (select count(*) from public.reevizit_receipts where payment_id=v_payment)<>1 then
     raise exception 'Duplicate webhook created duplicate project or receipt';
+  end if;
+
+  -- Failed and underpaid transactions never create inquiries or projects.
+  v_checkout_exception:=public.reevizit_public_create_consultation_checkout(
+    'Failed Lifecycle Client','failed-lifecycle@example.invalid','+2348000000001',
+    array[v_service]::uuid[],'{}'::uuid[],'lifecycle-failed-idempotency-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  v_exception_attempt:=v_checkout_exception->'attempt';
+  v_exception_consultation:=(v_checkout_exception->>'consultation_id')::uuid;
+  v_exception_result:=public.reevizit_process_paystack_event(
+    'lifecycle-failed-event','charge.failed',repeat('b',64),
+    v_exception_attempt->>'provider_reference','lifecycle-failed-transaction',
+    (v_exception_attempt->>'amount')::numeric,'NGN',now(),false,'test'
+  );
+  if v_exception_result->>'status'<>'failed_attempt'
+    or exists(select 1 from public.reevizit_projects where consultation_id=v_exception_consultation)
+    or (select inquiry_id from public.reevizit_consultations where id=v_exception_consultation) is not null then
+    raise exception 'Failed consultation payment created an inquiry/project or was not kept retryable';
+  end if;
+
+  v_checkout_exception:=public.reevizit_public_create_consultation_checkout(
+    'Underpaid Lifecycle Client','underpaid-lifecycle@example.invalid','+2348000000002',
+    array[v_service]::uuid[],'{}'::uuid[],'lifecycle-underpaid-idempotency-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  v_exception_attempt:=v_checkout_exception->'attempt';
+  v_exception_consultation:=(v_checkout_exception->>'consultation_id')::uuid;
+  v_exception_result:=public.reevizit_process_paystack_event(
+    'lifecycle-underpaid-event','charge.success',repeat('d',64),
+    v_exception_attempt->>'provider_reference','lifecycle-underpaid-transaction',
+    (v_exception_attempt->>'amount')::numeric-1,'NGN',now(),true,'test'
+  );
+  if v_exception_result->>'status'<>'exception_review'
+    or exists(select 1 from public.reevizit_projects where consultation_id=v_exception_consultation)
+    or (select inquiry_id from public.reevizit_consultations where id=v_exception_consultation) is not null then
+    raise exception 'Underpaid consultation payment created an inquiry/project or bypassed exception review';
   end if;
 
   insert into public.reevizit_quotes(
