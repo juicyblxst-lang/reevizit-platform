@@ -289,7 +289,7 @@ begin
         and inst.instalment_type='commencement' and inst.status='paid'
         and pay.status='confirmed' and pay.environment=p_environment
         and pay.amount_received=inst.amount and pay.amount_applied=inst.amount
-        and s.status='matched' and s.bank_statement_line_id is not null
+        and s.status in ('recorded','matched') and s.settled_at is not null
         and s.environment=p_environment and s.currency='NGN'
       group by inst.id
       having coalesce(sum(
@@ -381,12 +381,12 @@ begin
 
   if p_funding_source='client_settled_funds' then
     if p_settlement_id is null or nullif(btrim(p_working_capital_reason),'') is not null then
-      raise exception 'Choose a matched client settlement as the payout funding source' using errcode='22023';
+      raise exception 'Choose a provider-settled client settlement as the payout funding source' using errcode='22023';
     end if;
     select * into v_settlement from public.reevizit_paystack_settlements
-      where id=p_settlement_id and environment=p_environment and status='matched'
-        and bank_statement_line_id is not null and currency='NGN' for update;
-    if not found then raise exception 'A bank-reconciled NGN Paystack settlement is required' using errcode='23514'; end if;
+      where id=p_settlement_id and environment=p_environment and status in ('recorded','matched')
+        and settled_at is not null and currency='NGN' for update;
+    if not found then raise exception 'A recorded provider-settled NGN Paystack settlement is required; bank reconciliation is tracked separately' using errcode='23514'; end if;
     select coalesce(sum(sp.allocated_gross),0) into v_settled_project_gross
     from public.reevizit_paystack_settlement_payments sp
     join public.reevizit_payments pay on pay.id=sp.payment_id
