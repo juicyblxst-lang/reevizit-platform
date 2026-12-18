@@ -119,7 +119,8 @@ export default function AdminDocumentsPage() {
             <li>Consultation commitment is 10% and is credited toward the project if the client proceeds.</li>
             <li>Do not treat an invoice as proof of payment. Issue a receipt only after payment verification.</li>
             <li>Quote acceptance is recorded by an authorised person; create the project only after acceptance.</li>
-            <li>Subsequent project payments follow the approved 50/50 structure: 50% upfront and 50% at final payment. Do not accept ad hoc partial payments outside an explicitly approved project structure.\n            </li><li>Do not start project work before the required payment and project authorisation conditions are met.</li>
+            <li>Subsequent project payments follow the approved 50/50 structure: 50% upfront and 50% at final payment. Do not accept ad hoc partial payments outside an explicitly approved project structure.</li>
+            <li>Do not start project work before the required payment and project authorisation conditions are met.</li>
             <li>Keep Internal Reports and private project notes internal. Independent professionals are not Reevizit employees.</li>
             <li>Use system-generated numbers for quotes, projects, invoices and receipts. Never invent or reuse a number.</li>
             <li>Do not create duplicate manual Canva invoices, quotations or receipts for transactions already in the system.</li>
