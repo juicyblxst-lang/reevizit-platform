@@ -90,6 +90,23 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply approved professional finance and project payment migrations
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/20261216*.sql supabase/migrations/20261217*.sql supabase/migrations/20261218*.sql; do
+            [ -f "$migration" ] || continue
+            echo "::group::Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Validate approved project finance schema and controls
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/project_finance_schema.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run accounting invariants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/accounting_invariants.sql
         env:
