@@ -6,7 +6,7 @@ create table if not exists public.reevizit_project_payment_instalments (
   id uuid primary key default gen_random_uuid(),
   invoice_id uuid not null references public.reevizit_invoices(id) on delete restrict,
   project_id uuid not null references public.reevizit_projects(id) on delete restrict,
-  instalment_type text not null check (instalment_type in ('commitment','commencement','completion')),
+  instalment_type text not null check (instalment_type in ('commencement','completion')),
   amount numeric(20,2) not null check (amount>0 and amount=round(amount,2)),
   currency text not null default 'NGN' check (currency='NGN'),
   status text not null default 'pending' check (status in ('pending','paid','cancelled')),
@@ -58,26 +58,24 @@ begin
     or v_invoice.total<>round(v_invoice.total,2) then
     raise exception 'Project invoice total must be a positive NGN amount with two-decimal precision' using errcode='23514';
   end if;
+  -- The 10% commitment was already paid and applied as invoice consultation credit.
+  -- Invoice total is therefore the remaining 90%: 40% of gross at quote acceptance
+  -- and 50% of gross at completion. Do not create or charge the commitment again.
+  if v_invoice.consultation_credit_applied is null or v_invoice.consultation_credit_applied<=0 then
+    raise exception 'A verified consultation commitment credit must be applied before creating the project instalment schedule' using errcode='23514';
+  end if;
   v_total_kobo:=round(v_invoice.total*100)::bigint;
   if v_total_kobo<=0 then
-    raise exception 'Project invoice total must be positive' using errcode='23514';
+    raise exception 'Remaining project invoice balance must be positive' using errcode='23514';
   end if;
-  -- Invoice total is net of the already-applied consultation commitment.
-  -- The three payment stages are allocated from the gross value without double-crediting it.
-  select coalesce(sum(c.amount),0) into v_commitment
-  from public.reevizit_consultation_credits c
-  where c.project_id=v_project.id and c.status='applied';
-  v_total_kobo:=round((v_invoice.total+v_commitment)*100)::bigint;
-  v_commitment:=floor(v_total_kobo*0.10)/100;
-  v_upfront:=floor(v_total_kobo*0.40)/100;
-  v_completion:=(v_total_kobo::numeric/100)-v_commitment-v_upfront;
+  v_upfront:=floor(v_total_kobo*40/90)/100;
+  v_completion:=(v_total_kobo::numeric/100)-v_upfront;
   if exists(select 1 from public.reevizit_project_payment_instalments where invoice_id=v_invoice.id) then
     return;
   end if;
   insert into public.reevizit_project_payment_instalments(
     invoice_id,project_id,instalment_type,amount,currency
   ) values
-    (v_invoice.id,v_project.id,'commitment',v_commitment,'NGN'),
     (v_invoice.id,v_project.id,'commencement',v_upfront,'NGN'),
     (v_invoice.id,v_project.id,'completion',v_completion,'NGN');
 end
