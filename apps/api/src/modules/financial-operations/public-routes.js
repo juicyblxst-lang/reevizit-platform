@@ -123,8 +123,6 @@ export function createFinancialOperationsPublicRoutes(deps) {
     return true;
   }
 
-  if (await handleFinancialOperationsPublicRequest(request, response, url)) return true;
-
   if (request.method === "GET" && url.pathname === "/api/v1/payments/verify") {
     const reference = url.searchParams.get("reference") ?? "";
     if (!config.paystackSecretKey || !/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
