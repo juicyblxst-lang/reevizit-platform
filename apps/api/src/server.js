@@ -10,6 +10,7 @@ import { createPaystackWebhookRoute } from "./modules/financial-operations/webho
 import { createHash, createHmac } from "node:crypto";
 import { hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
+import { createSupabaseGateway } from "./infrastructure/supabase.js";
 import {
   classifyPaystackTransactionStatus,
   createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker,
@@ -21,6 +22,7 @@ import { parseNgnKobo } from "./modules/project-finance/index.js";
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const { supabaseHeaders, databaseGet, databaseWrite, databaseUpsert, writeAudit } = createSupabaseGateway(config);
 const handleCataloguePublicRequest = createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRate, sendJson });
 const handleFinancialOperationsPublicRequest = createFinancialOperationsPublicRoutes({ config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms });
 const handlePublicInquiry = createPublicInquiryRoute({ config, readJson, sendJson, UUID_PATTERN, supabaseHeaders, allowInquirySubmission });
@@ -189,23 +191,6 @@ async function readJson(request) {
   }
 }
 
-function supabaseHeaders() {
-  return {
-    apikey: config.supabaseServiceRoleKey,
-    authorization: `Bearer ${config.supabaseServiceRoleKey}`,
-    "content-type": "application/json",
-  };
-}
-
-async function databaseGet(path, extraHeaders = {}) {
-  const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}`, {
-    headers: { ...supabaseHeaders(), ...extraHeaders },
-    cache: "no-store",
-  });
-  if (!result.ok) throw new Error("Database request failed.");
-  return { data: await result.json(), contentRange: result.headers.get("content-range") };
-}
-
 function parseCount(contentRange) {
   if (!contentRange) return null;
   const total = contentRange.split("/").at(-1);
@@ -270,30 +255,6 @@ async function getCurrentPublicFxRate() {
   })();
   return cbnFxRefreshPromise;
 }
-
-async function databaseUpsert(path, conflictColumn, body) {
-  const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}?on_conflict=${encodeURIComponent(conflictColumn)}`, {
-    method: "POST",
-    headers: { ...supabaseHeaders(), prefer: "resolution=merge-duplicates,return=representation" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const payload = await result.json().catch(() => []);
-  if (!result.ok) throw new Error("Database upsert failed.");
-  return payload;
-}
-
-async function writeAudit(actorUserId, action, entityType, entityId, metadata = {}) {
-  await databaseWrite("reevizit_audit_log", "POST", {
-    actor_user_id: actorUserId,
-    action,
-    entity_type: entityType,
-    entity_id: entityId,
-    metadata,
-  });
-}
-
-
 
 async function handlePublicRequest(request, response, url) {
   if (!isSupabaseConfigured(config)) {
