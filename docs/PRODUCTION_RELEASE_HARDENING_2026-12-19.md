@@ -43,7 +43,7 @@ Remaining shared-project finding:
 
 ## Migration-history reconciliation (no historical rewrites)
 
-A fresh Supabase migration inventory reports 172 migration records. A direct query found:
+A fresh Supabase migration inventory reports 173 migration records after this pass's forward-only security migration. A direct query found:
 - No duplicate migration versions.
 - 19 repeated-name groups, reflecting multiple timestamped migrations with the same logical name.
 - Some records have no migration name.
