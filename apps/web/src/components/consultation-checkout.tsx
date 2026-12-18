@@ -150,8 +150,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       </div>
       <form className="checkout-standard-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
-          <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Contact details</h2></div></div>
+          <section className="checkout-card checkout-contact-card" aria-labelledby="checkout-contact-heading">
+            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2 id="checkout-contact-heading">Your contact details</h2><p>Tell us how to reach you about your consultation.</p></div></div>
             <label className="checkout-email-field">Full name<input type="text" name="name" autoComplete="name" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" /></label>
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
             <label className="checkout-email-field">Phone number<input type="tel" name="phone" autoComplete="tel" required minLength={7} maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 ..." /></label>
@@ -178,7 +178,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
             <span>I understand that the consultation commitment is non-refundable and credited toward the agreed project fees if I proceed.</span>
           </label>
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || !paymentTermsAccepted || submitting}>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!name.trim() || !emailLooksValid || !phone.trim() || !paymentTermsAccepted || submitting}>
             {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
