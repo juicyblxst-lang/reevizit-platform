@@ -24,6 +24,11 @@ const templates = [
     ["Business Card", "Networking and in-person introductions.", "https://www.canva.com/d/J0c8sNMQEnRHi7o"],
     ["Email Signature", "Official email identity; adapt the approved signature for the authorised sender.", "https://www.canva.com/d/tjYtbNMFmLgzW7D"],
   ]},
+  { group: "Commercial visual references — do not issue manually", items: [
+    ["Quotation design reference", "Approved Canva layout; actual issued quotations must be created in Admin Operations.", "https://www.canva.com/d/urArc_HEm5TFdJs"],
+    ["Invoice design reference", "Approved Canva layout; actual issued invoices must be created in Admin Operations.", "https://www.canva.com/d/MXInTOFBA3qdizY"],
+    ["Receipt design reference", "Approved Canva layout; actual receipts must be generated from verified system payments.", "https://www.canva.com/d/Uy0YgVM59IuU63V"],
+  ]},
   { group: "Internal operations & presentations", items: [
     ["Internal Report", "Internal progress, risks, decisions and action tracking.", "https://www.canva.com/d/cXXQYag2LiV5iPP"],
     ["Presentation Master", "Duplicate this master for future approved presentations.", "https://www.canva.com/d/nQ7THeRUNWJBT3A"],
@@ -114,7 +119,7 @@ export default function AdminDocumentsPage() {
             <li>Consultation commitment is 10% and is credited toward the project if the client proceeds.</li>
             <li>Do not treat an invoice as proof of payment. Issue a receipt only after payment verification.</li>
             <li>Quote acceptance is recorded by an authorised person; create the project only after acceptance.</li>
-            <li>Do not start project work before the required payment and project authorisation conditions are met.</li>
+            <li>Subsequent project payments follow the approved 50/50 structure: 50% upfront and 50% at final payment. Do not accept ad hoc partial payments outside an explicitly approved project structure.\n            </li><li>Do not start project work before the required payment and project authorisation conditions are met.</li>
             <li>Keep Internal Reports and private project notes internal. Independent professionals are not Reevizit employees.</li>
             <li>Use system-generated numbers for quotes, projects, invoices and receipts. Never invent or reuse a number.</li>
             <li>Do not create duplicate manual Canva invoices, quotations or receipts for transactions already in the system.</li>
