@@ -1,6 +1,78 @@
 export function createProjectFinanceRoutes(deps) {
   return async function handleProjectFinanceRequest(request, response, url, user) {
-    const { config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, parseCount } = deps;
+    const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, parseCount } = deps;
+  const quotePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes\/([^/]+)\/pdf$/);
+  if (request.method === "GET" && quotePdfMatch) {
+    if (!UUID_PATTERN.test(quotePdfMatch[1])) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
+    const [quotes,versions] = await Promise.all([
+      databaseGet("reevizit_quotes?id=eq."+quotePdfMatch[1]+"&select=*&limit=1"),
+      databaseGet("reevizit_quote_versions?quote_id=eq."+quotePdfMatch[1]+"&select=*&order=version_number.desc"),
+    ]);
+    if (!quotes.data.length || !versions.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
+    const quote=quotes.data[0],version=versions.data.find(v=>v.version_number===quote.current_version)??versions.data[0];
+    const items=await databaseGet("reevizit_quote_version_items?quote_version_id=eq."+version.id+"&select=*&order=display_order.asc");
+    const lines=["REEVIZIT","QUOTATION","",quote.quote_number+" · Version "+version.version_number,
+      "Client: "+quote.client_name,"Email: "+quote.client_email,"Currency: "+quote.currency,
+      "Status: "+quote.status,"Valid until: "+(quote.valid_until??"Not specified"),"",
+      "Title: "+version.title,"Scope:",version.scope,"","Assumptions:",version.assumptions??"None specified",
+      "Exclusions:",version.exclusions??"None specified","Estimated duration:",version.estimated_duration??"Not specified",
+      "Terms:",version.terms??"Not specified","","LINE ITEMS"];
+    for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+version.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
+    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,"Total: "+version.total+" "+version.currency,"",
+      "This document reflects the current stored quote version. Acceptance is recorded separately by Reevizit administration.");
+    sendPdf(response,quote.quote_number+".pdf",lines);return;
+  }
+
+  const quoteMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes(?:\/([^/]+)(?:\/(versions|issue|decision))?)?$/);
+  if (quoteMatch) {
+    const id = quoteMatch[1];
+    const action = quoteMatch[2];
+    if (request.method === "GET" && !id) {
+      const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
+      const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "20") || 20));
+      const query = new URLSearchParams({ select: "*", order: "created_at.desc", limit: String(limit), offset: String((page-1)*limit) });
+      const result = await databaseGet(`reevizit_quotes?${query}`, { prefer: "count=exact" });
+      sendJson(response, 200, { quotes: result.data, pagination: { page, limit, total: parseCount(result.contentRange) } }); return;
+    }
+    if (request.method === "POST" && !id) {
+      const input = await readJson(request);
+      const items = input.items;
+      const payload = await callAdminRpc("reevizit_admin_create_quote_full_audited", {
+        p_inquiry_id: input.inquiry_id ?? null, p_client_name: input.client_name,
+        p_client_email: input.client_email, p_currency: input.currency, p_title: input.title,
+        p_scope: input.scope, p_assumptions: input.assumptions ?? null, p_exclusions: input.exclusions ?? null,
+        p_estimated_duration: input.estimated_duration ?? null, p_terms: input.terms ?? null,
+        p_items: items, p_actor_user_id: user.id,
+        p_valid_until: input.valid_until ?? null, p_discount: input.discount ?? 0,
+      });
+      sendJson(response, 201, payload); return;
+    }
+    if (id && !UUID_PATTERN.test(id)) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}}); return; }
+    if (request.method === "GET" && id && !action) {
+      const [quotes, versions] = await Promise.all([
+        databaseGet(`reevizit_quotes?id=eq.${id}&select=*&limit=1`),
+        databaseGet(`reevizit_quote_versions?quote_id=eq.${id}&select=*&order=version_number.desc`),
+      ]);
+      if (!quotes.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}}); return; }
+      const items = versions.data.length ? await databaseGet(`reevizit_quote_version_items?quote_version_id=in.(${versions.data.map(v=>v.id).join(",")})&select=*&order=display_order.asc`) : {data:[]};
+      sendJson(response,200,{quote:quotes.data[0],versions:versions.data.map(v=>({...v,items:items.data.filter(i=>i.quote_version_id===v.id)}))}); return;
+    }
+    if (request.method === "POST" && id && action === "versions") {
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_create_quote_version_full_audited",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
+      sendJson(response,201,result);return;
+    }
+    if (request.method === "POST" && id && action === "issue") {
+      const result=await callAdminRpc("reevizit_admin_issue_quote_audited",{p_quote_id:id,p_actor_user_id:user.id});
+      sendJson(response,200,{quote:result});return;
+    }
+    if (request.method === "POST" && id && action === "decision") {
+      const input=await readJson(request);
+      const result=await callAdminRpc("reevizit_admin_record_quote_decision_audited",{p_quote_id:id,p_decision:input.decision,p_channel:input.channel,p_note:input.note??null,p_actor_user_id:user.id});
+      sendJson(response,200,{quote:result});return;
+    }
+  }
+
   const projectMatch=url.pathname.match(/^\/api\/v1\/admin\/projects(?:\/([^/]+)(?:\/(status|milestones|acceptance|revisions|deliverables))?)?$/);
   if(projectMatch){
     const id=projectMatch[1],action=projectMatch[2];
