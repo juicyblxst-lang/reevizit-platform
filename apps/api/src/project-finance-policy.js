@@ -33,8 +33,9 @@ function assertPositiveKobo(value, label) {
 export function calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo }) {
   assertPositiveKobo(projectTotalKobo, "Project total");
   assertPositiveKobo(commitmentPaidKobo, "Commitment paid");
-  const commitmentDueKobo = Math.round(projectTotalKobo / 10);
-  const additionalUpfrontDueKobo = Math.round(projectTotalKobo * 4 / 10);
+  const total = BigInt(projectTotalKobo);
+  const commitmentDueKobo = Number((total + 5n) / 10n);
+  const additionalUpfrontDueKobo = Number((total * 4n + 5n) / 10n);
   const completionDueKobo = projectTotalKobo - commitmentDueKobo - additionalUpfrontDueKobo;
   if (commitmentPaidKobo !== commitmentDueKobo) {
     throw new RangeError("Verified commitment payment must equal the 10% project commitment.");
