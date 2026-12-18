@@ -888,7 +888,7 @@ async function handleAdminRequest(request, response, url) {
   await projectFinanceRoutes(request, response, url, user);
   if (response.headersSent) return;
 
-  const financialOperationsRoutes = createFinancialOperationsRoutes({ config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement });
+  const financialOperationsRoutes = createFinancialOperationsRoutes({ config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement });
   await financialOperationsRoutes(request, response, url, user);
   if (response.headersSent) return;
 
