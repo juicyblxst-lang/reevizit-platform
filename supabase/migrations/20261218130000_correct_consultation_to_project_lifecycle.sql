@@ -290,15 +290,15 @@ begin
   );
   v_definition := replace(v_definition,
     E'declare\n v_attempt public.reevizit_payment_attempts;',
-    'declare\n v_inquiry jsonb;\n v_inquiry_id uuid;\n v_project public.reevizit_projects;\n v_title text;\n v_attempt public.reevizit_payment_attempts;'
+    E'declare\n v_inquiry jsonb;\n v_inquiry_id uuid;\n v_project public.reevizit_projects;\n v_title text;\n v_attempt public.reevizit_payment_attempts;'
   );
   v_definition := replace(v_definition,
     E'if v_exception is null then\n   insert into public.reevizit_receipts',
-    'if v_exception is null then\n   insert into public.reevizit_receipts'
+    E'if v_exception is null then\n   insert into public.reevizit_receipts'
   );
   v_definition := replace(v_definition,
     E'v_payment.id,null,v_consultation.id,''NGN'',p_amount) returning * into v_receipt;\n  else',
-    'v_payment.id,null,v_consultation.id,''NGN'',p_amount) returning * into v_receipt;\n   '||v_injection||'\n  else'
+    E'v_payment.id,null,v_consultation.id,''NGN'',p_amount) returning * into v_receipt;\n   '||v_injection||E'\n  else'
   );
   if position('consultation_commitment_secured' in v_definition)=0 then
     raise exception 'Consultation webhook lifecycle injection failed';
