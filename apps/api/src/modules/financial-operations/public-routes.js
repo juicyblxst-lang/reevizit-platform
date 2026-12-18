@@ -1,5 +1,5 @@
 export function createFinancialOperationsPublicRoutes(deps) {
-  const { config, databaseGet, sendJson, sendPdf, readJson, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
+  const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
   return async function handleFinancialOperationsPublicRequest(request, response, url) {
   if (request.method === "POST" && url.pathname === "/api/v1/consultations/checkout") {
     if (!config.paystackSecretKey) {
