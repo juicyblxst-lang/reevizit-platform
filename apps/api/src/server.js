@@ -5,11 +5,13 @@ import { createProfessionalManagementRoutes } from "./modules/professional-manag
 import { createProjectFinanceRoutes } from "./modules/project-finance/routes.js";
 import { createFinancialOperationsRoutes } from "./modules/financial-operations/routes.js";
 import { createFinancialOperationsPublicRoutes } from "./modules/financial-operations/public-routes.js";
+import { createPublicInquiryRoute, createAdminInquiryRoutes } from "./modules/catalogue/inquiry-routes.js";
+import { createPaystackWebhookRoute } from "./modules/financial-operations/webhook-routes.js";
 import { createHash, createHmac } from "node:crypto";
 import { validateInquirySubmission, hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
 import {
-  verifyPaystackSignature, parsePaystackChargeEvent, classifyPaystackTransactionStatus,
+  classifyPaystackTransactionStatus,
   createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker,
   buildSettlementIndexes, reconcilePaystackSettlement,
 } from "./modules/financial-operations/index.js";
@@ -21,6 +23,9 @@ const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const handleCataloguePublicRequest = createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRate, sendJson });
 const handleFinancialOperationsPublicRequest = createFinancialOperationsPublicRoutes({ config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms });
+const handlePublicInquiry = createPublicInquiryRoute({ config, readJson, sendJson, UUID_PATTERN, supabaseHeaders, allowInquirySubmission });
+const handleAdminInquiryRoutes = createAdminInquiryRoutes({ config, databaseGet, sendJson, readJson, supabaseHeaders, UUID_PATTERN, parseCount });
+const handlePaystackWebhook = createPaystackWebhookRoute({ config, readRawBody, sendJson, isSupabaseConfigured, supabaseHeaders, createHash });
 const INQUIRY_RATE_MAX = 5;
 let cbnFxRefreshPromise = null;
 let cbnFxRefreshLastAttemptAt = 0;
@@ -297,57 +302,7 @@ async function handlePublicRequest(request, response, url) {
   }
   if (await handleCataloguePublicRequest(request, response, url)) return true;
 
-  if (request.method === "POST" && url.pathname === "/api/v1/inquiries") {
-    const input = await readJson(request);
-    const validation = validateInquirySubmission(input);
-    if (!validation.valid) {
-      sendJson(response, 422, { errors: validation.errors });
-      return true;
-    }
-    if (!validation.value.serviceIds.every((id) => UUID_PATTERN.test(id))) {
-      sendJson(response, 422, { errors: { serviceIds: "Choose services from the published catalogue." } });
-      return true;
-    }
-    if (!validation.value.packageIds.every((id) => UUID_PATTERN.test(id))) {
-      sendJson(response, 422, { errors: { packageIds: "Choose packages from the published catalogue." } });
-      return true;
-    }
-    let inquiryAllowed;
-    try {
-      inquiryAllowed = await allowInquirySubmission(validation.value.email);
-    } catch {
-      // Fail closed: do not accept a lead when the abuse-control store is unavailable.
-      sendJson(response, 503, { error: { code: "INQUIRY_RATE_LIMIT_UNAVAILABLE", message: "Inquiry submission is temporarily unavailable. Please try again shortly." } });
-      return true;
-    }
-    if (!inquiryAllowed) {
-      sendJson(response, 429, { error: { code: "INQUIRY_RATE_LIMITED", message: "Too many inquiries were submitted for this email. Please try again later." } }, { "retry-after": "900" });
-      return true;
-    }
-    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_submit_inquiry`, {
-      method: "POST",
-      headers: supabaseHeaders(),
-      body: JSON.stringify({
-        p_name: validation.value.name,
-        p_email: validation.value.email,
-        p_phone: validation.value.phone,
-        p_brief: validation.value.brief,
-        p_service_ids: validation.value.serviceIds,
-        p_package_ids: validation.value.packageIds,
-      }),
-      cache: "no-store",
-    });
-    const payload = await result.json().catch(() => ({}));
-    if (!result.ok) {
-      const isValidation = result.status === 400 || result.status === 404;
-      sendJson(response, isValidation ? 422 : 503, isValidation
-        ? { errors: { serviceIds: "One or more selected services are no longer available. Refresh the catalogue and try again." } }
-        : { error: { code: "INQUIRY_PERSISTENCE_FAILED", message: "We could not save your inquiry. Please try again later." } });
-      return true;
-    }
-    sendJson(response, 201, { inquiry: { reference: payload.reference, status: payload.status } });
-    return true;
-  }
+  if (await handlePublicInquiry(request, response, url)) return true;
   return false;
 }
 
@@ -420,102 +375,7 @@ async function handleAdminRequest(request, response, url) {
   await financialOperationsRoutes(request, response, url, user);
   if (response.headersSent) return;
 
-  if (request.method === "GET" && url.pathname === "/api/v1/admin/inquiries") {
-    const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") ?? "1") || 1));
-    const pageSize = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "20") || 20));
-    const status = url.searchParams.get("status");
-    const allowedStatuses = new Set(["pending_review", "approved", "declined", "converted", "closed"]);
-    if (status && !allowedStatuses.has(status)) {
-      sendJson(response, 422, { error: { code: "INVALID_STATUS_FILTER", message: "Choose a valid inquiry status." } });
-      return;
-    }
-    const query = new URLSearchParams({
-      select: "id,reference,name,email,phone,status,submitted_at",
-      order: "submitted_at.desc",
-      limit: String(pageSize),
-      offset: String((page - 1) * pageSize),
-    });
-    if (status) query.set("status", `eq.${status}`);
-    const result = await databaseGet(`reevizit_inquiries?${query.toString()}`, { prefer: "count=exact" });
-    sendJson(response, 200, {
-      inquiries: result.data,
-      pagination: { page, limit: pageSize, total: parseCount(result.contentRange) },
-    });
-    return;
-  }
-
-  const detailMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)$/);
-  if (request.method === "GET" && url.pathname === "/api/v1/admin/activity") {
-    const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") ?? "1") || 1));
-    const pageSize = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") ?? "50") || 50));
-    const query = new URLSearchParams({
-      select: "id,actor_user_id,action,entity_type,entity_id,metadata,created_at",
-      order: "created_at.desc",
-      limit: String(pageSize),
-      offset: String((page - 1) * pageSize),
-    });
-    const result = await databaseGet(`reevizit_audit_log?${query.toString()}`, { prefer: "count=exact" });
-    sendJson(response, 200, {
-      events: result.data,
-      pagination: { page, limit: pageSize, total: parseCount(result.contentRange) },
-    });
-    return;
-  }
-
-  const actionMatch = url.pathname.match(/^\/api\/v1\/admin\/inquiries\/([^/]+)\/(status|notes)$/);
-  if (request.method === "POST" && actionMatch) {
-    const id = actionMatch[1];
-    const action = actionMatch[2];
-    if (!UUID_PATTERN.test(id)) {
-      sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
-      return;
-    }
-    const input = await readJson(request);
-    const functionName = action === "status" ? "reevizit_admin_update_inquiry_status" : "reevizit_admin_add_inquiry_note";
-    const rpcBody = action === "status"
-      ? { p_inquiry_id: id, p_status: input.status, p_actor_user_id: user.id }
-      : { p_inquiry_id: id, p_note: input.note, p_actor_user_id: user.id };
-    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${functionName}`, {
-      method: "POST",
-      headers: supabaseHeaders(),
-      body: JSON.stringify(rpcBody),
-      cache: "no-store",
-    });
-    const payload = await result.json().catch(() => ({}));
-    if (!result.ok) {
-      const statusCode = result.status === 404 ? 404 : result.status === 400 ? 422 : 500;
-      sendJson(response, statusCode, {
-        error: {
-          code: statusCode === 404 ? "INQUIRY_NOT_FOUND" : statusCode === 422 ? "INVALID_ACTION" : "ADMIN_ACTION_FAILED",
-          message: statusCode === 500 ? "The admin action could not be completed." : payload.message ?? "The requested change is not valid.",
-        },
-      });
-      return;
-    }
-    sendJson(response, 200, { result: payload });
-    return;
-  }
-
-  if (request.method === "GET" && detailMatch) {
-    const id = detailMatch[1];
-    if (!UUID_PATTERN.test(id)) {
-      sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
-      return;
-    }
-    const [inquiry, services, packages, activity] = await Promise.all([
-      databaseGet(`reevizit_inquiries?id=eq.${id}&select=id,reference,name,email,phone,brief,status,submitted_at,created_at,updated_at`),
-      databaseGet(`reevizit_inquiry_services?inquiry_id=eq.${id}&select=service_id,service_name_snapshot,service_slug_snapshot`),
-      databaseGet(`reevizit_inquiry_packages?inquiry_id=eq.${id}&select=package_id,package_name_snapshot,package_summary_snapshot,package_price_snapshot,package_currency_snapshot`),
-      databaseGet(`reevizit_inquiry_activity?inquiry_id=eq.${id}&select=id,event_type,from_status,to_status,note,actor_user_id,created_at&order=created_at.desc`),
-    ]);
-    if (!inquiry.data.length) {
-      sendJson(response, 404, { error: { code: "INQUIRY_NOT_FOUND", message: "Inquiry not found." } });
-      return;
-    }
-    sendJson(response, 200, { inquiry: inquiry.data[0], services: services.data, packages: packages.data, activity: activity.data });
-    return;
-  }
-
+  if (await handleAdminInquiryRoutes(request, response, url, user)) return;
   sendJson(response, 404, { error: { code: "ROUTE_NOT_FOUND", message: "The requested API route does not exist." } });
 }
 
@@ -537,55 +397,7 @@ const server = createServer(async (request, response) => {
 
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   try {
-    if (request.method === "POST" && url.pathname === "/api/v1/webhooks/paystack") {
-      if (!config.paystackWebhookSecret && !config.paystackSecretKey) {
-        sendJson(response, 503, { error: { code: "PAYSTACK_WEBHOOK_NOT_CONFIGURED", message: "Payment webhook verification is not configured." } }); return;
-      }
-      const rawBody = await readRawBody(request);
-      if (!verifyPaystackSignature(rawBody, request.headers, {
-        webhookSecret: config.paystackWebhookSecret,
-        secretKey: config.paystackSecretKey,
-        requireModern: config.paystackMode === "live",
-      })) {
-        sendJson(response, 401, { error: { code: "INVALID_WEBHOOK_SIGNATURE", message: "Webhook signature verification failed." } }); return;
-      }
-      let event;
-      try { event = JSON.parse(rawBody.toString("utf8")); } catch {
-        sendJson(response, 400, { error: { code: "INVALID_WEBHOOK_BODY", message: "Webhook body must be valid JSON." } }); return;
-      }
-      if (!isSupabaseConfigured(config)) {
-        sendJson(response, 503, { error: { code: "PAYMENT_DATABASE_NOT_CONFIGURED", message: "Payment processing is temporarily unavailable." } }); return;
-      }
-      const parsedEvent = parsePaystackChargeEvent(event);
-      if (!parsedEvent) {
-        if (event && typeof event.event === "string" && !["charge.success", "charge.failed"].includes(event.event)) {
-          sendJson(response, 200, { received: true, ignored: true }); return;
-        }
-        sendJson(response, 400, { error: { code: "INVALID_PAYMENT_EVENT", message: "Payment event is malformed or uses an unsupported currency." } }); return;
-      }
-      if (parsedEvent.domain !== config.paystackMode) {
-        sendJson(response, 400, { error: { code: "PAYMENT_ENVIRONMENT_MISMATCH", message: "The payment event belongs to a different Paystack environment." } }); return;
-      }
-      const reference = parsedEvent.reference;
-      const transactionId = parsedEvent.transactionId;
-      const eventId = parsedEvent.eventId;
-      const result = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_event", {
-        method: "POST", headers: supabaseHeaders(),
-        body: JSON.stringify({
-          p_event_id: eventId, p_event_type: parsedEvent.eventType,
-          p_payload_hash: createHash("sha256").update(rawBody).digest("hex"),
-          p_reference: reference, p_transaction_id: transactionId,
-          p_amount: parsedEvent.amount, p_currency: parsedEvent.currency,
-          p_received_at: parsedEvent.receivedAt ?? new Date().toISOString(),
-          p_success: parsedEvent.success, p_environment: config.paystackMode,
-        }), cache: "no-store",
-      });
-      if (!result.ok) {
-        console.error("Paystack webhook processing failed.", result.status);
-        sendJson(response, 503, { error: { code: "PAYMENT_PROCESSING_FAILED", message: "The payment event could not be processed yet." } }); return;
-      }
-      sendJson(response, 200, { received: true, result: await result.json() }); return;
-    }
+    if (await handlePaystackWebhook(request, response, url)) return;
 
     if (await handlePublicRequest(request, response, url)) return;
 
