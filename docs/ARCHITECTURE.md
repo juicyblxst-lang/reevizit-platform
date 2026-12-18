@@ -145,8 +145,8 @@ The exact file split may evolve after dependency inspection. Domain modules own 
 The current main branch already contains the four domains' substantial business functionality, but not all four clean code boundaries.
 
 - Catalogue public and admin route handlers, mapping and payload validation are in the Catalogue domain modules; the server retains shared request/authentication orchestration.
-- Financial Operations owns public payment verification and receipt endpoints, admin reconciliation and Paystack verification, settlement ingestion, accounting, bank reconciliation, exports, expenses, invoice lifecycle and invoice/receipt PDF endpoints. Supporting payment-security, settlement and export implementations remain in their domain modules.
-- Project Finance owns project administration routes and NGN/project payment policies.
+- Financial Operations owns consultation checkout and Paystack initialization, public payment verification and receipt endpoints, admin reconciliation and Paystack verification, settlement ingestion, accounting, bank reconciliation, exports, expenses, invoice lifecycle and invoice/receipt PDF endpoints. Supporting payment-security, settlement and export implementations remain in their domain modules.
+- Project Finance owns quote creation, revision, issuance and decision routes; quotation PDFs; consultation administration and commitment forfeiture; project administration routes; invoices-to-project financial handoff; and NGN/project payment policies.
 - Professional Management owns professional records, project assignments, payable and payout routes, and compensation/payout policies.
 - Shared infrastructure functions such as authentication, Supabase access, audit, configuration and HTTP response handling remain in the API server/supporting infrastructure files and are passed into domain route factories.
 
@@ -175,7 +175,7 @@ Therefore, this document records the approved target, not a false claim that the
 6. Reduce `server.js` to HTTP bootstrap, middleware composition and route mounting.
 7. Add API-level integration tests for each domain and verify the full customer-to-project-to-finance lifecycle.
 
-The extraction order minimises cross-domain coupling and preserves the existing checkout and accounting lifecycle while boundaries are introduced. Catalogue, Financial Operations, Project Finance and Professional Management route handlers have now been moved into domain modules. The remaining work is to validate the route factories, extract any residual domain orchestration (including quote handling where ownership is shared), formalise shared infrastructure, and reduce `server.js` to bootstrap and route mounting.
+The extraction order minimises cross-domain coupling and preserves the existing checkout and accounting lifecycle while boundaries are introduced. Catalogue, Financial Operations, Project Finance and Professional Management route handlers have now been moved into domain modules. The remaining work is to validate the route factories, formalise shared infrastructure, move the remaining inquiry/admin orchestration and Paystack webhook orchestration behind dedicated boundaries, and reduce `server.js` to bootstrap and route mounting.
 
 ## 9. Acceptance criteria
 
