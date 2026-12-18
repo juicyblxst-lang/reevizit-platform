@@ -1,6 +1,66 @@
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
     const { config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement } = deps;
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/reconciliation") {
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_financial_reconciliation`, {
+      method: "POST", headers: supabaseHeaders(), body: JSON.stringify({p_environment:config.paystackMode}), cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      sendJson(response, 503, { error: { code: "RECONCILIATION_UNAVAILABLE", message: "The financial reconciliation report is temporarily unavailable." } });
+      return;
+    }
+    await writeAudit(user.id, "finance.reconciliation_viewed", "finance_reconciliation", null, {
+      status: payload.status, discrepancy_count: payload.summary?.discrepancies ?? 0,
+    });
+    sendJson(response, 200, { reconciliation: payload });
+    return;
+  }
+
+  async function callAdminRpc(name, body) {
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: "POST", headers: supabaseHeaders(), body: JSON.stringify(body), cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      const code = result.status === 404 ? 404 : result.status === 400 ? 422 : 409;
+      const error = new Error(payload.message ?? "The requested operation could not be completed.");
+      error.statusCode = code;
+      throw error;
+    }
+    return payload;
+  }
+
+  async function auditDocument(action, type, id, metadata = {}) {
+    await writeAudit(user.id, action, type, id, metadata);
+  }
+
+  const catalogueAdminRoutes = createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN });
+  await catalogueAdminRoutes(request, response, url, user);
+  if (response.headersSent) return;
+
+  if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/paystack-verifications") {
+    const result = await databaseGet(
+      "reevizit_paystack_invoice_verifications?status=eq.pending&environment=eq."+config.paystackMode+"&select=id,provider_event_id,event_type,provider_reference,provider_transaction_id,amount,currency,received_at,created_at&order=created_at.asc&limit=100"
+    );
+    sendJson(response, 200, { verifications: result.data });
+    return;
+  }
+
+  const paystackVerificationMatch = url.pathname.match(/^\/api\/v1\/admin\/finance\/paystack-verifications\/([0-9a-f-]{36})\/confirm$/i);
+  if (request.method === "POST" && paystackVerificationMatch) {
+    if (!UUID_PATTERN.test(paystackVerificationMatch[1])) {
+      sendJson(response, 404, { error: { code: "PAYMENT_VERIFICATION_NOT_FOUND", message: "Payment verification record not found." } });
+      return;
+    }
+    const result = await callAdminRpc("reevizit_admin_confirm_paystack_invoice_payment", {
+      p_verification_id: paystackVerificationMatch[1],
+      p_actor_user_id: user.id,p_environment:config.paystackMode,
+    });
+    sendJson(response, 200, { confirmation: result, environment:config.paystackMode });
+    return;
+  }
+
   if(request.method==="POST"&&url.pathname==="/api/v1/admin/finance/export-jobs"){
     const input=await readJson(request),types=Array.isArray(input.types)?[...new Set(input.types)]:[];
     const fromDate=input.from?new Date(input.from):null,toDate=input.to?new Date(input.to):null;
