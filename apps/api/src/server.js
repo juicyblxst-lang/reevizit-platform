@@ -197,18 +197,6 @@ function parseCount(contentRange) {
   return total && total !== "*" ? Number(total) : null;
 }
 
-async function databaseWrite(path, method, body) {
-  const result = await fetch(`${config.supabaseUrl}/rest/v1/${path}`, {
-    method,
-    headers: { ...supabaseHeaders(), prefer: "return=representation" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const payload = await result.json().catch(() => []);
-  if (!result.ok) throw new Error("Database write failed.");
-  return payload;
-}
-
 async function getCurrentPublicFxRate() {
   const result = await databaseGet("reevizit_exchange_rates?select=base_currency,quote_currency,rate,source,observed_at,is_admin_override&base_currency=eq.USD&quote_currency=eq.NGN&order=observed_at.desc,recorded_at.desc&limit=1");
   const current = result.data[0] ?? null;
