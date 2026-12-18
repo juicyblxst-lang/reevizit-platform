@@ -477,10 +477,13 @@ async function handlePublicRequest(request, response, url) {
     const serviceIds = input.serviceIds;
     const packageIds = input.packageIds;
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
-    // Collect only the email needed by Paystack; project discovery happens during consultation.
-    const name = "Checkout Customer";
+    const name = typeof input.name === "string" ? input.name.trim() : "";
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-    const phone = "";
+    const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    if (name.length < 2 || name.length > 120 || phone.length < 7 || phone.length > 32) {
+      sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_CONTACT", message: "Enter your full name and a valid phone number." } });
+      return true;
+    }
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_EMAIL", message: "Enter a valid email address for your payment receipt." } });
       return true;
