@@ -250,6 +250,7 @@ async function handlePublicRequest(request, response, url) {
     return true;
   }
   if (await handleCataloguePublicRequest(request, response, url)) return true;
+  if (await handleFinancialOperationsPublicRequest(request, response, url)) return true;
 
   if (await handlePublicInquiry(request, response, url)) return true;
   return false;
