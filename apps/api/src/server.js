@@ -509,6 +509,29 @@ async function handleAdminRequest(request, response, url) {
     return;
   }
 
+  async function callAdminRpc(name, body) {
+    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: "POST", headers: supabaseHeaders(), body: JSON.stringify(body), cache: "no-store",
+    });
+    const payload = await result.json().catch(() => ({}));
+    if (!result.ok) {
+      const code = result.status === 404 ? 404 : result.status === 400 ? 422 : 409;
+      const error = new Error(payload.message ?? "The requested operation could not be completed.");
+      error.statusCode = code;
+      throw error;
+    }
+    return payload;
+  }
+
+  async function auditDocument(action, type, id, metadata = {}) {
+    await writeAudit(user.id, action, type, id, metadata);
+  }
+
+  const catalogueAdminRoutes = createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN });
+  await catalogueAdminRoutes(request, response, url, user);
+  if (response.headersSent) return;
+
+
   const quotePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes\/([^/]+)\/pdf$/);
   if (request.method === "GET" && quotePdfMatch) {
     if (!UUID_PATTERN.test(quotePdfMatch[1])) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
