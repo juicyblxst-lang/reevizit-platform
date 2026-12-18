@@ -27,7 +27,7 @@ export function createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRat
       return true;
     }
 
-    const serviceMatch = url.pathname.match(/^\\/api\\/v1\\/catalogue\\/([^/]+)$/);
+    const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
     if (request.method === "GET" && serviceMatch) {
       const slug = decodeURIComponent(serviceMatch[1]);
       const [services, packages, latestRate] = await Promise.all([
