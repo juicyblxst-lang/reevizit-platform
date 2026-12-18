@@ -66,10 +66,13 @@ before(async () => {
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stderr = "";
+  let stdout = "";
   child.stderr.setEncoding("utf8");
+  child.stdout.setEncoding("utf8");
   child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.stdout.on("data", (chunk) => { stdout += chunk; });
   child.once("exit", (code) => {
-    if (code !== 0) process.stderr.write(stderr);
+    if (code !== 0) process.stderr.write(stderr + stdout);
   });
   await waitForServer();
 
@@ -77,7 +80,8 @@ before(async () => {
     email: "admin@reevizit.test",
     password: "mock-password",
   }, { auth: false });
-  assert.equal(login.status, 200);
+  const loginBody = await login.text();
+  assert.equal(login.status, 200, `Admin mock login failed: HTTP ${login.status}; body=${loginBody}; server stderr=${stderr}; server stdout=${stdout}`);
   const setCookies = login.headers.getSetCookie();
   cookie = setCookies.map((value) => value.split(";")[0]).join("; ");
   assert.match(cookie, /reevizit_admin_access=mock-admin-access/);
