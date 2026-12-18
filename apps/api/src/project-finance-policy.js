@@ -57,50 +57,5 @@ export function calculateClientInstalments({ projectTotalKobo, commitmentPaidKob
   return calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo });
 }
 
-export function calculateProfessionalInstalments(professionalFeeKobo) {
-  assertPositiveKobo(professionalFeeKobo, "Professional fee");
-  const commencementPayableKobo = Math.floor(professionalFeeKobo / 2);
-  const completionPayableKobo = professionalFeeKobo - commencementPayableKobo;
-  return Object.freeze({
-    currency: "NGN",
-    professionalFeeKobo,
-    commencementPayableKobo,
-    completionPayableKobo,
-  });
-}
-
-export function assertExactInstalmentPayment({ requestedKobo, receivedKobo }) {
-  if (!Number.isSafeInteger(requestedKobo) || requestedKobo <= 0 ||
-      !Number.isSafeInteger(receivedKobo) || receivedKobo <= 0) {
-    throw new TypeError("Requested and received amounts must be positive safe integer amounts of kobo.");
-  }
-  if (receivedKobo < requestedKobo) {
-    const error = new Error("Partial payment is not accepted. The exact requested amount is required.");
-    error.code = "PAYMENT_UNDERPAYMENT";
-    throw error;
-  }
-  if (receivedKobo > requestedKobo) {
-    const error = new Error("Payment exceeds the fixed request amount and requires administrative review.");
-    error.code = "PAYMENT_OVERPAYMENT";
-    throw error;
-  }
-  return true;
-}
-
-export function canReleaseProfessionalPayout({
-  obligationStatus,
-  payoutStatus,
-  clientFundsSettled,
-  workingCapitalApproved = false,
-}) {
-  if (obligationStatus !== "due") return { allowed: false, reason: "OBLIGATION_NOT_DUE" };
-  if (payoutStatus === "confirmed") return { allowed: false, reason: "ALREADY_PAID" };
-  if (payoutStatus === "initiated") return { allowed: false, reason: "PAYOUT_ALREADY_IN_PROGRESS" };
-  if (!clientFundsSettled && !workingCapitalApproved) {
-    return { allowed: false, reason: "CLIENT_FUNDS_NOT_SETTLED" };
-  }
-  return {
-    allowed: true,
-    fundingSource: clientFundsSettled ? "CLIENT_SETTLED_FUNDS" : "APPROVED_WORKING_CAPITAL",
-  };
-}
+// Backwards-compatible exports for existing callers and tests.
+export { calculateProfessionalInstalments, canReleaseProfessionalPayout } from "./modules/professional-management/policy.js";
