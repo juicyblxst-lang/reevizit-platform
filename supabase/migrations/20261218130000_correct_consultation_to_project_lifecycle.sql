@@ -247,7 +247,7 @@ do $migration$
 declare
   v_definition text;
   v_injection text := $inject$
-  if v_exception is null then
+  if v_exception is null and v_consultation.client_name is not null then
     if v_consultation.inquiry_id is null then
       v_inquiry := public.reevizit_submit_inquiry(
         v_consultation.client_name,v_consultation.client_email,v_consultation.client_phone,
