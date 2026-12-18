@@ -8,7 +8,7 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const apiRoot = path.resolve(here, "..");
-const port = 43127;
+const port = 43000 + (process.pid % 20000);
 const origin = "http://localhost:3000";
 const baseUrl = `http://127.0.0.1:${port}`;
 let child;
