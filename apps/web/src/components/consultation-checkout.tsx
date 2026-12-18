@@ -25,7 +25,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
   const [paymentTermsAccepted, setPaymentTermsAccepted] = useState(false);
@@ -74,7 +76,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected?.valid || !paymentTermsAccepted || submitting) return;
+    if (!selected?.valid || !nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -84,7 +86,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, email: email.trim(), idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
@@ -118,6 +120,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 160;
+  const phoneDigits = phone.replace(/\D/g, "");
+  const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
   const displayTotalMin = money(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency);
   const displayTotalMax = money(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
@@ -148,7 +153,10 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         <div className="checkout-main-column">
           <section className="checkout-card">
             <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2>Contact details</h2></div></div>
+            <label className="checkout-email-field">Full name<input type="text" name="name" autoComplete="name" required minLength={2} maxLength={160} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" /></label>
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+            <label className="checkout-email-field">Phone number<input type="tel" name="phone" autoComplete="tel" inputMode="tel" required minLength={7} maxLength={24} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 801 234 5678" aria-describedby="checkout-phone-hint" /></label>
+            <p className="checkout-summary-caption" id="checkout-phone-hint">Include your country code for international numbers.</p>
           </section>
           <section className="checkout-card">
             <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Reserve your consultation</h2><p>Secure your private consultation session with our team.</p></div></div>
@@ -172,7 +180,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
             <span>I understand that the consultation commitment is non-refundable and separate from subsequent project fees.</span>
           </label>
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!emailLooksValid || !paymentTermsAccepted || submitting}>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting}>
             {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
