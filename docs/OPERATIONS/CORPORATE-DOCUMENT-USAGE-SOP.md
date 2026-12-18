@@ -71,6 +71,15 @@ Use each approved corporate document at the correct point in the client journey.
 7. Store issued client documents with the corresponding project and preserve historical financial records.
 8. If a document conflicts with the system record or approved commercial terms, stop issuance and resolve the discrepancy first.
 
+## Design and creative-tooling standard
+
+- **Canva is Reevizit's approved design integration and the default workspace for design work for now.** This applies to posters, flyers, social media graphics, presentations, marketing collateral, stationery and other visual design assets.
+- When the user requests a design, use the connected Canva integration to create, edit or refine the actual Canva design. Do not independently generate a finished design asset in ChatGPT (including with image generation) as a substitute for the Canva workflow.
+- ChatGPT may support the process by developing the creative brief, copy, messaging, layout direction, content structure and design instructions, then carrying that work into Canva through the integration.
+- Preserve approved Reevizit brand assets and identity rules when working in Canva. Use the approved logo and brand colours, typography and visual direction; do not invent replacement brand assets.
+- If Canva cannot perform a requested operation or the integration does not expose the required capability, explain the limitation and ask before switching to another design method. Do not silently substitute a ChatGPT-generated image or asset.
+- This is the current operating standard and remains in effect until Reevizit explicitly adopts a different design workflow.
+
 ## Ownership
 
 **Document owner:** Reevizit Management  
