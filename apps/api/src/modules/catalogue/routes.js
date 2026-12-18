@@ -2,6 +2,7 @@ import { listPublicServices, findPublicServiceBySlug } from "@reevizit/shared";
 import { mapCatalogueService, mapDivisionPackage } from "./catalogue-data.js";
 
 const SERVICES_QUERY = "reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&status=eq.published&order=division.asc,display_order.asc,name.asc";
+const SERVICE_BY_SLUG_QUERY = "reevizit_catalogue_services?select=id,division,service_category,display_order,exclusions,name,slug,summary,description,deliverables,process,status,published_at,indicative_price_min,indicative_price_max,indicative_price_currency,indicative_price_note&slug=eq.";
 const PACKAGES_QUERY = "reevizit_catalogue_packages?select=id,service_id,division,name,summary,scope,deliverables,status,published_at,display_order,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&status=eq.published&order=display_order.asc";
 const PACKAGE_SERVICES_QUERY = "reevizit_catalogue_package_services?select=package_id,service_id";
 
@@ -30,7 +31,7 @@ export function createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRat
     if (request.method === "GET" && serviceMatch) {
       const slug = decodeURIComponent(serviceMatch[1]);
       const [services, packages, latestRate] = await Promise.all([
-        databaseGet(SERVICES_QUERY.replace("&order=division.asc,display_order.asc,name.asc", "&slug=eq." + encodeURIComponent(slug) + "&limit=1")),
+        databaseGet(SERVICE_BY_SLUG_QUERY + encodeURIComponent(slug) + "&limit=1"),
         databaseGet(PACKAGES_QUERY),
         getCurrentPublicFxRate(),
       ]);
