@@ -8,7 +8,7 @@ import { createFinancialOperationsPublicRoutes } from "./modules/financial-opera
 import { createPublicInquiryRoute, createAdminInquiryRoutes } from "./modules/catalogue/inquiry-routes.js";
 import { createPaystackWebhookRoute } from "./modules/financial-operations/webhook-routes.js";
 import { createHash, createHmac } from "node:crypto";
-import { validateInquirySubmission, hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
+import { hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
 import {
   classifyPaystackTransactionStatus,
@@ -375,7 +375,8 @@ async function handleAdminRequest(request, response, url) {
   await financialOperationsRoutes(request, response, url, user);
   if (response.headersSent) return;
 
-  if (await handleAdminInquiryRoutes(request, response, url, user)) return;
+  await handleAdminInquiryRoutes(request, response, url, user);
+  if (response.headersSent) return;
   sendJson(response, 404, { error: { code: "ROUTE_NOT_FOUND", message: "The requested API route does not exist." } });
 }
 
