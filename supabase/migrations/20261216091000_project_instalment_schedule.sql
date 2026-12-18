@@ -63,7 +63,12 @@ begin
   -- Invoice total is therefore the remaining 90%: 40% of gross at quote acceptance
   -- and 50% of gross at completion. Do not create or charge the commitment again.
   if v_invoice.consultation_credit_applied is null or v_invoice.consultation_credit_applied<=0 then
-    raise exception 'A verified consultation commitment credit must be applied before creating the project instalment schedule' using errcode='23514';
+    -- Preserve legacy invoices created before commitment-linked project records existed.
+    -- New commitment-linked projects must always carry the verified 10% credit.
+    if v_project.consultation_id is not null then
+      raise exception 'A verified consultation commitment credit must be applied before creating the project instalment schedule' using errcode='23514';
+    end if;
+    return;
   end if;
   v_total_kobo:=round(v_invoice.total*100)::bigint;
   v_gross_kobo:=round((v_invoice.total+v_invoice.consultation_credit_applied)*100)::bigint;
