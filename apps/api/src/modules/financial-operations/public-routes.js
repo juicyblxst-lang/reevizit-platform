@@ -1,5 +1,6 @@
 export function createFinancialOperationsPublicRoutes(deps) {
   const { config, databaseGet, sendJson, sendPdf, readJson, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
+  return async function handleFinancialOperationsPublicRequest(request, response, url) {
   if (request.method === "POST" && url.pathname === "/api/v1/consultations/checkout") {
     if (!config.paystackSecretKey) {
       sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Secure payment is not available yet. Please contact Reevizit." } });
@@ -124,7 +125,6 @@ export function createFinancialOperationsPublicRoutes(deps) {
 
   if (await handleFinancialOperationsPublicRequest(request, response, url)) return true;
 
-  return async function handleFinancialOperationsPublicRequest(request, response, url) {
   if (request.method === "GET" && url.pathname === "/api/v1/payments/verify") {
     const reference = url.searchParams.get("reference") ?? "";
     if (!config.paystackSecretKey || !/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
