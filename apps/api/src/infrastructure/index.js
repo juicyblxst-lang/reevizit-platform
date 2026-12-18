@@ -9,3 +9,5 @@ export {
   endAdminSession,
   requireAdmin,
 } from "../admin-auth.js";
+
+export { createSupabaseGateway } from "./supabase.js";
