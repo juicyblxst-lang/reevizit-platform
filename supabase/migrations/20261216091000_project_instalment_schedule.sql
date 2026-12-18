@@ -43,6 +43,7 @@ declare
   v_invoice public.reevizit_invoices;
   v_project public.reevizit_projects;
   v_total_kobo bigint;
+  v_gross_kobo bigint;
   v_commitment numeric(20,2);
   v_upfront numeric(20,2);
   v_completion numeric(20,2);
@@ -65,10 +66,15 @@ begin
     raise exception 'A verified consultation commitment credit must be applied before creating the project instalment schedule' using errcode='23514';
   end if;
   v_total_kobo:=round(v_invoice.total*100)::bigint;
-  if v_total_kobo<=0 then
-    raise exception 'Remaining project invoice balance must be positive' using errcode='23514';
+  v_gross_kobo:=round((v_invoice.total+v_invoice.consultation_credit_applied)*100)::bigint;
+  if v_total_kobo<=0 or v_gross_kobo<=v_total_kobo then
+    raise exception 'Remaining project invoice balance and credited gross project value must be positive' using errcode='23514';
   end if;
-  v_upfront:=floor(v_total_kobo*40/90)/100;
+  v_commitment:=round(v_gross_kobo*0.10)::numeric/100;
+  if round(v_invoice.consultation_credit_applied*100)::bigint<>round(v_commitment*100)::bigint then
+    raise exception 'Applied consultation credit must equal the verified 10 percent project commitment' using errcode='23514';
+  end if;
+  v_upfront:=floor(v_gross_kobo*0.40+0.5)/100;
   v_completion:=(v_total_kobo::numeric/100)-v_upfront;
   if exists(select 1 from public.reevizit_project_payment_instalments where invoice_id=v_invoice.id) then
     return;
