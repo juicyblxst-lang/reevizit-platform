@@ -5,7 +5,7 @@ import styles from "../../admin.module.css";
 
 type Professional={id:string;professional_reference:string;full_name:string;email:string;phone:string|null;service_categories:string[];status:string};
 type ProjectOption={id:string;project_number:string;title:string;status:string;client_name?:string|null};
-type Assignment={id:string;project_id:string;professional_id:string;agreed_fee:number;currency:string;status:string;availability_confirmed_at:string|null;accepted_at:string|null;professional?:Professional|null};
+type Assignment={id:string;project_id:string;professional_id:string;agreed_fee:number;currency:string;status:string;availability_confirmed_at:string|null;accepted_at:string|null;completed_at?:string|null;completion_note?:string|null;professional?:Professional|null};
 type Payable={id:string;assignment_id:string;project_id:string;milestone:string;amount:number;currency:string;status:string;due_at:string|null;journal_entry_id:string|null};
 type Payout={id:string;payout_reference:string;payable_id:string;amount:number;currency:string;funding_source:string;settlement_id:string|null;status:string;bank_reference:string|null;initiated_at:string;confirmed_at:string|null};
 type Instalment={id:string;invoice_id:string;project_id:string;instalment_type:string;amount:number;currency:string;status:string;payment_id:string|null;paid_at:string|null};
@@ -121,6 +121,15 @@ export default function ProfessionalFinancePage(){
    await api("/professional-assignments/"+id+"/accept",{method:"POST",body:JSON.stringify({availability_confirmed_at:new Date().toISOString()})});
    await loadProjectFinance();
   },"Professional acceptance and availability recorded; payable instalments created.");
+ }
+
+ async function completeAssignment(id:string){
+  const note=window.prompt("Record the professional's completed work milestone and evidence (not client acceptance):");
+  if(!note||note.trim().length<5)return;
+  await run(async()=>{
+   await api("/professional-assignments/"+id+"/complete",{method:"POST",body:JSON.stringify({completion_note:note.trim()})});
+   await loadProjectFinance();
+  },"Professional work completion recorded with an audit trail.");
  }
 
  async function markDue(payable:Payable){
@@ -252,7 +261,7 @@ export default function ProfessionalFinancePage(){
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Professional assignments</h3>
-      {projectFinance.assignments.length===0?<p className={styles.emptyState}>No professional has been offered this project yet.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Professional</th><th>Agreed fee</th><th>Status</th><th>Availability</th><th>Action</th></tr></thead><tbody>{projectFinance.assignments.map(a=><tr key={a.id}><td><strong>{a.professional?.full_name??a.professional_id}</strong><small>{a.professional?.professional_reference??""}</small></td><td>{money(a.agreed_fee,a.currency)}</td><td><span className={styles.financeStatus} data-status={a.status}>{statusLabel(a.status)}</span></td><td>{dateLabel(a.availability_confirmed_at)}</td><td>{a.status==="offered"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void acceptAssignment(a.id)}>Record acceptance</button>:"—"}</td></tr>)}</tbody></table></div>}
+      {projectFinance.assignments.length===0?<p className={styles.emptyState}>No professional has been offered this project yet.</p>:<div className={styles.financeTableWrap}><table className={styles.financeTable}><thead><tr><th>Professional</th><th>Agreed fee</th><th>Status</th><th>Availability</th><th>Action</th></tr></thead><tbody>{projectFinance.assignments.map(a=><tr key={a.id}><td><strong>{a.professional?.full_name??a.professional_id}</strong><small>{a.professional?.professional_reference??""}</small></td><td>{money(a.agreed_fee,a.currency)}</td><td><span className={styles.financeStatus} data-status={a.status}>{statusLabel(a.status)}</span></td><td>{dateLabel(a.availability_confirmed_at)}</td><td>{a.status==="offered"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void acceptAssignment(a.id)}>Record acceptance</button>:a.status==="accepted"?<button type="button" className={styles.financeActionButton} disabled={busy} onClick={()=>void completeAssignment(a.id)}>Record work completion</button>:a.status==="completed"?"Completion recorded":"—"}</td></tr>)}</tbody></table></div>}
      </div>
      <div className={styles.professionalFinanceSubsection}>
       <h3>Professional payables</h3>

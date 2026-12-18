@@ -33,6 +33,9 @@ create table if not exists public.reevizit_project_professional_assignments (
   status text not null default 'offered' check (status in ('offered','accepted','declined','released','completed')),
   availability_confirmed_at timestamptz,
   accepted_at timestamptz,
+  completed_at timestamptz,
+  completed_by uuid references auth.users(id) on delete restrict,
+  completion_note text,
   assigned_by uuid references auth.users(id) on delete restrict,
   environment text not null default 'test' check (environment in ('test','live')),
   created_at timestamptz not null default now(),
@@ -250,6 +253,38 @@ begin
   return jsonb_build_object('assignment',to_jsonb(v_assignment),
     'payables',jsonb_build_array(to_jsonb(v_first),to_jsonb(v_second)));
 end $$;
+
+create or replace function public.reevizit_admin_complete_professional_assignment(
+  p_assignment_id uuid,p_completion_note text,p_actor_user_id uuid,p_environment text
+) returns jsonb
+language plpgsql security definer set search_path = '' as $
+declare
+  v_assignment public.reevizit_project_professional_assignments;
+begin
+  if p_assignment_id is null or p_actor_user_id is null
+    or p_environment not in ('test','live')
+    or length(btrim(coalesce(p_completion_note,'')))<5 then
+    raise exception 'A valid assignment, environment and completion evidence note are required' using errcode='22023';
+  end if;
+  select * into v_assignment from public.reevizit_project_professional_assignments
+    where id=p_assignment_id and environment=p_environment for update;
+  if not found or v_assignment.status<>'accepted' then
+    raise exception 'Only an accepted professional assignment can be marked completed' using errcode='23514';
+  end if;
+  update public.reevizit_project_professional_assignments
+    set status='completed',completed_at=now(),completed_by=p_actor_user_id,
+        completion_note=btrim(p_completion_note),updated_at=now()
+    where id=v_assignment.id returning * into v_assignment;
+  insert into public.reevizit_professional_financial_events(entity_type,entity_id,event_type,metadata,actor_user_id)
+  values('assignment',v_assignment.id,'professional_work_completed',
+    jsonb_build_object('project_id',v_assignment.project_id,'professional_id',v_assignment.professional_id,
+      'completed_at',v_assignment.completed_at,'completion_note',v_assignment.completion_note),p_actor_user_id);
+  insert into public.reevizit_audit_log(action,entity_type,entity_id,metadata,actor_user_id)
+  values('professional_work_completed','professional_assignment',v_assignment.id::text,
+    jsonb_build_object('project_id',v_assignment.project_id,'completed_at',v_assignment.completed_at,
+      'completion_note',v_assignment.completion_note),p_actor_user_id);
+  return to_jsonb(v_assignment);
+end $;
 
 create or replace function public.reevizit_admin_mark_professional_payable_due(
   p_payable_id uuid,p_actor_user_id uuid,p_environment text
@@ -565,6 +600,7 @@ grant all on public.reevizit_professionals,public.reevizit_project_professional_
 revoke all on function public.reevizit_admin_create_professional(text,text,text,text[],uuid) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_assign_professional_to_project(uuid,uuid,numeric,jsonb,uuid,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_accept_professional_assignment(uuid,timestamptz,uuid,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_complete_professional_assignment(uuid,text,uuid,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_mark_professional_payable_due(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_initiate_professional_payout(uuid,text,uuid,text,text,uuid,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_confirm_professional_payout(uuid,text,text,uuid,text) from public,anon,authenticated;
@@ -574,6 +610,7 @@ revoke all on function public.reevizit_admin_match_professional_payout_statement
 grant execute on function public.reevizit_admin_create_professional(text,text,text,text[],uuid) to service_role;
 grant execute on function public.reevizit_admin_assign_professional_to_project(uuid,uuid,numeric,jsonb,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_accept_professional_assignment(uuid,timestamptz,uuid,text) to service_role;
+grant execute on function public.reevizit_admin_complete_professional_assignment(uuid,text,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_mark_professional_payable_due(uuid,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_initiate_professional_payout(uuid,text,uuid,text,text,uuid,text) to service_role;
 grant execute on function public.reevizit_admin_confirm_professional_payout(uuid,text,text,uuid,text) to service_role;

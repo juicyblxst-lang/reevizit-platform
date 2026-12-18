@@ -1164,6 +1164,18 @@ async function handleAdminRequest(request, response, url) {
     });
     sendJson(response,200,result);return;
   }
+  const completeAssignmentMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-assignments/([0-9a-f-]{36})/complete$","i"));
+  if(request.method==="POST"&&completeAssignmentMatch){
+    const input=await readJson(request);
+    if(typeof input.completion_note!=="string"||input.completion_note.trim().length<5||input.completion_note.length>2000){
+      sendJson(response,422,{error:{code:"INVALID_COMPLETION_EVIDENCE",message:"Provide a completion evidence note of at least five characters."}});return;
+    }
+    const assignment=await callAdminRpc("reevizit_admin_complete_professional_assignment",{
+      p_assignment_id:completeAssignmentMatch[1],p_completion_note:input.completion_note,
+      p_actor_user_id:user.id,p_environment:config.paystackMode,
+    });
+    sendJson(response,200,{assignment});return;
+  }
   const payableDueMatch=url.pathname.match(new RegExp("^/api/v1/admin/professional-payables/([0-9a-f-]{36})/mark-due$","i"));
   if(request.method==="POST"&&payableDueMatch){
     const result=await callAdminRpc("reevizit_admin_mark_professional_payable_due",{
