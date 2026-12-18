@@ -257,7 +257,7 @@ end $$;
 create or replace function public.reevizit_admin_complete_professional_assignment(
   p_assignment_id uuid,p_completion_note text,p_actor_user_id uuid,p_environment text
 ) returns jsonb
-language plpgsql security definer set search_path = '' as $
+language plpgsql security definer set search_path = '' as $$
 declare
   v_assignment public.reevizit_project_professional_assignments;
 begin
@@ -284,7 +284,7 @@ begin
     jsonb_build_object('project_id',v_assignment.project_id,'completed_at',v_assignment.completed_at,
       'completion_note',v_assignment.completion_note),p_actor_user_id);
   return to_jsonb(v_assignment);
-end $;
+end $$;
 
 create or replace function public.reevizit_admin_mark_professional_payable_due(
   p_payable_id uuid,p_actor_user_id uuid,p_environment text
