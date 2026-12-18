@@ -1,6 +1,6 @@
 # Reevizit System Architecture
 
-**Status:** Approved target architecture; implementation is in progress.
+**Status:** Approved architecture; domain route extraction is implemented on `main`, with full validation and bootstrap reduction still in progress.
 **Source of truth:** `main`
 **Deployment rule:** One Reevizit API application and one production API deployment.
 
@@ -144,11 +144,11 @@ The exact file split may evolve after dependency inspection. Domain modules own 
 
 The current main branch already contains the four domains' substantial business functionality, but not all four clean code boundaries.
 
-- Catalogue logic is partly shared in `packages/shared` and partly orchestrated in `apps/api/src/server.js`.
-- Financial operations have supporting modules for payment security, Paystack settlements and finance exports, while many routes and database calls remain in `server.js`.
-- Project finance has a dedicated policy module, with routes and persistence orchestration still in `server.js`.
-- Professional management has database migrations and admin API handling, with route and service logic still in `server.js`.
-- Shared infrastructure exists in supporting files, but its boundaries are not yet consistently formalised.
+- Catalogue public and admin route handlers, mapping and payload validation are in the Catalogue domain modules; the server retains shared request/authentication orchestration.
+- Financial Operations owns public payment verification and receipt endpoints, admin reconciliation and Paystack verification, settlement ingestion, accounting, bank reconciliation, exports, expenses, invoice lifecycle and invoice/receipt PDF endpoints. Supporting payment-security, settlement and export implementations remain in their domain modules.
+- Project Finance owns project administration routes and NGN/project payment policies.
+- Professional Management owns professional records, project assignments, payable and payout routes, and compensation/payout policies.
+- Shared infrastructure functions such as authentication, Supabase access, audit, configuration and HTTP response handling remain in the API server/supporting infrastructure files and are passed into domain route factories.
 
 Therefore, this document records the approved target, not a false claim that the modular refactor is complete.
 
@@ -175,7 +175,7 @@ Therefore, this document records the approved target, not a false claim that the
 6. Reduce `server.js` to HTTP bootstrap, middleware composition and route mounting.
 7. Add API-level integration tests for each domain and verify the full customer-to-project-to-finance lifecycle.
 
-The extraction order minimises cross-domain coupling and preserves the existing checkout and accounting lifecycle while boundaries are introduced.
+The extraction order minimises cross-domain coupling and preserves the existing checkout and accounting lifecycle while boundaries are introduced. Catalogue, Financial Operations, Project Finance and Professional Management route handlers have now been moved into domain modules. The remaining work is to validate the route factories, extract any residual domain orchestration (including quote handling where ownership is shared), formalise shared infrastructure, and reduce `server.js` to bootstrap and route mounting.
 
 ## 9. Acceptance criteria
 
