@@ -1,61 +1,12 @@
-const NGN_MINOR_UNITS = 100;
-
-export function parseNgnKobo(value) {
-  const text = String(value ?? "").trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) {
-    throw new TypeError("NGN amounts must be non-negative decimal values with at most two decimal places.");
-  }
-  const [whole, fraction = ""] = text.split(".");
-  const amount = Number(whole) * NGN_MINOR_UNITS + Number(fraction.padEnd(2, "0"));
-  if (!Number.isSafeInteger(amount)) {
-    throw new RangeError("NGN amount exceeds the supported safe integer range.");
-  }
-  return amount;
-}
-
-export function formatNgnKobo(amountKobo) {
-  if (!Number.isSafeInteger(amountKobo) || amountKobo < 0) {
-    throw new TypeError("Amount must be a non-negative safe integer number of kobo.");
-  }
-  return (Math.floor(amountKobo / NGN_MINOR_UNITS)).toString() + "." +
-    String(amountKobo % NGN_MINOR_UNITS).padStart(2, "0");
-}
-
-function assertPositiveKobo(value, label) {
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new TypeError(label + " must be a positive safe integer number of kobo.");
-  }
-}
-
-// Integer arithmetic keeps every instalment payable at kobo precision.
-// Rounding is deterministic: commitment and additional-upfront are rounded
-// to the nearest kobo; the completion balance receives the exact remainder.
-export function calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo }) {
-  assertPositiveKobo(projectTotalKobo, "Project total");
-  assertPositiveKobo(commitmentPaidKobo, "Commitment paid");
-  const total = BigInt(projectTotalKobo);
-  const commitmentDueKobo = Number((total + 5n) / 10n);
-  const additionalUpfrontDueKobo = Number((total * 4n + 5n) / 10n);
-  const completionDueKobo = projectTotalKobo - commitmentDueKobo - additionalUpfrontDueKobo;
-  if (commitmentPaidKobo !== commitmentDueKobo) {
-    throw new RangeError("Verified commitment payment must equal the 10% project commitment.");
-  }
-  if (additionalUpfrontDueKobo <= 0 || completionDueKobo <= 0) {
-    throw new RangeError("Project total is too small to produce three positive instalments.");
-  }
-  return Object.freeze({
-    currency: "NGN",
-    projectTotalKobo,
-    commitmentPaidKobo,
-    additionalUpfrontDueKobo,
-    completionDueKobo,
-    outstandingAfterCommitmentKobo: additionalUpfrontDueKobo + completionDueKobo,
-  });
-}
-
-export function calculateClientInstalments({ projectTotalKobo, commitmentPaidKobo }) {
-  return calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo });
-}
-
-// Backwards-compatible exports for existing callers and tests.
-export { calculateProfessionalInstalments, canReleaseProfessionalPayout } from "./modules/professional-management/policy.js";
+// Backward-compatible entrypoint. Implementation lives in the Project Finance domain.
+export {
+  parseNgnKobo,
+  formatNgnKobo,
+  calculateProjectPaymentSchedule,
+  calculateClientInstalments,
+  assertExactInstalmentPayment,
+} from "./modules/project-finance/policy.js";
+export {
+  calculateProfessionalInstalments,
+  canReleaseProfessionalPayout,
+} from "./modules/professional-management/policy.js";
