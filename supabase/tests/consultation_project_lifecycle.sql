@@ -1,0 +1,134 @@
+-- Full consultation-to-project cycle against the real RPCs in an isolated PostgreSQL 17 database.
+begin;
+do $$
+declare
+  v_actor uuid:=gen_random_uuid();
+  v_service uuid;
+  v_rate uuid;
+  v_checkout jsonb;
+  v_attempt jsonb;
+  v_consultation uuid;
+  v_reference text;
+  v_event jsonb;
+  v_retry jsonb;
+  v_payment uuid;
+  v_project uuid;
+  v_inquiry uuid;
+  v_quote uuid;
+  v_reused jsonb;
+  v_credit jsonb;
+  v_count integer;
+begin
+  insert into auth.users(id) values(v_actor);
+
+  insert into public.reevizit_catalogue_services(
+    division,name,slug,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values(
+    'technology','Lifecycle test service','lifecycle-test-service','Lifecycle test service',
+    'published',10000,10000,'USD',now()
+  ) returning id into v_service;
+
+  insert into public.reevizit_exchange_rates(base_currency,quote_currency,rate,source,observed_at)
+  values('USD','NGN',1500,'lifecycle_test',now()) returning id into v_rate;
+
+  perform set_config('reevizit.paystack_environment','test',true);
+  v_checkout:=public.reevizit_public_create_consultation_checkout(
+    'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
+    array[v_service]::uuid[],'{}'::uuid[],'lifecycle-checkout-idempotency-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  v_attempt:=v_checkout->'attempt';
+  v_consultation:=(v_checkout->>'consultation_id')::uuid;
+  v_reference:=v_attempt->>'provider_reference';
+
+  if v_consultation is null or v_reference is null then
+    raise exception 'Checkout did not return consultation and payment attempt identifiers';
+  end if;
+  if (select invoice_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid) is not null
+    or (select consultation_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid)<>v_consultation then
+    raise exception 'Checkout must create a consultation-owned payment attempt without an invoice';
+  end if;
+  if exists(select 1 from public.reevizit_projects where consultation_id=v_consultation)
+    or exists(select 1 from public.reevizit_invoices i join public.reevizit_projects p on p.id=i.project_id
+      where p.consultation_id=v_consultation)
+    or (select inquiry_id from public.reevizit_consultations where id=v_consultation) is not null then
+    raise exception 'Checkout created inquiry/project/invoice before payment confirmation';
+  end if;
+  if (select client_name from public.reevizit_consultations where id=v_consultation)<>'Lifecycle Test Client'
+    or (select client_phone from public.reevizit_consultations where id=v_consultation)<>'+2348000000000' then
+    raise exception 'Checkout did not persist actual client contact details';
+  end if;
+
+  v_event:=public.reevizit_process_paystack_event(
+    'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
+    'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
+  );
+  if v_event->>'status'<>'confirmed' then
+    raise exception 'Verified successful Paystack event did not confirm: %',v_event;
+  end if;
+  v_payment:=(v_event->>'payment_id')::uuid;
+
+  select inquiry_id,agreed_project_id into v_inquiry,v_project
+  from public.reevizit_consultations where id=v_consultation;
+  if v_inquiry is null or v_project is null then
+    raise exception 'Successful payment did not create and link inquiry and project';
+  end if;
+  if not exists(select 1 from public.reevizit_projects
+    where id=v_project and consultation_id=v_consultation and inquiry_id=v_inquiry
+      and client_name='Lifecycle Test Client' and client_email='lifecycle-client@example.invalid') then
+    raise exception 'Created project does not preserve consultation and client links';
+  end if;
+  if (select count(*) from public.reevizit_receipts where payment_id=v_payment and consultation_id=v_consultation)<>1 then
+    raise exception 'Successful consultation payment must create exactly one receipt';
+  end if;
+  if (select credit_status from public.reevizit_consultations where id=v_consultation)<>'available' then
+    raise exception 'Verified commitment credit did not become available';
+  end if;
+
+  v_retry:=public.reevizit_process_paystack_event(
+    'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
+    'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
+  );
+  if v_retry->>'status'<>'duplicate_event' then
+    raise exception 'Duplicate webhook event was not idempotent';
+  end if;
+  select count(*) into v_count from public.reevizit_projects where consultation_id=v_consultation;
+  if v_count<>1 or (select count(*) from public.reevizit_receipts where payment_id=v_payment)<>1 then
+    raise exception 'Duplicate webhook created duplicate project or receipt';
+  end if;
+
+  insert into public.reevizit_quotes(
+    quote_number,inquiry_id,client_name,client_email,currency,status,
+    accepted_at,fx_rate_id,fx_rate_value,fx_rate_source,fx_rate_observed_at
+  ) values(
+    'CI-LIFECYCLE-QUOTE-'||replace(gen_random_uuid()::text,'-',''),v_inquiry,
+    'Lifecycle Test Client','lifecycle-client@example.invalid','NGN','accepted',
+    now(),v_rate,1500,'lifecycle_test',now()
+  ) returning id into v_quote;
+
+  v_reused:=public.reevizit_admin_create_project_from_quote(
+    v_quote,'Lifecycle Test Agreed Project',current_date+30,v_actor
+  );
+  if (v_reused->>'id')::uuid<>v_project then
+    raise exception 'Quote acceptance created a second project instead of reusing consultation project';
+  end if;
+  if not exists(select 1 from public.reevizit_projects
+    where id=v_project and quote_id=v_quote and consultation_id=v_consultation
+      and operational_status='In view') then
+    raise exception 'Quote acceptance did not preserve project identity and operational status';
+  end if;
+
+  v_credit:=public.reevizit_admin_apply_consultation_credit(v_consultation,v_project,v_actor,'NGN');
+  if v_credit->>'credit_status'<>'applied' then
+    raise exception 'Consultation commitment credit was not applied to accepted project';
+  end if;
+  if (select count(*) from public.reevizit_projects where consultation_id=v_consultation)<>1
+    or (select credit_status from public.reevizit_consultations where id=v_consultation)<>'applied' then
+    raise exception 'Consultation credit application changed project identity or failed to persist';
+  end if;
+
+  raise notice 'FULL CONSULTATION LIFECYCLE PASSED: checkout -> Paystack confirmation -> receipt -> inquiry -> project -> accepted quote reuse -> credit';
+end
+$$;
+rollback;
