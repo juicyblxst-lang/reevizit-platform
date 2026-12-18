@@ -1,0 +1,113 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const apiRoot = path.resolve(here, "..");
+const port = 45000 + (process.pid % 15000);
+const origin = "http://localhost:3000";
+const baseUrl = `http://127.0.0.1:${port}`;
+let child;
+
+async function waitForServer() {
+  let lastError;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    if (child?.exitCode !== null && child?.exitCode !== undefined) {
+      throw new Error(`Public API test server exited before becoming ready (code ${child.exitCode}).`);
+    }
+    try {
+      await fetch(baseUrl + "/api/v1/health");
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+    await delay(100);
+  }
+  throw new Error(`Public API test server did not become ready: ${lastError?.message ?? "connection timed out"}`);
+}
+
+async function postCheckout(body) {
+  return fetch(baseUrl + "/api/v1/consultations/checkout", {
+    method: "POST",
+    headers: {
+      origin,
+      "content-type": "application/json",
+      "idempotency-key": "public-checkout-test-0001",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+before(async () => {
+  child = spawn(process.execPath, [
+    "--import", path.join(here, "support", "project-finance-mock-fetch.js"),
+    "src/server.js",
+  ], {
+    cwd: apiRoot,
+    env: {
+      ...process.env,
+      NODE_ENV: "test",
+      PORT: String(port),
+      SUPABASE_URL: "https://mock.supabase.test",
+      SUPABASE_ANON_KEY: "mock-anon-key",
+      SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+      PAYSTACK_MODE: "test",
+      PAYSTACK_SECRET_KEY: "sk_test_mock-secret",
+      CORS_ALLOWED_ORIGINS: origin,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stderr = "";
+  let stdout = "";
+  child.stderr.setEncoding("utf8");
+  child.stdout.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.stdout.on("data", (chunk) => { stdout += chunk; });
+  await waitForServer().catch((error) => {
+    throw new Error(`${error.message}; server stderr=${stderr}; server stdout=${stdout}`);
+  });
+});
+
+after(async () => {
+  if (child && child.exitCode === null) {
+    child.kill("SIGTERM");
+    await once(child, "exit");
+  }
+});
+
+test("public customer checkout accepts contact details and initializes Paystack without admin login", async () => {
+  const response = await postCheckout({
+    name: "Ada Customer",
+    email: "ada@example.com",
+    phone: "+2348012345678",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  });
+
+  assert.equal(response.status, 201, await response.clone().text());
+  const payload = await response.json();
+  assert.equal(payload.checkoutUrl, "https://checkout.paystack.test/mock-reference");
+  assert.equal(payload.reference, "RV-CHECKOUT-MOCK-0001");
+  assert.equal(payload.reused, false);
+});
+
+test("public customer checkout rejects missing phone details without requiring admin login", async () => {
+  const response = await postCheckout({
+    name: "Ada Customer",
+    email: "ada@example.com",
+    phone: "",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  });
+
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_CHECKOUT_CONTACT");
+});
