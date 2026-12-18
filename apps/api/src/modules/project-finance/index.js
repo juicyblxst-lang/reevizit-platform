@@ -5,5 +5,4 @@ export {
   calculateProjectPaymentSchedule,
   calculateClientInstalments,
   assertExactInstalmentPayment,
-  assertExactInstalmentPayment,
 } from "./policy.js";
