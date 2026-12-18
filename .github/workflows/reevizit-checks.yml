@@ -93,7 +93,7 @@ jobs:
       - name: Apply approved professional finance and project payment migrations
         run: |
           set -euo pipefail
-          for migration in supabase/migrations/20261216*.sql supabase/migrations/20261217*.sql supabase/migrations/20261218*.sql; do
+          for migration in supabase/migrations/20261216*.sql supabase/migrations/20261218*.sql; do
             [ -f "$migration" ] || continue
             echo "::group::Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
