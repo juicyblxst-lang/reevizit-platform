@@ -532,32 +532,6 @@ async function handleAdminRequest(request, response, url) {
   if (response.headersSent) return;
 
 
-  if(request.method==="GET"&&url.pathname==="/api/v1/admin/consultations"){
-    const page=Math.max(1,Number(url.searchParams.get("page")??"1")||1);
-    const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")??"20")||20));
-    const creditStatus=url.searchParams.get("credit_status");
-    const query=new URLSearchParams({select:"id,reference,client_email,selected_services,selected_packages,starting_value_usd,commitment_fee_usd,commitment_fee_ngn,fx_rate_value,fx_rate_source,fx_rate_observed_at,payment_status,credit_status,paid_at,created_at,amount_credited_usd,amount_credited_project_currency,agreed_project_id",environment:"eq."+config.paystackMode,order:"created_at.desc",limit:String(limit),offset:String((page-1)*limit)});
-    if(creditStatus&&["pending","available","applied","forfeited"].includes(creditStatus))query.set("credit_status","eq."+creditStatus);
-    const result=await databaseGet("reevizit_consultations?"+query.toString(),{prefer:"count=exact"});
-    sendJson(response,200,{consultations:result.data,pagination:{page,limit,total:parseCount(result.contentRange)}});
-    return;
-  }
-
-  const commitmentForfeitMatch=url.pathname.match(/^\/api\/v1\/admin\/consultations\/([^/]+)\/forfeit-commitment$/);
-  if(request.method==="POST"&&commitmentForfeitMatch){
-    if(!UUID_PATTERN.test(commitmentForfeitMatch[1])){
-      sendJson(response,404,{error:{code:"CONSULTATION_NOT_FOUND",message:"Consultation not found."}});return;
-    }
-    const input=await readJson(request);
-    if(typeof input.note!=="string"||input.note.trim().length<5||input.note.length>1000){
-      sendJson(response,422,{error:{code:"INVALID_FORFEITURE_REASON",message:"Provide a reason of at least five characters."}});return;
-    }
-    const result=await callAdminRpc("reevizit_admin_forfeit_consultation_commitment",{
-      p_consultation_id:commitmentForfeitMatch[1],p_note:input.note.trim(),p_actor_user_id:user.id,p_environment:config.paystackMode,
-    });
-    sendJson(response,200,result);return;
-  }
-
   const professionalRoutes = createProfessionalManagementRoutes({ config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, parseNgnKobo, createHash });
   await professionalRoutes(request, response, url, user);
   if (response.headersSent) return;
