@@ -39,7 +39,7 @@ create table if not exists public.reevizit_project_professional_assignments (
   assigned_by uuid references auth.users(id) on delete restrict,
   environment text not null default 'test' check (environment in ('test','live')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 create index if not exists reevizit_project_professional_assignments_project_idx
   on public.reevizit_project_professional_assignments(project_id,environment,status);
