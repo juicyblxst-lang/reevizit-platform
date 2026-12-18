@@ -475,10 +475,15 @@ async function handlePublicRequest(request, response, url) {
     const serviceIds = input.serviceIds;
     const packageIds = input.packageIds;
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotencyKey;
-    // Collect only the email needed by Paystack; project discovery happens during consultation.
-    const name = "Checkout Customer";
+    // Collect the customer's contact details for the consultation record and payment receipt.
+    const name = typeof input.name === "string" ? input.name.trim() : "";
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-    const phone = "";
+    const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (name.length < 2 || name.length > 160 || !/^\+?[0-9][0-9\s().-]*$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_CONTACT", message: "Enter your full name and a valid phone number." } });
+      return true;
+    }
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_EMAIL", message: "Enter a valid email address for your payment receipt." } });
       return true;
@@ -494,7 +499,7 @@ async function handlePublicRequest(request, response, url) {
     const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
-        p_name: name, p_email: email, p_phone: phone || null,
+        p_name: name, p_email: email, p_phone: phone,
         p_service_ids: serviceIds, p_package_ids: packageIds,
         p_idempotency_key: scopedIdempotencyKey,
         p_commitment_terms_accepted: input.commitmentTermsAccepted,
