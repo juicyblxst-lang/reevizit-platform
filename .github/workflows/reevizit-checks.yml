@@ -3,7 +3,7 @@ name: Reevizit checks
 on:
   push:
     branches:
-      - feature/branding-catalogue
+      - main
   pull_request:
     branches:
       - main
