@@ -25,6 +25,21 @@ globalThis.fetch = async (input, init = {}) => {
     if (String(body.reference).endsWith("5555")) return json({ status: false, message: "mock provider failure" }, 400);
     return json({ status: true, data: { authorization_url: "https://checkout.paystack.test/mock-reference" } });
   }
+  if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout") {
+    return json({
+      consultation_id: "99999999-9999-4999-8999-999999999999",
+      consultation_reference: "RV-CONSULT-MOCK-0001",
+      email: body.p_email,
+      attempt: {
+        id: "88888888-8888-4888-8888-888888888888",
+        amount: "500.00",
+        currency: "NGN",
+        status: "created",
+        provider_reference: "RV-CHECKOUT-MOCK-0001",
+      },
+      reused: false,
+    });
+  }
   if (url.pathname === "/rest/v1/reevizit_project_payment_instalments") {
     return json(url.searchParams.get("invoice_id")?.includes("4444") ? [{ id: "fixed-schedule" }] : []);
   }
