@@ -17,28 +17,6 @@ export function createFinancialOperationsRoutes(deps) {
     return;
   }
 
-  async function callAdminRpc(name, body) {
-    const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`, {
-      method: "POST", headers: supabaseHeaders(), body: JSON.stringify(body), cache: "no-store",
-    });
-    const payload = await result.json().catch(() => ({}));
-    if (!result.ok) {
-      const code = result.status === 404 ? 404 : result.status === 400 ? 422 : 409;
-      const error = new Error(payload.message ?? "The requested operation could not be completed.");
-      error.statusCode = code;
-      throw error;
-    }
-    return payload;
-  }
-
-  async function auditDocument(action, type, id, metadata = {}) {
-    await writeAudit(user.id, action, type, id, metadata);
-  }
-
-  const catalogueAdminRoutes = createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN });
-  await catalogueAdminRoutes(request, response, url, user);
-  if (response.headersSent) return;
-
   if (request.method === "GET" && url.pathname === "/api/v1/admin/finance/paystack-verifications") {
     const result = await databaseGet(
       "reevizit_paystack_invoice_verifications?status=eq.pending&environment=eq."+config.paystackMode+"&select=id,provider_event_id,event_type,provider_reference,provider_transaction_id,amount,currency,received_at,created_at&order=created_at.asc&limit=100"
