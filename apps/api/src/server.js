@@ -1,13 +1,14 @@
 import { createServer } from "node:http";
 import { createHash, createHmac } from "node:crypto";
-import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, hasAcceptedConsultationCommitmentTerms } from "@reevizit/shared";
-import { readConfig, isSupabaseConfigured } from "./config.js";
-import { createAdminSession, endAdminSession, requireAdmin } from "./admin-auth.js";
-import { verifyPaystackSignature, parsePaystackChargeEvent, classifyPaystackTransactionStatus } from "./payment-security.js";
-import { createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker } from "./finance-exports.js";
-import { buildSettlementIndexes, reconcilePaystackSettlement } from "./paystack-settlements.js";
+import { validateInquirySubmission, listPublicServices, findPublicServiceBySlug, hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
+import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
+import {
+  verifyPaystackSignature, parsePaystackChargeEvent, classifyPaystackTransactionStatus,
+  createFinanceExportJob, getFinanceExportJob, startFinanceExportWorker,
+  buildSettlementIndexes, reconcilePaystackSettlement,
+} from "./modules/financial-operations/index.js";
 import { parseCbnUsdNgnCentralRate } from "./cbn-rates.js";
-import { parseNgnKobo } from "./project-finance-policy.js";
+import { parseNgnKobo } from "./modules/project-finance/index.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
