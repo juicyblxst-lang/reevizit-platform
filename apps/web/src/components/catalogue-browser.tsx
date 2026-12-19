@@ -208,14 +208,14 @@ export function CatalogueBrowser({
         <nav className="technology-browser-categories" aria-label="Choose a division">
           <Link className="technology-browser-category" href={"/services?division=design&category=creative-digital-experiences&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">01</span>
-            <strong>Design</strong>
+            <strong>I'm ready to build my brand.</strong>
             <span className="technology-browser-category-arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg>
             </span>
           </Link>
           <Link className="technology-browser-category" href={"/services?division=technology&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">02</span>
-            <strong>Technology</strong>
+            <strong>I need a website, app or business system.</strong>
             <span className="technology-browser-category-arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg>
             </span>
