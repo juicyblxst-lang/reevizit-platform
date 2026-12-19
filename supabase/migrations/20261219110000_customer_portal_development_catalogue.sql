@@ -81,7 +81,7 @@ begin
 
   if v_package is null then
     insert into public.reevizit_catalogue_packages
-      (division, service_id, name, summary, scope, deliverables, status,
+      (service_id, name, summary, scope, deliverables, status,
        indicative_price_min, indicative_price_max, indicative_price_currency,
        display_order, discount_percent, published_at)
     values
@@ -91,8 +91,7 @@ begin
        '[]'::jsonb, 'published', 5500000, 5500000, 'NGN', 20, 0, now());
   else
     update public.reevizit_catalogue_packages
-    set division = 'technology',
-        summary = 'For businesses ready to give customers more ways to manage their accounts and complete common tasks independently.',
+    set summary = 'For businesses ready to give customers more ways to manage their accounts and complete common tasks independently.',
         scope = '["Everything in Foundation","Expanded customer self-service features","More advanced customer workflows","Expanded account and activity management","Additional business system integrations","Improved notifications and communication","Enhanced administrative controls","Expanded reporting and visibility"]'::jsonb,
         deliverables = '[]'::jsonb, status = 'published',
         indicative_price_min = 5500000, indicative_price_max = 5500000,
@@ -109,7 +108,7 @@ begin
 
   if v_package is null then
     insert into public.reevizit_catalogue_packages
-      (division, service_id, name, summary, scope, deliverables, status,
+      (service_id, name, summary, scope, deliverables, status,
        indicative_price_min, indicative_price_max, indicative_price_currency,
        display_order, discount_percent, published_at)
     values
@@ -119,8 +118,7 @@ begin
        '[]'::jsonb, 'published', 7500000, 7500000, 'NGN', 30, 0, now());
   else
     update public.reevizit_catalogue_packages
-    set division = 'technology',
-        summary = 'For businesses that need a more comprehensive portal with advanced self-service, integrations and operational visibility.',
+    set summary = 'For businesses that need a more comprehensive portal with advanced self-service, integrations and operational visibility.',
         scope = '["Everything in Launch","More comprehensive customer portal capabilities","Advanced self-service workflows","Deeper integration with business systems","Expanded customer management tools","Advanced reporting and operational visibility","More extensive customization and automation"]'::jsonb,
         deliverables = '[]'::jsonb, status = 'published',
         indicative_price_min = 7500000, indicative_price_max = 7500000,
