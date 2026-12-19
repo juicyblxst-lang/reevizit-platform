@@ -3089,3 +3089,108 @@ h6 {
   .site-shell .catalogue-toolbar .currency-switcher select { min-width:78px; padding-inline:5px 18px; }
   .site-shell .catalogue-selection-bar-pro { width:calc(100% - 16px); padding:9px; }
 }
+
+
+/* Unified muted-text system — policy pages set the standard across every dark section. */
+.site-shell {
+  --text-muted: #AAA2A8;
+  --text-secondary: #C4BEC3;
+  --text-primary-soft: #F0ECEF;
+}
+/* Supporting copy: a touch brighter than labels, still softer than headings. */
+.site-shell .rv-hero-intro,
+.site-shell .rv-section-heading > p,
+.site-shell .rv-services-heading > p,
+.site-shell .rv-discipline-body > p:not(.eyebrow),
+.site-shell .rv-manifesto-note,
+.site-shell .rv-process-step p,
+.site-shell .content-intro,
+.site-shell .content-grid p,
+.site-shell .contact-information p,
+.site-shell .service-description,
+.site-shell .service-detail-section,
+.site-shell .service-price-note,
+.site-shell .checkout-intro,
+.site-shell .checkout-muted,
+.site-shell .checkout-provider-details,
+.site-shell .checkout-reassurance,
+.site-shell .checkout-email-field,
+.site-shell .checkout-payment-currency-note,
+.site-shell .catalogue-intro-strip p,
+.site-shell .catalogue-division-intro > p:not(.eyebrow),
+.site-shell .catalogue-section-heading p:not(.eyebrow),
+.site-shell .catalogue-scope-content,
+.site-shell .catalogue-scope-content ul,
+.site-shell .catalogue-bundle-includes ul,
+.site-shell .catalogue-best-for,
+.site-shell .consent-dialog > p:not(.eyebrow) {
+  color: var(--text-secondary);
+}
+/* Quiet metadata and utility labels: consistent tertiary contrast. */
+.site-shell .rv-hero-topline,
+.site-shell .rv-hero-bottomline,
+.site-shell .rv-art-index,
+.site-shell .rv-art-caption span,
+.site-shell .rv-manifesto-rule,
+.site-shell .rv-discipline-top,
+.site-shell .rv-discipline-stamp,
+.site-shell .rv-process-index,
+.site-shell .catalogue-controls > p,
+.site-shell .currency-switcher,
+.site-shell .catalogue-category-count,
+.site-shell .catalogue-service-topline,
+.site-shell .catalogue-service-price small,
+.site-shell .catalogue-rate-note,
+.site-shell .catalogue-pricing-footnote p,
+.site-shell .catalogue-selection-bar-pro p,
+.site-shell .checkout-card-heading p,
+.site-shell .checkout-summary-caption,
+.site-shell .checkout-summary-note,
+.site-shell .checkout-summary-fx,
+.site-shell .checkout-summary-due > span,
+.site-shell .checkout-summary-due small,
+.site-shell .checkout-currency-row,
+.site-shell .service-currency-switcher,
+.site-shell .currency-rate-note,
+.site-shell .checkout-trust-row,
+.site-shell .checkout-provider-copy small,
+.site-shell .checkout-line small,
+.site-shell .checkout-steps,
+.site-shell .page-back-link,
+.site-shell .site-footer > span,
+.site-shell .footer-policy-links a {
+  color: var(--text-muted);
+}
+/* Secondary interactive labels remain readable without competing with selected states. */
+.site-shell .catalogue-status,
+.site-shell .catalogue-filters a,
+.site-shell .checkout-method small,
+.site-shell .checkout-method-status,
+.site-shell .checkout-setup-note,
+.site-shell .checkout-secure-caption,
+.site-shell .form-help,
+.site-shell .form-field em,
+.site-shell .service-choice legend em,
+.site-shell .form-field small[id$="-help"],
+.site-shell .service-option small {
+  color: var(--text-secondary);
+}
+/* Keep hierarchy crisp: headings and primary values stay near-white; orange stays semantic. */
+.site-shell .policy-detail-date strong,
+.site-shell .policy-document-section h2,
+.site-shell .policy-pagination strong,
+.site-shell .catalogue-service-card h3,
+.site-shell .catalogue-bundle-card h3,
+.site-shell .checkout-card-heading h2,
+.site-shell .checkout-summary-title h2,
+.site-shell .checkout-summary-math strong,
+.site-shell .checkout-summary-fx strong,
+.site-shell .checkout-reassurance strong {
+  color: var(--text-primary-soft);
+}
+.site-shell .eyebrow,
+.site-shell .catalogue-status-saving,
+.site-shell .catalogue-best-for strong,
+.site-shell .service-detail-section .eyebrow {
+  color: #FF912A;
+}
