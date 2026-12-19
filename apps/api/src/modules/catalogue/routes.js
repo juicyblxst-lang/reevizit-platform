@@ -15,7 +15,7 @@ export function createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRat
         databaseGet(PACKAGE_SERVICES_QUERY),
         getCurrentPublicFxRate(),
       ]);
-      const mapped = services.data.map((item) => mapCatalogueService(item, packages.data));
+      const mapped = services.data.map((item) => mapCatalogueService(item, packages.data, packageServices.data));
       const divisionPackages = packages.data
         .filter((item) => item.division === "design" || item.division === "technology")
         .map((item) => mapDivisionPackage(item, packageServices.data, services.data));
