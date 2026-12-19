@@ -308,7 +308,7 @@ export function CatalogueBrowser({
                         const isExpanded = expanded.includes(item.id);
                         return (
                           <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
-                            <div className="catalogue-service-topline"><span>{service.name}</span></div>
+                            <div className="catalogue-service-topline"><span>{service.category}</span></div>
                             <h3>{item.name}</h3>
                             <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{item.summary}</p>
                             <div className="catalogue-package-outcome">
@@ -317,7 +317,7 @@ export function CatalogueBrowser({
                               <small className="catalogue-scope-bridge">We’ll refine the scope together during your private consultation, so the recommended solution reflects your actual business needs.</small>
                             </div>
                             <div className="catalogue-service-price">
-                              {item.indicativePrice ? <><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                              {item.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                             </div>
                             <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(item.id)}>
                               {isExpanded ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
