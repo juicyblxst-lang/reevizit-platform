@@ -3270,3 +3270,141 @@ h6 {
     color: #C4BEC3 !important;
   }
 }
+
+
+/* Desktop checkout refinement — clearer two-column rhythm and generous working space. */
+@media (min-width: 1024px) {
+  .site-shell .checkout-page {
+    max-width: 1320px;
+    padding: 56px clamp(36px,5vw,76px) 112px;
+  }
+  .site-shell .checkout-page h1 {
+    max-width: 900px;
+    font-size: clamp(58px,5.2vw,82px);
+    line-height: 1.02;
+    letter-spacing: -.055em;
+  }
+  .site-shell .checkout-page .content-intro {
+    max-width: 620px;
+    margin-top: 20px;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .site-shell .checkout-standard {
+    margin-top: 42px;
+  }
+  .site-shell .checkout-steps {
+    gap: clamp(28px,4vw,58px);
+    padding-bottom: 24px;
+    font-size: 12px;
+  }
+  .site-shell .checkout-steps > span { gap: 11px; }
+  .site-shell .checkout-steps i { width: 28px; height: 28px; font-size: 11px; }
+  .site-shell .checkout-standard-grid {
+    grid-template-columns: minmax(0,1.55fr) minmax(350px,.85fr);
+    gap: clamp(24px,3vw,38px);
+    margin-top: 30px;
+    align-items: start;
+  }
+  .site-shell .checkout-main-column { gap: 22px; }
+  .site-shell .checkout-card,
+  .site-shell .checkout-summary-card {
+    padding: clamp(28px,2.8vw,38px);
+    border-radius: 22px;
+  }
+  .site-shell .checkout-card-heading {
+    gap: 18px;
+    margin-bottom: 30px;
+  }
+  .site-shell .checkout-card-heading h2,
+  .site-shell .checkout-summary-title h2 {
+    font-size: 22px;
+    letter-spacing: -.04em;
+  }
+  .site-shell .checkout-card-heading p {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .site-shell .checkout-email-field {
+    gap: 9px;
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+  .site-shell .checkout-email-field input {
+    min-height: 54px;
+    padding: 0 16px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  .site-shell .checkout-provider-option {
+    min-height: 92px;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 14px;
+  }
+  .site-shell .checkout-provider-copy { gap: 7px; }
+  .site-shell .checkout-provider-copy > strong { font-size: 16px; }
+  .site-shell .checkout-provider-copy small { font-size: 12px; line-height: 1.55; }
+  .site-shell .checkout-provider-due small { font-size: 11px; }
+  .site-shell .checkout-provider-due strong { font-size: 16px; }
+  .site-shell .checkout-provider-details {
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 12px;
+  }
+  .site-shell .checkout-provider-details p { font-size: 12px; line-height: 1.7; }
+  .site-shell .checkout-reassurance-standard {
+    gap: 14px;
+    padding: 20px 22px;
+    border-radius: 15px;
+  }
+  .site-shell .checkout-reassurance-standard p { font-size: 12px; line-height: 1.8; }
+  .site-shell .checkout-terms-acknowledgement {
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.75;
+  }
+  .site-shell .checkout-terms-acknowledgement input {
+    width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px;
+  }
+  .site-shell .checkout-pay-button {
+    min-height: 58px;
+    padding-inline: 24px;
+    font-size: 13px;
+  }
+  .site-shell .checkout-summary-card {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+  }
+  .site-shell .checkout-summary-title { gap: 14px; }
+  .site-shell .checkout-summary-title h2 { font-size: 21px; }
+  .site-shell .checkout-summary-caption { margin: 10px 0 22px; font-size: 12px; line-height: 1.7; }
+  .site-shell .checkout-summary-item { gap: 14px; padding: 16px 0; }
+  .site-shell .checkout-summary-item strong { font-size: 13px; }
+  .site-shell .checkout-summary-item small { margin-top: 5px; font-size: 11px; line-height: 1.55; }
+  .site-shell .checkout-summary-math { margin-top: 18px; }
+  .site-shell .checkout-summary-math > div { gap: 16px; padding: 13px 0; }
+  .site-shell .checkout-summary-math span { font-size: 12px; line-height: 1.5; }
+  .site-shell .checkout-summary-math strong { font-size: 13px; }
+  .site-shell .checkout-summary-due { gap: 9px; margin-top: 18px; padding: 20px; border-radius: 15px; }
+  .site-shell .checkout-summary-due > span { font-size: 12px; line-height: 1.5; }
+  .site-shell .checkout-summary-due > strong { font-size: clamp(28px,2.5vw,36px); }
+  .site-shell .checkout-summary-due small { font-size: 11px; line-height: 1.6; }
+  .site-shell .checkout-summary-next-step { margin-top: 18px; font-size: 11px; line-height: 1.7; }
+}
+@media (min-width: 681px) and (max-width: 1023px) {
+  .site-shell .checkout-page { padding: 40px 28px 90px; }
+  .site-shell .checkout-standard-grid {
+    grid-template-columns: minmax(0,1fr) minmax(280px,.82fr);
+    gap: 18px;
+  }
+  .site-shell .checkout-card,
+  .site-shell .checkout-summary-card { padding: 22px; }
+  .site-shell .checkout-summary-card { position: sticky; top: 20px; }
+  .site-shell .checkout-provider-option { flex-wrap: wrap; }
+  .site-shell .checkout-provider-wordmark { margin-left: auto; }
+}
