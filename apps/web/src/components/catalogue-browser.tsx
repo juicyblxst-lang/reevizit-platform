@@ -324,7 +324,7 @@ export function CatalogueBrowser({
                         ? current.filter((id) => id !== activePackage.id)
                         : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id]);
                     }} />
-                    <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Choose " + activePackage.name}</span>
+                    <span>{selectedPackageIds.includes(activePackage.id) ? "Selected" : "Choose " + activePackage.name}</span>
                     <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
                   </label>
                 )}
@@ -428,18 +428,22 @@ export function CatalogueBrowser({
                         ))}
                       </div>
                       <div className="catalogue-service-card technology-selected-package">
-                        <div className="catalogue-service-topline"><span>{service.category}</span><span className="catalogue-status">Available</span></div>
-                        <h3>{activePackage.name}</h3>
-                        <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
-                        <div className="catalogue-package-outcome">
-                          <h4>What you receive</h4><p>{service.summary}</p>
-                          <small className="catalogue-scope-bridge">We’ll refine the scope together during your private consultation, so the recommended solution reflects your actual business needs.</small>
-                        </div>
+                  <h3>{activePackage.name}</h3>
+                  <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
+                  {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
+                  <div className="catalogue-package-includes-preview">
+                    <p className="catalogue-package-includes-label">What’s included · {activePackage.scope.length} deliverables</p>
+                    <ul>{activePackage.scope.slice(0, 4).map((line) => <li key={line}>{line}</li>)}</ul>
+                    {activePackage.scope.length > 4 && (
+                      <>
                         <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
-                          {expanded.includes(activePackage.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                          {expanded.includes(activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
                         </button>
-                        {expanded.includes(activePackage.id) && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{activePackage.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
-                        <div className="catalogue-service-price">
+                        {expanded.includes(activePackage.id) && <ul>{activePackage.scope.slice(4).map((line) => <li key={line}>{line}</li>)}</ul>}
+                      </>
+                    )}
+                  </div>
+                <div className="catalogue-service-price">
                           {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                         </div>
                         {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
