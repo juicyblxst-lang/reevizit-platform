@@ -183,22 +183,26 @@ export function CatalogueBrowser({
   const isWaitlist = (service: PublicService) => !service.indicativePrice;
   const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice;
 
+  if (selectedDivision === "technology" && !selectedCategory) {
+    return (
+      <nav className="technology-browser-categories" aria-label="Technology categories">
+        {technologyCategories.map((category) => (
+          <Link key={category.slug} href={"/services?division=technology&category=" + category.slug}>
+            {category.name}
+            <span aria-hidden="true">↗</span>
+          </Link>
+        ))}
+      </nav>
+    );
+  }
+
   return (
     <div className="catalogue-browser catalogue-professional">
-      {selectedDivision === "technology" && !selectedCategory ? (
-        <nav className="technology-browser-categories" aria-label="Technology categories">
-          {technologyCategories.map((category) => (
-            <Link key={category.slug} href={"/services?division=technology&category=" + category.slug}>
-              {category.name}
-              <span aria-hidden="true">↗</span>
-            </Link>
-          ))}
-        </nav>
-      ) : selectedDivision === "technology" && selectedCategory !== "standalone" ? (
+      {selectedDivision === "technology" && selectedCategory && selectedCategory !== "standalone" && (
         <div className="technology-browser-back">
           <Link href={"/services?division=technology&currency=" + displayCurrency}>← All Technology categories</Link>
         </div>
-      ) : null}
+      )}
       <div className="catalogue-controls catalogue-toolbar">
         <nav className="catalogue-filters" aria-label="Filter services by division">
           <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
