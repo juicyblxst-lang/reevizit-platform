@@ -133,6 +133,7 @@ export function CatalogueBrowser({
   const [expanded, setExpanded] = useState<string[]>([]);
   const [activeDesignPackageByService, setActiveDesignPackageByService] = useState<Record<string, string>>({});
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
+  const [activeTechnologyCategory, setActiveTechnologyCategory] = useState("all");
   const designCategory = { name: "Creative & Digital Experiences", slug: "creative-digital-experiences" };
   const technologyCategorySlugs = new Set(["digital-platforms-experiences", "business-systems-operations", "ai-intelligent-automation", "fintech-payment-infrastructure"]);
   const technologyCategories = [
@@ -228,7 +229,7 @@ export function CatalogueBrowser({
     );
   }
 
-  if (selectedDivision === "design" && !selectedCategory) {
+  if (false && selectedDivision === "design" && !selectedCategory) {
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="catalogue-controls catalogue-toolbar">
@@ -258,7 +259,7 @@ export function CatalogueBrowser({
     );
   }
 
-  if (selectedDivision === "design" && selectedCategory === designCategory.slug) {
+  if (selectedDivision === "design") {
     const designService = visibleServices.find((service) => service.division === "design" && service.slug === "branding");
     const servicePackages = designService?.packages ?? [];
     const selectedPackage = servicePackages.find((item) => selectedPackageIds.includes(item.id));
@@ -345,7 +346,6 @@ export function CatalogueBrowser({
       ...category,
       services: technologyServices.filter((service) => serviceCategorySlug(service.category) === category.slug),
     })).filter((category) => category.services.length > 0);
-    const [activeTechnologyCategory, setActiveTechnologyCategory] = useState("all");
     const shownGroups = activeTechnologyCategory === "all"
       ? technologyGroups
       : technologyGroups.filter((category) => category.slug === activeTechnologyCategory);
