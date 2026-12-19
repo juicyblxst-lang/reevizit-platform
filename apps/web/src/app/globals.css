@@ -3523,3 +3523,44 @@ h6 {
   .site-shell .technology-category-card h2 { margin-top: 38px; font-size: 32px; }
   .site-shell .technology-standalone-entry { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Technology category selection lives inside the unified catalogue browser. */
+.site-shell .technology-browser-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 28px 0 12px;
+}
+.site-shell .technology-browser-categories a {
+  min-height: 150px;
+  padding: 26px 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--text-primary-soft);
+  background: #20201d;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 14px;
+  font-size: clamp(20px, 2.3vw, 29px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  transition: border-color .2s ease, transform .2s ease;
+}
+.site-shell .technology-browser-categories a:hover {
+  border-color: rgba(255,145,42,.6);
+  transform: translateY(-2px);
+}
+.site-shell .technology-browser-categories a span {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 22px;
+}
+.site-shell .technology-browser-back { margin: 8px 0 24px; }
+.site-shell .technology-browser-back a { color: var(--text-secondary); font-size: 12px; }
+@media (max-width: 680px) {
+  .site-shell .technology-browser-categories { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .site-shell .technology-browser-categories a { min-height: 112px; padding: 22px; font-size: 23px; }
+}
