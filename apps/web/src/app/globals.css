@@ -3194,3 +3194,79 @@ h6 {
 .site-shell .service-detail-section .eyebrow {
   color: #FF912A;
 }
+
+
+/* Checkout legibility pass — apply the policy-page contrast standard to every payment detail. */
+.site-shell .checkout-page .checkout-intro,
+.site-shell .checkout-page .checkout-card-heading p,
+.site-shell .checkout-page .checkout-provider-copy small,
+.site-shell .checkout-page .checkout-provider-context,
+.site-shell .checkout-page .checkout-provider-details,
+.site-shell .checkout-page .checkout-provider-details p,
+.site-shell .checkout-page .checkout-reassurance,
+.site-shell .checkout-page .checkout-reassurance p,
+.site-shell .checkout-page .checkout-reassurance-standard p,
+.site-shell .checkout-page .checkout-summary-caption,
+.site-shell .checkout-page .checkout-summary-item small,
+.site-shell .checkout-page .checkout-summary-next-step,
+.site-shell .checkout-page .checkout-payment-currency-note,
+.site-shell .checkout-page .checkout-muted {
+  color: #C4BEC3 !important;
+}
+.site-shell .checkout-page .checkout-summary-math > div > span,
+.site-shell .checkout-page .checkout-summary-due > span,
+.site-shell .checkout-page .checkout-summary-due small,
+.site-shell .checkout-page .checkout-summary-fx,
+.site-shell .checkout-page .checkout-summary-note,
+.site-shell .checkout-page .checkout-currency-row,
+.site-shell .checkout-page .checkout-provider-due small,
+.site-shell .checkout-page .checkout-steps > span:not(.is-current):not(.is-complete),
+.site-shell .checkout-page .checkout-steps > span:not(.is-current):not(.is-complete) b {
+  color: #AAA2A8 !important;
+}
+.site-shell .checkout-page .checkout-summary-math > div > strong,
+.site-shell .checkout-page .checkout-summary-item > div > strong,
+.site-shell .checkout-page .checkout-provider-copy > strong,
+.site-shell .checkout-page .checkout-card-heading h2,
+.site-shell .checkout-page .checkout-summary-title h2,
+.site-shell .checkout-page .checkout-terms-acknowledgement,
+.site-shell .checkout-page .checkout-email-field {
+  color: #F0ECEF !important;
+}
+.site-shell .checkout-page .checkout-email-field input {
+  color: #F3F0F2 !important;
+  border-color: rgba(196,190,195,.32);
+}
+.site-shell .checkout-page .checkout-email-field input::placeholder {
+  color: #AAA2A8 !important;
+  opacity: 1;
+}
+.site-shell .checkout-page .checkout-summary-title > a,
+.site-shell .checkout-page .checkout-summary-title .currency-switcher,
+.site-shell .checkout-page .checkout-summary-title .currency-switcher select {
+  color: #C4BEC3 !important;
+}
+.site-shell .checkout-page .checkout-summary-title > a:hover {
+  color: #FF912A !important;
+}
+.site-shell .checkout-page .checkout-steps > span.is-current,
+.site-shell .checkout-page .checkout-steps > span.is-current b,
+.site-shell .checkout-page .checkout-steps > span.is-complete,
+.site-shell .checkout-page .checkout-steps > span.is-complete b {
+  color: #F0ECEF !important;
+}
+.site-shell .checkout-page .checkout-terms-acknowledgement input {
+  accent-color: #FF912A;
+}
+@media (max-width: 680px) {
+  .site-shell .checkout-page .checkout-card-heading p,
+  .site-shell .checkout-page .checkout-provider-copy small,
+  .site-shell .checkout-page .checkout-provider-details p,
+  .site-shell .checkout-page .checkout-reassurance-standard p,
+  .site-shell .checkout-page .checkout-summary-caption,
+  .site-shell .checkout-page .checkout-summary-item small,
+  .site-shell .checkout-page .checkout-summary-next-step,
+  .site-shell .checkout-page .checkout-terms-acknowledgement {
+    color: #C4BEC3 !important;
+  }
+}
