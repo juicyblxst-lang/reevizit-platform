@@ -333,8 +333,8 @@ export function CatalogueBrowser({
                   </select>
                 </label>
               </div>
-              <h2>Find the right technology for your business.</h2>
-              <p>Explore the services below. Choose a starting point, compare the available packages and add more than one service to your project.</p>
+              <h2>Explore technology services</h2>
+              <p>Choose the service that fits your business, compare its packages and build the right project for your next stage.</p>
             </div>
           </div>
           <nav className="technology-service-filters" aria-label="Filter technology services">
