@@ -212,7 +212,11 @@ export function CatalogueBrowser({
           <Link className="technology-browser-category" href={"/services?division=design&category=" + designCategory.slug + "&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">01</span>
             <strong>{designCategory.name}</strong>
-            <span className="technology-browser-category-arrow" aria-hidden="true">\n              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">\n                <path d="M7 17 17 7M7 7h10v10" />\n              </svg>\n            </span>
+            <span className="technology-browser-category-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 17 17 7M7 7h10v10" />
+              </svg>
+            </span>
           </Link>
         </nav>
       </div>
