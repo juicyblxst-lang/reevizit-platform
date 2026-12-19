@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SiteHeader, SiteFooter } from "../../components/site-chrome";
 import { CatalogueBrowser } from "../../components/catalogue-browser";
 
@@ -39,6 +40,9 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   const { division, currency, category } = await searchParams;
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const selectedDivision = division === "design" || division === "technology" ? division : "all";
+  if (selectedDivision === "design" && !category) {
+    redirect("/services?division=design&category=creative-digital-experiences&currency=" + initialCurrency);
+  }
   const catalogue = await getPublishedCatalogue();
 
   return (
@@ -49,8 +53,6 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           <Link className="catalogue-back" href="/" aria-label="Back to home" title="Back to home"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></Link>
           {selectedDivision === "design" && category ? (
             <><h1>Build a brand with <em>intention.</em></h1><p className="services-page-reassurance">Explore our branding packages and choose the level of engagement that best fits your business and where you want to go next.</p></>
-          ) : selectedDivision === "design" ? (
-            <><h1>Explore the power of <em>design.</em></h1><p className="services-page-reassurance">Discover the creative experiences that help your business express its value, connect with people and stand apart.</p></>
           ) : (
             <><h1>Where would you like to <em>begin?</em></h1><p className="services-page-reassurance">{"Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins."}</p></>
           )}
