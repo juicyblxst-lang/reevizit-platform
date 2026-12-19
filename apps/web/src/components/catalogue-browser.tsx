@@ -366,8 +366,7 @@ export function CatalogueBrowser({
                   const isSelected = Boolean(selectedPackage);
                   const startingPrice = servicePackages[0]?.indicativePrice;
                   const packageSelected = Boolean(activePackage && selectedPackageIds.includes(activePackage.id));
-                  return (
-                    const unavailable = category.slug === "fintech-payment-infrastructure";
+                  const unavailable = category.slug === "fintech-payment-infrastructure";
                   return (
                     <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "") + (isSelected ? " is-selected" : "") + (unavailable ? " is-unavailable" : "")} key={service.id} aria-disabled={unavailable || undefined}>
                       <div className="technology-service-card-top">
