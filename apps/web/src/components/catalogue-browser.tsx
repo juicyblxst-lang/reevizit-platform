@@ -116,6 +116,12 @@ export function CatalogueBrowser({
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
   const technologyCategorySlugs = new Set(["digital-platforms-experiences", "business-systems-operations", "ai-intelligent-automation", "fintech-payment-infrastructure"]);
+  const technologyCategories = [
+    { name: "Digital Platforms & Experiences", slug: "digital-platforms-experiences" },
+    { name: "Business Systems & Operations", slug: "business-systems-operations" },
+    { name: "AI & Intelligent Automation", slug: "ai-intelligent-automation" },
+    { name: "Fintech & Payment Infrastructure", slug: "fintech-payment-infrastructure" },
+  ];
   const serviceCategorySlug = (value: string) => value.toLowerCase().trim().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const isStandaloneTechnologyService = (service: PublicService) => service.division === "technology" && service.slug === "production-payment-verification";
   const visibleServices = services.filter((service) => {
@@ -179,6 +185,20 @@ export function CatalogueBrowser({
 
   return (
     <div className="catalogue-browser catalogue-professional">
+      {selectedDivision === "technology" && !selectedCategory ? (
+        <nav className="technology-browser-categories" aria-label="Technology categories">
+          {technologyCategories.map((category) => (
+            <Link key={category.slug} href={"/services?division=technology&category=" + category.slug}>
+              {category.name}
+              <span aria-hidden="true">↗</span>
+            </Link>
+          ))}
+        </nav>
+      ) : selectedDivision === "technology" && selectedCategory !== "standalone" ? (
+        <div className="technology-browser-back">
+          <Link href={"/services?division=technology&currency=" + displayCurrency}>← All Technology categories</Link>
+        </div>
+      ) : null}
       <div className="catalogue-controls catalogue-toolbar">
         <nav className="catalogue-filters" aria-label="Filter services by division">
           <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
@@ -193,7 +213,7 @@ export function CatalogueBrowser({
         </label>
       </div>
 
-      {visiblePackages.length > 0 && (
+      {(!selectedCategory || selectedCategory === "standalone") && visiblePackages.length > 0 && (
         <section className="catalogue-section catalogue-bundles-section">
           <div className="catalogue-professional-grid catalogue-bundle-grid">
             {visiblePackages.map((item) => {
