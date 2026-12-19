@@ -20,7 +20,7 @@ function mapCatalogueService(row, packages = []) {
       currency: row.indicative_price_currency,
       note: row.indicative_price_note ?? undefined,
     },
-    packages: packages.filter((item) => item.service_id === row.id && item.division == null).map((item) => ({
+    packages: packages.filter((item) => item.service_id === row.id && (item.division == null || item.division === row.division)).map((item) => ({
       id: item.id,
       name: item.name,
       summary: item.summary,
