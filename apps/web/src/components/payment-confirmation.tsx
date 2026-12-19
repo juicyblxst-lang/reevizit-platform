@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatDisplayMoney } from "@reevizit/shared";
 import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
@@ -26,8 +27,7 @@ type Result = {
 
 const WHATSAPP_NUMBER = "2349133072627";
 
-const formatMoney = (amount: number, currency: string) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+const formatMoney = (amount: number, currency: string) => formatDisplayMoney(amount, currency);
 
 export function PaymentConfirmation({ reference }: { reference: string }) {
   const [result, setResult] = useState<Result>({ status: "loading", reference });
