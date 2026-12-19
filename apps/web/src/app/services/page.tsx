@@ -51,7 +51,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <main className="services-page">
         {selectedDivision !== "technology" && <div className="services-page-heading">
           {selectedDivision === "design" && category ? (
-            <><h1>Build a brand with <em>intention.</em></h1><p className="services-page-reassurance">Explore our branding packages and choose the level of engagement that best fits your business and where you want to go next.</p></>
+            <><h1>Build a brand with <em>intention.</em></h1><p className="services-page-reassurance">A considered approach to defining your brand and bringing it confidently to market.</p></>
           ) : (
             <><h1>Where would you like to <em>begin?</em></h1><p className="services-page-reassurance">{"Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins."}</p></>
           )}
