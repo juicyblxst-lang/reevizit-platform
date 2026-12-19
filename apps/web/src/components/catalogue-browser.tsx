@@ -63,6 +63,10 @@ function isStartingFrom(price: PublicPrice | undefined) {
   return Boolean(price?.note?.startsWith("Starting from"));
 }
 
+function roundDisplayPrice(value: number, displayCurrency: DisplayCurrency) {
+  return displayCurrency === "USD" ? Math.round(value / 50) * 50 : value;
+}
+
 function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   if (!price) return null;
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
@@ -297,12 +301,18 @@ export function CatalogueBrowser({
                     <p className="catalogue-scope-preview-label">WHAT’S INCLUDED · {activePackage.scope.length} DELIVERABLES</p>
                     <ul>{(expanded.includes(activePackage.id) ? activePackage.scope : activePackage.scope.slice(0, 4)).map((line) => <li key={line}>{line}</li>)}</ul>
                     {activePackage.scope.length > 4 && (
+                      <div className="catalogue-package-includes-preview">
+                  <p className="catalogue-package-includes-label">What’s included · {activePackage.scope.length} deliverables</p>
+                  <ul>{activePackage.scope.slice(0, 4).map((line) => <li key={line}>{line}</li>)}</ul>
+                  {activePackage.scope.length > 4 && (
+                    <>
                       <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
-                        {expanded.includes(activePackage.id) ? "Show fewer" : "View all " + activePackage.scope.length + " deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                        {expanded.includes(activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
                       </button>
-                    )}
-                  </div>
-                )}
+                      {expanded.includes(activePackage.id) && <ul>{activePackage.scope.slice(4).map((line) => <li key={line}>{line}</li>)}</ul>}
+                    </>
+                  )}
+                </div>
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
@@ -434,7 +444,7 @@ export function CatalogueBrowser({
                         {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
                           <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
                             <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => setSelectedPackageIds((current) => current.includes(activePackage.id) ? current.filter((id) => id !== activePackage.id) : [...current.filter((id) => !service.packages?.some((candidate) => candidate.id === id)), activePackage.id])} />
-                            <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Add to brief"}</span>
+                            <span>{selectedPackageIds.includes(activePackage.id) ? "Selected" : "Choose " + activePackage.name}</span>
                             <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
                           </label>
                         )}
