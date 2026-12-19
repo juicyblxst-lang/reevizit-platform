@@ -450,3 +450,61 @@
     color: #C4BEC3;
   }
 }
+
+
+
+/* Policy pages: readable mobile measure, comfortable tap targets and no cramped index. */
+@media (max-width: 760px) {
+  .site-shell .policies-page,
+  .site-shell .policy-detail-page { min-width:0; padding-inline:var(--page-gutter); }
+  .site-shell .policies-heading h1,
+  .site-shell .policy-detail-top h1 {
+    max-width:13ch;
+    line-height:1.06;
+    letter-spacing:-.04em;
+    overflow-wrap:normal;
+  }
+  .site-shell .policies-intro,
+  .site-shell .policy-detail-intro,
+  .site-shell .policy-document-opening {
+    max-width:42ch;
+    font-size:14px;
+    line-height:1.8;
+  }
+  .site-shell .policy-detail-nav {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px 14px;
+  }
+  .site-shell .policy-detail-nav>a {
+    min-width:0;
+    min-height:42px;
+    grid-template-columns:22px minmax(0,1fr);
+    align-items:start;
+    padding:10px 0;
+    font-size:12px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  .site-shell .policy-detail-nav>a small { font-size:10px; }
+  .site-shell .policy-document { min-width:0; width:100%; }
+  .site-shell .policy-document-section {
+    grid-template-columns:22px minmax(0,1fr);
+    gap:10px;
+  }
+  .site-shell .policy-document-section h2 { font-size:23px; line-height:1.25; }
+  .site-shell .policy-document-section p,
+  .site-shell .policy-document-section li {
+    font-size:14px;
+    line-height:1.85;
+    overflow-wrap:anywhere;
+  }
+  .site-shell .policy-pagination>a { min-width:0; max-width:48%; }
+  .site-shell .policy-pagination strong { overflow-wrap:anywhere; }
+}
+@media (max-width: 380px) {
+  .site-shell .policy-detail-nav { grid-template-columns:minmax(0,1fr); }
+  .site-shell .policy-pagination { flex-direction:column; }
+  .site-shell .policy-pagination>a,
+  .site-shell .policy-pagination>a:last-child { max-width:100%; align-self:stretch; text-align:left; }
+  .site-shell .policy-detail-date { flex-wrap:wrap; row-gap:6px; }
+}
