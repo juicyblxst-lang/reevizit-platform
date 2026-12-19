@@ -68,14 +68,19 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
   if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
-  if (isStartingFrom(price)) return currency(min, displayCurrency);
-  return min === max ? currency(min, displayCurrency) : currency(min, displayCurrency) + " – " + currency(max, displayCurrency);
+  if (isStartingFrom(price)) return currency(displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min, displayCurrency);
+  const displayMin = displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min;
+  const displayMax = displayCurrency === "USD" ? Math.ceil(max / 50) * 50 : max;
+  return displayMin === displayMax ? currency(displayMin, displayCurrency) : currency(displayMin, displayCurrency) + " – " + currency(displayMax, displayCurrency);
 }
 
 function formatCommitment(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
   if (!price) return null;
-  const amount = convertAmount(price.min * 0.1, price.currency, displayCurrency, exchangeRate);
-  return amount === null ? "Consultation commitment · rate unavailable" : "Consultation commitment · " + currency(amount, displayCurrency);
+  const baseAmount = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
+  if (baseAmount === null) return "Consultation commitment · rate unavailable";
+  const roundedBase = displayCurrency === "USD" ? Math.ceil(baseAmount / 50) * 50 : baseAmount;
+  const amount = displayCurrency === "USD" ? Math.ceil((roundedBase * 0.1) / 5) * 5 : Math.round((roundedBase * 0.1) / 100) * 100;
+  return "Consultation commitment · " + currency(amount, displayCurrency);
 }
 
 function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -255,8 +260,9 @@ export function CatalogueBrowser({
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="catalogue-controls catalogue-toolbar">
-          <Link className="catalogue-back" href="/services" aria-label="Back to starting point" title="Back to starting point">
+          <Link className="catalogue-back catalogue-back-labelled" href="/services" title="Back to starting point">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back to starting point</span>
           </Link>
           <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
             <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
@@ -268,7 +274,7 @@ export function CatalogueBrowser({
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
             <div><p className="eyebrow">BRANDING / PACKAGES</p><h2>Choose your package</h2>
-              <p>Explore three considered ways to build a distinctive, consistent brand. Select the package that fits your next stage.</p>
+              <p>Select the package that fits your next stage.</p>
             </div>
           </div>
           {activePackage && (
@@ -286,10 +292,17 @@ export function CatalogueBrowser({
                 <h3>{activePackage.name}</h3>
                 <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
                 {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
-                <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
-                  {expanded.includes(activePackage.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
-                </button>
-                {expanded.includes(activePackage.id) && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{activePackage.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
+                {activePackage.scope.length > 0 && (
+                  <div className="catalogue-scope-content catalogue-bundle-includes">
+                    <p className="catalogue-scope-preview-label">WHAT’S INCLUDED · {activePackage.scope.length} DELIVERABLES</p>
+                    <ul>{(expanded.includes(activePackage.id) ? activePackage.scope : activePackage.scope.slice(0, 4)).map((line) => <li key={line}>{line}</li>)}</ul>
+                    {activePackage.scope.length > 4 && (
+                      <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
+                        {expanded.includes(activePackage.id) ? "Show fewer" : "View all " + activePackage.scope.length + " deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
@@ -300,7 +313,7 @@ export function CatalogueBrowser({
                         ? current.filter((id) => id !== activePackage.id)
                         : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id]);
                     }} />
-                    <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Add to brief"}</span>
+                    <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Choose " + activePackage.name}</span>
                     <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
                   </label>
                 )}
