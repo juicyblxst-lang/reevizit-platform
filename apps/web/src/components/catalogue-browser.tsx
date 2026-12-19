@@ -49,14 +49,14 @@ type ExchangeRate = {
 type DisplayCurrency = "USD" | "NGN";
 
 const currency = (value: number, code: DisplayCurrency) => new Intl.NumberFormat(code === "USD" ? "en-US" : "en-NG", {
-  style: "currency", currency: code, maximumFractionDigits: code === "USD" ? 2 : 0,
+  style: "currency", currency: code, minimumFractionDigits: 0, maximumFractionDigits: 0,
 }).format(value);
 
 function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency, exchangeRate: ExchangeRate) {
   if (from === to) return value;
   if (!exchangeRate?.rate) return null;
   const converted = from === "USD" ? value * exchangeRate.rate : value / exchangeRate.rate;
-  return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
+  return converted;
 }
 
 function isStartingFrom(price: PublicPrice | undefined) {
@@ -64,7 +64,7 @@ function isStartingFrom(price: PublicPrice | undefined) {
 }
 
 function roundDisplayPrice(value: number, displayCurrency: DisplayCurrency) {
-  return displayCurrency === "USD" ? Math.round(value / 50) * 50 : value;
+  return displayCurrency === "USD" ? Math.ceil(value / 50) * 50 : Math.ceil(value);
 }
 
 function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -73,8 +73,8 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
   if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
   if (isStartingFrom(price)) return currency(displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min, displayCurrency);
-  const displayMin = displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min;
-  const displayMax = displayCurrency === "USD" ? Math.ceil(max / 50) * 50 : max;
+  const displayMin = roundDisplayPrice(min, displayCurrency);
+  const displayMax = roundDisplayPrice(max, displayCurrency);
   return displayMin === displayMax ? currency(displayMin, displayCurrency) : currency(displayMin, displayCurrency) + " – " + currency(displayMax, displayCurrency);
 }
 
@@ -82,8 +82,8 @@ function formatCommitment(price: PublicPrice | undefined, exchangeRate: Exchange
   if (!price) return null;
   const baseAmount = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   if (baseAmount === null) return "Consultation commitment · rate unavailable";
-  const roundedBase = displayCurrency === "USD" ? Math.ceil(baseAmount / 50) * 50 : baseAmount;
-  const amount = displayCurrency === "USD" ? Math.ceil((roundedBase * 0.1) / 5) * 5 : Math.round((roundedBase * 0.1) / 100) * 100;
+  const roundedBase = roundDisplayPrice(baseAmount, displayCurrency);
+  const amount = Math.ceil(roundedBase * 0.1);
   return "Consultation commitment · " + currency(amount, displayCurrency);
 }
 
@@ -96,7 +96,9 @@ function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, dis
   const convertedMin = convertAmount(min, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(max, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null) return null;
-  return convertedMin === convertedMax ? currency(convertedMin, displayCurrency) : currency(convertedMin, displayCurrency) + " – " + currency(convertedMax, displayCurrency);
+  const roundedMin = Math.ceil(convertedMin);
+  const roundedMax = Math.ceil(convertedMax);
+  return roundedMin === roundedMax ? currency(roundedMin, displayCurrency) : currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
 function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -111,7 +113,9 @@ function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCu
   const convertedMin = convertAmount(savedMin, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(savedMax, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null || convertedMin <= 0) return null;
-  return convertedMin === convertedMax ? "Save " + currency(convertedMin, displayCurrency) : "Save " + currency(convertedMin, displayCurrency) + " – " + currency(convertedMax, displayCurrency);
+  const roundedMin = Math.ceil(convertedMin);
+  const roundedMax = Math.ceil(convertedMax);
+  return roundedMin === roundedMax ? "Save " + currency(roundedMin, displayCurrency) : "Save " + currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
 export function CatalogueBrowser({
@@ -181,8 +185,8 @@ export function CatalogueBrowser({
     if (!item.indicativePrice) return sum;
     return sum + (convertAmount(item.indicativePrice.min, item.indicativePrice.currency, "USD", exchangeRate) ?? 0);
   }, 0);
-  const selectionFeeUsd = Math.round(selectionStartingUsd * 10) / 100;
-  const selectionFeeNgn = exchangeRate?.rate ? Math.round((selectionFeeUsd * exchangeRate.rate) / 100) * 100 : null;
+  const selectionFeeUsd = Math.ceil(selectionStartingUsd * 0.1);
+  const selectionFeeNgn = exchangeRate?.rate ? Math.ceil(selectionStartingUsd * 0.1 * exchangeRate.rate) : null;
   const selectionFeeLabel = displayCurrency === "USD"
     ? currency(selectionFeeUsd, "USD")
     : selectionFeeNgn === null ? "Rate unavailable" : currency(selectionFeeNgn, "NGN");
@@ -328,8 +332,8 @@ export function CatalogueBrowser({
         </section>
         {selectionCount > 0 && (
           <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-            <div><strong>{selectionCount} {selectionCount === 1 ? "selection" : "selections"} in your brief</strong><p>Private consultation · 10% commitment · {selectionFeeLabel}</p></div>
-            <Link className="button button-dark" href={checkoutHref}>Continue to define your brief</Link>
+            <div><strong>{selectedPackageIds.length === 1 ? `${packages.find((item) => item.id === selectedPackageIds[0])?.name ?? "Your package"} is selected for your brand` : `${selectionCount} services selected for your project`}</strong><p>10% consultation commitment · {selectionFeeLabel}</p></div>
+            <Link className="button button-dark" href={checkoutHref}>Continue to consultation</Link>
           </div>
         )}
       </div>
