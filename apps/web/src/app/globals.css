@@ -4050,3 +4050,41 @@ h6 {
   .site-shell .technology-service-card-action .catalogue-service-action { min-width: 110px; }
   .site-shell .technology-service-heading { padding-bottom: 16px; }
 }
+
+
+/* Technology service picker: compact entry and visible horizontal-filter affordance. */
+.site-shell .technology-service-first .catalogue-package-heading > .catalogue-back-text {
+  margin-bottom: 18px;
+}
+.site-shell .technology-service-first .catalogue-package-eyebrow-row {
+  margin-bottom: 18px;
+}
+.site-shell .technology-service-first .technology-service-filters-wrap {
+  position: relative;
+  min-width: 0;
+  margin: 0 -2px 26px;
+}
+.site-shell .technology-service-first .technology-service-filters-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: -2px;
+  bottom: 7px;
+  width: 38px;
+  background: linear-gradient(90deg, rgba(25,22,24,0), #191618 88%);
+  pointer-events: none;
+}
+.site-shell .technology-service-first .technology-service-filters {
+  margin: 0;
+  padding: 2px 34px 8px 2px;
+}
+@media (min-width: 681px) {
+  .site-shell .technology-service-first .technology-service-filters-wrap::after { display: none; }
+  .site-shell .technology-service-first .technology-service-filters { flex-wrap: wrap; padding-right: 2px; }
+}
+@media (max-width: 680px) {
+  .site-shell .technology-service-first .catalogue-category-section > .catalogue-section-heading { margin-bottom: 0; }
+  .site-shell .technology-service-first .catalogue-package-eyebrow-row { margin-bottom: 16px; }
+  .site-shell .technology-service-first .technology-service-filters { flex-wrap: nowrap; overflow-x: auto; }
+}
