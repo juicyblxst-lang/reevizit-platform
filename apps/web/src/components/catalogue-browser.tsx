@@ -300,20 +300,16 @@ export function CatalogueBrowser({
                 {activePackage.scope.length > 0 && (
                   <div className="catalogue-scope-content catalogue-bundle-includes">
                     <p className="catalogue-scope-preview-label">WHAT’S INCLUDED · {activePackage.scope.length} DELIVERABLES</p>
-                    <ul>{(expanded.includes(activePackage.id) ? activePackage.scope : activePackage.scope.slice(0, 4)).map((line) => <li key={line}>{line}</li>)}</ul>
+                    <ul>
+                      {(expanded.includes(activePackage.id) ? activePackage.scope : activePackage.scope.slice(0, 4)).map((line) => <li key={line}>{line}</li>)}
+                    </ul>
                     {activePackage.scope.length > 4 && (
-                      <div className="catalogue-package-includes-preview">
-                  <p className="catalogue-package-includes-label">What’s included · {activePackage.scope.length} deliverables</p>
-                  <ul>{activePackage.scope.slice(0, 4).map((line) => <li key={line}>{line}</li>)}</ul>
-                  {activePackage.scope.length > 4 && (
-                    <>
                       <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
                         {expanded.includes(activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
                       </button>
-                      {expanded.includes(activePackage.id) && <ul>{activePackage.scope.slice(4).map((line) => <li key={line}>{line}</li>)}</ul>}
-                    </>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
