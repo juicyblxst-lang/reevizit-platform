@@ -181,15 +181,19 @@ export function CatalogueBrowser({
     ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
     ...selectedPackages,
   ];
-  const selectionStartingUsd = selectedItems.reduce((sum, item) => {
+  // Calculate the commitment from the exact rounded prices shown to the customer.
+  // This keeps the 10% amount aligned with the displayed package price while
+  // continuing to use the current exchange rate for the selected display currency.
+  const selectionStartingDisplay = selectedItems.reduce((sum, item) => {
     if (!item.indicativePrice) return sum;
-    return sum + (convertAmount(item.indicativePrice.min, item.indicativePrice.currency, "USD", exchangeRate) ?? 0);
+    const converted = convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate);
+    if (converted === null) return sum;
+    return sum + roundDisplayPrice(converted, displayCurrency);
   }, 0);
-  const selectionFeeUsd = Math.ceil(selectionStartingUsd * 0.1);
-  const selectionFeeNgn = exchangeRate?.rate ? Math.ceil(selectionStartingUsd * 0.1 * exchangeRate.rate) : null;
-  const selectionFeeLabel = displayCurrency === "USD"
-    ? currency(selectionFeeUsd, "USD")
-    : selectionFeeNgn === null ? "Rate unavailable" : currency(selectionFeeNgn, "NGN");
+  const selectionFeeDisplay = Math.ceil(selectionStartingDisplay * 0.1);
+  const selectionFeeLabel = selectedItems.some((item) => item.indicativePrice && convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate) === null)
+    ? "Rate unavailable"
+    : currency(selectionFeeDisplay, displayCurrency);
 
   function toggleService(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 20 ? [...current, id] : current);
