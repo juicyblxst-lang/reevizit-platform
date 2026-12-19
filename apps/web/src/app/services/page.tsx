@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SiteHeader, SiteFooter } from "../../components/site-chrome";
 import { CatalogueBrowser } from "../../components/catalogue-browser";
 
@@ -46,12 +45,15 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
     <div className="site-shell">
       <SiteHeader />
       <main className="services-page">
-        {selectedDivision !== "technology" && <div className="services-page-heading">
-          {selectedDivision === "design" && category ? (
+        {selectedDivision !== "all" && <div className={"services-page-heading" + (selectedDivision === "technology" ? " services-page-heading-technology" : "")}>
+          {selectedDivision === "design" ? (
             <><h1>Build a brand with <em>intention.</em></h1><p className="services-page-reassurance">A considered approach to defining your brand and bringing it confidently to market.</p></>
           ) : (
-            <><h1>Where would you like to <em>begin?</em></h1><p className="services-page-reassurance">{"Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins."}</p></>
+            <><h1>Find the right technology for <em>your business.</em></h1><p className="services-page-reassurance">Thoughtful digital products and systems, built around the way your business works and where you want to go.</p></>
           )}
+        </div>}
+        {selectedDivision === "all" && <div className="services-page-heading">
+          <><h1>Where would you like to <em>begin?</em></h1><p className="services-page-reassurance">{"Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins."}</p></>
         </div>}
         {catalogue === null ? (
           <section className="service-empty-state" role="status">
