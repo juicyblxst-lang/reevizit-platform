@@ -367,16 +367,18 @@ export function CatalogueBrowser({
                   const startingPrice = servicePackages[0]?.indicativePrice;
                   const packageSelected = Boolean(activePackage && selectedPackageIds.includes(activePackage.id));
                   return (
-                    <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "") + (isSelected ? " is-selected" : "")} key={service.id}>
+                    const unavailable = category.slug === "fintech-payment-infrastructure";
+                  return (
+                    <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "") + (isSelected ? " is-selected" : "") + (unavailable ? " is-unavailable" : "")} key={service.id} aria-disabled={unavailable || undefined}>
                       <div className="technology-service-card-top">
-                        <button type="button" className="technology-service-heading" aria-expanded={isOpen} onClick={() => toggleExpanded("service:" + service.id)}>
+                        <button type="button" className="technology-service-heading" aria-expanded={unavailable ? false : isOpen} disabled={unavailable} onClick={() => toggleExpanded("service:" + service.id)}>
                           <span><strong>{service.name}</strong><small>{service.summary}</small><small className="technology-service-hint">Tap to explore packages and deliverables</small></span>
                           <span className="technology-service-expand-icon" aria-hidden="true">{isOpen ? "−" : "+"}</span>
                         </button>
                         <div className="technology-service-card-action">
                           <span className="technology-service-starting-price">{startingPrice ? "From " + formatPrice(startingPrice, exchangeRate, displayCurrency) : "Pricing on request"}</span>
                           <button type="button" className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}
-                            disabled={!activePackage?.indicativePrice}
+                            disabled={unavailable || !activePackage?.indicativePrice}
                             onClick={() => {
                               if (!activePackage) return;
                               setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -389,7 +391,7 @@ export function CatalogueBrowser({
                           </button>
                         </div>
                       </div>
-                      {isOpen && activePackage && (
+                      {!unavailable && isOpen && activePackage && (
                         <div className="technology-service-detail">
                           <div className="technology-package-tabs" role="group" aria-label={"Choose a package for " + service.name}>
                             {servicePackages.map((item) => (
