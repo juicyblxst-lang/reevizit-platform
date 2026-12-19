@@ -188,16 +188,28 @@ export function CatalogueBrowser({
       <div className="catalogue-browser catalogue-professional">
         <div className="catalogue-controls catalogue-toolbar">
           <nav className="catalogue-filters" aria-label="Filter services by division">
-            <Link aria-current={undefined} href={"/services?currency=" + initialCurrency}>All</Link>
-            <Link aria-current={undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
-            <Link aria-current="page" href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
+            <Link href={"/services?currency=" + displayCurrency}>All</Link>
+            <Link href={"/services?division=design&currency=" + displayCurrency}>Design</Link>
+            <Link aria-current="page" href={"/services?division=technology&currency=" + displayCurrency}>Technology</Link>
           </nav>
+          <label className="currency-switcher">
+            <span className="visually-hidden">Display currency</span>
+            <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
+              <option value="USD">USD ($)</option>
+              <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
+            </select>
+          </label>
         </div>
         <nav className="technology-browser-categories" aria-label="Technology categories">
-          {technologyCategories.map((category) => (
-            <Link key={category.slug} href={"/services?division=technology&category=" + category.slug}>
-              {category.name}
-              <span aria-hidden="true">↗</span>
+          {technologyCategories.map((category, index) => (
+            <Link className="technology-browser-category" key={category.slug} href={"/services?division=technology&category=" + category.slug + "&currency=" + displayCurrency}>
+              <span className="technology-browser-category-index">{String(index + 1).padStart(2, "0")}</span>
+              <strong>{category.name}</strong>
+              <span className="technology-browser-category-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 17 17 7M7 7h10v10" />
+                </svg>
+              </span>
             </Link>
           ))}
         </nav>
