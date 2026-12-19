@@ -197,7 +197,7 @@ export function CatalogueBrowser({
     return (
       <div className="catalogue-browser catalogue-professional">
         <nav className="technology-browser-categories" aria-label="Choose a division">
-          <Link className="technology-browser-category" href={"/services?division=design&currency=" + displayCurrency}>
+          <Link className="technology-browser-category" href={"/services?division=design&category=creative-digital-experiences&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">01</span>
             <strong>Design</strong>
             <span className="technology-browser-category-arrow" aria-hidden="true">
