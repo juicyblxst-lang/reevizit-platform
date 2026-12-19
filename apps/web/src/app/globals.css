@@ -4088,3 +4088,33 @@ h6 {
   .site-shell .technology-service-first .catalogue-package-eyebrow-row { margin-bottom: 16px; }
   .site-shell .technology-service-first .technology-service-filters { flex-wrap: nowrap; overflow-x: auto; }
 }
+
+
+/* Customer-facing WHAT WE DO messages. */
+.site-shell .rv-discipline-content {
+  display: grid;
+  gap: 10px;
+  max-width: 470px;
+  padding-right: 42px;
+}
+.site-shell .rv-discipline-content strong {
+  line-height: 1.05;
+}
+.site-shell .rv-discipline-message {
+  max-width: 42ch;
+  color: #B7B3B7;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+.site-shell .technology-browser-category strong {
+  max-width: 30ch;
+  font-size: clamp(18px, 2vw, 25px);
+  line-height: 1.25;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-discipline-link { min-height: 178px; }
+  .site-shell .rv-discipline-message { max-width: 34ch; font-size: 12px; }
+  .site-shell .technology-browser-category { min-height: 132px; }
+  .site-shell .technology-browser-category strong { font-size: clamp(18px, 5vw, 22px); }
+}
