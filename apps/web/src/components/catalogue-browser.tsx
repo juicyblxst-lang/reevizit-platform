@@ -263,22 +263,20 @@ export function CatalogueBrowser({
     const activePackage = servicePackages.find((item) => item.id === activePackageId);
     return (
       <div className="catalogue-browser catalogue-professional">
-        <div className="catalogue-controls catalogue-toolbar">
-          <Link className="catalogue-back catalogue-back-labelled" href="/services" title="Back to starting point">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            <span>Back to starting point</span>
-            <span className="catalogue-back-label">Back</span>
-          </Link>
-          <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
-            <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
-              <option value="USD">USD ($)</option>
-              <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
-            </select>
-          </label>
-        </div>
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
-            <div><p className="eyebrow">BRANDING / PACKAGES</p><h2>Choose your package</h2>
+            <div className="catalogue-package-heading">
+              <Link className="catalogue-back-text" href="/services" aria-label="Back to starting point">← Back to starting point</Link>
+              <div className="catalogue-package-eyebrow-row">
+                <p className="eyebrow">BRANDING / PACKAGES</p>
+                <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
+                  <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
+                    <option value="USD">USD ($)</option>
+                    <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
+                  </select>
+                </label>
+              </div>
+              <h2>Choose your package</h2>
               <p>Select the package that fits your next stage.</p>
             </div>
           </div>
