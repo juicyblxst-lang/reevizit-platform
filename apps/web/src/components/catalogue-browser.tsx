@@ -325,7 +325,7 @@ export function CatalogueBrowser({
             <div className="catalogue-package-heading">
               <Link className="catalogue-back-text" href="/services" aria-label="Back to starting point">← Back to starting point</Link>
               <div className="catalogue-package-eyebrow-row">
-                <p className="eyebrow">DIVISION 02 / TECHNOLOGY</p>
+                <p className="eyebrow">TECHNOLOGY / SERVICES</p>
                 <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
                   <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
                     <option value="USD">USD ($)</option>
@@ -333,16 +333,16 @@ export function CatalogueBrowser({
                   </select>
                 </label>
               </div>
-              <h2>Explore technology services</h2>
-              <p>Choose the service that fits your business, compare its packages and build the right project for your next stage.</p>
             </div>
           </div>
+          <div className="technology-service-filters-wrap">
           <nav className="technology-service-filters" aria-label="Filter technology services">
             <button type="button" className={activeTechnologyCategory === "all" ? "is-active" : ""} aria-pressed={activeTechnologyCategory === "all"} onClick={() => setActiveTechnologyCategory("all")}>All services</button>
             {technologyCategories.map((category) => (
               <button type="button" key={category.slug} className={activeTechnologyCategory === category.slug ? "is-active" : ""} aria-pressed={activeTechnologyCategory === category.slug} onClick={() => setActiveTechnologyCategory(category.slug)}>{category.name}</button>
             ))}
           </nav>
+          </div>
           {shownGroups.map((category) => (
             <section className="technology-compartment" id={"technology-" + category.slug} key={category.slug}>
               <div className="catalogue-section-heading">
