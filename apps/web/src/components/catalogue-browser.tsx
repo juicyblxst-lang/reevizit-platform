@@ -188,8 +188,8 @@ export function CatalogueBrowser({
       <div className="catalogue-browser catalogue-professional">
         <div className="catalogue-controls catalogue-toolbar">
           <nav className="catalogue-filters" aria-label="Filter services by division">
-            <Link aria-current={selectedDivision === "all" ? "page" : undefined} href={"/services?currency=" + initialCurrency}>All</Link>
-            <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
+            <Link aria-current={undefined} href={"/services?currency=" + initialCurrency}>All</Link>
+            <Link aria-current={undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
             <Link aria-current="page" href={"/services?division=technology&currency=" + initialCurrency}>Technology</Link>
           </nav>
         </div>
