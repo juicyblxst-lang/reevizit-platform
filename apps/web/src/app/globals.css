@@ -4118,3 +4118,47 @@ h6 {
   .site-shell .technology-browser-category { min-height: 132px; }
   .site-shell .technology-browser-category strong { font-size: clamp(18px, 5vw, 22px); }
 }
+
+
+/* Technology catalogue refinements: clear navigation, package discovery and price hierarchy. */
+.site-shell .technology-service-first .catalogue-back-text svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: #FF912A;
+}
+.site-shell .technology-service-first .catalogue-back-text {
+  gap: 9px;
+}
+.site-shell .technology-service-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: #FF912A !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .035em;
+}
+.site-shell .technology-service-hint::before {
+  content: "＋";
+  font-size: 12px;
+  line-height: 1;
+}
+.site-shell .technology-service-first .technology-selected-package .catalogue-service-price {
+  padding: 16px 18px;
+  border: 1px solid rgba(255,145,42,.3);
+  border-radius: 12px;
+  background: rgba(255,145,42,.055);
+}
+.site-shell .technology-service-first .technology-selected-package .catalogue-service-price > strong {
+  color: #FF912A;
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+@media (max-width: 680px) {
+  .site-shell .technology-service-hint { font-size: 9px !important; }
+  .site-shell .technology-service-first .technology-selected-package .catalogue-service-price { padding: 14px; }
+}
