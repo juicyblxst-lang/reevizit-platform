@@ -78,7 +78,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected?.valid || !paymentTermsAccepted || submitting) return;
+    if (!selected?.valid || !nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -122,6 +122,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const feeNgn = money(selected.feeNgn, "NGN");
   const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
+  const phoneDigits = phone.replace(/\D/g, "");
+  const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
   const displayTotalMin = money(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency);
   const displayTotalMax = money(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
@@ -178,7 +181,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
             <span>I understand that the consultation commitment is non-refundable and credited toward the agreed project fees if I proceed.</span>
           </label>
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!name.trim() || !emailLooksValid || !phone.trim() || !paymentTermsAccepted || submitting}>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting}>
             {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
