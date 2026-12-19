@@ -102,18 +102,28 @@ export function CatalogueBrowser({
   exchangeRate,
   selectedDivision,
   initialCurrency,
+  selectedCategory,
 }: {
   services: PublicService[];
   packages: PublicPackage[];
   exchangeRate: ExchangeRate;
   selectedDivision: "all" | "design" | "technology";
   initialCurrency: DisplayCurrency;
+  selectedCategory?: string;
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>(initialCurrency === "NGN" && !exchangeRate?.rate ? "USD" : initialCurrency);
-  const visibleServices = services.filter((service) => service.division !== "design" && (selectedDivision === "all" || service.division === selectedDivision));
+  const technologyCategorySlugs = new Set(["digital-platforms-experiences", "business-systems-operations", "ai-intelligent-automation", "fintech-payment-infrastructure"]);
+  const serviceCategorySlug = (value: string) => value.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const isStandaloneTechnologyService = (service: PublicService) => service.division === "technology" && service.slug === "production-payment-verification";
+  const visibleServices = services.filter((service) => {
+    if (service.division === "design" || (selectedDivision !== "all" && service.division !== selectedDivision)) return false;
+    if (selectedDivision !== "technology" || !selectedCategory) return true;
+    if (selectedCategory === "standalone") return isStandaloneTechnologyService(service);
+    return !isStandaloneTechnologyService(service) && serviceCategorySlug(service.category) === selectedCategory && technologyCategorySlugs.has(selectedCategory);
+  });
   const designOutcomePackages = new Set(["foundation", "launch", "foundation + launch"]);
   const visiblePackages = packages.filter((item) =>
     (selectedDivision === "all" || item.division === selectedDivision) &&
@@ -122,11 +132,13 @@ export function CatalogueBrowser({
   const grouped = useMemo(() => {
     const map = new Map<string, PublicService[]>();
     for (const service of visibleServices) {
+      if (isStandaloneTechnologyService(service)) continue;
       const key = service.category || (service.division === "design" ? "Other Design Services" : "Other Technology Services");
       map.set(key, [...(map.get(key) ?? []), service]);
     }
     return Array.from(map.entries());
   }, [visibleServices]);
+  const standaloneServices = visibleServices.filter(isStandaloneTechnologyService);
   const params = new URLSearchParams();
   if (selectedIds.length) params.set("services", selectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
@@ -267,6 +279,50 @@ export function CatalogueBrowser({
       ))}
 
 
+
+
+      {standaloneServices.length > 0 && (
+        <section className="catalogue-section catalogue-category-section catalogue-standalone-section">
+          <div className="catalogue-section-heading">
+            <div><p className="eyebrow">TECHNOLOGY · STANDALONE</p><h2>Standalone service</h2></div>
+            <span className="catalogue-category-count">{standaloneServices.length} {standaloneServices.length === 1 ? "service" : "services"}</span>
+          </div>
+          <div className="catalogue-professional-grid">
+            {standaloneServices.map((service) => {
+              const waitlist = isWaitlist(service);
+              const isSelected = selectedIds.includes(service.id);
+              const isExpanded = expanded.includes(service.id);
+              return (
+                <article className={"catalogue-service-card" + (isSelected ? " is-selected" : "")} key={service.id}>
+                  <div className="catalogue-service-topline"><span>STANDALONE · NOT IN A CATEGORY</span>{!waitlist && <span className="catalogue-status">Available</span>}</div>
+                  <h3>{service.name}</h3>
+                  <p className="catalogue-best-for">{service.summary}</p>
+                  <div className="catalogue-service-price">
+                    {service.indicativePrice ? <><strong>{formatPrice(service.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(service.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                  </div>
+                  <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(service.id)}>
+                    {isExpanded ? "Hide service details" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                  </button>
+                  {isExpanded && (
+                    <div className="catalogue-scope-content">
+                      {service.description && <p>{service.description}</p>}
+                      {service.deliverables?.length ? <><h4>Deliverables</h4><ul>{service.deliverables.map((line) => <li key={line}>{line}</li>)}</ul></> : null}
+                      {service.exclusions?.length ? <><h4>Not included</h4><ul className="catalogue-exclusions">{service.exclusions.map((line) => <li key={line}>{line}</li>)}</ul></> : null}
+                    </div>
+                  )}
+                  {waitlist ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button> : (
+                    <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
+                      <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
+                      <span>{isSelected ? "Added to brief" : "Add to brief"}</span>
+                      <span className="catalogue-brief-indicator" aria-hidden="true">{isSelected ? "✓" : "+"}</span>
+                    </label>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {selectionCount > 0 && (
         <div className="catalogue-selection-bar catalogue-selection-bar-pro">
