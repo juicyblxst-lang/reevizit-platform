@@ -220,7 +220,7 @@ export function CatalogueBrowser({
   }
 
   if (selectedDivision === "design" && selectedCategory === designCategory.slug) {
-    const designServices = visibleServices.filter((service) => service.division === "design" && service.slug === "branding");
+    const designServices = visibleServices.filter((service) => service.division === "design" && service.category === designCategory.name);
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="technology-browser-back">
@@ -242,13 +242,13 @@ export function CatalogueBrowser({
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
             <div><p className="eyebrow">DESIGN / CATEGORY</p><h2>{designCategory.name}</h2>
-              <p>Choose Branding to explore the Foundation, Launch and Boost packages. Only one package is displayed at a time.</p>
+              <p>Choose a service to explore its available packages. Only one package is displayed at a time.</p>
             </div>
             <span className="catalogue-category-count">{designServices.length} {designServices.length === 1 ? "service" : "services"}</span>
           </div>
           <div className="technology-service-selector">
             {designServices.map((service) => {
-              const servicePackages = packages.filter((item) => item.division === "design" && item.includedServices.some((included) => included.id === service.id));
+              const servicePackages = service.packages ?? [];
               const isOpen = expanded.includes("service:" + service.id);
               const selectedPackage = servicePackages.find((item) => selectedPackageIds.includes(item.id));
               const activePackageId = activeDesignPackageByService[service.id] ?? selectedPackage?.id ?? servicePackages[0]?.id;
