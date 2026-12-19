@@ -255,6 +255,9 @@ export function CatalogueBrowser({
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="catalogue-controls catalogue-toolbar">
+          <Link className="catalogue-back" href="/services" aria-label="Back to starting point" title="Back to starting point">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </Link>
           <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
             <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
               <option value="USD">USD ($)</option>
@@ -280,7 +283,6 @@ export function CatalogueBrowser({
                 ))}
               </div>
               <div className="catalogue-service-card technology-selected-package">
-                <div className="catalogue-service-topline"><span>CREATIVE & DIGITAL EXPERIENCES</span><span className="catalogue-status">Available</span></div>
                 <h3>{activePackage.name}</h3>
                 <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
                 {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
