@@ -439,11 +439,6 @@ export function CatalogueBrowser({
 
   return (
     <div className="catalogue-browser catalogue-professional">
-      {selectedDivision === "technology" && selectedCategory && selectedCategory !== "standalone" && (
-        <div className="technology-browser-back">
-          <Link href={"/services?division=technology&currency=" + displayCurrency}>← All Technology categories</Link>
-        </div>
-      )}
       <div className="catalogue-controls catalogue-toolbar">
         <nav className="catalogue-filters" aria-label="Filter services by division">
           <Link aria-current={selectedDivision === "design" ? "page" : undefined} href={"/services?division=design&currency=" + initialCurrency}>Design</Link>
