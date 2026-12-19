@@ -50,7 +50,7 @@ type DisplayCurrency = "USD" | "NGN";
 
 const currency = (value: number, code: DisplayCurrency) => new Intl.NumberFormat(code === "USD" ? "en-US" : "en-NG", {
   style: "currency", currency: code, minimumFractionDigits: 0, maximumFractionDigits: 0,
-}).format(value);
+}).format(Math.ceil(value));
 
 function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency, exchangeRate: ExchangeRate) {
   if (from === to) return value;
@@ -332,8 +332,8 @@ export function CatalogueBrowser({
         </section>
         {selectionCount > 0 && (
           <div className="catalogue-selection-bar catalogue-selection-bar-pro">
-            <div><strong>{selectedPackageIds.length === 1 ? `${packages.find((item) => item.id === selectedPackageIds[0])?.name ?? "Your package"} is selected for your brand` : `${selectionCount} services selected for your project`}</strong><p>10% consultation commitment · {selectionFeeLabel}</p></div>
-            <Link className="button button-dark" href={checkoutHref}>Continue to consultation</Link>
+            <div><strong>{selectedPackageIds.length === 1 ? `${servicePackages.find((item) => item.id === selectedPackageIds[0])?.name ?? "Your package"} is part of your brand brief` : `${selectionCount} choices are part of your project brief`}</strong><p>Consultation commitment (10%) · {selectionFeeLabel}</p></div>
+            <Link className="button button-dark" href={checkoutHref}>Continue with {selectedPackageIds.length === 1 ? servicePackages.find((item) => item.id === selectedPackageIds[0])?.name ?? "your selection" : "your brief"}</Link>
           </div>
         )}
       </div>
