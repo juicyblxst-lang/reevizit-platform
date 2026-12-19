@@ -3645,3 +3645,41 @@ h6 {
   .site-shell .technology-package-tabs { gap: 5px; }
   .site-shell .technology-package-tab { min-height: 44px; padding: 8px 4px; font-size: 11px; }
 }
+
+
+/* Branding package mobile polish */
+.site-shell .catalogue-back-labelled {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 13px;
+  color: #FF912A;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: .01em;
+}
+.site-shell .catalogue-back-labelled:hover { border-color: rgba(255,145,42,.6); }
+.site-shell .catalogue-scope-preview-label {
+  margin: 18px 0 10px;
+  color: #FF912A;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+.site-shell .catalogue-scope-content.catalogue-bundle-includes ul { margin-bottom: 10px; }
+.site-shell .catalogue-scope-content .catalogue-scope-toggle {
+  width: auto;
+  min-height: 38px;
+  padding: 8px 0;
+  color: #FF912A;
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .site-shell .site-header { height: 60px; }
+  .site-shell .brand-wordmark { width: clamp(118px, 32vw, 148px); }
+  .site-shell .mobile-menu summary { min-height: 38px; }
+  .site-shell .header-cta { min-height: 38px; }
+  .site-shell .catalogue-back-labelled { min-height: 38px; padding-inline: 11px; }
+}
