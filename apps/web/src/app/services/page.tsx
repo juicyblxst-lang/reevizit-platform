@@ -6,6 +6,7 @@ type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: s
 type PublicService = {
   id: string; division: "design" | "technology"; category: string; displayOrder: number;
   exclusions?: string[]; name: string; slug: string; summary: string; indicativePrice?: PublicPrice;
+  packages?: Array<{ id: string; name: string; summary: string; scope: string[]; indicativePrice?: PublicPrice }>;
 };
 type PublicPackage = {
   id: string; division: "design" | "technology"; name: string; summary: string; outcome?: string | null; scope: string[];
