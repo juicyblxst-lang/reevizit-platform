@@ -2789,3 +2789,14 @@ body:has(.site-shell)::before {
 @media (prefers-reduced-motion: reduce) {
   .site-shell .site-footer .footer-policy-links a { transition: none; }
 }
+
+
+
+/* Make footer policy navigation visibly interactive using Reevizit burnt orange. */
+.site-shell .site-footer .footer-policy-links a {
+  color: #FF912A;
+}
+.site-shell .site-footer .footer-policy-links a:hover,
+.site-shell .site-footer .footer-policy-links a:focus-visible {
+  color: #FFB66F;
+}
