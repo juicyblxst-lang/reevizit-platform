@@ -54,18 +54,17 @@ begin
 
   if v_package is null then
     insert into public.reevizit_catalogue_packages
-      (division, service_id, name, summary, scope, deliverables, status,
+      (service_id, name, summary, scope, deliverables, status,
        indicative_price_min, indicative_price_max, indicative_price_currency,
        display_order, discount_percent, published_at)
     values
-      ('technology', v_service, 'Foundation',
+      (v_service, 'Foundation',
        'For businesses that need a secure customer portal with the essential account and self-service features in place.',
        '["Customer registration and secure login","Personalized customer dashboard","Customer profile and account management","Access to relevant services and information","Transaction and activity visibility","Document access","Basic customer notifications","Administrative management","Testing and deployment"]'::jsonb,
        '[]'::jsonb, 'published', 3500000, 3500000, 'NGN', 10, 0, now());
   else
     update public.reevizit_catalogue_packages
-    set division = 'technology',
-        summary = 'For businesses that need a secure customer portal with the essential account and self-service features in place.',
+    set summary = 'For businesses that need a secure customer portal with the essential account and self-service features in place.',
         scope = '["Customer registration and secure login","Personalized customer dashboard","Customer profile and account management","Access to relevant services and information","Transaction and activity visibility","Document access","Basic customer notifications","Administrative management","Testing and deployment"]'::jsonb,
         deliverables = '[]'::jsonb, status = 'published',
         indicative_price_min = 3500000, indicative_price_max = 3500000,
@@ -86,7 +85,7 @@ begin
        indicative_price_min, indicative_price_max, indicative_price_currency,
        display_order, discount_percent, published_at)
     values
-      ('technology', v_service, 'Launch',
+      (v_service, 'Launch',
        'For businesses ready to give customers more ways to manage their accounts and complete common tasks independently.',
        '["Everything in Foundation","Expanded customer self-service features","More advanced customer workflows","Expanded account and activity management","Additional business system integrations","Improved notifications and communication","Enhanced administrative controls","Expanded reporting and visibility"]'::jsonb,
        '[]'::jsonb, 'published', 5500000, 5500000, 'NGN', 20, 0, now());
@@ -114,7 +113,7 @@ begin
        indicative_price_min, indicative_price_max, indicative_price_currency,
        display_order, discount_percent, published_at)
     values
-      ('technology', v_service, 'Both',
+      (v_service, 'Both',
        'For businesses that need a more comprehensive portal with advanced self-service, integrations and operational visibility.',
        '["Everything in Launch","More comprehensive customer portal capabilities","Advanced self-service workflows","Deeper integration with business systems","Expanded customer management tools","Advanced reporting and operational visibility","More extensive customization and automation"]'::jsonb,
        '[]'::jsonb, 'published', 7500000, 7500000, 'NGN', 30, 0, now());
