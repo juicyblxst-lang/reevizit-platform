@@ -268,8 +268,8 @@ export function CatalogueBrowser({
         </div>
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
-            <div><p className="eyebrow">DESIGN / CATEGORY</p><h2>{designCategory.name}</h2>
-              <p>Choose a service to explore its available packages. Only one package is displayed at a time.</p>
+            <div><p className="eyebrow">BRANDING / PACKAGES</p><h2>Choose your package</h2>
+              <p>Explore three considered ways to build a distinctive, consistent brand. Select the package that fits your next stage.</p>
             </div>
             <span className="catalogue-category-count">{designServices.length} {designServices.length === 1 ? "service" : "services"}</span>
           </div>
