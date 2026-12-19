@@ -26,7 +26,14 @@ export function SiteFooter() {
       <a className="brand footer-brand" href="/" aria-label="Reevizit home">
         <img className="brand-wordmark" src="/brand/reevizit-wordmark.svg" alt="Reevizit" />
       </a>
-      <span>© {new Date().getFullYear()} Reevizit</span>
+      <div className="footer-meta">
+        <span>© {new Date().getFullYear()} Reevizit</span>
+        <nav className="footer-policy-links" aria-label="Customer policies">
+          <a href="/policies">Policies</a>
+          <a href="/policies/terms-of-service">Terms</a>
+          <a href="/policies/privacy-policy">Privacy</a>
+        </nav>
+      </div>
     </footer>
   );
 }
