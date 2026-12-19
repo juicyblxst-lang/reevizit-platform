@@ -34,8 +34,8 @@ export const metadata = {
   description: "Choose a Reevizit Design or Technology service.",
 };
 
-export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ division?: string; currency?: string }> }) {
-  const { division, currency } = await searchParams;
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ division?: string; currency?: string; category?: string }> }) {
+  const { division, currency, category } = await searchParams;
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const selectedDivision = division === "design" || division === "technology" ? division : "all";
   const catalogue = await getPublishedCatalogue();
@@ -46,8 +46,8 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <main className="services-page">
         <div className="services-page-heading">
           <Link className="catalogue-back" href="/" aria-label="Back to home" title="Back to home"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></Link>
-          <h1>Where would you like to <em>begin?</em></h1>
-          <p className="services-page-reassurance">Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins.</p>
+          <h1>{selectedDivision === "technology" ? "Technology, built around your needs." : <>Where would you like to <em>begin?</em></>}</h1>
+          <p className="services-page-reassurance">{category ? "Explore the services in this Technology category. Your selection is a starting point; we’ll confirm the scope together." : "Your selection is a starting point. We’ll discuss your goals and confirm the scope together before work begins."}</p>
         </div>
         {catalogue === null ? (
           <section className="service-empty-state" role="status">
@@ -56,7 +56,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             <Link className="button button-dark" href="/services">Try again</Link>
           </section>
         ) : (
-          <CatalogueBrowser services={catalogue.services} packages={catalogue.packages} exchangeRate={catalogue.exchangeRate} selectedDivision={selectedDivision} initialCurrency={initialCurrency} />
+          <CatalogueBrowser services={catalogue.services} packages={catalogue.packages} exchangeRate={catalogue.exchangeRate} selectedDivision={selectedDivision} initialCurrency={initialCurrency} selectedCategory={category} />
         )}
       </main>
       <SiteFooter />
