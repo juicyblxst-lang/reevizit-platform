@@ -3765,3 +3765,53 @@ h6 {
   .site-shell .catalogue-package-eyebrow-row .eyebrow { font-size:10px; letter-spacing:.12em; }
   .site-shell .catalogue-package-eyebrow-row .currency-switcher select { min-width:94px; min-height:36px; }
 }
+
+
+/* Mobile catalogue: stable viewport CTA and room for the final content */
+@media (max-width: 680px) {
+  .site-shell .catalogue-professional {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+  .site-shell .catalogue-selection-bar-pro {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    transform: none;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    z-index: 70;
+    isolation: isolate;
+  }
+  .site-shell .catalogue-selection-bar-pro > div {
+    min-width: 0;
+    width: auto;
+  }
+  .site-shell .catalogue-selection-bar-pro strong {
+    display: block;
+    font-size: 11px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .site-shell .catalogue-selection-bar-pro p {
+    max-width: none;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .site-shell .catalogue-selection-bar-pro .button {
+    min-width: 0;
+    max-width: 44vw;
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+}
