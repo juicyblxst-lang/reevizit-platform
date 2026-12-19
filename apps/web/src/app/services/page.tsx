@@ -40,9 +40,6 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   const { division, currency, category } = await searchParams;
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const selectedDivision = division === "design" || division === "technology" ? division : "all";
-  if (selectedDivision === "design" && !category) {
-    redirect("/services?division=design&category=creative-digital-experiences&currency=" + initialCurrency);
-  }
   const catalogue = await getPublishedCatalogue();
 
   return (
