@@ -2952,3 +2952,51 @@ h6 {
     letter-spacing: -.01em;
   }
 }
+
+
+
+/* Cohesive contrast lift for secondary information on Reevizit's dark surfaces. */
+.site-shell .site-footer > span,
+.site-shell .rv-hero-topline,
+.site-shell .rv-hero-bottomline,
+.site-shell .rv-art-index,
+.site-shell .rv-manifesto-rule,
+.site-shell .rv-discipline-top,
+.site-shell .rv-discipline-stamp,
+.site-shell .rv-process-index,
+.site-shell .rv-process-step p,
+.site-shell .catalogue-controls > p,
+.site-shell .currency-switcher,
+.site-shell .catalogue-category-count,
+.site-shell .catalogue-service-topline,
+.site-shell .catalogue-service-price small,
+.site-shell .catalogue-bundles-section .catalogue-section-heading p:not(.eyebrow),
+.site-shell .catalogue-selection-bar-pro p,
+.site-shell .checkout-card-heading p,
+.site-shell .checkout-summary-caption,
+.site-shell .checkout-summary-note,
+.site-shell .checkout-summary-fx,
+.site-shell .checkout-summary-due > span,
+.site-shell .checkout-summary-due small,
+.site-shell .checkout-currency-row,
+.site-shell .checkout-payment-currency-note,
+.site-shell .service-currency-switcher,
+.site-shell .currency-rate-note {
+  color: #AAA2A8;
+}
+.site-shell .catalogue-best-for,
+.site-shell .catalogue-scope-content,
+.site-shell .catalogue-scope-content ul,
+.site-shell .catalogue-bundle-includes ul,
+.site-shell .consent-dialog > p:not(.eyebrow),
+.site-shell .checkout-muted {
+  color: #C4BEC3;
+}
+.site-shell .catalogue-status,
+.site-shell .catalogue-filters a {
+  color: #C4BEC3;
+}
+.site-shell .catalogue-status-saving,
+.site-shell .catalogue-best-for strong {
+  color: #FF912A;
+}
