@@ -353,7 +353,7 @@ export function CatalogueBrowser({
           {shownGroups.map((category) => (
             <section className="technology-compartment" id={"technology-" + category.slug} key={category.slug}>
               <div className="catalogue-section-heading">
-                <div><p className="eyebrow">TECHNOLOGY SERVICES</p><h3>{category.name}</h3></div>
+                <div><h3>{category.name}</h3></div>
                 <span className="catalogue-category-count">{category.services.length} {category.services.length === 1 ? "service" : "services"}</span>
               </div>
               <div className="technology-service-selector">
