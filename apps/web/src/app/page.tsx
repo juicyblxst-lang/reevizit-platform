@@ -29,11 +29,17 @@ export default function HomePage() {
           </div>
           <div className="rv-discipline-actions">
             <Link className="rv-discipline-link" href="/services?division=design">
-              <strong>Design</strong>
+              <span className="rv-discipline-content">
+                <strong>Design</strong>
+                <span className="rv-discipline-message">We can help you build and establish your brand identity.</span>
+              </span>
               <span className="rv-discipline-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
             </Link>
             <Link className="rv-discipline-link" href="/services?division=technology">
-              <strong>Technology</strong>
+              <span className="rv-discipline-content">
+                <strong>Technology</strong>
+                <span className="rv-discipline-message">We can also help you build your website, app or business system.</span>
+              </span>
               <span className="rv-discipline-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
             </Link>
           </div>
