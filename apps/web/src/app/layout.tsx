@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@reevizit/shared";
 import "./globals.css";
 import "./motion.css";
+import "./policies/policies.css";
 
 export const metadata: Metadata = {
   title: {
