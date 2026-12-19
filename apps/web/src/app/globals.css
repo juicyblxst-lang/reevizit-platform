@@ -3729,3 +3729,39 @@ h6 {
   .site-shell .catalogue-package-includes-preview { margin-top: 16px; padding: 14px 0; }
   .site-shell .catalogue-package-includes-preview ul { gap: 7px; font-size: 12px; }
 }
+
+
+/* Branding package navigation and currency placement */
+.site-shell .catalogue-package-heading { width:100%; }
+.site-shell .catalogue-back-text {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  margin:0 0 22px;
+  color:#BDB6B9;
+  font-size:12px;
+  line-height:1.4;
+  text-decoration:none;
+  transition:color .2s ease;
+}
+.site-shell .catalogue-back-text:hover { color:#FF912A; }
+.site-shell .catalogue-package-eyebrow-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+  margin-bottom:22px;
+}
+.site-shell .catalogue-package-eyebrow-row .eyebrow { margin:0; }
+.site-shell .catalogue-package-eyebrow-row .currency-switcher { flex:0 0 auto; margin:0; }
+.site-shell .catalogue-package-eyebrow-row .currency-switcher select {
+  min-width:104px;
+  min-height:38px;
+}
+@media (max-width:680px) {
+  .site-shell .catalogue-back-text { margin-bottom:18px; font-size:12px; }
+  .site-shell .catalogue-package-eyebrow-row { margin-bottom:18px; gap:10px; }
+  .site-shell .catalogue-package-eyebrow-row .eyebrow { font-size:10px; letter-spacing:.12em; }
+  .site-shell .catalogue-package-eyebrow-row .currency-switcher select { min-width:94px; min-height:36px; }
+}
