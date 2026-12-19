@@ -190,7 +190,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency, true)}</strong></div>)}
-            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency, true)}</strong></div>)}
           </div>
           <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
           <div className="checkout-summary-due"><span>Private consultation commitment</span><strong>{displayFee}</strong><small>Calculated from the selected engagement starting value of {displayTotalMin}</small></div>
