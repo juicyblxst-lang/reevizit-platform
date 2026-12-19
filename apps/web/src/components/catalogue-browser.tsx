@@ -225,6 +225,96 @@ export function CatalogueBrowser({
     );
   }
 
+  if (selectedDivision === "technology" && selectedCategory && selectedCategory !== "standalone") {
+    const technologyServices = visibleServices.filter((service) => service.division === "technology" && service.packages?.length);
+    return (
+      <div className="catalogue-browser catalogue-professional">
+        <div className="technology-browser-back">
+          <Link href={"/services?division=technology&currency=" + displayCurrency}>← All Technology categories</Link>
+        </div>
+        <div className="catalogue-controls catalogue-toolbar">
+          <nav className="catalogue-filters" aria-label="Filter services by division">
+            <Link href={"/services?currency=" + displayCurrency}>All</Link>
+            <Link href={"/services?division=design&currency=" + displayCurrency}>Design</Link>
+            <Link aria-current="page" href={"/services?division=technology&currency=" + displayCurrency}>Technology</Link>
+          </nav>
+          <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
+            <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
+              <option value="USD">USD ($)</option>
+              <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
+            </select>
+          </label>
+        </div>
+        <section className="catalogue-section catalogue-category-section">
+          <div className="catalogue-section-heading">
+            <div><p className="eyebrow">TECHNOLOGY / CATEGORY</p><h2>{technologyServices[0]?.category ?? "Technology services"}</h2>
+              <p>Choose a service to compare its packages. Only one package is displayed at a time.</p>
+            </div>
+            <span className="catalogue-category-count">{technologyServices.length} {technologyServices.length === 1 ? "service" : "services"}</span>
+          </div>
+          <div className="technology-service-selector">
+            {technologyServices.map((service) => {
+              const isOpen = expanded.includes("service:" + service.id);
+              const selectedPackage = service.packages?.find((item) => selectedPackageIds.includes(item.id));
+              const activePackage = selectedPackage ?? service.packages?.[0];
+              const activePackageName = activePackage?.name ?? "Foundation";
+              return (
+                <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "")} key={service.id}>
+                  <button type="button" className="catalogue-scope-toggle technology-service-heading" aria-expanded={isOpen} onClick={() => toggleExpanded("service:" + service.id)}>
+                    <span><strong>{service.name}</strong><small>{service.packages?.length ?? 0} package options · {service.summary}</small></span>
+                    <span aria-hidden="true">{isOpen ? "−" : "+"}</span>
+                  </button>
+                  {isOpen && activePackage && (
+                    <div className="technology-service-detail">
+                      <div className="technology-package-tabs" role="group" aria-label={"Choose a package for " + service.name}>
+                        {service.packages?.map((item) => (
+                          <button type="button" key={item.id} className={"technology-package-tab" + (activePackage.id === item.id ? " is-active" : "")}
+                            aria-pressed={activePackage.id === item.id}
+                            onClick={() => setSelectedPackageIds((current) => [...current.filter((id) => !service.packages?.some((candidate) => candidate.id === id)), item.id])}>
+                            {item.name}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="catalogue-service-card technology-selected-package">
+                        <div className="catalogue-service-topline"><span>{service.category}</span><span className="catalogue-status">Available</span></div>
+                        <h3>{activePackage.name}</h3>
+                        <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
+                        <div className="catalogue-package-outcome">
+                          <h4>What you receive</h4><p>{service.summary}</p>
+                          <small className="catalogue-scope-bridge">We’ll refine the scope together during your private consultation, so the recommended solution reflects your actual business needs.</small>
+                        </div>
+                        <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
+                          {expanded.includes(activePackage.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                        </button>
+                        {expanded.includes(activePackage.id) && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{activePackage.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
+                        <div className="catalogue-service-price">
+                          {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                        </div>
+                        {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                          <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
+                            <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => togglePackage(activePackage.id)} />
+                            <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Add to brief"}</span>
+                            <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+        {selectionCount > 0 && (
+          <div className="catalogue-selection-bar catalogue-selection-bar-pro">
+            <div><strong>{selectionCount} {selectionCount === 1 ? "selection" : "selections"} in your brief</strong><p>Private consultation · 10% commitment · {selectionFeeLabel}</p></div>
+            <Link className="button button-dark" href={checkoutHref}>Continue to define your brief</Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="catalogue-browser catalogue-professional">
       {selectedDivision === "technology" && selectedCategory && selectedCategory !== "standalone" && (
