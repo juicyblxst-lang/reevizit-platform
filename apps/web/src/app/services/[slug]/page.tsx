@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDisplayMoney, roundDisplayPrice, consultationCommitmentFromDisplayPrice } from "@reevizit/shared";
 import { notFound } from "next/navigation";
 import { ContentPage } from "../../../components/content-page";
 
@@ -34,35 +35,29 @@ async function getPublishedService(slug: string): Promise<PublicService | null |
   }
 }
 
+function convertPrice(value: number, from: "USD" | "NGN", to: "USD" | "NGN", exchangeRate: ExchangeRate) {
+  if (from === to) return value;
+  if (!exchangeRate?.rate || exchangeRate.rate <= 0) return null;
+  return from === "USD" ? value * exchangeRate.rate : value / exchangeRate.rate;
+}
+
 function formatPrice(price: PublicService["indicativePrice"], exchangeRate: ExchangeRate, displayCurrency: "USD" | "NGN") {
   if (!price) return null;
-  const convert = (value: number) => {
-    if (price.currency === displayCurrency) return value;
-    if (!exchangeRate?.rate) return null;
-    const converted = price.currency === "USD" ? value * exchangeRate.rate : value / exchangeRate.rate;
-    return displayCurrency === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
-  };
-  const min = convert(price.min);
-  const max = convert(price.max);
-  if (min === null || max === null) {
-    const prefix = price.note?.startsWith("Starting from") ? "Starting from " : "";
-    return prefix + new Intl.NumberFormat(price.currency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: price.currency, maximumFractionDigits: 0 }).format(price.min) + " (rate unavailable)";
-  }
-  const format = (value: number) => new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(value);
-  if (price.note?.startsWith("Starting from")) return "Starting from " + format(min);
-  return min === max ? format(min) : format(min) + " – " + format(max);
+  const min = convertPrice(price.min, price.currency, displayCurrency, exchangeRate);
+  const max = convertPrice(price.max, price.currency, displayCurrency, exchangeRate);
+  if (min === null || max === null) return formatDisplayMoney(price.min, price.currency, { price: true }) + " (rate unavailable)";
+  const roundedMin = roundDisplayPrice(min, displayCurrency);
+  const roundedMax = roundDisplayPrice(max, displayCurrency);
+  const prefix = price.note?.startsWith("Starting from") ? "Starting from " : "";
+  return prefix + (roundedMin === roundedMax ? formatDisplayMoney(roundedMin, displayCurrency) : formatDisplayMoney(roundedMin, displayCurrency) + " – " + formatDisplayMoney(roundedMax, displayCurrency));
 }
 
 function formatCommitment(price: PublicService["indicativePrice"], exchangeRate: ExchangeRate, displayCurrency: "USD" | "NGN") {
   if (!price) return null;
-  const tenPercent = price.min * 0.1;
-  if (price.currency === displayCurrency) {
-    return new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(displayCurrency === "NGN" ? Math.round(tenPercent / 100) * 100 : tenPercent);
-  }
-  if (!exchangeRate?.rate) return "rate unavailable";
-  const converted = price.currency === "USD" ? tenPercent * exchangeRate.rate : tenPercent / exchangeRate.rate;
-  const rounded = displayCurrency === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
-  return new Intl.NumberFormat(displayCurrency === "USD" ? "en-US" : "en-NG", { style: "currency", currency: displayCurrency, maximumFractionDigits: displayCurrency === "USD" ? 2 : 0 }).format(rounded);
+  const displayedPrice = convertPrice(price.min, price.currency, displayCurrency, exchangeRate);
+  if (displayedPrice === null) return "Rate unavailable";
+  const roundedPrice = roundDisplayPrice(displayedPrice, displayCurrency);
+  return formatDisplayMoney(consultationCommitmentFromDisplayPrice(roundedPrice), displayCurrency);
 }
 
 export default async function ServicePage({
