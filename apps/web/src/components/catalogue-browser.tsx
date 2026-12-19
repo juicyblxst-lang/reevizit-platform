@@ -8,6 +8,7 @@ type ServicePackage = {
   id: string;
   name: string;
   summary: string;
+  outcome?: string | null;
   scope: string[];
   indicativePrice?: PublicPrice;
 };
