@@ -196,14 +196,6 @@ export function CatalogueBrowser({
   if (selectedDivision === "all") {
     return (
       <div className="catalogue-browser catalogue-professional">
-        <div className="catalogue-controls catalogue-toolbar">
-          <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
-            <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
-              <option value="USD">USD ($)</option>
-              <option value="NGN" disabled={!exchangeRate?.rate}>NGN (₦)</option>
-            </select>
-          </label>
-        </div>
         <nav className="technology-browser-categories" aria-label="Choose a division">
           <Link className="technology-browser-category" href={"/services?division=design&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">01</span>
