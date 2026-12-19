@@ -557,7 +557,7 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
   --muted: #8A8A8A;
   --line: rgba(255,255,255,.12);
   --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
-  --font-display: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
   background: #161316;
   color: #F3F3F0;
   font-family: var(--font-body);
@@ -2834,4 +2834,39 @@ h5,
 h6 {
   font-family: var(--font-body);
   font-weight: 700;
+}
+
+
+
+/* Final brand-font tokens: keep display typography consistent inside the dark site shell too. */
+.site-shell {
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
+}
+.site-shell h1,
+.site-shell h2,
+.site-shell .rv-hero-copy h1,
+.site-shell .rv-manifesto h2,
+.site-shell .rv-section-heading h2,
+.site-shell .rv-services-heading h2,
+.site-shell .rv-contact h2,
+.site-shell .policies-heading h1,
+.site-shell .policy-detail-top h1,
+.site-shell .policy-directory-copy strong,
+.site-shell .policy-document-section h2 {
+  font-family: "Anton", Impact, sans-serif !important;
+  font-weight: 400;
+  letter-spacing: -.018em;
+}
+.site-shell p,
+.site-shell a,
+.site-shell button,
+.site-shell input,
+.site-shell textarea,
+.site-shell select,
+.site-shell label,
+.site-shell li,
+.site-shell small,
+.site-shell span {
+  font-family: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
 }
