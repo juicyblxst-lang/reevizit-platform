@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
 .policies-page,.policy-detail-page{padding:clamp(72px,9vw,132px) var(--page-gutter) 110px}
 .policies-heading{max-width:850px;padding-bottom:clamp(54px,8vw,104px)}
 .policies-heading .eyebrow,.policy-detail-top .eyebrow{margin-bottom:28px}
@@ -81,7 +83,7 @@
 
 
 /* Approved Reevizit type system and responsive policy reading layout. */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
 
 .policies-page,
 .policy-detail-page {
