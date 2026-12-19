@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatDisplayMoney, roundDisplayPrice, consultationCommitmentFromDisplayPrice } from "@reevizit/shared";
 import { useMemo, useState } from "react";
 
 type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: string };
@@ -48,9 +49,7 @@ type ExchangeRate = {
 
 type DisplayCurrency = "USD" | "NGN";
 
-const currency = (value: number, code: DisplayCurrency) => new Intl.NumberFormat(code === "USD" ? "en-US" : "en-NG", {
-  style: "currency", currency: code, minimumFractionDigits: 0, maximumFractionDigits: 0,
-}).format(Math.ceil(value));
+const currency = (value: number, code: DisplayCurrency) => formatDisplayMoney(value, code);
 
 function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency, exchangeRate: ExchangeRate) {
   if (from === to) return value;
@@ -61,10 +60,6 @@ function convertAmount(value: number, from: DisplayCurrency, to: DisplayCurrency
 
 function isStartingFrom(price: PublicPrice | undefined) {
   return Boolean(price?.note?.startsWith("Starting from"));
-}
-
-function roundDisplayPrice(value: number, displayCurrency: DisplayCurrency) {
-  return displayCurrency === "USD" ? Math.ceil(value / 50) * 50 : Math.ceil(value);
 }
 
 function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -83,7 +78,7 @@ function formatCommitment(price: PublicPrice | undefined, exchangeRate: Exchange
   const baseAmount = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   if (baseAmount === null) return "Consultation commitment · rate unavailable";
   const roundedBase = roundDisplayPrice(baseAmount, displayCurrency);
-  const amount = Math.ceil(roundedBase * 0.1);
+  const amount = consultationCommitmentFromDisplayPrice(roundedBase);
   return "Consultation commitment · " + currency(amount, displayCurrency);
 }
 
