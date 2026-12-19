@@ -212,7 +212,7 @@ export function CatalogueBrowser({
           <Link className="technology-browser-category" href={"/services?division=design&category=" + designCategory.slug + "&currency=" + displayCurrency}>
             <span className="technology-browser-category-index">01</span>
             <strong>{designCategory.name}</strong>
-            <span className="technology-browser-category-arrow" aria-hidden="true">↗</span>
+            <span className="technology-browser-category-arrow" aria-hidden="true">\n              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">\n                <path d="M7 17 17 7M7 7h10v10" />\n              </svg>\n            </span>
           </Link>
         </nav>
       </div>
@@ -220,7 +220,7 @@ export function CatalogueBrowser({
   }
 
   if (selectedDivision === "design" && selectedCategory === designCategory.slug) {
-    const designServices = visibleServices.filter((service) => service.division === "design");
+    const designServices = visibleServices.filter((service) => service.division === "design" && service.slug === "branding");
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="technology-browser-back">
@@ -242,7 +242,7 @@ export function CatalogueBrowser({
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
             <div><p className="eyebrow">DESIGN / CATEGORY</p><h2>{designCategory.name}</h2>
-              <p>Choose a creative service, then explore its packages. Only one package is displayed at a time.</p>
+              <p>Choose Branding to explore the Foundation, Launch and Boost packages. Only one package is displayed at a time.</p>
             </div>
             <span className="catalogue-category-count">{designServices.length} {designServices.length === 1 ? "service" : "services"}</span>
           </div>
