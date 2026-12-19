@@ -2870,3 +2870,85 @@ h6 {
 .site-shell span {
   font-family: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
 }
+
+
+
+/* Refined Reevizit typography hierarchy: DM Sans leads; Anton is a selective accent. */
+:root,
+.site-shell {
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+}
+.site-shell h1,
+.site-shell h2,
+.site-shell h3,
+.site-shell h4,
+.site-shell .rv-hero-copy h1,
+.site-shell .rv-manifesto h2,
+.site-shell .rv-section-heading h2,
+.site-shell .rv-services-heading h2,
+.site-shell .rv-contact h2,
+.site-shell .services-page-heading h1,
+.site-shell .catalogue-section-heading h2,
+.site-shell .catalogue-service-card h3,
+.site-shell .catalogue-bundle-card h3,
+.site-shell .policies-heading h1,
+.site-shell .policy-detail-top h1,
+.site-shell .policy-directory-copy strong,
+.site-shell .policy-document-section h2 {
+  font-family: "DM Sans", "Avenir Next", "Segoe UI", sans-serif !important;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.site-shell .services-page-heading h1 {
+  max-width: 780px;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  font-size: clamp(42px, 6.2vw, 76px);
+}
+.site-shell .services-page-heading h1 em {
+  font-style: normal;
+  font-weight: 700;
+  color: #FF912A;
+}
+.site-shell .catalogue-service-card h3,
+.site-shell .catalogue-bundle-card h3 {
+  font-size: clamp(23px, 2.7vw, 31px);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  font-weight: 700;
+}
+.site-shell .catalogue-section-heading h2,
+.site-shell .policy-document-section h2 {
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+.site-shell .rv-hero-minimal .rv-hero-copy h1 {
+  font-family: "Anton", Impact, sans-serif !important;
+  font-weight: 400;
+  letter-spacing: -.015em;
+  line-height: 1.02;
+}
+.site-shell .rv-hero-minimal .rv-hero-copy h1 em {
+  font-family: "Anton", Impact, sans-serif !important;
+  font-weight: 400;
+  letter-spacing: -.015em;
+}
+@media (max-width: 680px) {
+  .site-shell .services-page-heading h1 {
+    max-width: 15ch;
+    font-size: clamp(38px, 10vw, 54px);
+    line-height: 1.12;
+    letter-spacing: -.04em;
+  }
+  .site-shell .catalogue-service-card h3,
+  .site-shell .catalogue-bundle-card h3 {
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+  }
+  .site-shell .rv-hero-minimal .rv-hero-copy h1 {
+    line-height: 1.06;
+    letter-spacing: -.01em;
+  }
+}
