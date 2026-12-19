@@ -247,18 +247,14 @@ export function CatalogueBrowser({
   }
 
   if (selectedDivision === "design" && selectedCategory === designCategory.slug) {
-    const designServices = visibleServices.filter((service) => service.division === "design" && service.category === designCategory.name && service.packages?.length);
+    const designService = visibleServices.find((service) => service.division === "design" && service.slug === "branding");
+    const servicePackages = designService?.packages ?? [];
+    const selectedPackage = servicePackages.find((item) => selectedPackageIds.includes(item.id));
+    const activePackageId = activeDesignPackageByService[designService?.id ?? "branding"] ?? selectedPackage?.id ?? servicePackages[0]?.id;
+    const activePackage = servicePackages.find((item) => item.id === activePackageId);
     return (
       <div className="catalogue-browser catalogue-professional">
-        <div className="technology-browser-back">
-          <Link href={"/services?division=design&currency=" + displayCurrency}>← All Design categories</Link>
-        </div>
         <div className="catalogue-controls catalogue-toolbar">
-          <nav className="catalogue-filters" aria-label="Filter services by division">
-            <Link href={"/services?currency=" + displayCurrency}>All</Link>
-            <Link aria-current="page" href={"/services?division=design&currency=" + displayCurrency}>Design</Link>
-            <Link href={"/services?division=technology&currency=" + displayCurrency}>Technology</Link>
-          </nav>
           <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
             <select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}>
               <option value="USD">USD ($)</option>
@@ -271,62 +267,44 @@ export function CatalogueBrowser({
             <div><p className="eyebrow">BRANDING / PACKAGES</p><h2>Choose your package</h2>
               <p>Explore three considered ways to build a distinctive, consistent brand. Select the package that fits your next stage.</p>
             </div>
-            <span className="catalogue-category-count">{designServices.length} {designServices.length === 1 ? "service" : "services"}</span>
           </div>
-          <div className="technology-service-selector">
-            {designServices.map((service) => {
-              const servicePackages = service.packages ?? [];
-              const isOpen = expanded.includes("service:" + service.id);
-              const selectedPackage = servicePackages.find((item) => selectedPackageIds.includes(item.id));
-              const activePackageId = activeDesignPackageByService[service.id] ?? selectedPackage?.id ?? servicePackages[0]?.id;
-              const activePackage = servicePackages.find((item) => item.id === activePackageId);
-              return (
-                <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "")} key={service.id}>
-                  <button type="button" className="catalogue-scope-toggle technology-service-heading" aria-expanded={isOpen} onClick={() => toggleExpanded("service:" + service.id)}>
-                    <span><strong>{service.name}</strong><small>{servicePackages.length} package options · {service.summary}</small></span>
-                    <span aria-hidden="true">{isOpen ? "−" : "+"}</span>
+          {activePackage && (
+            <>
+              <div className="technology-package-tabs" role="group" aria-label="Choose a branding package">
+                {servicePackages.map((item) => (
+                  <button type="button" key={item.id} className={"technology-package-tab" + (activePackage.id === item.id ? " is-active" : "")}
+                    aria-pressed={activePackage.id === item.id}
+                    onClick={() => setActiveDesignPackageByService((current) => ({ ...current, [designService?.id ?? "branding"]: item.id }))}>
+                    {item.name}
                   </button>
-                  {isOpen && activePackage && (
-                    <div className="technology-service-detail">
-                      <div className="technology-package-tabs" role="group" aria-label={"Choose a package for " + service.name}>
-                        {servicePackages.map((item) => (
-                          <button type="button" key={item.id} className={"technology-package-tab" + (activePackage.id === item.id ? " is-active" : "")}
-                            aria-pressed={activePackage.id === item.id}
-                            onClick={() => setActiveDesignPackageByService((current) => ({ ...current, [service.id]: item.id }))}>
-                            {item.name}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="catalogue-service-card technology-selected-package">
-                        <div className="catalogue-service-topline"><span>{designCategory.name}</span><span className="catalogue-status">Available</span></div>
-                        <h3>{activePackage.name}</h3>
-                        <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
-                        {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
-                        <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
-                          {expanded.includes(activePackage.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
-                        </button>
-                        {expanded.includes(activePackage.id) && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{activePackage.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
-                        <div className="catalogue-service-price">
-                          {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
-                        </div>
-                        {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
-                          <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
-                            <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => {
-                              setSelectedPackageIds((current) => current.includes(activePackage.id)
-                                ? current.filter((id) => id !== activePackage.id)
-                                : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id]);
-                            }} />
-                            <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Add to brief"}</span>
-                            <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
-                          </label>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+              <div className="catalogue-service-card technology-selected-package">
+                <div className="catalogue-service-topline"><span>CREATIVE & DIGITAL EXPERIENCES</span><span className="catalogue-status">Available</span></div>
+                <h3>{activePackage.name}</h3>
+                <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
+                {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
+                <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
+                  {expanded.includes(activePackage.id) ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                </button>
+                {expanded.includes(activePackage.id) && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{activePackage.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
+                <div className="catalogue-service-price">
+                  {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                </div>
+                {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                  <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
+                    <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => {
+                      setSelectedPackageIds((current) => current.includes(activePackage.id)
+                        ? current.filter((id) => id !== activePackage.id)
+                        : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id]);
+                    }} />
+                    <span>{selectedPackageIds.includes(activePackage.id) ? "Added to brief" : "Add to brief"}</span>
+                    <span className="catalogue-brief-indicator" aria-hidden="true">{selectedPackageIds.includes(activePackage.id) ? "✓" : "+"}</span>
+                  </label>
+                )}
+              </div>
+            </>
+          )}
         </section>
         {selectionCount > 0 && (
           <div className="catalogue-selection-bar catalogue-selection-bar-pro">
