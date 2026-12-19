@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   color-scheme: light;
@@ -8,8 +8,8 @@
   --accent: #FF912A;
   --muted: #777970;
   --line: rgba(23, 24, 21, .16);
-  --font-body: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
-  --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
   --page-gutter: clamp(22px, 6.4vw, 104px);
 }
 * { box-sizing: border-box; }
@@ -556,8 +556,8 @@ h2 { margin-bottom: 0; font-size: clamp(42px, 5.3vw, 70px); line-height: 1.03; l
   --accent: #FF912A;
   --muted: #8A8A8A;
   --line: rgba(255,255,255,.12);
-  --font-body: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
-  --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
   background: #161316;
   color: #F3F3F0;
   font-family: var(--font-body);
@@ -2799,4 +2799,39 @@ body:has(.site-shell)::before {
 .site-shell .site-footer .footer-policy-links a:hover,
 .site-shell .site-footer .footer-policy-links a:focus-visible {
   color: #FFB66F;
+}
+
+
+
+/* Reevizit brand typography system — type only, preserving existing layouts. */
+:root {
+  --font-body: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
+}
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-body);
+}
+h1,
+h2,
+.rv-hero-copy h1,
+.rv-manifesto h2,
+.rv-section-heading h2,
+.rv-services-heading h2,
+.rv-contact h2,
+.policies-heading h1,
+.policy-detail-top h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -.018em;
+}
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-body);
+  font-weight: 700;
 }
