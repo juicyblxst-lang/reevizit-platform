@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { CONSULTATION_COMMITMENT_TERMS_VERSION } from "@reevizit/shared";
+import { CONSULTATION_COMMITMENT_TERMS_VERSION, formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
 type Service = { id: string; name: string; slug: string; summary: string; indicativePrice?: Price };
 type Package = { id: string; division: "design" | "technology"; name: string; summary: string; includedServices: Array<{ id: string; name: string }>; componentServiceIds?: string[]; indicativePrice?: Price; discountPercent?: number };
 type Catalogue = { services: Service[]; packages: Package[]; exchangeRate: { rate: number; source: string; observedAt: string } | null };
 
-const money = (amount: number, currency: "USD" | "NGN") => new Intl.NumberFormat(currency === "USD" ? "en-US" : "en-NG", {
-  style: "currency", currency, maximumFractionDigits: currency === "USD" ? 2 : 0,
-}).format(amount);
+const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
 function convertAmount(amount: number, from: "USD" | "NGN", to: "USD" | "NGN", rate: number) {
   if (from === to) return amount;
@@ -125,8 +123,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
   const phoneDigits = phone.replace(/\D/g, "");
   const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
-  const displayTotalMin = money(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency);
-  const displayTotalMax = money(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency);
+  const displayTotalMin = money(roundDisplayPrice(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency), displayCurrency);
+  const displayTotalMax = money(roundDisplayPrice(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency), displayCurrency);
   const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
 
   return (
@@ -191,7 +189,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
           <div className="checkout-summary-items">
-            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
+            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency, true)}</strong></div>)}
             {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency)}</strong></div>)}
           </div>
           <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
