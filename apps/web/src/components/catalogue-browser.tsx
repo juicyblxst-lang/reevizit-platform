@@ -202,6 +202,13 @@ export function CatalogueBrowser({
   const isWaitlist = (service: PublicService) => !service.indicativePrice;
   const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice;
 
+  function packageDecisionLabel(name: string | undefined) {
+    if (name === "Foundation") return "Start with Foundation";
+    if (name === "Launch") return "Move ahead with Launch";
+    if (name === "Both") return "Bring both stages together";
+    return "Choose this package";
+  }
+
   if (selectedDivision === "all") {
     return (
       <div className="catalogue-browser catalogue-professional">
@@ -323,7 +330,7 @@ export function CatalogueBrowser({
         <section className="catalogue-section catalogue-category-section">
           <div className="catalogue-section-heading">
             <div className="catalogue-package-heading">
-              <Link className="catalogue-back-text" href="/services" aria-label="Back to starting point">← Back to starting point</Link>
+              <Link className="catalogue-back-text" href="/services" aria-label="Back to starting point"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 10H5m0 0 5-5m-5 5 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> Back to starting point</Link>
               <div className="catalogue-package-eyebrow-row">
                 <p className="eyebrow">TECHNOLOGY / SERVICES</p>
                 <label className="currency-switcher"><span className="visually-hidden">Display currency</span>
@@ -363,7 +370,7 @@ export function CatalogueBrowser({
                     <article className={"catalogue-outcome-group technology-service-panel" + (isOpen ? " is-open" : "") + (isSelected ? " is-selected" : "")} key={service.id}>
                       <div className="technology-service-card-top">
                         <button type="button" className="technology-service-heading" aria-expanded={isOpen} onClick={() => toggleExpanded("service:" + service.id)}>
-                          <span><strong>{service.name}</strong><small>{service.summary}</small></span>
+                          <span><strong>{service.name}</strong><small>{service.summary}</small><small className="technology-service-hint">Tap to explore packages and deliverables</small></span>
                           <span className="technology-service-expand-icon" aria-hidden="true">{isOpen ? "−" : "+"}</span>
                         </button>
                         <div className="technology-service-card-action">
@@ -377,7 +384,7 @@ export function CatalogueBrowser({
                                 : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id]);
                               setExpanded((current) => current.includes("service:" + service.id) ? current : [...current, "service:" + service.id]);
                             }}>
-                            <span>{packageSelected ? "Added" : "Add " + (activePackage?.name ?? "service")}</span>
+                            <span>{activePackage && selectedPackageIds.includes(activePackage.id) ? "In your project" : packageDecisionLabel(activePackage?.name)}</span>
                             <span className="catalogue-brief-indicator" aria-hidden="true">{packageSelected ? "✓" : "+"}</span>
                           </button>
                         </div>
@@ -413,7 +420,7 @@ export function CatalogueBrowser({
                                 onClick={() => setSelectedPackageIds((current) => current.includes(activePackage.id)
                                   ? current.filter((id) => id !== activePackage.id)
                                   : [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), activePackage.id])}>
-                                <span>{packageSelected ? "Remove from project" : "Select " + activePackage.name}</span>
+                                <span>{packageSelected ? "Remove from project" : packageDecisionLabel(activePackage.name)}</span>
                                 <span className="catalogue-brief-indicator" aria-hidden="true">{packageSelected ? "✓" : "+"}</span>
                               </button>
                             )}
