@@ -401,3 +401,52 @@
     align-self: flex-end;
   }
 }
+
+
+
+/* Dark-surface policy reading contrast: softer light neutrals, never stark white. */
+.site-shell .policies-page .policies-intro,
+.site-shell .policy-detail-page .policy-detail-intro,
+.site-shell .policy-document-opening,
+.site-shell .policy-document-section p,
+.site-shell .policy-document-section li,
+.site-shell .policies-contact p {
+  color: #C4BEC3;
+}
+.site-shell .policy-directory-copy small,
+.site-shell .policy-detail-nav>a,
+.site-shell .policy-detail-nav>a small,
+.site-shell .policy-back,
+.site-shell .policy-detail-date,
+.site-shell .policy-detail-index,
+.site-shell .policy-pagination small,
+.site-shell .policy-document-end>span,
+.site-shell .policies-contact>span,
+.site-shell .policy-number,
+.site-shell .policy-section-number {
+  color: #AAA2A8;
+}
+.site-shell .policy-detail-nav>a.is-current {
+  color: #F3F0F2;
+}
+.site-shell .policy-detail-nav>a.is-current small,
+.site-shell .policy-number,
+.site-shell .policy-section-number {
+  color: #FF912A;
+}
+.site-shell .policy-detail-date strong,
+.site-shell .policy-document-section h2,
+.site-shell .policy-pagination strong,
+.site-shell .policies-contact>a,
+.site-shell .policy-document-end>a {
+  color: #F0ECEF;
+}
+@media (max-width: 760px) {
+  .site-shell .policy-document-section p,
+  .site-shell .policy-document-section li,
+  .site-shell .policy-document-opening,
+  .site-shell .policy-detail-nav>a,
+  .site-shell .policy-directory-copy small {
+    color: #C4BEC3;
+  }
+}
