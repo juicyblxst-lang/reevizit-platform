@@ -224,7 +224,7 @@ export function CatalogueBrowser({
   }
 
   if (selectedDivision === "design" && selectedCategory === designCategory.slug) {
-    const designServices = visibleServices.filter((service) => service.division === "design" && service.category === designCategory.name);
+    const designServices = visibleServices.filter((service) => service.division === "design" && service.category === designCategory.name && service.packages?.length);
     return (
       <div className="catalogue-browser catalogue-professional">
         <div className="technology-browser-back">
