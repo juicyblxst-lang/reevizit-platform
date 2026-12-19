@@ -3893,3 +3893,57 @@ h6 {
     margin-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Technology catalogue: four compartments on one page, with in-page navigation. */
+.site-shell .technology-category-jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 8px 0 34px;
+}
+.site-shell .technology-category-jump-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--text-secondary);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 999px;
+  font-size: 11px;
+  text-decoration: none;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.site-shell .technology-category-jump-links a:hover,
+.site-shell .technology-category-jump-links a:focus-visible {
+  color: #FF912A;
+  border-color: rgba(255,145,42,.6);
+  background: rgba(255,145,42,.06);
+}
+.site-shell .technology-category-jump-links a:focus-visible {
+  outline: 2px solid #FF912A;
+  outline-offset: 3px;
+}
+.site-shell .technology-compartment {
+  scroll-margin-top: 110px;
+  margin-top: 38px;
+}
+.site-shell .technology-compartment > .catalogue-section-heading {
+  margin-bottom: 18px;
+}
+@media (max-width: 680px) {
+  .site-shell .technology-category-jump-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 26px;
+  }
+  .site-shell .technology-category-jump-links a {
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px 10px;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .site-shell .technology-compartment { margin-top: 30px; }
+}
