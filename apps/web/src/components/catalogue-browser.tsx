@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: string };
+type ServicePackage = {
+  id: string;
+  name: string;
+  summary: string;
+  scope: string[];
+  indicativePrice?: PublicPrice;
+};
 type PublicService = {
   id: string;
   division: "design" | "technology";
@@ -15,6 +22,7 @@ type PublicService = {
   description?: string;
   deliverables?: string[];
   exclusions?: string[];
+  packages?: ServicePackage[];
   indicativePrice?: PublicPrice;
 };
 type IncludedService = { id: string; name: string; slug: string; indicativePrice?: PublicPrice };
@@ -286,6 +294,51 @@ export function CatalogueBrowser({
           </div>
           <div className="catalogue-professional-grid">
             {items.map((service) => {
+              if (service.division === "technology" && service.packages?.length) {
+                return (
+                  <div className="catalogue-outcome-group" key={service.id}>
+                    <div className="catalogue-section-heading catalogue-outcome-heading">
+                      <div><p className="eyebrow">{service.category}</p><h3>{service.name}</h3></div>
+                      <span className="catalogue-category-count">{service.packages.length} packages</span>
+                    </div>
+                    <div className="catalogue-professional-grid">
+                      {service.packages.map((item) => {
+                        const waitlist = !item.indicativePrice;
+                        const isSelected = selectedPackageIds.includes(item.id);
+                        const isExpanded = expanded.includes(item.id);
+                        return (
+                          <article className={"catalogue-service-card catalogue-bundle-card" + (isSelected ? " is-selected" : "")} key={item.id}>
+                            <div className="catalogue-service-topline"><span>{service.name}</span></div>
+                            <h3>{item.name}</h3>
+                            <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{item.summary}</p>
+                            <div className="catalogue-package-outcome">
+                              <h4>What you receive</h4>
+                              <p>{service.summary}</p>
+                              <small className="catalogue-scope-bridge">We’ll refine the scope together during your private consultation, so the recommended solution reflects your actual business needs.</small>
+                            </div>
+                            <div className="catalogue-service-price">
+                              {item.indicativePrice ? <><strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
+                            </div>
+                            <button type="button" className="catalogue-scope-toggle" aria-expanded={isExpanded} onClick={() => toggleExpanded(item.id)}>
+                              {isExpanded ? "Hide what’s included" : "What’s included"} <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                            </button>
+                            {isExpanded && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
+                            {waitlist ? (
+                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                            ) : (
+                              <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
+                                <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
+                                <span>{isSelected ? "Added to brief" : "Add to brief"}</span>
+                                <span className="catalogue-brief-indicator" aria-hidden="true">{isSelected ? "✓" : "+"}</span>
+                              </label>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
               const waitlist = isWaitlist(service);
               const isSelected = selectedIds.includes(service.id);
               const isExpanded = expanded.includes(service.id);
