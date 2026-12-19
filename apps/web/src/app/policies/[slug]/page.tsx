@@ -24,7 +24,7 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ s
       <SiteHeader />
       <main id="main-content" className="policy-detail-page">
         <div className="policy-detail-top">
-          <Link className="policy-back" href="/policies"><span aria-hidden="true">←</span> All policies</Link>
+          <Link className="policy-back" href="/policies"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 10H5m0 0 5-5m-5 5 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> All policies</Link>
           <p className="eyebrow"><span className="eyebrow-line" />REEVIZIT CUSTOMER POLICIES <span className="policy-detail-index">{policy.number} / 07</span></p>
           <h1>{policy.title}</h1>
           <p className="policy-detail-intro">{policy.summary}</p>
@@ -52,8 +52,7 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ s
               </section>
             ))}
             <div className="policy-document-end">
-              <span>REEVIZIT · CREATIVE & TECHNOLOGY STUDIO</span>
-              <Link href="/contact">Questions? Talk to us <span aria-hidden="true">↗</span></Link>
+              <a href="mailto:reevizit@gmail.com">Questions? Talk to us <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
             </div>
           </article>
         </div>
@@ -63,8 +62,8 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ s
             const previous = policies[index - 1];
             const next = policies[index + 1];
             return <>
-              {previous ? <Link href={`/policies/${previous.slug}`}><small>PREVIOUS</small><strong>← {previous.title}</strong></Link> : <span />}
-              {next ? <Link href={`/policies/${next.slug}`}><small>NEXT</small><strong>{next.title} →</strong></Link> : <span />}
+              {previous ? <Link href={`/policies/${previous.slug}`}><small>PREVIOUS</small><strong><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 10H5m0 0 5-5m-5 5 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>{previous.title}</strong></Link> : <span />}
+              {next ? <Link href={`/policies/${next.slug}`}><small>NEXT</small><strong>{next.title}<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></strong></Link> : <span />}
             </>;
           })()}
         </nav>
