@@ -147,10 +147,6 @@ export function CatalogueBrowser({
   const visibleServices = services.filter((service) => {
     if (selectedDivision !== "all" && service.division !== selectedDivision) return false;
     if (service.division === "design" && selectedDivision === "design" && selectedCategory && selectedCategory !== designCategory.slug) return false;
-    if (service.division === "technology" && selectedDivision === "technology" && selectedCategory) {
-      if (selectedCategory === "standalone") return isStandaloneTechnologyService(service);
-      return !isStandaloneTechnologyService(service) && serviceCategorySlug(service.category) === selectedCategory && technologyCategorySlugs.has(selectedCategory);
-    }
     return true;
   });
   const visiblePackages = packages.filter((item) => selectedDivision === "all" || item.division === selectedDivision);
