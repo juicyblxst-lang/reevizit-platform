@@ -27,7 +27,7 @@ function mapCatalogueService(row, packages = [], packageServices = []) {
       outcome: ({
         "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
         "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
-        "Boost": "An expanded brand and market presence engagement, bringing identity and launch execution together.",
+        "Both": "A complete brand identity and professional market presence, developed as one connected engagement.",
       })[item.name] ?? null,
       scope: item.scope,
       deliverables: item.deliverables,
