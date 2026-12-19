@@ -3767,17 +3767,17 @@ h6 {
 }
 
 
-/* Mobile catalogue: stable viewport CTA and room for the final content */
+/* Mobile catalogue: keep the consultation action in the page flow while sticking at the viewport edge. */
 @media (max-width: 680px) {
   .site-shell .catalogue-professional {
-    padding-bottom: calc(190px + env(safe-area-inset-bottom));
+    padding-bottom: calc(42px + env(safe-area-inset-bottom));
   }
   .site-shell .catalogue-selection-bar-pro {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    width: auto;
+    position: sticky;
+    left: auto;
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: 100%;
     max-width: none;
     transform: none;
     box-sizing: border-box;
@@ -3785,6 +3785,7 @@ h6 {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
+    margin: 22px 0 0;
     padding: 12px;
     z-index: 70;
     isolation: isolate;
