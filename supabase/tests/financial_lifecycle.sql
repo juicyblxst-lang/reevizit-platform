@@ -114,6 +114,19 @@ begin
     raise exception 'Quote discount reason, actor or before/after audit evidence was not persisted';
   end if;
 
+  -- The database must reject a direct quote-version write that exceeds subtotal.
+  v_discount_rejected:=false;
+  begin
+    insert into public.reevizit_quote_versions(
+      quote_id,version_number,title,scope,subtotal,discount,currency,created_by
+    ) values(v_quote_id,99,'Invalid discount ceiling','Test scope',100,101,'NGN',v_actor);
+  exception when check_violation then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database accepted a quote discount above its subtotal';
+  end if;
+
   v_quote:=public.reevizit_admin_create_quote_version_with_discount_reason(
     v_quote_id,'Discount authorization test revised','Revised scope',null,null,null,null,
     jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
@@ -184,6 +197,46 @@ begin
       v_discount_update->'invoice'->>'discount_reason',
       (select metadata->>'before_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1),
       (select metadata->>'after_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1);
+  end if;
+
+  -- Direct invoice writes must obey the same discount ceiling as the RPC.
+  v_discount_rejected:=false;
+  begin
+    insert into public.reevizit_invoices(
+      invoice_number,project_id,currency,subtotal,discount,amount_paid,status,created_by
+    ) values(
+      'CI-INV-INVALID-'||replace(gen_random_uuid()::text,'-',''),
+      v_project,'NGN',100,101,0,'draft',v_actor
+    );
+  exception when check_violation then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database accepted an invoice discount above its subtotal';
+  end if;
+
+  -- Quote versions and their authorization evidence are immutable records.
+  v_discount_rejected:=false;
+  begin
+    update public.reevizit_quote_versions set discount=1 where id=v_quote_version_id;
+  exception when sqlstate '55000' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database allowed mutation of an immutable quote version';
+  end if;
+
+  v_discount_rejected:=false;
+  begin
+    update public.reevizit_audit_log
+      set metadata=metadata||jsonb_build_object('tampered',true)
+      where entity_type='quote_version' and entity_id=v_quote_version_id::text
+        and action='quote.discount_changed';
+  exception when sqlstate '55000' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database allowed mutation of immutable discount authorization evidence';
   end if;
 
   insert into public.reevizit_invoices(
