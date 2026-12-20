@@ -149,7 +149,11 @@ begin
     or (v_discount_update->'invoice'->>'discount_reason')<>'Discount removed after revised scope approval'
     or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed'
       and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
-    raise exception 'Invoice discount removal reason or before/after audit entry was not persisted';
+    raise exception 'Invoice discount removal assertion failed: returned_discount=%, returned_reason=%, audit_before=%, audit_after=%',
+      v_discount_update->'invoice'->>'discount',
+      v_discount_update->'invoice'->>'discount_reason',
+      (select metadata->>'before_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1),
+      (select metadata->>'after_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1);
   end if;
 
   insert into public.reevizit_invoices(
