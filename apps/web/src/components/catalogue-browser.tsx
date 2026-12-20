@@ -272,7 +272,7 @@ export function CatalogueBrowser({
                 ))}
               </div>
               <div className="catalogue-service-card technology-selected-package">
-                <h3>{activePackage.name === "Both" ? "Foundation + Launch" : activePackage.name}</h3>
+                <h3>{activePackage.name}</h3>
                 <p className="catalogue-best-for"><span className="catalogue-best-for-label">BEST FOR</span>{activePackage.summary}</p>
                 {activePackage.outcome && <div className="catalogue-package-outcome"><h4>What you receive</h4><p>{activePackage.outcome}</p></div>}
                 {activePackage.scope.length > 0 && (
@@ -392,7 +392,7 @@ export function CatalogueBrowser({
                                   setActiveDesignPackageByService((current) => ({ ...current, ["technology:" + service.id]: item.id }));
                                   if (selectedPackage) setSelectedPackageIds((current) => [...current.filter((id) => !servicePackages.some((candidate) => candidate.id === id)), item.id]);
                                 }}>
-                                {item.name === "Both" ? "Both" : item.name}
+                                {item.name}
                               </button>
                             ))}
                           </div>
@@ -441,7 +441,7 @@ export function CatalogueBrowser({
           <div className="catalogue-selection-bar catalogue-selection-bar-pro">
             <div>
               <strong>{technologySelectedPackages.length} {technologySelectedPackages.length === 1 ? "service" : "services"} selected for your project</strong>
-              <p>{technologySelectedPackages.map(({ service, item }) => service.name + " · " + (item.name === "Both" ? "Foundation + Launch" : item.name)).join(" / ")} · 10% commitment · {selectionFeeLabel}</p>
+              <p>{technologySelectedPackages.map(({ service, item }) => service.name + " · " + item.name).join(" / ")} · 10% commitment · {selectionFeeLabel}</p>
             </div>
             <Link className="button button-dark" href={checkoutHref}>Continue</Link>
           </div>
