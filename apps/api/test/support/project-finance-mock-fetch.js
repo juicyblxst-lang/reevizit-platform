@@ -36,6 +36,9 @@ globalThis.fetch = async (input, init = {}) => {
     });
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief") {
+    if (typeof body.p_brief !== "string" || body.p_brief.length < 20 || !body.p_expected_pricing_snapshot) {
+      return json({ message: "A project brief and expected pricing snapshot are required." }, 422);
+    }
     return json({
       ngn_starting_value: 5000,
       ngn_fee: 500,
