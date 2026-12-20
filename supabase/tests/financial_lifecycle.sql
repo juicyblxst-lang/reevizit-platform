@@ -100,7 +100,7 @@ begin
     raise exception 'Quote discount reason or audit entry was not persisted';
   end if;
 
-  v_quote:=public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(
+  v_quote:=public.reevizit_admin_create_quote_version_with_discount_reason(
     v_quote_id,'Discount authorization test revised','Revised scope',null,null,null,null,
     jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
     v_actor,0,'Discount removed after updated commercial approval'
