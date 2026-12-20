@@ -1,3 +1,4 @@
+import "./checkout-refined.css";
 import { ContentPage } from "../../components/content-page";
 import { ConsultationCheckout } from "../../components/consultation-checkout";
 
@@ -32,13 +33,14 @@ export default async function CheckoutPage({
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const initialPriceSnapshot = parsePriceSnapshot(priceSnapshot);
+  const backHref = "/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency;
 
   return (
     <ContentPage
       eyebrow="REEVIZIT / PRIVATE ENGAGEMENT"
       title={<>Let’s define the<br /><em>right solution.</em></>}
       intro="Confirm your selection, tell us what you’re building, and secure your private consultation."
-      backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
+      backHref={backHref}
       backLabel="Back to selection"
       backIconOnly
       className="checkout-page checkout-page-refined"
@@ -48,7 +50,7 @@ export default async function CheckoutPage({
         initialPackageIds={initialPackageIds}
         initialPriceSnapshot={initialPriceSnapshot}
         retryReference={retryReference ?? ""}
-        backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
+        backHref={backHref}
       />
     </ContentPage>
   );
