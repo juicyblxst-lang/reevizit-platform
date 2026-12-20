@@ -29,7 +29,7 @@ declare
   v_rows integer:=0;
   v_exception_id uuid;
 begin
-  if p_environment not in ('test','live')
+  if p_environment is null or p_environment not in ('test','live')
     or nullif(btrim(coalesce(p_event_id,'')),'') is null
     or length(coalesce(p_payload_hash,''))<>64
     or nullif(btrim(coalesce(p_reference,'')),'') is null
@@ -207,7 +207,7 @@ begin
   select * into v_existing from public.reevizit_payment_attempts
   where idempotency_key=p_idempotency_key for update;
   if found then
-    if v_existing.invoice_id<>p_invoice_id or v_existing.environment<>p_environment
+    if v_existing.invoice_id is distinct from p_invoice_id or v_existing.environment is distinct from p_environment
       or v_existing.provider<>'paystack' or v_existing.amount<>p_amount then
       return jsonb_build_object('reused',true,'conflict',true,'attempt',to_jsonb(v_existing));
     end if;
