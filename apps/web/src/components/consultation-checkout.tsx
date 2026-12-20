@@ -272,7 +272,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             })}
           </div>
           <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Private consultation commitment · NGN</span><strong>{displayFee}</strong><small>Calculated by Reevizit from the authoritative NGN starting value of {money(pricing.starting_value_ngn, "NGN")}.</small></div>
+          <div className="checkout-summary-due"><span>Private consultation commitment</span><strong>{displayFee}</strong><small>Calculated from the authoritative NGN starting value of {money(pricing.starting_value_ngn, "NGN")}. Paystack will charge the exact NGN commitment.</small></div>
           <p className="checkout-summary-next-step">This step reserves the session where your scope and solution are defined.</p>
         </aside>
       </form>
