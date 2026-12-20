@@ -194,7 +194,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           setRecoveryReference("");
           setIdempotencyState({ fingerprint: "", key: "" });
         }
-        throw new Error(payload.error?.message ?? "We couldn’t start your payment. Please try again.");
+        const errorMessage = payload.error?.message ?? "We couldn’t start your payment. Please try again.";
+        throw new Error(typeof payload.reference === "string" ? errorMessage + " Payment reference: " + payload.reference : errorMessage);
       }
       window.location.assign(payload.checkoutUrl);
     } catch (cause) {
