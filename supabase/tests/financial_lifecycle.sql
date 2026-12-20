@@ -87,7 +87,7 @@ begin
   end if;
 
   v_quote:=public.reevizit_admin_create_quote_full_audited_with_discount_reason(
-    null,'Discount Test Client','discount-client@example.invalid','NGN',
+    v_discount_inquiry,'Discount Test Client','discount-client@example.invalid','NGN',
     'Discount authorization test','Test scope',null,null,null,null,
     jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
     v_actor,current_date+30,100,'Approved launch incentive for the initial engagement'
