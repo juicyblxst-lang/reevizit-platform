@@ -118,6 +118,32 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Refresh checkout to start again." } });
       return true;
     }
+    const claimResponse = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({ p_attempt_id: attempt.id }), cache: "no-store",
+    });
+    const claim = await claimResponse.json().catch(() => ({}));
+    if (!claimResponse.ok) {
+      sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_CLAIM_FAILED", message: "We could not safely reserve your payment session. Please try again." } });
+      return true;
+    }
+    if (claim.completed && typeof claim.checkout_url === "string") {
+      sendJson(response, 200, { checkoutUrl: claim.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, reused: true });
+      return true;
+    }
+    if (claim.claimed !== true) {
+      const reviewRequired = claim.state === "review_required" || claim.status === "review_required";
+      sendJson(response, 409, {
+        error: {
+          code: reviewRequired ? "PAYMENT_INITIALIZATION_REVIEW_REQUIRED" : "PAYMENT_INITIALIZATION_IN_PROGRESS",
+          message: reviewRequired
+            ? "Your payment session needs a reconciliation check before it can be restarted. Please contact Reevizit."
+            : "Your payment session is already being prepared. Wait a moment and retry; a second session will not be created.",
+        },
+      });
+      return true;
+    }
+
     try {
       const origin = request.headers.origin;
       const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
