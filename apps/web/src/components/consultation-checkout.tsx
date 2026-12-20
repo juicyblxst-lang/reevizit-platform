@@ -250,7 +250,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <section className="checkout-card checkout-payment-card" aria-labelledby="checkout-payment-heading">
             <div className="checkout-card-heading">
               <span className="checkout-step-number">03</span>
-              <div><h2 id="checkout-payment-heading">Secure your consultation</h2><p>Your commitment is payable in naira and processed securely by Paystack.</p></div>
+              <div><h2 id="checkout-payment-heading">Secure your consultation</h2></div>
             </div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
@@ -258,7 +258,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               <span className="checkout-provider-due"><small>Pay today</small><strong>{displayFee}</strong></span>
               <span className="checkout-provider-wordmark">paystack</span>
             </div>
-            <p className="checkout-payment-note">You’ll continue to Paystack to complete your payment. Your charge is fixed in NGN.</p>
+            <p className="checkout-payment-note">You’ll continue to Paystack to complete your payment.</p>
           </section>
 
           {priceChanges.length > 0 && (
@@ -328,7 +328,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <div className="checkout-summary-due">
             <span>Due today</span>
             <strong>{displayFee}</strong>
-            <small>Calculated from your confirmed NGN engagement value. This is the consultation commitment, not the full project fee.</small>
+            <small>This is the consultation commitment, not the full project fee.</small>
           </div>
           <details className="checkout-summary-explainer">
             <summary>What does this payment cover?</summary>
