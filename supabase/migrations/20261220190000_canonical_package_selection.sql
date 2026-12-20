@@ -22,7 +22,6 @@ declare
   v_services uuid[]:=coalesce(p_service_ids,'{}'::uuid[]);
   v_packages uuid[]:=coalesce(p_package_ids,'{}'::uuid[]);
   v_standalone_services uuid[];
-  v_all_included_services uuid[]:='{}'::uuid[];
   v_requested_count integer:=coalesce(cardinality(p_service_ids),0);
   v_requested_package_count integer:=coalesce(cardinality(p_package_ids),0);
 begin
@@ -52,18 +51,6 @@ begin
     select 1 from public.reevizit_catalogue_packages p
     where p.id=any(v_packages) and p.service_id=selected.id
   );
-
-  -- Preserve every package component as an included inquiry deliverable while
-  -- keeping the customer's standalone selection list free of double-counting.
-  select coalesce(array_agg(distinct included.service_id order by included.service_id),'{}'::uuid[])
-    into v_all_included_services
-  from (
-    select unnest(v_standalone_services) as service_id
-    union
-    select component.service_id
-    from unnest(v_packages) selected_package(package_id)
-    cross join lateral unnest(public.reevizit_package_component_service_ids(selected_package.package_id)) component(service_id)
-  ) included;
 
   if exists(
     select 1
@@ -118,7 +105,7 @@ begin
     case when s.indicative_price_currency='NGN' then s.indicative_price_max else null end,
     case when s.indicative_price_currency='NGN' then 'NGN' else null end
   from public.reevizit_catalogue_services s
-  where s.id=any(v_all_included_services);
+  where s.id=any(v_standalone_services);
 
   insert into public.reevizit_inquiry_packages(
     inquiry_id,package_id,package_name_snapshot,package_summary_snapshot,
@@ -167,6 +154,48 @@ begin
   );
 end
 $function$;
+
+-- Paid consultation inquiries retain the canonical package-only selection model,
+-- but their service detail must expand package components as included deliverables.
+do $paid_package_components$
+declare
+  v_definition text;
+  v_old text := 'v_inquiry_id := (v_inquiry->>''id'')::uuid;';
+  v_new text := $inject$
+v_inquiry_id := (v_inquiry->>'id')::uuid;
+       insert into public.reevizit_inquiry_services(
+         inquiry_id,service_id,service_name_snapshot,service_slug_snapshot,
+         service_price_min_snapshot,service_price_max_snapshot,service_currency_snapshot
+       )
+       select v_inquiry_id,s.id,s.name,s.slug,
+         case when s.indicative_price_currency='NGN' then s.indicative_price_min else null end,
+         case when s.indicative_price_currency='NGN' then s.indicative_price_max else null end,
+         case when s.indicative_price_currency='NGN' then 'NGN' else null end
+       from public.reevizit_catalogue_services s
+       where s.id in (
+         select component.service_id
+         from unnest(coalesce(v_consultation.package_ids,'{}'::uuid[])) selected_package(package_id)
+         cross join lateral unnest(public.reevizit_package_component_service_ids(selected_package.package_id)) component(service_id)
+       )
+       and not exists(
+         select 1 from public.reevizit_inquiry_services existing
+         where existing.inquiry_id=v_inquiry_id and existing.service_id=s.id
+       );
+$inject$;
+begin
+  v_definition:=pg_get_functiondef(
+    'public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean)'::regprocedure
+  );
+  if position(v_old in v_definition)=0 then
+    raise exception 'Could not locate paid inquiry creation point for package component expansion';
+  end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  if position('from unnest(coalesce(v_consultation.package_ids' in v_definition)=0 then
+    raise exception 'Paid inquiry package component expansion was not installed';
+  end if;
+  execute v_definition;
+end
+$paid_package_components$;
 
 revoke all on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) from public,anon,authenticated;
 grant execute on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) to service_role;
