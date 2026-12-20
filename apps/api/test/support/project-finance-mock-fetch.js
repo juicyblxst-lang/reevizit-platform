@@ -37,6 +37,9 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout") {
     return json({
+      ngn_starting_value: 5000,
+      ngn_fee: 500,
+      price_breakdown: { currency: "NGN", starting_value_ngn: 5000, commitment_fee_ngn: 500 },
       consultation_id: "99999999-9999-4999-8999-999999999999",
       consultation_reference: "RV-CONSULT-MOCK-0001",
       email: body.p_email,
