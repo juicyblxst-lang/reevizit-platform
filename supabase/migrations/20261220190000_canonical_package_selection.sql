@@ -158,5 +158,25 @@ $function$;
 revoke all on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) from public,anon,authenticated;
 grant execute on function public.reevizit_submit_inquiry(text,text,text,text,uuid[],uuid[]) to service_role;
 
+create or replace function public.reevizit_guard_inquiry_selection_snapshot()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  raise exception 'Inquiry selection and price snapshots are immutable' using errcode='23514';
+end
+$function$;
+
+drop trigger if exists reevizit_inquiry_service_snapshot_immutable on public.reevizit_inquiry_services;
+create trigger reevizit_inquiry_service_snapshot_immutable
+before update on public.reevizit_inquiry_services
+for each row execute function public.reevizit_guard_inquiry_selection_snapshot();
+
+drop trigger if exists reevizit_inquiry_package_snapshot_immutable on public.reevizit_inquiry_packages;
+create trigger reevizit_inquiry_package_snapshot_immutable
+before update on public.reevizit_inquiry_packages
+for each row execute function public.reevizit_guard_inquiry_selection_snapshot();
+
 notify pgrst,'reload schema';
 commit;
