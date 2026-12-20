@@ -11,8 +11,6 @@ type Receipt = {
   consultationReference: string | null;
   amount: number;
   currency: string;
-  commitmentFeeUsd?: number;
-  startingValueUsd?: number;
   isConsultationPayment?: boolean;
   startingValueAmount?: number | null;
   paidAt: string | null;
