@@ -504,7 +504,7 @@ begin
     'NGN',15000,'pending',now()+interval '1 hour',v_actor
   ) returning id into v_commitment_attempt;
 
-  v_commitment_event:=public.reevizit_process_paystack_event(
+  v_commitment_event:=public.reevizit_process_paystack_event_guarded(
     'CI-COMMIT-EVENT-1','charge.success',repeat('c',64),
     'CI-COMMIT-REF-1','CI-COMMIT-TXN-1',15000,'NGN',now(),true,'test'
   );
