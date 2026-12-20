@@ -143,7 +143,7 @@ export function createAdminInquiryRoutes({ config, databaseGet, sendJson, readJs
         }
         const [inquiry, services, packages, activity, consultation] = await Promise.all([
           databaseGet(`reevizit_inquiries?id=eq.${id}&select=id,reference,name,email,phone,brief,status,submitted_at,created_at,updated_at`),
-          databaseGet(`reevizit_inquiry_services?inquiry_id=eq.${id}&select=service_id,service_name_snapshot,service_slug_snapshot`),
+          databaseGet(`reevizit_inquiry_services?inquiry_id=eq.${id}&select=service_id,service_name_snapshot,service_slug_snapshot,service_price_min_snapshot,service_price_max_snapshot,service_currency_snapshot`),
           databaseGet(`reevizit_inquiry_packages?inquiry_id=eq.${id}&select=package_id,package_name_snapshot,package_summary_snapshot,package_price_snapshot,package_currency_snapshot`),
           databaseGet(`reevizit_inquiry_activity?inquiry_id=eq.${id}&select=id,event_type,from_status,to_status,note,actor_user_id,created_at&order=created_at.desc`),
           databaseGet(`reevizit_consultations?inquiry_id=eq.${id}&select=id,reference,client_brief,pricing_snapshot,starting_value_ngn,commitment_fee_ngn,payment_status,credit_status,paid_at&limit=1`),
