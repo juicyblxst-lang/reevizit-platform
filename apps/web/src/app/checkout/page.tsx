@@ -39,6 +39,7 @@ export default async function CheckoutPage({
       title="Almost there."
       intro="Confirm your selection, tell us what you’re building, and secure your private consultation."
       className="checkout-page checkout-page-refined"
+      hideBackControl
     >
       <ConsultationCheckout
         initialServiceIds={initialServiceIds}
