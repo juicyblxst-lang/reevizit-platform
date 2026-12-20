@@ -159,7 +159,7 @@ begin
     'exception_id',v_exception_id,
     'payment_created',false
   );
-end
+end;
 $function$;
 
 -- Force server callers through the guarded event processor.
@@ -270,7 +270,7 @@ begin
     p_invoice_id,p_amount,p_idempotency_key,p_actor_user_id
   );
   return v_result;
-end
+end;
 $function$;
 
 revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid)
