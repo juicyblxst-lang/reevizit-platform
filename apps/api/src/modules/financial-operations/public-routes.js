@@ -114,8 +114,12 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount) }, reused: true });
       return true;
     }
+    if (attempt.status === "review_required") {
+      sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." } });
+      return true;
+    }
     if (attempt.status !== "created") {
-      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Refresh checkout to start again." } });
+      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Review the payment status before starting another checkout." } });
       return true;
     }
     const claimResponse = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization`, {
