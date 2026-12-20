@@ -132,6 +132,14 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Review the payment status before starting another checkout." } });
       return true;
     }
+    // Validate the callback destination before acquiring an initialization
+    // lease; a configuration error must not strand the attempt in progress.
+    const origin = request.headers.origin;
+    const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
+    if (!callbackUrl) {
+      sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
+      return true;
+    }
     const claimResponse = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({ p_attempt_id: attempt.id }), cache: "no-store",
@@ -159,12 +167,6 @@ export function createFinancialOperationsPublicRoutes(deps) {
     }
 
     try {
-      const origin = request.headers.origin;
-      const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
-      if (!callbackUrl) {
-        sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
-        return true;
-      }
       const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST",
         headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
