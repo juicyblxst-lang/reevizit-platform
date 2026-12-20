@@ -26,23 +26,19 @@ function parsePriceSnapshot(value?: string): PriceSnapshotLine[] {
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ services?: string; packages?: string; currency?: string; division?: string; priceSnapshot?: string; retryReference?: string }>;
+  searchParams: Promise<{ services?: string; packages?: string; currency?: string; priceSnapshot?: string; retryReference?: string }>;
 }) {
-  const { services, packages, currency, division, priceSnapshot, retryReference } = await searchParams;
+  const { services, packages, currency, priceSnapshot, retryReference } = await searchParams;
   const initialServiceIds = Array.from(new Set((services ?? "").split(",").filter(Boolean)));
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const initialPriceSnapshot = parsePriceSnapshot(priceSnapshot);
-  const backHref = "/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency;
 
   return (
     <ContentPage
       eyebrow="REEVIZIT / PRIVATE ENGAGEMENT"
       title="Almost there."
       intro="Confirm your selection, tell us what you’re building, and secure your private consultation."
-      backHref={backHref}
-      backLabel="Back to selection"
-      backIconOnly
       className="checkout-page checkout-page-refined"
     >
       <ConsultationCheckout
@@ -50,7 +46,6 @@ export default async function CheckoutPage({
         initialPackageIds={initialPackageIds}
         initialPriceSnapshot={initialPriceSnapshot}
         retryReference={retryReference ?? ""}
-        backHref={backHref}
       />
     </ContentPage>
   );
