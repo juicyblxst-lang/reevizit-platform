@@ -238,6 +238,17 @@ begin
   select * into v_existing
   from public.reevizit_payment_attempts
   where invoice_id=p_invoice_id and environment=p_environment
+    and provider='paystack' and status='review_required'
+  order by created_at desc limit 1 for update;
+  if found then
+    select * into v_project from public.reevizit_projects where id=v_invoice.project_id;
+    return jsonb_build_object('attempt',to_jsonb(v_existing),'email',v_project.client_email,
+      'reused',true,'conflict',true,'reason','review_required');
+  end if;
+
+  select * into v_existing
+  from public.reevizit_payment_attempts
+  where invoice_id=p_invoice_id and environment=p_environment
     and provider='paystack' and status in ('created','pending')
     and (expires_at is null or expires_at>now())
   order by created_at desc
@@ -259,7 +270,7 @@ begin
 end
 $function$;
 
-revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid) from service_role;
+revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid,text) from public,anon,authenticated;
 grant execute on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid,text) to service_role;
 
