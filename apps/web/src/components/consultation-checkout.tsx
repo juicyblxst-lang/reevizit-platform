@@ -42,16 +42,20 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   useEffect(() => {
     if (!retryReference) return;
-    const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:draft:" + retryReference);
-    if (!stored) return;
     try {
+      const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:draft:" + retryReference);
+      if (!stored) return;
       const draft = JSON.parse(stored);
       if (typeof draft.name === "string") setName(draft.name);
       if (typeof draft.email === "string") setEmail(draft.email);
       if (typeof draft.phone === "string") setPhone(draft.phone);
       if (typeof draft.brief === "string") setBrief(draft.brief);
     } catch {
-      window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + retryReference);
+      try {
+        window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + retryReference);
+      } catch {
+        // Draft restoration is optional when browser storage is unavailable.
+      }
     }
   }, [retryReference]);
 
