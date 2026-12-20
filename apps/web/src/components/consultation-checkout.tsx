@@ -298,8 +298,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>
 
         <aside className="checkout-summary-card checkout-summary-refined" aria-label="Order summary">
-          <div className="checkout-summary-title"><div><p className="eyebrow">YOUR SELECTION</p><h2>Your starting point</h2></div><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all")}>Edit</Link></div>
-          <p className="checkout-summary-caption">The engagement you’ve selected</p>
+          <div className="checkout-summary-title"><div><h2>Your selection</h2></div><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all")}>Edit</Link></div>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => {
               const line = pricing.packages.find((entry) => entry.id === item.id);
