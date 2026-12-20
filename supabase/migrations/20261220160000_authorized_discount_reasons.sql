@@ -87,10 +87,8 @@ begin
     p_estimated_duration,p_terms,p_items,p_actor_user_id,p_valid_until,p_discount
   );
   perform set_config('reevizit.discount_reason','',true);
-  update public.reevizit_quote_versions
-    set discount_reason=nullif(btrim(coalesce(p_discount_reason,'')),'')
-    where id=(v_result->'version'->>'id')::uuid
-    returning * into v_version;
+  select * into v_version from public.reevizit_quote_versions
+    where id=(v_result->'version'->>'id')::uuid;
   if p_discount>0 then
     insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
     values(p_actor_user_id,'quote.discount_authorized','quote_version',v_version.id::text,
@@ -131,10 +129,8 @@ begin
     p_items,p_actor_user_id,p_discount
   );
   perform set_config('reevizit.discount_reason','',true);
-  update public.reevizit_quote_versions
-    set discount_reason=nullif(btrim(coalesce(p_discount_reason,'')),'')
-    where id=(v_result->'version'->>'id')::uuid
-    returning * into v_version;
+  select * into v_version from public.reevizit_quote_versions
+    where id=(v_result->'version'->>'id')::uuid;
   if coalesce(v_previous_discount,0)<>coalesce(p_discount,0) or p_discount>0 then
     insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
     values(p_actor_user_id,'quote.discount_changed','quote_version',v_version.id::text,
