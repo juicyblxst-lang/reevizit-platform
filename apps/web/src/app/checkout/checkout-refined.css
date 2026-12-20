@@ -1154,3 +1154,39 @@
     font-size: 12px;
   }
 }
+
+
+/* Responsive checkout and interaction-state completion. */
+.site-shell .checkout-page-refined,
+.site-shell .checkout-refined,
+.site-shell .checkout-refined-grid,
+.site-shell .checkout-card,
+.site-shell .checkout-summary-card { min-width: 0; }
+.site-shell .checkout-refined :where(input, textarea, select) {
+  min-height: 48px; width: 100%; min-width: 0; font-size: 16px; line-height: 1.5;
+}
+.site-shell .checkout-refined :where(input, textarea, select):focus-visible {
+  outline: 2px solid #FF912A; outline-offset: 2px; border-color: #FF912A;
+  box-shadow: 0 0 0 3px rgba(255,145,42,.16);
+}
+.site-shell .checkout-refined :where(button, a, summary, input, textarea, select) { scroll-margin-top: 88px; }
+.site-shell .checkout-refined .checkout-provider-option:focus-within { outline: 2px solid #FF912A; outline-offset: 2px; }
+.site-shell .checkout-refined :where([aria-invalid="true"], .is-invalid) { border-color: #D45B50 !important; }
+.site-shell .checkout-refined :where(button:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+@media (max-width: 700px) {
+  .site-shell .checkout-refined-grid { grid-template-columns: minmax(0, 1fr); }
+  .site-shell .checkout-refined .checkout-summary-refined { position: static; top: auto; order: -1; }
+  .site-shell .checkout-fields-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .site-shell .checkout-field-wide { grid-column: auto; }
+  .site-shell .checkout-refined .checkout-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .site-shell .checkout-refined .checkout-steps > span { min-width: 0; gap: 6px; overflow-wrap: anywhere; }
+  .site-shell .checkout-refined .checkout-card,
+  .site-shell .checkout-refined .checkout-summary-card { width: 100%; max-width: 100%; }
+  .site-shell .checkout-refined .checkout-pay-button { width: 100%; min-height: 54px; }
+}
+@media (max-width: 420px) {
+  .site-shell .checkout-refined .checkout-steps > span { align-items: flex-start; flex-direction: column; }
+  .site-shell .checkout-refined .checkout-provider-option { align-items: flex-start; flex-wrap: wrap; }
+  .site-shell .checkout-refined .checkout-provider-due { margin-left: 29px; text-align: left; }
+  .site-shell .checkout-refined .checkout-summary-item-refined { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
+}
