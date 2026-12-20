@@ -81,26 +81,62 @@ begin
     );
   end if;
 
-  -- Exact repeats remain idempotent in the core processor.
-  if v_existing_payment.provider_reference=p_reference
-    and v_existing_payment.amount_received=p_amount
-    and v_existing_payment.currency=p_currency then
-    return public.reevizit_process_paystack_event(
-      v_event_id,p_event_type,p_payload_hash,p_reference,p_transaction_id,
-      p_amount,p_currency,p_received_at,p_success
-    );
-  end if;
-
   select * into v_attempt
   from public.reevizit_payment_attempts a
   where a.provider='paystack' and a.environment=p_environment
     and a.provider_reference=p_reference
   for update;
 
+  -- A repeat for the same attempt is idempotent. A second attempt claiming
+  -- the same provider transaction ID is a collision even if its reference
+  -- happens to match; never delegate a known transaction collision to the
+  -- legacy processor, which could hit the unique index while inserting.
+  if found
+    and v_existing_payment.attempt_id=v_attempt.id
+    and v_existing_payment.provider_reference=p_reference
+    and v_existing_payment.amount_received=p_amount
+    and v_existing_payment.currency=p_currency then
+    return jsonb_build_object(
+      'status','confirmed',
+      'payment_id',v_existing_payment.id,
+      'attempt_id',v_existing_payment.attempt_id,
+      'payment_created',false,
+      'duplicate_transaction',true,
+      'event_id',v_event_id
+    );
+  end if;
+
+  -- If the reference cannot be resolved to an attempt, preserve the collision
+  -- as an exception without attempting a second payment insert.
   if not found then
-    return public.reevizit_process_paystack_event(
-      v_event_id,p_event_type,p_payload_hash,p_reference,p_transaction_id,
-      p_amount,p_currency,p_received_at,p_success
+    insert into public.reevizit_payment_events(
+      provider,provider_event_id,event_type,signature_valid,payload_hash,
+      processing_status,received_at,processed_at,environment
+    ) values(
+      'paystack',v_event_id,p_event_type,true,p_payload_hash,
+      'review_required',coalesce(p_received_at,now()),now(),p_environment
+    ) on conflict do nothing;
+    get diagnostics v_rows=row_count;
+    if v_rows=0 then
+      return jsonb_build_object('status','duplicate_event','event_id',v_event_id);
+    end if;
+    insert into public.reevizit_payment_exceptions(
+      invoice_id,payment_id,attempt_id,exception_type,status,amount_difference,
+      currency,note,environment
+    ) values(
+      v_existing_payment.invoice_id,v_existing_payment.id,null,'duplicate','open',
+      abs(coalesce(p_amount,0)-v_existing_payment.amount_received),p_currency,
+      'Paystack transaction ID '||p_transaction_id||
+        ' is already recorded and the new reference '||p_reference||
+        ' could not be resolved to an attempt. Manual review is required.',
+      p_environment
+    ) returning id into v_exception_id;
+    return jsonb_build_object(
+      'status','duplicate_transaction_id_held',
+      'event_id',v_event_id,
+      'existing_payment_id',v_existing_payment.id,
+      'exception_id',v_exception_id,
+      'payment_created',false
     );
   end if;
 
