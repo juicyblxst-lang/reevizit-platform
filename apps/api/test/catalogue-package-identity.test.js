@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapCatalogueService, mapDivisionPackage } from "../src/modules/catalogue/catalogue-data.js";
+import { mapCatalogueService, mapDivisionPackage, packagePayload } from "../src/modules/catalogue/catalogue-data.js";
 
 test("service-scoped packages inherit their parent service division and component identity", () => {
   const service = {
@@ -86,4 +86,15 @@ test("service package projection uses the canonical Both package identity", () =
   assert.equal(mapped.packages[0].name, "Both");
   assert.match(mapped.packages[0].outcome, /brand identity and professional market presence/i);
   assert.deepEqual(mapped.packages[0].componentServiceIds, [service.id]);
+});
+
+
+test("package discounts accept only bounded percentages and normalize null to zero", () => {
+  const base = { name: "Foundation", summary: "A defined package" };
+  assert.equal(packagePayload({ ...base, discount_percent: 0 }, true).discount_percent, 0);
+  assert.equal(packagePayload({ ...base, discount_percent: 100 }, true).discount_percent, 100);
+  assert.equal(packagePayload({ ...base, discount_percent: null }, true).discount_percent, 0);
+  assert.equal(packagePayload({ ...base, discount_percent: -0.01 }, true), null);
+  assert.equal(packagePayload({ ...base, discount_percent: 100.01 }, true), null);
+  assert.equal(packagePayload({ ...base, discount_percent: "not-a-number" }, true), null);
 });
