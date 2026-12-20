@@ -70,3 +70,55 @@ for (const processingStatus of ["duplicate_transaction_id_held", "event_id_colli
     }
   });
 }
+
+
+test("downloadable consultation receipt includes authoritative NGN commitment and starting value", async () => {
+  const reference = "RVZPAY-test-receipt-0001";
+  let pdf;
+  const route = createFinancialOperationsPublicRoutes({
+    config: { paystackMode: "test", supabaseUrl: "https://mock.supabase.test" },
+    databaseGet: async (query) => {
+      if (query.includes("reevizit_payments?")) return { data: [{
+        id: "payment-1", invoice_id: null, consultation_id: "consultation-1",
+        provider: "paystack", provider_reference: reference, amount_applied: "500",
+        currency: "NGN", confirmed_at: "2026-12-20T10:00:00.000Z",
+      }] };
+      if (query.includes("reevizit_receipts?")) return { data: [{
+        receipt_number: "RCT-2026-000001", currency: "NGN", amount: "500",
+        issued_at: "2026-12-20T10:00:00.000Z",
+      }] };
+      if (query.includes("reevizit_consultations?")) {
+        assert.match(query, /commitment_fee_ngn/);
+        assert.match(query, /starting_value_ngn/);
+        return { data: [{
+          reference: "RV-CONSULT-0001",
+          selected_services: [{ name: "Brand Identity" }],
+          selected_packages: [{ name: "Foundation" }],
+          commitment_fee_ngn: "500",
+          starting_value_ngn: "5000",
+          credit_status: "available",
+        }] };
+      }
+      throw new Error("Unexpected receipt lookup: " + query);
+    },
+    sendJson: (_response, status, body) => { throw new Error("Unexpected JSON response " + status + ": " + JSON.stringify(body)); },
+    sendPdf: (_response, filename, lines) => { pdf = { filename, lines }; },
+    readJson: async () => ({}),
+    UUID_PATTERN: /^[0-9a-f-]{36}$/i,
+    supabaseHeaders: () => ({}),
+    createHash,
+    classifyPaystackTransactionStatus,
+    hasAcceptedConsultationCommitmentTerms: () => true,
+  });
+  const handled = await route(
+    { method: "GET", headers: {} },
+    {},
+    new URL("https://reevizit.test/api/v1/payments/receipt?reference=" + encodeURIComponent(reference)),
+  );
+  assert.equal(handled, true);
+  assert.equal(pdf.filename, "RCT-2026-000001.pdf");
+  assert.ok(pdf.lines.includes("Consultation commitment amount: NGN 500.00"));
+  assert.ok(pdf.lines.includes("Selected work starting value: NGN 5000.00"));
+  assert.ok(pdf.lines.includes("Package: Foundation"));
+  assert.ok(pdf.lines.includes("Service: Brand Identity"));
+});
