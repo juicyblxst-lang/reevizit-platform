@@ -92,6 +92,34 @@ begin
     raise exception 'Quote discount reason or audit entry was not persisted';
   end if;
 
+  v_quote:=public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(
+    v_quote_id,'Discount authorization test revised','Revised scope',null,null,null,null,
+    jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+    v_actor,0,'Discount removed after updated commercial approval'
+  );
+  v_quote_version_id:=(v_quote->'version'->>'id')::uuid;
+  if v_quote_version_id is null
+    or (select discount from public.reevizit_quote_versions where id=v_quote_version_id)<>0
+    or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Discount removed after updated commercial approval'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_changed'
+      and metadata->>'before_discount'='100' and metadata->>'after_discount'='0') then
+    raise exception 'Quote discount removal reason or before/after audit entry was not persisted';
+  end if;
+
+  v_discount_rejected:=false;
+  begin
+    perform public.reevizit_admin_create_invoice_audited_with_discount_reason(
+      v_project,null,'NGN',
+      jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+      v_actor,current_date+14,100,null
+    );
+  exception when sqlstate '22023' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Invoice discount without a reason was accepted';
+  end if;
+
   v_discount_invoice:=public.reevizit_admin_create_invoice_audited_with_discount_reason(
     v_project,null,'NGN',
     jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
