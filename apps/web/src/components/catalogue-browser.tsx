@@ -161,15 +161,16 @@ export function CatalogueBrowser({
     return Array.from(map.entries());
   }, [visibleServices]);
   const standaloneServices = visibleServices.filter(isStandaloneTechnologyService);
-  const selectionCount = selectedIds.length + selectedPackageIds.length;
   const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
   const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.componentServiceIds ?? item.includedServices.map((service) => service.id)));
+  const standaloneSelectedIds = selectedIds.filter((id) => !includedBySelectedPackages.has(id));
+  const selectionCount = standaloneSelectedIds.length + selectedPackageIds.length;
   const selectedItems = [
-    ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
+    ...services.filter((service) => standaloneSelectedIds.includes(service.id)),
     ...selectedPackages,
   ];
   const params = new URLSearchParams();
-  if (selectedIds.length) params.set("services", selectedIds.join(","));
+  if (standaloneSelectedIds.length) params.set("services", standaloneSelectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
   params.set("currency", displayCurrency);
   if (selectedDivision !== "all") params.set("division", selectedDivision);
