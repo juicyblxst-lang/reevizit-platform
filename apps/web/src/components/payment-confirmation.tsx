@@ -33,23 +33,43 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
   const [result, setResult] = useState<Result>({ status: "loading", reference });
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
     if (!reference) { setResult({ status: "error", reference: "" }); return; }
-    fetch("/api/v1/payments/verify?reference=" + encodeURIComponent(reference), { cache: "no-store" })
-      .then(async (response) => {
+
+    const verify = async () => {
+      attempts += 1;
+      try {
+        const response = await fetch("/api/v1/payments/verify?reference=" + encodeURIComponent(reference), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error?.message ?? "Payment verification is not available yet.");
-        return data;
-      })
-      .then((data) => {
-        if (active) setResult({
-          status: data.status ?? "processing",
-          reference,
-          receipt: data.status === "confirmed" ? data.receipt ?? null : null,
-          retryCheckoutUrl: typeof data.retryCheckoutUrl === "string" && data.retryCheckoutUrl.startsWith("/checkout?") ? data.retryCheckoutUrl : null,
-        });
-      })
-      .catch(() => { if (active) setResult({ status: "error", reference }); });
-    return () => { active = false; };
+        if (!response.ok && response.status !== 202) {
+          throw new Error(data.error?.message ?? "Payment verification is not available yet.");
+        }
+        const status = data.status ?? "processing";
+        const receipt = status === "confirmed" ? data.receipt ?? null : null;
+        const retryCheckoutUrl = typeof data.retryCheckoutUrl === "string" && data.retryCheckoutUrl.startsWith("/checkout?")
+          ? data.retryCheckoutUrl : null;
+
+        if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
+        const needsAnotherCheck = status === "processing" || status === "review_required" ||
+          (status === "confirmed" && !receipt);
+        if (active && needsAnotherCheck && attempts < 9) {
+          timer = setTimeout(verify, 3000);
+        }
+      } catch {
+        if (active && attempts < 4) {
+          timer = setTimeout(verify, 3000);
+        } else if (active) {
+          setResult({ status: "error", reference });
+        }
+      }
+    };
+
+    void verify();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, [reference]);
 
   const whatsappMessage = useMemo(() => {
