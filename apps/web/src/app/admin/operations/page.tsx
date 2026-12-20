@@ -158,7 +158,7 @@ export default function AdminOperationsPage(){
      <label className={styles.authField}>Terms<textarea maxLength={5000} value={quoteTerms} onChange={e=>setQuoteTerms(e.target.value)}/></label>
      <label className={styles.authField}>Currency<select value={quoteCurrency} onChange={e=>setQuoteCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
      <label className={styles.authField}>Valid until<input type="date" value={quoteExpiry} onChange={e=>setQuoteExpiry(e.target.value)}/></label>
-     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={newQuoteDiscount} onChange={e=>{setNewQuoteDiscount(e.target.value);setNewQuoteDiscountReason("");}}/></label>
+     <label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={newQuoteDiscount} onChange={e=>{setNewQuoteDiscount(e.target.value);setNewQuoteDiscountReason("");}}/></label>
      {Number(newQuoteDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={newQuoteDiscountReason} onChange={e=>setNewQuoteDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
      <h3>Line items</h3>{linesEditor(quoteLines,setQuoteLines)}
      <p>Total after discount: {money(lineTotal(quoteLines)-Number(newQuoteDiscount),quoteCurrency)}</p>
@@ -201,7 +201,7 @@ export default function AdminOperationsPage(){
     </label>
     <p>Only paid, unapplied commitments can be credited. The system validates that the consultation email matches the project and converts the USD credit using the agreed quote’s saved FX rate.</p>
     <label className={styles.authField}>Due date<input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></label>
-    <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>{setInvoiceDiscount(e.target.value);setInvoiceDiscountReason("");}}/></label>
+    <label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>{setInvoiceDiscount(e.target.value);setInvoiceDiscountReason("");}}/></label>
      {Number(invoiceDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={invoiceDiscountReason} onChange={e=>setInvoiceDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
     <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total after discount: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
    </form></section>
