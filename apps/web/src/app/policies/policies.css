@@ -639,3 +639,60 @@
     font-size: 14px;
   }
 }
+
+
+/* Shared page-width and interaction alignment for policy surfaces. */
+.site-shell .policies-page,
+.site-shell .policy-detail-page {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.site-shell .policies-heading,
+.site-shell .policy-detail-top {
+  width: 100%;
+}
+.site-shell .policy-directory-item,
+.site-shell .policies-contact,
+.site-shell .policy-pagination {
+  min-width: 0;
+}
+.site-shell .policy-directory-item:focus-visible,
+.site-shell .policy-back:focus-visible,
+.site-shell .policy-detail-nav > a:focus-visible,
+.site-shell .policy-pagination > a:focus-visible,
+.site-shell .policies-contact > a:focus-visible,
+.site-shell .policy-document-end > a:focus-visible {
+  outline: 2px solid #FF912A;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.site-shell .policy-directory-item:focus-visible {
+  padding-inline: 14px;
+  background: rgba(255,145,42,.06);
+}
+.site-shell .policy-directory-item:active,
+.site-shell .policy-pagination > a:active,
+.site-shell .policies-contact > a:active {
+  opacity: .72;
+}
+@media (max-width: 760px) {
+  .site-shell .policies-page,
+  .site-shell .policy-detail-page {
+    padding-inline: var(--page-gutter);
+  }
+  .site-shell .policy-directory-item {
+    min-height: 88px;
+    padding-block: 18px;
+  }
+  .site-shell .policy-directory-item:focus-visible {
+    padding-inline: 8px;
+  }
+  .site-shell .policies-contact > a,
+  .site-shell .policy-document-end > a,
+  .site-shell .policy-pagination > a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
