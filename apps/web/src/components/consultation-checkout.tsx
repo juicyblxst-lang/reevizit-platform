@@ -9,6 +9,8 @@ type Price = { min: number; max: number; currency: "USD" | "NGN" };
 type Service = { id: string; name: string; slug: string; summary: string; indicativePrice?: Price };
 type Package = { id: string; division: "design" | "technology"; name: string; summary: string; includedServices: Array<{ id: string; name: string }>; componentServiceIds?: string[]; indicativePrice?: Price; discountPercent?: number };
 type Catalogue = { services: Service[]; packages: Package[]; exchangeRate: { rate: number; source: string; observedAt: string } | null };
+type PricingLine = { id: string; name: string; currency: "NGN"; amount_ngn: number; pricing_source?: "package" | "components" };
+type Pricing = { currency: "NGN"; starting_value_ngn: number; commitment_rate: number; commitment_fee_ngn: number; services: PricingLine[]; packages: PricingLine[] };
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
@@ -20,6 +22,9 @@ function convertAmount(amount: number, from: "USD" | "NGN", to: "USD" | "NGN", r
 
 export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const [pricing, setPricing] = useState<Pricing | null>(null);
+  const [pricingLoading, setPricingLoading] = useState(true);
+  const [pricingError, setPricingError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -50,33 +55,48 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     const packages = catalogue.packages.filter((item) => initialPackageIds.includes(item.id));
     const packageServiceIds = new Set(packages.flatMap((item) => item.componentServiceIds ?? item.includedServices.map((service) => service.id)));
     const services = catalogue.services.filter((item) => initialServiceIds.includes(item.id) && !packageServiceIds.has(item.id));
-    const items = [...services, ...packages];
-    const validPrices = items.length > 0 && items.every((item) =>
-      item.indicativePrice != null &&
-      Number.isFinite(item.indicativePrice.min) &&
-      Number.isFinite(item.indicativePrice.max) &&
-      item.indicativePrice.min > 0 &&
-      ["USD", "NGN"].includes(item.indicativePrice.currency)
-    );
-    const rate = catalogue.exchangeRate?.rate ?? 0;
-    const needsFx = items.some((item) => item.indicativePrice?.currency === "USD");
-    if (!validPrices || (needsFx && (!Number.isFinite(rate) || rate <= 0))) {
-      return { services, packages, totalMin: 0, totalMax: 0, feeUsd: 0, feeNgn: 0, valid: false, serviceIds: [] as string[] };
-    }
-    const toNgn = (amount: number, currency: "USD" | "NGN") => currency === "NGN" ? amount : amount * rate;
-    const totalMin = items.reduce((sum, item) => sum + toNgn(item.indicativePrice!.min, item.indicativePrice!.currency), 0);
-    const totalMax = items.reduce((sum, item) => sum + toNgn(item.indicativePrice!.max, item.indicativePrice!.currency), 0);
-    const feeNgn = Math.max(100, Math.round((totalMin * 0.10) / 100) * 100);
-    const feeUsd = rate > 0 ? Math.round((feeNgn / rate) * 100) / 100 : 0;
-    // Package components are resolved server-side from the package record.
-    // Only standalone services explicitly selected by the client are sent as service IDs.
+    // Package components are resolved by the backend. Only standalone selections
+    // are passed as service IDs, so they are not priced twice.
     const serviceIds = Array.from(new Set(services.map((service) => service.id)));
-    return { services, packages, totalMin, totalMax, feeUsd, feeNgn, valid: feeNgn > 0, serviceIds };
+    return { services, packages, serviceIds };
   }, [catalogue, initialServiceIds, initialPackageIds]);
+
+  useEffect(() => {
+    if (!selected) return;
+    if (!selected.services.length && !selected.packages.length) {
+      setPricing(null);
+      setPricingError("Choose at least one service or package.");
+      setPricingLoading(false);
+      return;
+    }
+    let active = true;
+    setPricingLoading(true);
+    setPricingError("");
+    setPricing(null);
+    fetch("/api/v1/consultations/pricing", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds }),
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.pricing) {
+          throw new Error(payload.error?.message ?? "This selection is not ready for checkout.");
+        }
+        return payload.pricing as Pricing;
+      })
+      .then((value) => { if (active) setPricing(value); })
+      .catch((cause) => {
+        if (active) setPricingError(cause instanceof Error ? cause.message : "We could not confirm this selection's price.");
+      })
+      .finally(() => { if (active) setPricingLoading(false); });
+    return () => { active = false; };
+  }, [selected, initialPackageIds]);
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected?.valid || !nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting) return;
+    if (!selected || !pricing || !nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -107,25 +127,27 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       <Link className="button button-dark" href="/services">Back to services</Link>
     </div>
   );
-  if (!selected.valid) return (
+  if (pricingLoading) return <div className="checkout-shell"><p>Confirming your NGN consultation amount…</p></div>;
+  if (!pricing) return (
     <div className="checkout-shell" role="status">
-      <h2>Checkout is temporarily unavailable.</h2>
-      <p>We need a current USD to NGN reference rate before we can confirm the exact amount. Please try again shortly.</p>
+      <h2>Checkout is not ready for this selection.</h2>
+      <p>{pricingError || "We could not confirm an authoritative NGN price for this selection."}</p>
+      <p>Only approved NGN catalogue prices can be used to calculate the consultation commitment.</p>
       <Link className="button button-dark" href="/services">Back to services</Link>
     </div>
   );
 
   const rate = catalogue.exchangeRate?.rate ?? 0;
-  const feeUsd = money(selected.feeUsd, "USD");
-  const feeNgn = money(selected.feeNgn, "NGN");
-  const displayFee = displayCurrency === "USD" ? feeUsd : feeNgn;
+  const displayAmount = (amountNgn: number) => displayCurrency === "USD" && rate > 0
+    ? money(roundDisplayPrice(amountNgn / rate, "USD"), "USD", true)
+    : money(amountNgn, "NGN");
+  const displayFee = money(pricing.commitment_fee_ngn, "NGN");
+  const displayTotal = displayAmount(pricing.starting_value_ngn);
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
   const phoneDigits = phone.replace(/\D/g, "");
   const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
-  const displayTotalMin = money(roundDisplayPrice(displayCurrency === "NGN" ? selected.totalMin : selected.totalMin / rate, displayCurrency), displayCurrency);
-  const displayTotalMax = money(roundDisplayPrice(displayCurrency === "NGN" ? selected.totalMax : selected.totalMax / rate, displayCurrency), displayCurrency);
-  const displayRange = selected.totalMin === selected.totalMax ? displayTotalMin : displayTotalMin + " – " + displayTotalMax;
+  const displayRange = displayTotal;
 
   return (
     <div className="checkout-standard">
@@ -166,7 +188,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             </div>
             <div className="checkout-provider-details">
               <span aria-hidden="true">⌑</span>
-              <p>You’ll continue to Paystack’s secure payment page, where the available payment options will be shown for your transaction.</p>
+              <p>You’ll continue to Paystack’s secure payment page. The amount charged is fixed in NGN; changing the display currency does not change your payment.</p>
             </div>
 
           </section>
@@ -189,11 +211,17 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
           <div className="checkout-summary-items">
-            {selected.packages.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency, true)}</strong></div>)}
-            {selected.services.map((item) => <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{money(convertAmount(item.indicativePrice!.min, item.indicativePrice!.currency, displayCurrency, rate), displayCurrency, true)}</strong></div>)}
+            {selected.packages.map((item) => {
+              const line = pricing.packages.find((entry) => entry.id === item.id);
+              return <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong></div>;
+            })}
+            {selected.services.map((item) => {
+              const line = pricing.services.find((entry) => entry.id === item.id);
+              return <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong></div>;
+            })}
           </div>
           <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Private consultation commitment</span><strong>{displayFee}</strong><small>Calculated from the selected engagement starting value of {displayTotalMin}</small></div>
+          <div className="checkout-summary-due"><span>Private consultation commitment · NGN</span><strong>{displayFee}</strong><small>Calculated by Reevizit from the authoritative NGN starting value of {money(pricing.starting_value_ngn, "NGN")}.</small></div>
           <p className="checkout-summary-next-step">This step reserves the session where your scope and solution are defined.</p>
         </aside>
       </form>
