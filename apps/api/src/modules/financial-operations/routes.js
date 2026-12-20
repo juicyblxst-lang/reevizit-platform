@@ -722,6 +722,11 @@ export function createFinancialOperationsRoutes(deps) {
       p_consultation_id:consultationTopupMatch[1],p_idempotency_key:scopedIdempotencyKey,p_actor_user_id:user.id,
       p_environment:config.paystackMode,
     });
+    if(created.conflict){
+      const reviewRequired=created.reason==="review_required";
+      sendJson(response,409,{error:{code:reviewRequired?"TOPUP_REVIEW_REQUIRED":"TOPUP_ATTEMPT_CONFLICT",
+        message:reviewRequired?"A previous consultation top-up is under manual review. Resolve it before another payment.":"An active consultation top-up already exists. Complete or resolve it before creating another."}});return;
+    }
     if(created.reused&&created.attempt.checkout_url){
       sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
     }
