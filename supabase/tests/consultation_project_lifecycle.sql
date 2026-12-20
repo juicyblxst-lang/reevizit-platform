@@ -73,7 +73,7 @@ begin
   end if;
   if (select starting_value_ngn from public.reevizit_consultations where id=v_consultation)<>10000
     or (select commitment_fee_ngn from public.reevizit_consultations where id=v_consultation)<>1000 then
-    raise exception 'Consultation did not snapshot the exact NGN starting value and 10% commitment';
+    raise exception 'Consultation did not snapshot the exact NGN starting value and 10 percent commitment';
   end if;
   if (select invoice_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid) is not null
     or (select consultation_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid)<>v_consultation then
