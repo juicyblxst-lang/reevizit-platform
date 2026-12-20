@@ -107,6 +107,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply customer brief and price snapshot migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220130000_customer_brief_and_price_snapshots.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run full consultation-to-project lifecycle integration test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/consultation_project_lifecycle.sql
         env:
