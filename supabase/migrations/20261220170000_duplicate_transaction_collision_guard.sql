@@ -146,5 +146,102 @@ $function$;
 revoke all on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text) from public,anon,authenticated;
 grant execute on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text) to service_role;
 
+-- A single active Paystack attempt may exist for an invoice/environment.
+-- Expired attempts are closed before the uniqueness guard is established.
+update public.reevizit_payment_attempts
+set status='expired',updated_at=now()
+where invoice_id is not null and status in ('created','pending')
+  and expires_at is not null and expires_at<=now();
+
+update public.reevizit_payment_links l
+set status='expired',failure_reason='Payment attempt expired before completion'
+from public.reevizit_payment_attempts a
+where l.attempt_id=a.id and a.status='expired' and l.status='active';
+
+create unique index if not exists reevizit_one_active_invoice_paystack_attempt
+on public.reevizit_payment_attempts(invoice_id,environment)
+where invoice_id is not null and provider='paystack' and status in ('created','pending');
+
+-- Environment-aware wrapper serializes attempt creation by invoice, reuses an
+-- existing active attempt across different request keys, and rejects a second
+-- concurrent amount rather than creating a second provider charge.
+create or replace function public.reevizit_admin_create_paystack_attempt(
+  p_invoice_id uuid,p_amount numeric,p_idempotency_key text,p_actor_user_id uuid,p_environment text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_invoice public.reevizit_invoices;
+  v_project public.reevizit_projects;
+  v_existing public.reevizit_payment_attempts;
+  v_result jsonb;
+  v_due numeric(18,2);
+begin
+  if p_environment not in ('test','live')
+    or p_amount is null or p_amount<=0 or p_amount<>round(p_amount,2)
+    or length(coalesce(p_idempotency_key,'')) not between 16 and 128 then
+    raise exception 'Invalid payment amount, environment or idempotency key' using errcode='22023';
+  end if;
+
+  perform pg_advisory_xact_lock(
+    hashtextextended('invoice-paystack-attempt:'||p_environment||':'||p_invoice_id::text,0)
+  );
+  perform set_config('reevizit.paystack_environment',p_environment,true);
+
+  select * into v_invoice from public.reevizit_invoices
+  where id=p_invoice_id and environment=p_environment for update;
+  if not found or v_invoice.status not in ('issued','partially_paid','overdue') then
+    raise exception 'Invoice is not payable in the selected environment' using errcode='23514';
+  end if;
+  if v_invoice.currency<>'NGN' then
+    raise exception 'Paystack checkout is only enabled for NGN invoices' using errcode='22023';
+  end if;
+  v_due:=v_invoice.total-v_invoice.amount_paid;
+  if p_amount>v_due then
+    raise exception 'Payment amount exceeds invoice balance' using errcode='22023';
+  end if;
+
+  select * into v_existing from public.reevizit_payment_attempts
+  where idempotency_key=p_idempotency_key for update;
+  if found then
+    if v_existing.invoice_id<>p_invoice_id or v_existing.environment<>p_environment
+      or v_existing.provider<>'paystack' or v_existing.amount<>p_amount then
+      return jsonb_build_object('reused',true,'conflict',true,'attempt',to_jsonb(v_existing));
+    end if;
+    select * into v_project from public.reevizit_projects where id=v_invoice.project_id;
+    return jsonb_build_object('attempt',to_jsonb(v_existing),'email',v_project.client_email,'reused',true);
+  end if;
+
+  select * into v_existing
+  from public.reevizit_payment_attempts
+  where invoice_id=p_invoice_id and environment=p_environment
+    and provider='paystack' and status in ('created','pending')
+    and (expires_at is null or expires_at>now())
+  order by created_at desc
+  limit 1 for update;
+
+  if found then
+    select * into v_project from public.reevizit_projects where id=v_invoice.project_id;
+    if v_existing.amount<>p_amount then
+      return jsonb_build_object('attempt',to_jsonb(v_existing),'email',v_project.client_email,
+        'reused',true,'conflict',true,'reason','active_attempt_amount_mismatch');
+    end if;
+    return jsonb_build_object('attempt',to_jsonb(v_existing),'email',v_project.client_email,'reused',true);
+  end if;
+
+  v_result:=public.reevizit_admin_create_paystack_attempt(
+    p_invoice_id,p_amount,p_idempotency_key,p_actor_user_id
+  );
+  return v_result;
+end
+$function$;
+
+revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid) from service_role;
+revoke all on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_create_paystack_attempt(uuid,numeric,text,uuid,text) to service_role;
+
 notify pgrst,'reload schema';
 commit;
