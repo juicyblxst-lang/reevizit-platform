@@ -11,6 +11,7 @@ type PublicService = {
 type PublicPackage = {
   id: string; division: "design" | "technology"; name: string; summary: string; outcome?: string | null; scope: string[];
   includedServices: Array<{ id: string; name: string; slug: string; indicativePrice?: PublicPrice }>;
+  componentServiceIds?: string[];
   indicativePrice?: PublicPrice;
 };
 type ExchangeRate = { baseCurrency: "USD"; quoteCurrency: "NGN"; rate: number; source: string; observedAt: string } | null;
