@@ -33,14 +33,21 @@ export function createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, ca
       sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
       return true;
     }
-    const payload = packagePayload(await readJson(request), true);
+    const input = await readJson(request);
+    const payload = packagePayload(input, true);
+    const discountPercent = Number(input.discount_percent ?? 0);
+    const discountReason = typeof input.discount_reason === "string" ? input.discount_reason.trim() : "";
+    if (discountPercent > 0 && (discountReason.length < 10 || discountReason.length > 500)) {
+      sendJson(response, 422, { error: { code: "DISCOUNT_REASON_REQUIRED", message: "Provide a reason of 10–500 characters for this package discount." } });
+      return true;
+    }
     if (!payload) {
       sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Check the package name, summary, scope and price range." } });
       return true;
     }
     const item = await callAdminRpc("reevizit_admin_create_catalogue_package_audited", {
       p_service_id: serviceId, p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { service_id: serviceId },
+      p_metadata: { service_id: serviceId, discount_reason: discountPercent > 0 ? discountReason : null },
     });
     sendJson(response, 201, { package: item });
     return true;
@@ -53,7 +60,8 @@ export function createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, ca
       sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
       return true;
     }
-    const payload = packagePayload(await readJson(request));
+    const input = await readJson(request);
+    const payload = packagePayload(input);
     if (!payload || !Object.keys(payload).length) {
       sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Provide valid package fields to update." } });
       return true;
@@ -64,10 +72,18 @@ export function createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, ca
       sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
       return true;
     }
+    const discountChanged = Object.hasOwn(payload, "discount_percent") &&
+      Number(payload.discount_percent ?? 0) !== Number(before.discount_percent ?? 0);
+    const discountReason = typeof input.discount_reason === "string" ? input.discount_reason.trim() : "";
+    if (discountChanged && (discountReason.length < 10 || discountReason.length > 500)) {
+      sendJson(response, 422, { error: { code: "DISCOUNT_REASON_REQUIRED", message: "Provide a reason of 10–500 characters when changing a package discount." } });
+      return true;
+    }
     const item = await callAdminRpc("reevizit_admin_update_catalogue_package_audited", {
       p_package_id: id, p_payload: payload, p_actor_user_id: user.id,
       p_metadata: {
         fields: Object.keys(payload),
+        discount_reason: discountChanged ? discountReason : null,
         commercial_change: Object.hasOwn(payload, "discount_percent") || Object.hasOwn(payload, "indicative_price_min") ||
           Object.hasOwn(payload, "indicative_price_max") || Object.hasOwn(payload, "indicative_price_currency"),
         before: {
