@@ -113,9 +113,9 @@ begin
       when p.indicative_price_min is not null and p.indicative_price_currency='NGN'
         then p.indicative_price_min
       when p.indicative_price_min is null
-        and count(ps.service_id)>0
-        and count(s.indicative_price_min)=count(ps.service_id)
-        and count(s.indicative_price_max)=count(ps.service_id)
+        and count(component.service_id)>0
+        and count(s.indicative_price_min)=count(component.service_id)
+        and count(s.indicative_price_max)=count(component.service_id)
         and count(*)=count(*) filter(where s.indicative_price_currency='NGN')
         and bool_and(s.status='published' and s.published_at is not null and s.published_at<=now())
         then round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2)
@@ -124,17 +124,17 @@ begin
     case
       when p.indicative_price_min is not null and p.indicative_price_currency='NGN' then 'NGN'
       when p.indicative_price_min is null
-        and count(ps.service_id)>0
-        and count(s.indicative_price_min)=count(ps.service_id)
-        and count(s.indicative_price_max)=count(ps.service_id)
+        and count(component.service_id)>0
+        and count(s.indicative_price_min)=count(component.service_id)
+        and count(s.indicative_price_max)=count(component.service_id)
         and count(*)=count(*) filter(where s.indicative_price_currency='NGN')
         and bool_and(s.status='published' and s.published_at is not null and s.published_at<=now())
         then 'NGN'
       else null
     end
   from public.reevizit_catalogue_packages p
-  left join public.reevizit_catalogue_package_services ps on ps.package_id=p.id
-  left join public.reevizit_catalogue_services s on s.id=ps.service_id
+  left join lateral unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id) on true
+  left join public.reevizit_catalogue_services s on s.id=component.service_id
   where p.id=any(v_packages)
   group by p.id;
 
