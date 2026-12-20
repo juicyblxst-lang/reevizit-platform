@@ -146,6 +146,50 @@ test("public customer checkout accepts contact details and initializes Paystack 
   assert.equal(payload.pricing.commitmentFeeNgn, 500);
 });
 
+test("public customer checkout keeps idempotency identity stable and rejects changed customer details or brief", async () => {
+  const changedBrief = await postCheckout({
+    name: "Ada Customer",
+    email: "ada@example.com",
+    phone: "+2348012345678",
+    brief: "A materially different project brief must not reuse the first checkout identity.",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN",
+      starting_value_ngn: 5000,
+      commitment_rate: 0.1,
+      commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  });
+  assert.equal(changedBrief.status, 422);
+  assert.match((await changedBrief.json()).error.message, /different customer details or selections/i);
+
+  const changedCustomer = await postCheckout({
+    name: "Different Customer",
+    email: "different@example.com",
+    phone: "+2348012345678",
+    brief: "We need a customer-facing platform that explains our services and supports a clear project journey.",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN",
+      starting_value_ngn: 5000,
+      commitment_rate: 0.1,
+      commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  });
+  assert.equal(changedCustomer.status, 422);
+  assert.match((await changedCustomer.json()).error.message, /different customer details or selections/i);
+});
+
 test("public customer checkout rejects a missing project brief", async () => {
   const response = await postCheckout({
     name: "Ada Customer",
