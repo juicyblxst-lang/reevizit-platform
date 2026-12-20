@@ -146,6 +146,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     if (!selected || !pricing || !nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
+    setRecoveryReference("");
     try {
       const identity = await getOrCreateCheckoutIdempotencyKey({
         name: name.trim(),
