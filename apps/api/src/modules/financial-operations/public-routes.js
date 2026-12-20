@@ -284,7 +284,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
               ...(Array.isArray(snapshot.services) ? snapshot.services : []),
               ...(Array.isArray(snapshot.packages) ? snapshot.packages : []),
             ].filter((item) => item && typeof item.id === "string" && Number.isFinite(Number(item.amount_ngn)))
-              .map((item) => ({ id: item.id, min: Number(item.amount_ngn), max: Number(item.amount_ngn), currency: "NGN" }));
+              .map((item) => ({ id: item.id, min: Number(item.amount_ngn), max: Number(item.amount_max_ngn ?? item.amount_ngn), currency: "NGN" }));
             if (snapshotLines.length) params.set("priceSnapshot", JSON.stringify(snapshotLines));
             params.set("retryReference", reference);
             params.set("retry", "1");
