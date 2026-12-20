@@ -94,8 +94,9 @@ begin
     raise exception 'A current backend pricing snapshot is required' using errcode='22023';
   end if;
   if length(coalesce(p_idempotency_key,'')) not between 16 and 128
-    or p_idempotency_key !~ '^[A-Za-z0-9._:-]+('reevizit.paystack_environment',p_environment,true);
-
+    or p_idempotency_key !~ '^[A-Za-z0-9._:-]+$' then
+    raise exception 'Invalid checkout idempotency identity' using errcode='22023';
+  end if;
   -- Serialize on the idempotency identity before deciding whether this is a
   -- retry or a new commercial commitment.
   perform pg_advisory_xact_lock(hashtextextended('consultation-checkout:'||p_idempotency_key,0));
