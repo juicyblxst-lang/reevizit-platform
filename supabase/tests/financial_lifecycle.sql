@@ -109,7 +109,7 @@ begin
         and (metadata->'before'->>'discount')::numeric=0
         and (metadata->'after'->>'discount')::numeric=100
         and (metadata->'before'->>'total')::numeric=0
-        and (metadata->'after'->>'total')::numeric=0
+        and (metadata->'after'->>'total')::numeric=900
         and metadata->>'discount_reason'='Approved launch incentive for the initial engagement') then
     raise exception 'Quote discount reason, actor or before/after audit evidence was not persisted';
   end if;
@@ -160,7 +160,7 @@ begin
       and (metadata->'before'->>'discount')::numeric=0
       and (metadata->'after'->>'discount')::numeric=100
       and (metadata->'before'->>'total')::numeric=0
-      and (metadata->'after'->>'total')::numeric=0
+      and (metadata->'after'->>'total')::numeric=900
       and metadata->>'discount_reason'='Approved commercial adjustment for the pilot') then
     raise exception 'Invoice discount reason, actor or before/after audit evidence was not persisted';
   end if;
