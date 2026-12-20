@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatDisplayMoney } from "@reevizit/shared";
+import { clearCheckoutIdempotencyForReference } from "../lib/checkout-idempotency.js";
 import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
@@ -52,6 +53,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
 
         if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
         if (status === "confirmed") {
+          clearCheckoutIdempotencyForReference(reference);
           window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
           window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
         }
