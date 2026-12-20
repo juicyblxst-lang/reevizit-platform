@@ -28,6 +28,8 @@ declare
   v_collision_attempt jsonb;
   v_collision_event jsonb;
   v_package_inquiry uuid;
+  v_package_inquiry_result jsonb;
+  v_package_inquiry_id uuid;
   v_attempt jsonb;
   v_initialization_claim jsonb;
   v_duplicate_claim jsonb;
@@ -226,19 +228,19 @@ begin
     raise exception 'An unpriced package with an archived component was incorrectly accepted';
   end if;
 
-  v_inquiry:=public.reevizit_submit_inquiry(
+  v_package_inquiry_result:=public.reevizit_submit_inquiry(
     'Package Selection Test','package-selection@example.invalid','+2348000000008',
     'A canonical package-only inquiry test with a complete brief.',
     array[v_service]::uuid[],array[v_package]::uuid[]
   );
-  v_inquiry_id:=(v_inquiry->>'id')::uuid;
-  if v_inquiry_id is null
+  v_package_inquiry_id:=(v_package_inquiry_result->>'id')::uuid;
+  if v_package_inquiry_id is null
     or exists(select 1 from public.reevizit_inquiry_services
-      where inquiry_id=v_inquiry_id and service_id=v_service)
+      where inquiry_id=v_package_inquiry_id and service_id=v_service)
     or (select package_price_snapshot from public.reevizit_inquiry_packages
-      where inquiry_id=v_inquiry_id and package_id=v_package)<>4500000
+      where inquiry_id=v_package_inquiry_id and package_id=v_package)<>4500000
     or (select package_currency_snapshot from public.reevizit_inquiry_packages
-      where inquiry_id=v_inquiry_id and package_id=v_package)<>'NGN' then
+      where inquiry_id=v_package_inquiry_id and package_id=v_package)<>'NGN' then
     raise exception 'Package components were duplicated as standalone services or package price snapshot was incorrect';
   end if;
 
