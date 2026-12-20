@@ -22,6 +22,7 @@ function mapCatalogueService(row, packages = [], packageServices = []) {
     },
     packages: packages.filter((item) => (item.service_id === row.id || packageServices.some((link) => link.package_id === item.id && link.service_id === row.id)) && (item.division == null || item.division === row.division)).map((item) => ({
       id: item.id,
+      serviceId: item.service_id ?? null,
       division: item.division ?? row.division,
       name: item.name,
       summary: item.summary,
@@ -79,6 +80,7 @@ function mapDivisionPackage(row, packageServices, services) {
   };
   return {
     id: row.id,
+    serviceId: row.service_id ?? null,
     division: row.division ?? services.find((item) => item.id === row.service_id)?.division ?? includedRows[0]?.service.division ?? null,
     name: row.name,
     summary: row.summary,
