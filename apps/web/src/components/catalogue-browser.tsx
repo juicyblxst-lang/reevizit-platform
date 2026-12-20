@@ -75,6 +75,7 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
 
 function formatCommitment(price: PublicPrice | undefined, _exchangeRate: ExchangeRate, _displayCurrency: DisplayCurrency) {
   if (!price) return null;
+  if (price.currency !== "NGN") return "USD display only · NGN pricing required before checkout";
   return "10% consultation commitment · confirmed in NGN at checkout";
 }
 
@@ -188,8 +189,9 @@ export function CatalogueBrowser({
     setExpanded((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
-  const isWaitlist = (service: PublicService) => !service.indicativePrice;
-  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice;
+  const isWaitlist = (service: PublicService) => !service.indicativePrice || service.indicativePrice.currency !== "NGN";
+  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice || item.indicativePrice.currency !== "NGN";
+  const waitlistLabel = (price: PublicPrice | undefined) => price && price.currency !== "NGN" ? "NGN pricing required" : "Join the waitlist";
 
   function packageDecisionLabel(name: string | undefined) {
     if (name === "Foundation") return "Start with Foundation";
@@ -277,7 +279,7 @@ export function CatalogueBrowser({
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
-                {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(item.indicativePrice)}</button> : (
                   <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
                     <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => {
                       setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -402,7 +404,7 @@ export function CatalogueBrowser({
                             <div className="catalogue-service-price">
                               {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                             </div>
-                            {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                            {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(item.indicativePrice)}</button> : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (packageSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={packageSelected} onChange={() => {
                                   setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -476,7 +478,7 @@ export function CatalogueBrowser({
                     {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
                   ) : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
@@ -508,7 +510,7 @@ export function CatalogueBrowser({
                     </div>
                     <div className="catalogue-professional-grid">
                       {service.packages.map((item) => {
-                        const waitlist = !item.indicativePrice;
+                        const waitlist = !item.indicativePrice || item.indicativePrice.currency !== "NGN";
                         const isSelected = selectedPackageIds.includes(item.id);
                         const isExpanded = expanded.includes(item.id);
                         return (
@@ -529,7 +531,7 @@ export function CatalogueBrowser({
                             </button>
                             {isExpanded && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
                             {waitlist ? (
-                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
                             ) : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
