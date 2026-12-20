@@ -140,7 +140,7 @@ begin
   if (v_discount_update->'invoice'->>'discount')::numeric<>0
     or (v_discount_update->'invoice'->>'discount_reason')<>'Discount removed after revised scope approval'
     or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed'
-      and metadata->>'before_discount'='100' and metadata->>'after_discount'='0') then
+      and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
     raise exception 'Invoice discount removal reason or before/after audit entry was not persisted';
   end if;
 
