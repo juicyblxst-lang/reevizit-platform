@@ -320,6 +320,29 @@ begin
   perform set_config('reevizit.paystack_environment','test',true);
   v_pricing:=public.reevizit_calculate_consultation_pricing(array[v_service]::uuid[],'{}'::uuid[]);
   v_service_pricing:=v_pricing;
+
+  update public.reevizit_catalogue_services
+  set indicative_price_min=11000,indicative_price_max=11000
+  where id=v_service;
+  v_count:=0;
+  begin
+    perform public.reevizit_public_create_consultation_checkout_with_brief(
+      'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
+      'We need a customer portal that helps our clients manage their accounts and requests.',
+      array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-stale-price-idempotency-0001',
+      true,'consultation-commitment-v1','test'
+    );
+  exception when sqlstate 'P0001' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Checkout accepted a stale customer price snapshot without requiring a refreshed acknowledgement';
+  end if;
+  update public.reevizit_catalogue_services
+  set indicative_price_min=10000,indicative_price_max=10000
+  where id=v_service;
+  v_pricing:=public.reevizit_calculate_consultation_pricing(array[v_service]::uuid[],'{}'::uuid[]);
+  v_service_pricing:=v_pricing;
   v_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
     'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
     'We need a customer portal that helps our clients manage their accounts and requests.',
