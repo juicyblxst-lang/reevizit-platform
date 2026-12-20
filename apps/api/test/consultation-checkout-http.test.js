@@ -30,6 +30,14 @@ async function waitForServer() {
   throw new Error(`Public API test server did not become ready: ${lastError?.message ?? "connection timed out"}`);
 }
 
+async function postPricing(body) {
+  return fetch(baseUrl + "/api/v1/consultations/pricing", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 async function postCheckout(body) {
   return fetch(baseUrl + "/api/v1/consultations/checkout", {
     method: "POST",
@@ -79,6 +87,25 @@ after(async () => {
   }
 });
 
+test("consultation pricing preview returns the backend NGN amount and commitment fee", async () => {
+  const response = await postPricing({
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+  });
+
+  assert.equal(response.status, 200, await response.clone().text());
+  const payload = await response.json();
+  assert.equal(payload.pricing.currency, "NGN");
+  assert.equal(payload.pricing.starting_value_ngn, 5000);
+  assert.equal(payload.pricing.commitment_fee_ngn, 500);
+});
+
+test("consultation pricing preview rejects an empty selection before calling the database", async () => {
+  const response = await postPricing({ serviceIds: [], packageIds: [] });
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_CONSULTATION_SELECTION");
+});
+
 test("public customer checkout accepts contact details and initializes Paystack without admin login", async () => {
   const response = await postCheckout({
     name: "Ada Customer",
@@ -95,6 +122,8 @@ test("public customer checkout accepts contact details and initializes Paystack 
   assert.equal(payload.checkoutUrl, "https://checkout.paystack.test/mock-reference");
   assert.equal(payload.reference, "RV-CHECKOUT-MOCK-0001");
   assert.equal(payload.reused, false);
+  assert.equal(payload.amount, 500);
+  assert.equal(payload.currency, "NGN");
 });
 
 test("public customer checkout rejects missing phone details without requiring admin login", async () => {
