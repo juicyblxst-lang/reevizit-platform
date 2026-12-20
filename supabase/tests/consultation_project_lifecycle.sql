@@ -111,6 +111,19 @@ begin
     raise exception 'Checkout did not persist actual client contact details';
   end if;
 
+  v_package_checkout:=public.reevizit_public_create_consultation_checkout(
+    'Package Lifecycle Client','package-lifecycle@example.invalid','+2348000000003',
+    '{}'::uuid[],array[v_package]::uuid[],'lifecycle-package-checkout-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  v_package_consultation:=(v_package_checkout->>'consultation_id')::uuid;
+  if v_package_consultation is null
+    or (select not (v_service=any(service_ids)) from public.reevizit_consultations where id=v_package_consultation)
+    or (select starting_value_ngn from public.reevizit_consultations where id=v_package_consultation)<>4500000
+    or (select commitment_fee_ngn from public.reevizit_consultations where id=v_package_consultation)<>450000 then
+    raise exception 'Service-scoped package checkout did not preserve its parent component or authoritative package amount';
+  end if;
+
   v_event:=public.reevizit_process_paystack_event(
     'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
     'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
