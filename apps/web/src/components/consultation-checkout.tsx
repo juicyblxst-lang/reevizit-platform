@@ -34,6 +34,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [paymentTermsAccepted, setPaymentTermsAccepted] = useState(false);
 
   useEffect(() => {
+    const restoreCheckout = () => setSubmitting(false);
+    window.addEventListener("pageshow", restoreCheckout);
+    return () => window.removeEventListener("pageshow", restoreCheckout);
+  }, []);
+
+  useEffect(() => {
     if (!retryReference) return;
     try {
       const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:draft:" + retryReference);
