@@ -224,7 +224,10 @@ export function createFinancialOperationsPublicRoutes(deps) {
             invoiceNumber: null, projectNumber: null, consultationReference: consultation.reference,
             amount: Number(payment.amount_applied), currency: officialReceipt.currency,
             isConsultationPayment: true,
-            startingValueAmount: consultation.starting_value_ngn == null ? null : Number(consultation.starting_value_ngn),
+            startingValueAmount: consultation.starting_value_ngn != null ? Number(consultation.starting_value_ngn)
+              : consultation.starting_value_usd != null ? Number(consultation.starting_value_usd) : null,
+            startingValueCurrency: consultation.starting_value_ngn != null ? "NGN"
+              : consultation.starting_value_usd != null ? "USD" : null,
             paidAt: officialReceipt.issued_at ?? payment.confirmed_at ?? data.paid_at ?? data.transaction_date ?? null,
             services: (consultation.selected_services ?? []).map((item) => item.name).filter(Boolean),
             packages: (consultation.selected_packages ?? []).map((item) => item.name).filter(Boolean),
@@ -319,7 +322,11 @@ export function createFinancialOperationsPublicRoutes(deps) {
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
         "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
         "Commitment amount received: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
-        ...(consultation.starting_value_ngn == null ? [] : ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]),
+        ...(consultation.starting_value_ngn != null
+          ? ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]
+          : consultation.starting_value_usd != null
+            ? ["Legacy indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2)]
+            : []),
         "Project credit status: " + consultation.credit_status,
         "", "SELECTED SERVICES AND PACKAGES",
         ...(packages.length ? packages.map((name) => "Package: " + name) : []),
