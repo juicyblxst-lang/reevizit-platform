@@ -136,12 +136,15 @@ export function CatalogueBrowser({
   const [activeTechnologyCategory, setActiveTechnologyCategory] = useState("all");
   const designCategory = { name: "Creative & Digital Experiences", slug: "creative-digital-experiences" };
   const technologyCategorySlugs = new Set(["digital-platforms-experiences", "business-systems-operations", "ai-intelligent-automation", "fintech-payment-infrastructure"]);
+  // Public catalogue visibility is deliberate and independent of stored service records.
+  // Activate a category here only when Reevizit is ready to sell and deliver its services.
   const technologyCategories = [
-    { name: "Digital Platforms & Experiences", slug: "digital-platforms-experiences" },
-    { name: "Business Systems & Operations", slug: "business-systems-operations" },
-    { name: "AI & Intelligent Automation", slug: "ai-intelligent-automation" },
-    { name: "Fintech & Payment Infrastructure", slug: "fintech-payment-infrastructure" },
+    { name: "Digital Platforms & Experiences", slug: "digital-platforms-experiences", public: true },
+    { name: "Business Systems & Operations", slug: "business-systems-operations", public: true },
+    { name: "AI & Intelligent Automation", slug: "ai-intelligent-automation", public: false },
+    { name: "Fintech & Payment Infrastructure", slug: "fintech-payment-infrastructure", public: false },
   ];
+  const publicTechnologyCategorySlugs = new Set(technologyCategories.filter((category) => category.public).map((category) => category.slug));
   const serviceCategorySlug = (value: string) => value.toLowerCase().trim().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const isStandaloneTechnologyService = (service: PublicService) => service.division === "technology" && service.slug === "production-payment-verification";
   const visibleServices = services.filter((service) => {
@@ -314,7 +317,12 @@ export function CatalogueBrowser({
   }
 
   if (selectedDivision === "technology") {
-    const technologyServices = visibleServices.filter((service) => service.division === "technology" && service.packages?.length && !isStandaloneTechnologyService(service));
+    const technologyServices = visibleServices.filter((service) =>
+      service.division === "technology" &&
+      service.packages?.length &&
+      !isStandaloneTechnologyService(service) &&
+      publicTechnologyCategorySlugs.has(serviceCategorySlug(service.category))
+    );
     const technologyGroups = technologyCategories.map((category) => ({
       ...category,
       services: technologyServices.filter((service) => serviceCategorySlug(service.category) === category.slug),
@@ -345,7 +353,7 @@ export function CatalogueBrowser({
           <div className="technology-service-filters-wrap">
           <nav className="technology-service-filters" aria-label="Filter technology services">
             <button type="button" className={activeTechnologyCategory === "all" ? "is-active" : ""} aria-pressed={activeTechnologyCategory === "all"} onClick={() => setActiveTechnologyCategory("all")}>All services</button>
-            {technologyCategories.map((category) => (
+            {technologyCategories.filter((category) => category.public).map((category) => (
               <button type="button" key={category.slug} className={activeTechnologyCategory === category.slug ? "is-active" : ""} aria-pressed={activeTechnologyCategory === category.slug} onClick={() => setActiveTechnologyCategory(category.slug)}>{category.name}</button>
             ))}
           </nav>
