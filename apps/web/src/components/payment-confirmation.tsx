@@ -54,8 +54,12 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
         if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
         if (status === "confirmed") {
           clearCheckoutIdempotencyForReference(reference);
-          window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
-          window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
+          try {
+            window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
+            window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
+          } catch {
+            // Receipt confirmation must remain successful if browser storage is unavailable.
+          }
         }
         const needsAnotherCheck = status === "processing" || status === "review_required" ||
           (status === "confirmed" && !receipt);
