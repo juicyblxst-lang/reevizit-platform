@@ -7,6 +7,13 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_project uuid;
+  v_quote jsonb;
+  v_quote_id uuid;
+  v_quote_version_id uuid;
+  v_discount_invoice jsonb;
+  v_discount_invoice_id uuid;
+  v_discount_update jsonb;
+  v_discount_rejected boolean:=false;
   v_invoice uuid;
   v_invoice_two uuid;
   v_manual jsonb;
@@ -53,6 +60,61 @@ begin
     'CI-PROJ-'||replace(gen_random_uuid()::text,'-',''),
     'Reevizit CI Client','ci-client@example.invalid','Finance lifecycle test','awaiting_payment'
   ) returning id into v_project;
+
+  -- A quote discount requires an explicit reason and persists that reason on
+  -- the immutable quote version with an actor-attributed audit event.
+  v_discount_rejected:=false;
+  begin
+    perform public.reevizit_admin_create_quote_full_audited_with_discount_reason(
+      null,'Discount Test Client','discount-client@example.invalid','NGN',
+      'Discount authorization test','Test scope',null,null,null,null,
+      jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+      v_actor,current_date+30,100,null
+    );
+  exception when sqlstate '22023' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Quote discount without a reason was accepted';
+  end if;
+
+  v_quote:=public.reevizit_admin_create_quote_full_audited_with_discount_reason(
+    null,'Discount Test Client','discount-client@example.invalid','NGN',
+    'Discount authorization test','Test scope',null,null,null,null,
+    jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+    v_actor,current_date+30,100,'Approved launch incentive for the initial engagement'
+  );
+  v_quote_id:=(v_quote->'quote'->>'id')::uuid;
+  v_quote_version_id:=(v_quote->'version'->>'id')::uuid;
+  if v_quote_version_id is null
+    or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Approved launch incentive for the initial engagement'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_authorized') then
+    raise exception 'Quote discount reason or audit entry was not persisted';
+  end if;
+
+  v_discount_invoice:=public.reevizit_admin_create_invoice_audited_with_discount_reason(
+    v_project,null,'NGN',
+    jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+    v_actor,current_date+14,100,'Approved commercial adjustment for the pilot'
+  );
+  v_discount_invoice_id:=(v_discount_invoice->'invoice'->>'id')::uuid;
+  if v_discount_invoice_id is null
+    or (select discount_reason from public.reevizit_invoices where id=v_discount_invoice_id)<>'Approved commercial adjustment for the pilot'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_authorized') then
+    raise exception 'Invoice discount reason or audit entry was not persisted';
+  end if;
+
+  v_discount_update:=public.reevizit_admin_update_draft_invoice_with_discount_reason(
+    v_discount_invoice_id,current_date+21,'Discount removed after scope revision',
+    jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+    0,v_actor,'Discount removed after revised scope approval'
+  );
+  if (v_discount_update->'invoice'->>'discount')::numeric<>0
+    or (v_discount_update->'invoice'->>'discount_reason')<>'Discount removed after revised scope approval'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed'
+      and metadata->>'before_discount'='100' and metadata->>'after_discount'='0') then
+    raise exception 'Invoice discount removal reason or before/after audit entry was not persisted';
+  end if;
 
   insert into public.reevizit_invoices(
     invoice_number,project_id,currency,subtotal,discount,amount_paid,status
