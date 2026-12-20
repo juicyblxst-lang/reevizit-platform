@@ -252,6 +252,28 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const payment = recorded.data[0];
     const paymentStatus = payment?.status;
     let receipt = null;
+    let retryCheckoutUrl = null;
+    if (paymentStatus !== "confirmed") {
+      try {
+        const attemptResult = await databaseGet("reevizit_payment_attempts?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) +
+          "&environment=eq." + config.paystackMode + "&select=consultation_id,status&limit=1");
+        const consultationId = attemptResult.data?.[0]?.consultation_id;
+        if (consultationId) {
+          const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(consultationId) +
+            "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids&limit=1");
+          const consultation = consultationResult.data?.[0];
+          if (consultation) {
+            const params = new URLSearchParams();
+            if (Array.isArray(consultation.service_ids) && consultation.service_ids.length) params.set("services", consultation.service_ids.join(","));
+            if (Array.isArray(consultation.package_ids) && consultation.package_ids.length) params.set("packages", consultation.package_ids.join(","));
+            params.set("currency", "NGN");
+            if (params.size > 1) retryCheckoutUrl = "/checkout?" + params.toString();
+          }
+        }
+      } catch (error) {
+        console.error("Failed-payment checkout recovery lookup failed.", error);
+      }
+    }
     if (paymentStatus === "confirmed" && payment.consultation_id) {
       try {
         const [consultationResult, receiptResult] = await Promise.all([
@@ -321,6 +343,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
       reference,
       receipt,
+      retryCheckoutUrl,
     });
     return true;
   }
