@@ -23,6 +23,47 @@ begin
 end
 $constraints$;
 
+-- Quote versions are immutable. Inject the authorized reason into the
+-- original INSERT rather than creating the version and attempting an UPDATE.
+do $quote_reason_insert$
+declare
+  v_definition text;
+begin
+  v_definition:=pg_get_functiondef(
+    'public.reevizit_admin_create_quote_full(uuid,text,text,text,text,text,text,text,text,text,jsonb,uuid,date,numeric)'::regprocedure
+  );
+  if position('discount_reason' in v_definition)=0 then
+    v_definition:=replace(v_definition,
+      $old$insert into public.reevizit_quote_versions(quote_id,version_number,title,scope,assumptions,exclusions,estimated_duration,terms,subtotal,discount,currency,created_by)$old$,
+      $new$insert into public.reevizit_quote_versions(quote_id,version_number,title,scope,assumptions,exclusions,estimated_duration,terms,subtotal,discount,currency,created_by,discount_reason)$new$);
+    v_definition:=replace(v_definition,
+      $old$values(v_quote.id,1,btrim(p_title),btrim(p_scope),p_assumptions,p_exclusions,p_estimated_duration,p_terms,v_subtotal,p_discount,p_currency,p_actor_user_id)$old$,
+      $new$values(v_quote.id,1,btrim(p_title),btrim(p_scope),p_assumptions,p_exclusions,p_estimated_duration,p_terms,v_subtotal,p_discount,p_currency,p_actor_user_id,nullif(btrim(coalesce(current_setting('reevizit.discount_reason',true),'')),''))$new$);
+  end if;
+  if position('discount_reason' in v_definition)=0
+    or position('current_setting(''reevizit.discount_reason''' in v_definition)=0 then
+    raise exception 'Could not safely add the authorized discount reason to initial quote version creation';
+  end if;
+  execute v_definition;
+
+  v_definition:=pg_get_functiondef(
+    'public.reevizit_admin_create_quote_version_full(uuid,text,text,text,text,text,text,jsonb,uuid,numeric)'::regprocedure
+  );
+  if position('current_setting(''reevizit.discount_reason''' in v_definition)=0 then
+    v_definition:=replace(v_definition,
+      $old$insert into public.reevizit_quote_versions(quote_id,version_number,title,scope,assumptions,exclusions,estimated_duration,terms,subtotal,discount,currency,created_by)$old$,
+      $new$insert into public.reevizit_quote_versions(quote_id,version_number,title,scope,assumptions,exclusions,estimated_duration,terms,subtotal,discount,currency,created_by,discount_reason)$new$);
+    v_definition:=replace(v_definition,
+      $old$values(v_quote.id,v_next,btrim(p_title),btrim(p_scope),p_assumptions,p_exclusions,p_estimated_duration,p_terms,v_subtotal,p_discount,v_quote.currency,p_actor_user_id)$old$,
+      $new$values(v_quote.id,v_next,btrim(p_title),btrim(p_scope),p_assumptions,p_exclusions,p_estimated_duration,p_terms,v_subtotal,p_discount,v_quote.currency,p_actor_user_id,nullif(btrim(coalesce(current_setting('reevizit.discount_reason',true),'')),''))$new$);
+  end if;
+  if position('current_setting(''reevizit.discount_reason''' in v_definition)=0 then
+    raise exception 'Could not safely add the authorized discount reason to quote revision creation';
+  end if;
+  execute v_definition;
+end
+$quote_reason_insert$;
+
 create or replace function public.reevizit_admin_create_quote_full_audited_with_discount_reason(
   p_inquiry_id uuid,p_client_name text,p_client_email text,p_currency text,p_title text,p_scope text,
   p_assumptions text,p_exclusions text,p_estimated_duration text,p_terms text,p_items jsonb,
@@ -40,14 +81,14 @@ begin
   if p_discount>0 and length(btrim(coalesce(p_discount_reason,''))) not between 10 and 500 then
     raise exception 'A discount reason between 10 and 500 characters is required' using errcode='22023';
   end if;
+  perform set_config('reevizit.discount_reason',coalesce(p_discount_reason,''),true);
   v_result:=public.reevizit_admin_create_quote_full_audited(
     p_inquiry_id,p_client_name,p_client_email,p_currency,p_title,p_scope,p_assumptions,p_exclusions,
     p_estimated_duration,p_terms,p_items,p_actor_user_id,p_valid_until,p_discount
   );
-  update public.reevizit_quote_versions
-    set discount_reason=nullif(btrim(coalesce(p_discount_reason,'')),'')
-    where id=(v_result->'version'->>'id')::uuid
-    returning * into v_version;
+  perform set_config('reevizit.discount_reason','',true);
+  select * into v_version from public.reevizit_quote_versions
+    where id=(v_result->'version'->>'id')::uuid;
   if p_discount>0 then
     insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
     values(p_actor_user_id,'quote.discount_authorized','quote_version',v_version.id::text,
@@ -82,14 +123,14 @@ begin
     and length(btrim(coalesce(p_discount_reason,''))) not between 10 and 500 then
     raise exception 'A discount change reason between 10 and 500 characters is required' using errcode='22023';
   end if;
+  perform set_config('reevizit.discount_reason',coalesce(p_discount_reason,''),true);
   v_result:=public.reevizit_admin_create_quote_version_full_audited(
     p_quote_id,p_title,p_scope,p_assumptions,p_exclusions,p_estimated_duration,p_terms,
     p_items,p_actor_user_id,p_discount
   );
-  update public.reevizit_quote_versions
-    set discount_reason=nullif(btrim(coalesce(p_discount_reason,'')),'')
-    where id=(v_result->'version'->>'id')::uuid
-    returning * into v_version;
+  perform set_config('reevizit.discount_reason','',true);
+  select * into v_version from public.reevizit_quote_versions
+    where id=(v_result->'version'->>'id')::uuid;
   if coalesce(v_previous_discount,0)<>coalesce(p_discount,0) or p_discount>0 then
     insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
     values(p_actor_user_id,'quote.discount_changed','quote_version',v_version.id::text,
