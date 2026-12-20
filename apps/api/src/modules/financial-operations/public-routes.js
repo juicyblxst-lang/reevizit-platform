@@ -270,6 +270,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }), cache: "no-store",
     });
     const processedPayload = await processed.json().catch(() => ({}));
+    const processingRequiresReview = ["duplicate_transaction_id_held", "exception_review", "review_required"].includes(processedPayload.status);
     if (!processed.ok) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
@@ -287,7 +288,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
         const paymentAttempt = attemptResult.data?.[0];
         attemptStatus = paymentAttempt?.status ?? null;
         const consultationId = paymentAttempt?.consultation_id;
-        if (consultationId && attemptStatus !== "review_required") {
+        if (consultationId && attemptStatus !== "review_required" && !processingRequiresReview) {
           const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(consultationId) +
             "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids,pricing_snapshot&limit=1");
           const consultation = consultationResult.data?.[0];
@@ -378,7 +379,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }
     }
     sendJson(response, 200, {
-      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review" || attemptStatus === "review_required") ? "review_required" : success ? "processing" : "failed",
+      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review" || attemptStatus === "review_required" || processingRequiresReview) ? "review_required" : success ? "processing" : "failed",
       reference,
       receipt,
       retryCheckoutUrl,
