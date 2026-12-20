@@ -18,6 +18,9 @@ declare
   v_package_attempt jsonb;
   v_package_event jsonb;
   v_package_payment uuid;
+  v_collision_checkout jsonb;
+  v_collision_attempt jsonb;
+  v_collision_event jsonb;
   v_package_inquiry uuid;
   v_attempt jsonb;
   v_initialization_claim jsonb;
@@ -339,6 +342,32 @@ begin
     or (select package_currency_snapshot from public.reevizit_inquiry_packages
       where inquiry_id=v_package_inquiry and package_id=v_package)<>'NGN' then
     raise exception 'Linked inquiry did not preserve the explicit NGN package price snapshot';
+  end if;
+
+  v_collision_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
+    'Transaction Collision Client','transaction-collision@example.invalid','+2348000000009',
+    'We need a separate checkout to verify duplicate provider transaction handling.',
+    array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-transaction-collision-attempt',
+    true,'consultation-commitment-v1','test'
+  );
+  v_collision_attempt:=v_collision_checkout->'attempt';
+  v_collision_event:=public.reevizit_process_paystack_event(
+    'lifecycle-transaction-collision-event','charge.success',repeat('f',64),
+    v_collision_attempt->>'provider_reference','lifecycle-package-transaction',
+    (v_collision_attempt->>'amount')::numeric,'NGN',now(),true,'test'
+  );
+  if v_collision_event->>'status'<>'duplicate_transaction_id_held'
+    or v_collision_event->>'payment_created'<>'false'
+    or (select count(*) from public.reevizit_payments
+      where provider='paystack' and provider_transaction_id='lifecycle-package-transaction' and environment='test')<>1
+    or not exists(select 1 from public.reevizit_payment_exceptions
+      where attempt_id=(v_collision_attempt->>'id')::uuid and payment_id is null
+        and exception_type='duplicate' and status='open' and environment='test')
+    or (select status from public.reevizit_payment_attempts
+      where id=(v_collision_attempt->>'id')::uuid)<>'review_required'
+    or (select processing_status from public.reevizit_payment_events
+      where provider_event_id='lifecycle-transaction-collision-event' and environment='test')<>'review_required' then
+    raise exception 'Duplicate Paystack transaction ID was not held for review without a second payment: %',v_collision_event;
   end if;
 
   v_event:=public.reevizit_process_paystack_event(
