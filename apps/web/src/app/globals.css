@@ -4317,3 +4317,54 @@ h6 {
     padding-bottom: 16px;
   }
 }
+
+
+/* Shared Reevizit package presentation: restrained pricing emphasis across Design and Technology. */
+.site-shell .catalogue-professional .catalogue-service-card .catalogue-service-price {
+  display: grid;
+  gap: 7px;
+  margin-top: 42px;
+  padding: 22px 24px;
+  border: 1px solid rgba(255,145,42,.22);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,145,42,.075), transparent 68%),
+    linear-gradient(115deg, rgba(255,145,42,.045), rgba(255,255,255,.018));
+}
+.site-shell .catalogue-professional .catalogue-service-card .catalogue-price-kicker {
+  color: #FF912A;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.site-shell .catalogue-professional .catalogue-service-card .catalogue-service-price > strong {
+  color: #F5F0ED;
+  font-size: clamp(30px, 4vw, 38px);
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.05;
+}
+.site-shell .catalogue-professional .catalogue-service-card .catalogue-service-price > small {
+  color: #AFA6A8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.site-shell .catalogue-professional .catalogue-service-card .catalogue-service-price .catalogue-delivery-note {
+  margin-top: 3px;
+}
+.site-shell .technology-service-first .technology-selected-package {
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 20px;
+}
+.site-shell .technology-service-first .technology-selected-package .catalogue-service-price {
+  margin-top: 42px;
+}
+@media (max-width: 680px) {
+  .site-shell .catalogue-professional .catalogue-service-card .catalogue-service-price {
+    margin-top: 32px;
+    padding: 19px 18px;
+  }
+  .site-shell .technology-service-first .technology-selected-package {
+    padding: 24px 20px;
+  }
+}
