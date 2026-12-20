@@ -146,7 +146,6 @@ begin
     select 1
     from public.reevizit_catalogue_packages p
     where p.id=any(v_packages)
-      and p.indicative_price_min is null
       and cardinality(public.reevizit_package_component_service_ids(p.id))=0
   ) then
     raise exception 'A selected package has no included services' using errcode='22023';
