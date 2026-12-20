@@ -55,6 +55,11 @@ declare
   v_exception_attempt jsonb;
   v_exception_consultation uuid;
   v_exception_result jsonb;
+  v_settlement jsonb;
+  v_settlement_id uuid;
+  v_statement jsonb;
+  v_import_id uuid;
+  v_statement_line uuid;
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -656,6 +661,81 @@ begin
       where environment='test' and exception_type='duplicate' and status='open'
         and note like '%test:lifecycle-event-1%') then
     raise exception 'Changed Paystack event payload was not held as an event-ID collision: %',v_collision_event;
+  end if;
+
+  -- The consultation payment must post its applied NGN amount to Paystack
+  -- clearing against the commitment liability exactly once.
+  if not exists(select 1 from public.reevizit_journal_entries
+      where source_type='payment' and source_id=v_payment and source_event='payment_applied'
+        and status='posted' and currency='NGN' and environment='test')
+    or not exists(
+      select 1 from public.reevizit_journal_entries j
+      join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+      join public.reevizit_accounts a on a.id=l.account_id
+      where j.source_type='payment' and j.source_id=v_payment and j.source_event='payment_applied'
+        and a.account_code='1020' and l.debit=1000 and l.credit=0
+    )
+    or not exists(
+      select 1 from public.reevizit_journal_entries j
+      join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+      join public.reevizit_accounts a on a.id=l.account_id
+      where j.source_type='payment' and j.source_id=v_payment and j.source_event='payment_applied'
+        and a.account_code='2000' and l.credit=1000 and l.debit=0
+    ) then
+    raise exception 'Consultation payment did not post the exact NGN receipt to clearing and commitment liability';
+  end if;
+
+  -- Carry the same consultation payment through Paystack settlement and bank
+  -- statement matching so the ledger and cash reconciliation agree.
+  v_settlement:=public.reevizit_admin_record_paystack_settlement(
+    'CI-CONSULTATION-SETTLEMENT',1000,20,now(),'CI-BANK-CONSULTATION-SETTLEMENT',
+    jsonb_build_array(jsonb_build_object('payment_id',v_payment,'allocated_gross',1000)),
+    'Consultation payment settlement integration test',v_actor,'test'
+  );
+  v_settlement_id:=(v_settlement->>'id')::uuid;
+  if v_settlement_id is null
+    or (select status from public.reevizit_paystack_settlements where id=v_settlement_id)<>'recorded' then
+    raise exception 'Consultation Paystack settlement was not recorded';
+  end if;
+  if not exists(
+      select 1 from public.reevizit_journal_entries j
+      join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+      join public.reevizit_accounts a on a.id=l.account_id
+      where j.source_type='paystack_settlement' and j.source_id=v_settlement_id
+        and j.status='posted' and a.account_code='1010' and l.debit=980
+    )
+    or not exists(
+      select 1 from public.reevizit_journal_entries j
+      join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+      join public.reevizit_accounts a on a.id=l.account_id
+      where j.source_type='paystack_settlement' and j.source_id=v_settlement_id
+        and j.status='posted' and a.account_code='5010' and l.debit=20
+    )
+    or not exists(
+      select 1 from public.reevizit_journal_entries j
+      join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+      join public.reevizit_accounts a on a.id=l.account_id
+      where j.source_type='paystack_settlement' and j.source_id=v_settlement_id
+        and j.status='posted' and a.account_code='1020' and l.credit=1000
+    ) then
+    raise exception 'Consultation settlement did not post net bank, fee expense and gross clearing';
+  end if;
+  v_statement:=public.reevizit_admin_import_bank_statement(
+    '1010','NGN',current_date,current_date,'ci-consultation-settlement.csv',
+    jsonb_build_array(jsonb_build_object('transaction_date',now(),'direction','credit',
+      'amount',980,'reference','CI-BANK-CONSULTATION-SETTLEMENT',
+      'description','Consultation settlement net deposit',
+      'external_transaction_id','CI-BANK-CONSULTATION-SETTLEMENT')),v_actor,'test'
+  );
+  v_import_id:=(v_statement->'import'->>'id')::uuid;
+  select id into v_statement_line from public.reevizit_bank_statement_lines
+  where import_id=v_import_id and external_transaction_id='CI-BANK-CONSULTATION-SETTLEMENT';
+  perform public.reevizit_admin_match_statement_line(v_statement_line,null,v_settlement_id,v_actor);
+  if not exists(select 1 from public.reevizit_paystack_settlements
+    where id=v_settlement_id and status='matched' and bank_statement_line_id=v_statement_line)
+    or not exists(select 1 from public.reevizit_bank_statement_lines
+      where id=v_statement_line and match_status='matched' and matched_settlement_id=v_settlement_id) then
+    raise exception 'Consultation Paystack settlement was not reconciled to its bank statement deposit';
   end if;
 
   -- Failed and underpaid transactions never create inquiries or projects.
