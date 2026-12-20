@@ -4412,3 +4412,9 @@ h6 {
   margin-left: 10px;
   line-height: 1;
 }
+
+
+/* Keep Technology package tabs clear of the divider above the expanded service details. */
+.site-shell .technology-service-first .technology-service-detail {
+  padding-top: 8px;
+}
