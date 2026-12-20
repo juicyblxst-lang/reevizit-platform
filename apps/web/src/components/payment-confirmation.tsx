@@ -22,6 +22,7 @@ type Result = {
   status: "loading" | "confirmed" | "processing" | "review_required" | "failed" | "error";
   reference: string;
   receipt?: Receipt | null;
+  retryCheckoutUrl?: string | null;
 };
 
 const WHATSAPP_NUMBER = "2349133072627";
@@ -44,6 +45,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           status: data.status ?? "processing",
           reference,
           receipt: data.status === "confirmed" ? data.receipt ?? null : null,
+          retryCheckoutUrl: typeof data.retryCheckoutUrl === "string" && data.retryCheckoutUrl.startsWith("/checkout?") ? data.retryCheckoutUrl : null,
         });
       })
       .catch(() => { if (active) setResult({ status: "error", reference }); });
@@ -138,7 +140,11 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       <p>{result.status === "failed" ? "No successful payment has been recorded for this reference. You can return to checkout and try again." : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
       {reference && <small>Payment reference: {reference}</small>}
       <button className="button button-dark" type="button" onClick={() => window.location.reload()}>{pending ? "Check payment again" : "Refresh status"}</button>
-      <Link href="/services" className="checkout-confirmation-back">Return to services</Link>
+      {result.status === "failed" && result.retryCheckoutUrl ? (
+        <Link href={result.retryCheckoutUrl} className="checkout-confirmation-back">Review your selection and try again</Link>
+      ) : (
+        <Link href="/services" className="checkout-confirmation-back">Return to services</Link>
+      )}
     </div>
   );
 }
