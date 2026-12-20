@@ -13,6 +13,28 @@ alter table public.reevizit_consultations
 -- They support the current project-credit conversion path but never determine
 -- the NGN starting value, commitment fee, or Paystack amount.
 
+create or replace function public.reevizit_package_component_service_ids(p_package_id uuid)
+returns uuid[]
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select coalesce(array_agg(component.service_id order by component.service_id), '{}'::uuid[])
+  from (
+    select p.service_id
+    from public.reevizit_catalogue_packages p
+    where p.id=p_package_id and p.service_id is not null
+    union
+    select ps.service_id
+    from public.reevizit_catalogue_package_services ps
+    where ps.package_id=p_package_id
+  ) component;
+$function$;
+
+revoke all on function public.reevizit_package_component_service_ids(uuid) from public,anon,authenticated;
+grant execute on function public.reevizit_package_component_service_ids(uuid) to service_role;
+
 create or replace function public.reevizit_calculate_consultation_pricing(
   p_service_ids uuid[],
   p_package_ids uuid[]
@@ -59,14 +81,19 @@ begin
     raise exception 'One or more selected packages are unavailable' using errcode='22023';
   end if;
 
+  -- Archived services may remain valid package components. They are no
+  -- longer independently sellable, but a package with an explicit NGN price
+  -- owns its commercial scope. Component availability is required only when
+  -- component prices are used as a fallback.
   if exists (
     select 1
-    from public.reevizit_catalogue_package_services ps
-    join public.reevizit_catalogue_services s on s.id=ps.service_id
-    where ps.package_id=any(v_packages)
+    from public.reevizit_catalogue_packages p
+    cross join lateral unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
+    join public.reevizit_catalogue_services s on s.id=component.service_id
+    where p.id=any(v_packages) and p.indicative_price_min is null
       and (s.status<>'published' or s.published_at is null or s.published_at>now())
   ) then
-    raise exception 'A selected package contains an unavailable service' using errcode='22023';
+    raise exception 'An unpriced package contains an unavailable component service' using errcode='22023';
   end if;
 
   if exists (
@@ -94,10 +121,7 @@ begin
     select 1
     from public.reevizit_catalogue_packages p
     where p.id=any(v_packages)
-      and not exists (
-        select 1 from public.reevizit_catalogue_package_services ps
-        where ps.package_id=p.id
-      )
+      and cardinality(public.reevizit_package_component_service_ids(p.id))=0
   ) then
     raise exception 'A selected package has no included services' using errcode='22023';
   end if;
@@ -112,20 +136,21 @@ begin
             or p.indicative_price_max<p.indicative_price_min
             or p.indicative_price_currency<>'NGN'))
         or
-        (p.indicative_price_min is null and
-          (p.indicative_price_max is not null or p.indicative_price_currency is not null or not exists (
-          select 1
-          from public.reevizit_catalogue_package_services ps
-          join public.reevizit_catalogue_services s on s.id=ps.service_id
-          where ps.package_id=p.id
-          group by ps.package_id
-          having count(*)>0
-            and count(*)=count(s.indicative_price_min)
-            and count(*)=count(s.indicative_price_max)
-            and count(*)=count(*) filter (where s.indicative_price_currency='NGN')
-        )))
+        (p.indicative_price_min is null and (
+          p.indicative_price_max is not null or p.indicative_price_currency is not null
+          or exists (
+            select 1
+            from unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
+            left join public.reevizit_catalogue_services s on s.id=component.service_id
+            where s.id is null or s.indicative_price_min is null
+              or s.indicative_price_max is null or s.indicative_price_min<=0
+              or s.indicative_price_max<s.indicative_price_min
+              or s.indicative_price_currency<>'NGN'
+              or s.status<>'published' or s.published_at is null or s.published_at>now()
+          )
+        ))
       )
-  ) then
+  )then
     raise exception 'A selected package needs an explicit NGN price or consistently NGN-priced included services' using errcode='22023';
   end if;
 
@@ -134,8 +159,9 @@ begin
   from public.reevizit_catalogue_services s
   where s.id=any(v_services)
     and not exists (
-      select 1 from public.reevizit_catalogue_package_services ps
-      where ps.package_id=any(v_packages) and ps.service_id=s.id
+      select 1 from public.reevizit_catalogue_packages p
+      where p.id=any(v_packages)
+        and s.id=any(public.reevizit_package_component_service_ids(p.id))
     );
 
   select coalesce(sum(package_price.amount),0)
@@ -146,8 +172,8 @@ begin
         else round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2)
       end as amount
     from public.reevizit_catalogue_packages p
-    join public.reevizit_catalogue_package_services ps on ps.package_id=p.id
-    join public.reevizit_catalogue_services s on s.id=ps.service_id
+    cross join lateral unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
+    join public.reevizit_catalogue_services s on s.id=component.service_id
     where p.id=any(v_packages)
     group by p.id,p.indicative_price_min,p.discount_percent
   ) package_price;
@@ -165,8 +191,9 @@ begin
   from public.reevizit_catalogue_services s
   where s.id=any(v_services)
     and not exists (
-      select 1 from public.reevizit_catalogue_package_services ps
-      where ps.package_id=any(v_packages) and ps.service_id=s.id
+      select 1 from public.reevizit_catalogue_packages p
+      where p.id=any(v_packages)
+        and s.id=any(public.reevizit_package_component_service_ids(p.id))
     );
 
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -179,9 +206,8 @@ begin
   from public.reevizit_catalogue_packages p
   left join lateral (
     select round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2) as amount_ngn
-    from public.reevizit_catalogue_package_services ps
-    join public.reevizit_catalogue_services s on s.id=ps.service_id
-    where ps.package_id=p.id
+    from unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
+    join public.reevizit_catalogue_services s on s.id=component.service_id
   ) component_total on true
   where p.id=any(v_packages);
 
