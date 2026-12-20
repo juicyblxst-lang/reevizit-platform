@@ -52,8 +52,10 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           ? data.retryCheckoutUrl : null;
 
         if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
-        if (status === "confirmed") {
+        if (status === "confirmed" || status === "failed") {
           clearCheckoutIdempotencyForReference(reference);
+        }
+        if (status === "confirmed") {
           try {
             window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
             window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
