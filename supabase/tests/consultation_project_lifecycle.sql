@@ -5,6 +5,7 @@ declare
   v_actor uuid:=gen_random_uuid();
   v_service uuid;
   v_package uuid;
+  v_fallback_package uuid;
   v_pricing jsonb;
   v_service_pricing jsonb;
   v_rate uuid;
@@ -67,6 +68,31 @@ begin
     or (v_pricing->>'commitment_fee_ngn')::numeric<>450000 then
     raise exception 'Explicit NGN package pricing or component de-duplication failed: %',v_pricing;
   end if;
+
+  update public.reevizit_catalogue_packages set discount_percent=10 where id=v_package;
+  v_pricing:=public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_package]::uuid[]);
+  if (v_pricing->>'starting_value_ngn')::numeric<>4500000 then
+    raise exception 'Authorized package discount incorrectly changed an explicit package price';
+  end if;
+  insert into public.reevizit_catalogue_packages(
+    division,service_id,name,summary,status,discount_percent,published_at
+  ) values(
+    'technology',v_service,'Discount fallback test','Discount fallback test',
+    'published',10,now()
+  ) returning id into v_fallback_package;
+  insert into public.reevizit_catalogue_package_services(package_id,service_id)
+  values(v_fallback_package,v_service);
+  v_pricing:=public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_fallback_package]::uuid[]);
+  if (v_pricing->>'starting_value_ngn')::numeric<>9000
+    or (v_pricing->>'commitment_fee_ngn')::numeric<>900 then
+    raise exception 'Authorized discount was not applied correctly to component-derived NGN package price: %',v_pricing;
+  end if;
+  begin
+    update public.reevizit_catalogue_packages set discount_percent=101 where id=v_fallback_package;
+    raise exception 'Database allowed a package discount above 100 percent';
+  exception when check_violation then
+    null;
+  end;
   update public.reevizit_catalogue_services set status='archived' where id=v_service;
   v_pricing:=public.reevizit_calculate_consultation_pricing(
     '{}'::uuid[],array[v_package]::uuid[]
