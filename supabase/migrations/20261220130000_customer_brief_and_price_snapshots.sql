@@ -266,6 +266,7 @@ begin
       when count(s.id)>0
         and count(s.indicative_price_min)=count(s.id)
         and count(s.indicative_price_max)=count(s.id)
+        and count(s.indicative_price_currency)=count(s.id)
         and count(distinct s.indicative_price_currency)=1
       then round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2)
       else null
