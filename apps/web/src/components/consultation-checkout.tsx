@@ -11,10 +11,12 @@ type Package = { id: string; division: "design" | "technology"; name: string; su
 type Catalogue = { services: Service[]; packages: Package[]; exchangeRate: { rate: number; source: string; observedAt: string } | null };
 type PricingLine = { id: string; name: string; currency: "NGN"; amount_ngn: number; pricing_source?: "package" | "components" };
 type Pricing = { currency: "NGN"; starting_value_ngn: number; commitment_rate: number; commitment_fee_ngn: number; services: PricingLine[]; packages: PricingLine[] };
+type PriceSnapshotLine = { id: string; min: number; max: number; currency: "NGN" | "USD" };
+type PriceChange = { previous: PriceSnapshotLine; current?: PriceSnapshotLine };
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; backHref: string }) {
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, initialPriceSnapshot, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; initialPriceSnapshot: PriceSnapshotLine[]; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [pricingLoading, setPricingLoading] = useState(true);
@@ -25,6 +27,8 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [brief, setBrief] = useState("");
+  const [priceAcknowledged, setPriceAcknowledged] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
   const [paymentTermsAccepted, setPaymentTermsAccepted] = useState(false);
@@ -61,6 +65,27 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     return { services, packages, serviceIds };
   }, [catalogue, initialServiceIds, initialPackageIds]);
 
+  const priceChanges = useMemo<PriceChange[]>(() => {
+    if (!catalogue || initialPriceSnapshot.length === 0) return [];
+    const currentItems = new Map<string, PriceSnapshotLine>();
+    for (const item of [...catalogue.services, ...catalogue.packages]) {
+      if (item.indicativePrice) {
+        currentItems.set(item.id, {
+          id: item.id,
+          min: item.indicativePrice.min,
+          max: item.indicativePrice.max,
+          currency: item.indicativePrice.currency,
+        });
+      }
+    }
+    return initialPriceSnapshot.flatMap((previous) => {
+      const current = currentItems.get(previous.id);
+      return !current || current.min !== previous.min || current.max !== previous.max || current.currency !== previous.currency
+        ? [{ previous, current }]
+        : [];
+    });
+  }, [catalogue, initialPriceSnapshot]);
+
   useEffect(() => {
     if (!selected) return;
     if (!selected.services.length && !selected.packages.length) {
@@ -96,7 +121,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || !pricing || !nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting) return;
+    if (!selected || !pricing || !nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -106,7 +131,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim(), expectedPricingSnapshot: pricing, idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
@@ -181,8 +206,15 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
             <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
             <label className="checkout-email-field">Phone number<input type="tel" name="phone" autoComplete="tel" required minLength={7} maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 ..." /></label>
           </section>
+          <section className="checkout-card" aria-labelledby="checkout-brief-heading">
+            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2 id="checkout-brief-heading">Tell us about your project</h2><p>Share what you are building, what you need, and the outcome you want to achieve.</p></div></div>
+            <label className="checkout-email-field">Project brief
+              <textarea name="brief" required minLength={20} maxLength={5000} rows={6} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Describe your project, goals, current situation and what you want Reevizit to help you achieve." />
+            </label>
+            <small>{brief.trim().length}/5000 characters · Minimum 20</small>
+          </section>
           <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2>Reserve your consultation</h2><p>Secure your private consultation session with our team.</p></div></div>
+            <div className="checkout-card-heading"><span className="checkout-step-number">03</span><div><h2>Reserve your consultation</h2><p>Secure your private consultation session with our team.</p></div></div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
               <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small><small className="checkout-provider-context">For your private consultation—not the full project.</small></span>
@@ -198,12 +230,29 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <section className="checkout-reassurance checkout-reassurance-standard">
             <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> This session moves us from an initial direction toward a clearly defined solution. We’ll review your goals, clarify the scope, and outline the next steps together. The consultation commitment is non-refundable and separate from subsequent project fees.</p>
           </section>
+          {priceChanges.length > 0 && (
+            <section className="checkout-card" role="alert" aria-labelledby="checkout-price-change-heading">
+              <h2 id="checkout-price-change-heading">Your selection has changed</h2>
+              <p>One or more catalogue prices changed since you made your selection. Review the updated prices before continuing.</p>
+              {priceChanges.map(({ previous, current }) => (
+                <p key={previous.id}>
+                  <strong>{catalogue?.packages.find((item) => item.id === previous.id)?.name ?? catalogue?.services.find((item) => item.id === previous.id)?.name ?? "Selected item"}</strong>
+                  {" · "}{money(previous.min, previous.currency, true)}
+                  {" → "}{current ? money(current.min, current.currency, true) : "No longer available"}
+                </p>
+              ))}
+              <label className="checkout-terms-acknowledgement">
+                <input type="checkbox" checked={priceAcknowledged} onChange={(event) => setPriceAcknowledged(event.target.checked)} />
+                <span>I acknowledge the updated catalogue pricing and want to continue with the revised amount.</span>
+              </label>
+            </section>
+          )}
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <label className="checkout-terms-acknowledgement">
             <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
             <span>I understand that the consultation commitment is non-refundable and credited toward the agreed project fees if I proceed.</span>
           </label>
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || !paymentTermsAccepted || submitting}>
+          <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting}>
             {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
           </button>
 
