@@ -105,19 +105,11 @@ begin
   where idempotency_key=p_idempotency_key;
 
   if not found then
-    -- Keep the catalogue stable while comparing the customer's displayed
-    -- snapshot with the authoritative calculation and creating the attempt.
-    perform 1 from public.reevizit_catalogue_packages p
-      where p.id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
-    perform 1 from public.reevizit_catalogue_services s
-      where s.id=any(coalesce(p_service_ids,'{}'::uuid[]))
-        or exists (
-          select 1 from unnest(coalesce(p_package_ids,'{}'::uuid[])) selected(package_id)
-          where s.id=any(public.reevizit_package_component_service_ids(selected.package_id))
-        )
-      for share;
-    perform 1 from public.reevizit_catalogue_package_services ps
-      where ps.package_id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+    -- Keep catalogue commercial records stable while comparing the
+    -- displayed snapshot with the authoritative calculation and creating the attempt.
+    lock table public.reevizit_catalogue_packages,
+      public.reevizit_catalogue_services,
+      public.reevizit_catalogue_package_services in share mode;
 
     v_current_pricing:=public.reevizit_calculate_consultation_pricing(p_service_ids,p_package_ids);
     if p_expected_pricing_snapshot is distinct from v_current_pricing then
