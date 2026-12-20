@@ -275,6 +275,71 @@ begin
 end
 $migration$;
 
+-- Keep consultation credit allocation aligned with the authoritative currency:
+-- NGN projects receive the exact NGN commitment; USD values remain only as
+-- compatibility equivalents for pre-existing USD quote workflows.
+do $credit_migration$
+declare
+  v_definition text;
+begin
+  v_definition := pg_get_functiondef(
+    'public.reevizit_admin_apply_consultation_credit(uuid,uuid,uuid)'::regprocedure
+  );
+  if position('v_credit:=round(v_consultation.commitment_fee_usd*v_quote.fx_rate_value,2)' in v_definition)=0 then
+    raise exception 'Consultation credit function source has drifted; NGN credit migration aborted';
+  end if;
+  v_definition := replace(
+    v_definition,
+    'elsif v_quote.currency=''NGN'' and coalesce(v_quote.fx_rate_value,0)>0 then'||chr(10)||
+    '   v_credit:=round(v_consultation.commitment_fee_usd*v_quote.fx_rate_value,2);',
+    'elsif v_quote.currency=''NGN'' then'||chr(10)||
+    '   v_credit:=v_consultation.commitment_fee_ngn;'
+  );
+  v_definition := replace(
+    v_definition,
+    'else'||chr(10)||'  v_credit:=v_consultation.commitment_fee_usd;'||chr(10)||' end if;',
+    'else'||chr(10)||'  v_credit:=v_consultation.commitment_fee_ngn;'||chr(10)||' end if;'
+  );
+  v_definition := replace(v_definition,
+    'coalesce(v_quote.currency,''USD'')',
+    'coalesce(v_quote.currency,''NGN'')'
+  );
+  if position('v_credit:=v_consultation.commitment_fee_ngn' in v_definition)=0 then
+    raise exception 'Could not update NGN consultation credit allocation; migration aborted';
+  end if;
+  execute v_definition;
+
+  v_definition := pg_get_functiondef(
+    'public.reevizit_admin_apply_consultation_credit(uuid,uuid,uuid,text)'::regprocedure
+  );
+  if position('round(v_consultation.commitment_fee_usd*v_quote.fx_rate_value,2)' in v_definition)=0 then
+    raise exception 'Currency-aware consultation credit wrapper has drifted; migration aborted';
+  end if;
+  v_definition := replace(
+    v_definition,
+    'if p_project_currency=''USD'' then v_credit:=v_consultation.commitment_fee_usd;'||chr(10)||
+    ' else'||chr(10)||
+    '  if v_project.quote_id is not null then v_credit:=round(v_consultation.commitment_fee_usd*v_quote.fx_rate_value,2);'||chr(10)||
+    '  else v_credit:=round(v_consultation.commitment_fee_usd*v_consultation.fx_rate_value,2); end if;'||chr(10)||
+    ' end if;',
+    'if p_project_currency=''USD'' then v_credit:=v_consultation.commitment_fee_usd;'||chr(10)||
+    ' else v_credit:=v_consultation.commitment_fee_ngn;'||chr(10)||
+    ' end if;'
+  );
+  v_definition := replace(
+    v_definition,
+    ' if not found then raise exception ''Project not found'' using errcode=''23503''; end if;',
+    ' if not found then raise exception ''Project not found'' using errcode=''23503''; end if;'||chr(10)||
+    ' if v_project.quote_id is null and p_project_currency<>''NGN'' then raise exception ''Projects without an accepted quote must use NGN currency'' using errcode=''23514''; end if;'
+  );
+  if position('v_credit:=v_consultation.commitment_fee_ngn' in v_definition)=0
+    or position('Projects without an accepted quote must use NGN currency' in v_definition)=0 then
+    raise exception 'Could not update currency-aware consultation credit wrapper; migration aborted';
+  end if;
+  execute v_definition;
+end
+$credit_migration$;
+
 -- The nine-argument environment wrapper remains the public API entry point and
 -- delegates to the patched eight-argument function under its selected environment.
 
