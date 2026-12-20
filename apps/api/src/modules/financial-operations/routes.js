@@ -717,7 +717,7 @@ export function createFinancialOperationsRoutes(deps) {
     if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
       sendJson(response,422,{error:{code:"INVALID_TOPUP_ATTEMPT",message:"Provide a valid idempotency key."}});return;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({environment:config.paystackMode,consultationId:consultationTopupMatch[1],idempotencyKey})).digest("hex");
     const created=await callAdminRpc("reevizit_admin_create_paystack_consultation_topup",{
       p_consultation_id:consultationTopupMatch[1],p_idempotency_key:scopedIdempotencyKey,p_actor_user_id:user.id,
       p_environment:config.paystackMode,
@@ -727,6 +727,13 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(created.reused&&created.attempt.status!=="created"){
       sendJson(response,409,{error:{code:"TOPUP_ATTEMPT_NOT_REUSABLE",message:"This top-up attempt has already been processed. Create a new attempt."}});return;
+    }
+    const initializationClaim=await callAdminRpc("reevizit_admin_claim_paystack_attempt_initialization",{p_attempt_id:created.attempt.id});
+    if(!initializationClaim.claimed){
+      if(initializationClaim.state==="completed"&&initializationClaim.checkout_url){
+        sendJson(response,200,{attempt:created.attempt,checkout_url:initializationClaim.checkout_url,reused:true});return;
+      }
+      sendJson(response,409,{error:{code:"TOPUP_INITIALIZATION_IN_PROGRESS",message:"This top-up is already being initialized or requires review."}});return;
     }
     try{
       const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
