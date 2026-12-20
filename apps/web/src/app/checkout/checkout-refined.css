@@ -750,3 +750,36 @@
     padding: 17px;
   }
 }
+
+
+/* During the catalogue-to-checkout handoff, show only the transition itself. */
+.checkout-page-refined:has(.checkout-loading) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(72svh, 760px);
+  padding-top: clamp(24px, 6vh, 64px);
+  padding-bottom: clamp(24px, 6vh, 64px);
+}
+.checkout-page-refined:has(.checkout-loading) > .page-back-control,
+.checkout-page-refined:has(.checkout-loading) > .eyebrow,
+.checkout-page-refined:has(.checkout-loading) > h1,
+.checkout-page-refined:has(.checkout-loading) > .content-intro {
+  display: none !important;
+}
+.checkout-page-refined:has(.checkout-loading) > .checkout-loading {
+  margin: 0 auto;
+}
+.site-shell:has(.checkout-loading) > footer {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .checkout-page-refined:has(.checkout-loading) {
+    min-height: calc(100svh - 104px);
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .checkout-page-refined:has(.checkout-loading) > .checkout-loading {
+    width: 100%;
+  }
+}
