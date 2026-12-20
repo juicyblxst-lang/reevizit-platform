@@ -232,7 +232,7 @@ begin
       set metadata=metadata||jsonb_build_object('tampered',true)
       where entity_type='quote_version' and entity_id=v_quote_version_id::text
         and action='quote.discount_changed';
-  exception when others then
+  exception when sqlstate 'P0001' or sqlstate '55000' then
     v_discount_rejected:=true;
   end;
   if not v_discount_rejected then
