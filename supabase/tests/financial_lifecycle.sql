@@ -127,7 +127,7 @@ begin
       and actor_user_id=v_actor
       and (metadata->'before'->>'discount')::numeric=100
       and (metadata->'after'->>'discount')::numeric=0
-      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'before'->>'total')::numeric=900
       and (metadata->'after'->>'total')::numeric=1000
       and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
     raise exception 'Quote discount removal reason, actor or before/after audit entry was not persisted';
@@ -176,7 +176,7 @@ begin
       and actor_user_id=v_actor
       and (metadata->'before'->>'discount')::numeric=100
       and (metadata->'after'->>'discount')::numeric=0
-      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'before'->>'total')::numeric=900
       and (metadata->'after'->>'total')::numeric=1000
       and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
     raise exception 'Invoice discount removal assertion failed: returned_discount=%, returned_reason=%, audit_before=%, audit_after=%',
