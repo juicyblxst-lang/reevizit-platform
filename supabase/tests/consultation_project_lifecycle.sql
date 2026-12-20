@@ -321,7 +321,7 @@ begin
     or (select client_brief is null or pricing_snapshot='{}'::jsonb from public.reevizit_consultations where id=v_package_consultation) then
     raise exception 'Service-scoped package checkout did not preserve its parent component, brief or authoritative package amount';
   end if;
-  v_package_event:=public.reevizit_process_paystack_event(
+  v_package_event:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-package-event','charge.success',repeat('e',64),v_package_attempt->>'provider_reference',
     'lifecycle-package-transaction',(v_package_attempt->>'amount')::numeric,'NGN',now(),true,'test'
   );
@@ -351,7 +351,7 @@ begin
     true,'consultation-commitment-v1','test'
   );
   v_collision_attempt:=v_collision_checkout->'attempt';
-  v_collision_event:=public.reevizit_process_paystack_event(
+  v_collision_event:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-transaction-collision-event','charge.success',repeat('f',64),
     v_collision_attempt->>'provider_reference','lifecycle-package-transaction',
     (v_collision_attempt->>'amount')::numeric,'NGN',now(),true,'test'
@@ -370,7 +370,7 @@ begin
     raise exception 'Duplicate Paystack transaction ID was not held for review without a second payment: %',v_collision_event;
   end if;
 
-  v_event:=public.reevizit_process_paystack_event(
+  v_event:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
     'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
   );
@@ -402,7 +402,7 @@ begin
     raise exception 'Verified commitment credit did not become available';
   end if;
 
-  v_retry:=public.reevizit_process_paystack_event(
+  v_retry:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
     'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
   );
@@ -422,7 +422,7 @@ begin
   );
   v_exception_attempt:=v_checkout_exception->'attempt';
   v_exception_consultation:=(v_checkout_exception->>'consultation_id')::uuid;
-  v_exception_result:=public.reevizit_process_paystack_event(
+  v_exception_result:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-failed-event','charge.failed',repeat('b',64),
     v_exception_attempt->>'provider_reference','lifecycle-failed-transaction',
     (v_exception_attempt->>'amount')::numeric,'NGN',now(),false,'test'
@@ -440,7 +440,7 @@ begin
   );
   v_exception_attempt:=v_checkout_exception->'attempt';
   v_exception_consultation:=(v_checkout_exception->>'consultation_id')::uuid;
-  v_exception_result:=public.reevizit_process_paystack_event(
+  v_exception_result:=public.reevizit_process_paystack_event_guarded(
     'lifecycle-underpaid-event','charge.success',repeat('d',64),
     v_exception_attempt->>'provider_reference','lifecycle-underpaid-transaction',
     (v_exception_attempt->>'amount')::numeric-1,'NGN',now(),true,'test'
