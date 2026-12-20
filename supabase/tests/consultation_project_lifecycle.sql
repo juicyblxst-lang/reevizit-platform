@@ -30,6 +30,8 @@ declare
   v_package_inquiry uuid;
   v_package_inquiry_result jsonb;
   v_package_inquiry_id uuid;
+  v_standalone_inquiry_result jsonb;
+  v_standalone_inquiry_id uuid;
   v_attempt jsonb;
   v_initialization_claim jsonb;
   v_duplicate_claim jsonb;
@@ -242,6 +244,20 @@ begin
     or (select package_currency_snapshot from public.reevizit_inquiry_packages
       where inquiry_id=v_package_inquiry_id and package_id=v_package) is distinct from 'NGN' then
     raise exception 'Package components were duplicated as standalone services or package price snapshot was incorrect';
+  end if;
+
+  v_standalone_inquiry_result:=public.reevizit_submit_inquiry(
+    'Standalone Service Snapshot Test','standalone-snapshot@example.invalid','+2348000000006',
+    'A standalone service inquiry must preserve its NGN price range.',
+    array[v_service]::uuid[],'{}'::uuid[]
+  );
+  v_standalone_inquiry_id:=(v_standalone_inquiry_result->>'id')::uuid;
+  if v_standalone_inquiry_id is null
+    or (select service_price_min_snapshot from public.reevizit_inquiry_services
+      where inquiry_id=v_standalone_inquiry_id and service_id=v_service) is distinct from 10000
+    or (select service_currency_snapshot from public.reevizit_inquiry_services
+      where inquiry_id=v_standalone_inquiry_id and service_id=v_service) is distinct from 'NGN' then
+    raise exception 'Standalone service inquiry did not preserve its NGN item price snapshot';
   end if;
 
   update public.reevizit_catalogue_packages set discount_percent=10 where id=v_package;
