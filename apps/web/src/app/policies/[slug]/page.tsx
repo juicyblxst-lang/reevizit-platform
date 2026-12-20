@@ -31,14 +31,6 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ s
           <p className="policy-detail-date">LAST UPDATED <strong>{policy.updated}</strong></p>
         </div>
         <div className="policy-detail-layout">
-          <aside className="policy-detail-nav" aria-label="Other policies">
-            <span>IN THIS SECTION</span>
-            {policies.map((item) => (
-              <Link className={item.slug === slug ? "is-current" : ""} href={`/policies/${item.slug}`} key={item.slug}>
-                <small>{item.number}</small>{item.title}
-              </Link>
-            ))}
-          </aside>
           <article className="policy-document">
             <p className="policy-document-opening">Our aim is to make the expectations around every engagement clear, from the first conversation to final delivery.</p>
             {policy.sections.map((section, index) => (
