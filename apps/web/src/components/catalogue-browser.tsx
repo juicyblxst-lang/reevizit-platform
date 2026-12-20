@@ -280,7 +280,7 @@ export function CatalogueBrowser({
                     </ul>
                     {activePackage.scope.length > 4 && (
                       <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes(activePackage.id)} onClick={() => toggleExpanded(activePackage.id)}>
-                        {expanded.includes(activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "+"}</span>
+                        {expanded.includes(activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes(activePackage.id) ? "−" : "→"}</span>
                       </button>
                     )}
                   </div>
@@ -400,7 +400,7 @@ export function CatalogueBrowser({
                                 </ul>
                                 {activePackage.scope.length > 4 && (
                                   <button type="button" className="catalogue-scope-toggle" aria-expanded={expanded.includes("scope:" + activePackage.id)} onClick={() => toggleExpanded("scope:" + activePackage.id)}>
-                                    {expanded.includes("scope:" + activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes("scope:" + activePackage.id) ? "−" : "+"}</span>
+                                    {expanded.includes("scope:" + activePackage.id) ? "Show less" : "View all deliverables"} <span aria-hidden="true">{expanded.includes("scope:" + activePackage.id) ? "−" : "→"}</span>
                                   </button>
                                 )}
                               </div>
