@@ -59,6 +59,8 @@ export default function AdminCataloguePage() {
   const [packageScope, setPackageScope] = useState("");
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [editingPackage, setEditingPackage] = useState<Package | null>(null);
+  const [editingPackageOriginalDiscount, setEditingPackageOriginalDiscount] = useState(0);
+  const [packageDiscountReason, setPackageDiscountReason] = useState("");
 
   async function load() {
     const result = await request("/catalogue");
@@ -155,6 +157,12 @@ export default function AdminCataloguePage() {
     if (!editingPackage) return;
     setBusy(true); setError(""); setNotice("");
     const hasPrice = editingPackage.indicative_price_min != null || editingPackage.indicative_price_max != null;
+    const discountChanged = Number(editingPackage.discount_percent ?? 0) !== editingPackageOriginalDiscount;
+    if (discountChanged && packageDiscountReason.trim().length < 10) {
+      setError("Provide a reason of at least 10 characters when changing the package discount.");
+      setBusy(false);
+      return;
+    }
     if (hasPrice && (editingPackage.indicative_price_min == null || editingPackage.indicative_price_max == null || !editingPackage.indicative_price_currency)) {
       setError("A package price range needs both minimum and maximum values and a currency.");
       setBusy(false);
@@ -171,10 +179,13 @@ export default function AdminCataloguePage() {
           indicative_price_max: hasPrice ? editingPackage.indicative_price_max : null,
           indicative_price_currency: hasPrice ? editingPackage.indicative_price_currency : null,
           discount_percent: editingPackage.discount_percent ?? 0,
+          ...(discountChanged ? { discount_reason: packageDiscountReason.trim() } : {}),
         }),
       });
       setNotice("Package changes saved.");
       setEditingPackage(null);
+      setPackageDiscountReason("");
+      setEditingPackageOriginalDiscount(0);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save package changes.");
@@ -248,7 +259,7 @@ export default function AdminCataloguePage() {
             <article className={styles.catalogueAdminRow} key={item.id}>
               <div><span>{item.division?.toUpperCase()} · {item.status.toUpperCase()}</span><h3>{item.name}</h3><p>{item.summary}</p><p>{item.discount_percent ? item.discount_percent + "% package discount · " : ""}{item.scope.join(" · ")}</p></div>
               <div className={styles.catalogueActions}>
-                <button type="button" disabled={busy} onClick={() => setEditingPackage(item)}>Edit package</button>
+                <button type="button" disabled={busy} onClick={() => { setEditingPackage(item); setEditingPackageOriginalDiscount(Number(item.discount_percent ?? 0)); setPackageDiscountReason(""); }}>Edit package</button>
                 <button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button>
               </div>
             </article>
