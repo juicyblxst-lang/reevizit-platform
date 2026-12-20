@@ -25,7 +25,7 @@ globalThis.fetch = async (input, init = {}) => {
       throw new Error("Fixed NGN instalment was not converted to the exact 50,000 kobo request.");
     }
     if (String(body.reference).endsWith("4444")) return json({ status: false, message: "mock provider rejection" }, 400);
-    if (String(body.reference).endsWith("5555")) return json({ status: false, message: "mock provider server error" }, 502);
+    if (String(body.reference).endsWith("5555") || String(body.reference).endsWith("6666")) return json({ status: false, message: "mock provider server error" }, 502);
     return json({ status: true, data: { authorization_url: "https://checkout.paystack.test/mock-reference" } });
   }
   if (url.hostname === "api.paystack.co" && url.pathname.startsWith("/transaction/verify/")) {
@@ -69,7 +69,8 @@ globalThis.fetch = async (input, init = {}) => {
       status: "created",
       provider_initialization_state: "pending",
       provider_reference: body.p_email.startsWith("ambiguous@") ? "RV-CHECKOUT-MOCK-5555"
-        : body.p_email.startsWith("definitive@") ? "RV-CHECKOUT-MOCK-4444" : "RV-CHECKOUT-MOCK-0001",
+        : body.p_email.startsWith("definitive@") ? "RV-CHECKOUT-MOCK-4444"
+        : body.p_email.startsWith("unknown-outcome@") ? "RV-CHECKOUT-MOCK-6666" : "RV-CHECKOUT-MOCK-0001",
     };
     const payload = {
       ngn_starting_value: 5000,
