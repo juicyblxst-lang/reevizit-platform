@@ -141,7 +141,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const displayAmount = (amountNgn: number) => displayCurrency === "USD" && rate > 0
     ? money(roundDisplayPrice(amountNgn / rate, "USD"), "USD", true)
     : money(amountNgn, "NGN");
-  const displayFee = money(pricing.commitment_fee_ngn, "NGN");
+  const displayFee = displayCurrency === "USD" && rate > 0
+    ? money(roundDisplayPrice(pricing.commitment_fee_ngn / rate, "USD"), "USD", true)
+    : money(pricing.commitment_fee_ngn, "NGN");
   const displayTotal = displayAmount(pricing.starting_value_ngn);
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
