@@ -15,7 +15,7 @@ export function createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRat
         databaseGet(PACKAGE_SERVICES_QUERY),
         getCurrentPublicFxRate(),
       ]);
-      const mapped = services.data.map((item) => mapCatalogueService(item, packages.data, packageServices.data));
+      const mapped = services.data.map((item) => mapCatalogueService(item, packages.data, packageServices.data, services.data));
       const now = Date.now();
       const divisionPackages = packages.data
         .filter((item) => item.status === "published" && item.published_at && Date.parse(item.published_at) <= now)
@@ -32,12 +32,16 @@ export function createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRat
     const serviceMatch = url.pathname.match(/^\/api\/v1\/catalogue\/([^/]+)$/);
     if (request.method === "GET" && serviceMatch) {
       const slug = decodeURIComponent(serviceMatch[1]);
-      const [services, packages, latestRate] = await Promise.all([
-        databaseGet(SERVICE_BY_SLUG_QUERY + encodeURIComponent(slug) + "&limit=1"),
+      const [services, packages, packageServices, latestRate] = await Promise.all([
+        databaseGet(SERVICES_QUERY),
         databaseGet(PACKAGES_QUERY),
+        databaseGet(PACKAGE_SERVICES_QUERY),
         getCurrentPublicFxRate(),
       ]);
-      const service = services.data[0] ? findPublicServiceBySlug([mapCatalogueService(services.data[0], packages.data)], slug) : null;
+      const serviceRow = services.data.find((item) => item.slug === slug);
+      const service = serviceRow ? findPublicServiceBySlug([
+        mapCatalogueService(serviceRow, packages.data, packageServices.data, services.data),
+      ], slug) : null;
       if (!service) {
         sendJson(response, 404, { error: { code: "SERVICE_NOT_FOUND", message: "Service not found." } });
         return true;
