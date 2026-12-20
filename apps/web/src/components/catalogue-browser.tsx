@@ -199,9 +199,11 @@ export function CatalogueBrowser({
     const sameServicePackageIds = new Set(packages
       .filter((item) => (item.serviceId ?? item.id) === targetGroup)
       .map((item) => item.id));
-    setSelectedPackageIds((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : [...current.filter((item) => !sameServicePackageIds.has(item)), id].slice(-10));
+    setSelectedPackageIds((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      const withoutSameServicePackage = current.filter((item) => !sameServicePackageIds.has(item));
+      return withoutSameServicePackage.length < 10 ? [...withoutSameServicePackage, id] : current;
+    });
   }
 
   function toggleExpanded(id: string) {
