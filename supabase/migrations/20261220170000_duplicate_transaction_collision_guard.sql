@@ -25,6 +25,7 @@ as $function$
 declare
   v_existing_payment public.reevizit_payments;
   v_attempt public.reevizit_payment_attempts;
+  v_attempt_found boolean:=false;
   v_event_id text:=p_environment||':'||p_event_id;
   v_rows integer:=0;
   v_exception_id uuid;
@@ -77,8 +78,9 @@ begin
   where a.provider='paystack' and a.environment=p_environment
     and a.provider_reference=p_reference
   for update;
+  v_attempt_found:=found;
 
-  if found
+  if v_attempt_found
     and v_existing_payment.attempt_id=v_attempt.id
     and v_existing_payment.provider_reference=p_reference
     and v_existing_payment.amount_received=p_amount
@@ -101,7 +103,7 @@ begin
     return jsonb_build_object('status','duplicate_event','event_id',v_event_id);
   end if;
 
-  if not found then
+  if not v_attempt_found then
     insert into public.reevizit_payment_exceptions(
       invoice_id,payment_id,attempt_id,exception_type,status,amount_difference,
       currency,note,environment
