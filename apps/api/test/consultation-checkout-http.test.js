@@ -115,8 +115,8 @@ test("consultation pricing preview rejects an empty selection before calling the
   assert.equal((await response.json()).error.code, "INVALID_CONSULTATION_SELECTION");
 });
 
-test("public customer checkout accepts contact details and initializes Paystack without admin login", async () => {
-  const response = await postCheckout({
+test("public customer checkout initializes Paystack once and reuses the same pending checkout on retry", async () => {
+  const body = {
     name: "Ada Customer",
     email: "ada@example.com",
     phone: "+2348012345678",
@@ -133,8 +133,8 @@ test("public customer checkout accepts contact details and initializes Paystack 
     },
     commitmentTermsAccepted: true,
     commitmentTermsVersion: "consultation-commitment-v1",
-  });
-
+  };
+  const response = await postCheckout(body);
   assert.equal(response.status, 201, await response.clone().text());
   const payload = await response.json();
   assert.equal(payload.checkoutUrl, "https://checkout.paystack.test/mock-reference");
@@ -144,6 +144,13 @@ test("public customer checkout accepts contact details and initializes Paystack 
   assert.equal(payload.currency, "NGN");
   assert.equal(payload.pricing.startingValueNgn, 5000);
   assert.equal(payload.pricing.commitmentFeeNgn, 500);
+
+  const retry = await postCheckout(body);
+  assert.equal(retry.status, 200, await retry.clone().text());
+  const retryPayload = await retry.json();
+  assert.equal(retryPayload.checkoutUrl, payload.checkoutUrl);
+  assert.equal(retryPayload.reference, payload.reference);
+  assert.equal(retryPayload.reused, true);
 });
 
 test("public customer checkout keeps idempotency identity stable and rejects changed customer details or brief", async () => {
