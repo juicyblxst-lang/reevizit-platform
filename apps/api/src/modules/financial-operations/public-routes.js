@@ -68,11 +68,12 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Your selected services could not be validated. Return to the catalogue, refresh your selection, and try again." } });
       return true;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({
-      environment: config.paystackMode, idempotencyKey, name, email, phone, brief,
-      serviceIds, packageIds, expectedPricingSnapshot: input.expectedPricingSnapshot,
-      commitmentTermsVersion: input.commitmentTermsVersion,
-    })).digest("hex");
+    // Keep the idempotency identity stable across retries. The database binds
+    // this key to the original customer, brief, selection and confirmed price,
+    // and rejects attempts to reuse it with changed commercial details.
+    const scopedIdempotencyKey=createHash("sha256")
+      .update(`${config.paystackMode}:${idempotencyKey}`)
+      .digest("hex");
     const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
