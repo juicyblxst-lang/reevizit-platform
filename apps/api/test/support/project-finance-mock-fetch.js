@@ -1,4 +1,5 @@
 const calls = [];
+const checkoutIdentities = new Map();
 globalThis.__reevizitMockCalls = calls;
 
 globalThis.fetch = async (input, init = {}) => {
@@ -39,6 +40,16 @@ globalThis.fetch = async (input, init = {}) => {
     if (typeof body.p_brief !== "string" || body.p_brief.length < 20 || !body.p_expected_pricing_snapshot) {
       return json({ message: "A project brief and expected pricing snapshot are required." }, 422);
     }
+    const identity = JSON.stringify({
+      name: body.p_name, email: body.p_email, phone: body.p_phone,
+      brief: body.p_brief, services: body.p_service_ids, packages: body.p_package_ids,
+      pricing: body.p_expected_pricing_snapshot,
+    });
+    const existingIdentity = checkoutIdentities.get(body.p_idempotency_key);
+    if (existingIdentity && existingIdentity !== identity) {
+      return json({ message: "This checkout identity is already bound to different customer details or selections." }, 400);
+    }
+    checkoutIdentities.set(body.p_idempotency_key, identity);
     return json({
       ngn_starting_value: 5000,
       ngn_fee: 500,
