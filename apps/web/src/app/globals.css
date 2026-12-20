@@ -4184,3 +4184,76 @@ h6 {
 .site-shell .technology-service-panel.is-unavailable .technology-service-card-action {
   pointer-events: none;
 }
+
+
+/* Technology catalogue hierarchy: match the deliberate opening and section rhythm of Branding. */
+.site-shell .technology-service-first .catalogue-category-section > .catalogue-section-heading {
+  margin-bottom: 0;
+}
+.site-shell .technology-service-first .technology-service-filters-wrap {
+  margin-top: 26px;
+  margin-bottom: 34px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255,255,255,.13);
+}
+.site-shell .technology-service-first .technology-compartment {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid rgba(255,255,255,.13);
+}
+.site-shell .technology-service-first .technology-compartment:first-of-type {
+  margin-top: 0;
+}
+.site-shell .technology-service-first .technology-compartment > .catalogue-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.site-shell .technology-service-first .technology-compartment > .catalogue-section-heading h3 {
+  max-width: 26ch;
+  margin: 0;
+  font-size: clamp(20px, 2.5vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.site-shell .technology-service-first .catalogue-category-count {
+  flex: 0 0 auto;
+  color: #AAA2A6;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.site-shell .technology-service-first .technology-service-selector {
+  display: grid;
+  gap: 14px;
+}
+.site-shell .technology-service-first .technology-service-panel {
+  border-radius: 16px;
+}
+.site-shell .technology-service-first .technology-service-heading strong {
+  line-height: 1.25;
+}
+@media (max-width: 680px) {
+  .site-shell .technology-service-first .technology-service-filters-wrap {
+    margin-top: 20px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+  }
+  .site-shell .technology-service-first .technology-compartment {
+    margin-top: 26px;
+    padding-top: 22px;
+  }
+  .site-shell .technology-service-first .technology-compartment > .catalogue-section-heading {
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .site-shell .technology-service-first .technology-compartment > .catalogue-section-heading h3 {
+    font-size: 20px;
+  }
+  .site-shell .technology-service-first .catalogue-category-count {
+    padding-top: 5px;
+    font-size: 9px;
+  }
+}
