@@ -35,6 +35,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   }, []);
 
   useEffect(() => {
+    if (catalogue && (!catalogue.exchangeRate || catalogue.exchangeRate.rate <= 0) && displayCurrency === "USD") {
+      setDisplayCurrency("NGN");
+    }
+  }, [catalogue, displayCurrency]);
+
+  useEffect(() => {
     let active = true;
     fetch("/api/v1/catalogue", { cache: "no-store" })
       .then((response) => { if (!response.ok) throw new Error("Catalogue unavailable"); return response.json(); })
@@ -202,7 +208,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         </div>
 
         <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD">USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
+          <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD" disabled={!rate}>USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
           <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => {
