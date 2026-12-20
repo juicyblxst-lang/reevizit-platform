@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { formatDisplayMoney, roundDisplayPrice, consultationCommitmentFromDisplayPrice } from "@reevizit/shared";
+import { formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
 import { useMemo, useState } from "react";
 
 type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: string };
@@ -73,13 +73,9 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   return displayMin === displayMax ? currency(displayMin, displayCurrency) : currency(displayMin, displayCurrency) + " – " + currency(displayMax, displayCurrency);
 }
 
-function formatCommitment(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
+function formatCommitment(price: PublicPrice | undefined, _exchangeRate: ExchangeRate, _displayCurrency: DisplayCurrency) {
   if (!price) return null;
-  const baseAmount = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
-  if (baseAmount === null) return "Consultation commitment · rate unavailable";
-  const roundedBase = roundDisplayPrice(baseAmount, displayCurrency);
-  const amount = consultationCommitmentFromDisplayPrice(roundedBase);
-  return "Consultation commitment · " + currency(amount, displayCurrency);
+  return "10% consultation commitment · confirmed in NGN at checkout";
 }
 
 function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -91,8 +87,8 @@ function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, dis
   const convertedMin = convertAmount(min, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(max, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null) return null;
-  const roundedMin = Math.ceil(convertedMin);
-  const roundedMax = Math.ceil(convertedMax);
+  const roundedMin = roundDisplayPrice(convertedMin, displayCurrency);
+  const roundedMax = roundDisplayPrice(convertedMax, displayCurrency);
   return roundedMin === roundedMax ? currency(roundedMin, displayCurrency) : currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
@@ -176,19 +172,9 @@ export function CatalogueBrowser({
     ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
     ...selectedPackages,
   ];
-  // Calculate the commitment from the exact rounded prices shown to the customer.
-  // This keeps the 10% amount aligned with the displayed package price while
-  // continuing to use the current exchange rate for the selected display currency.
-  const selectionStartingDisplay = selectedItems.reduce((sum, item) => {
-    if (!item.indicativePrice) return sum;
-    const converted = convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate);
-    if (converted === null) return sum;
-    return sum + roundDisplayPrice(converted, displayCurrency);
-  }, 0);
-  const selectionFeeDisplay = Math.ceil(selectionStartingDisplay * 0.1);
-  const selectionFeeLabel = selectedItems.some((item) => item.indicativePrice && convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate) === null)
-    ? "Rate unavailable"
-    : currency(selectionFeeDisplay, displayCurrency);
+  // The catalogue never calculates a payable commitment. The backend returns
+  // the authoritative NGN amount during checkout.
+  const selectionFeeLabel = "Amount confirmed in NGN at checkout";
 
   function toggleService(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 20 ? [...current, id] : current);
