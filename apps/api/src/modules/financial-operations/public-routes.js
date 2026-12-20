@@ -213,7 +213,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
     if (paymentStatus === "confirmed" && payment.consultation_id) {
       try {
         const [consultationResult, receiptResult] = await Promise.all([
-          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
+          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_ngn,starting_value_ngn,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
           databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const consultation = consultationResult.data[0];
@@ -224,14 +224,10 @@ export function createFinancialOperationsPublicRoutes(deps) {
             invoiceNumber: null, projectNumber: null, consultationReference: consultation.reference,
             amount: Number(payment.amount_applied), currency: officialReceipt.currency,
             isConsultationPayment: true,
-            startingValueAmount: Number(consultation.commitment_fee_usd) > 0
-              ? Number(payment.amount_applied) * Number(consultation.starting_value_usd) / Number(consultation.commitment_fee_usd)
-              : null,
+            startingValueAmount: consultation.starting_value_ngn == null ? null : Number(consultation.starting_value_ngn),
             paidAt: officialReceipt.issued_at ?? payment.confirmed_at ?? data.paid_at ?? data.transaction_date ?? null,
             services: (consultation.selected_services ?? []).map((item) => item.name).filter(Boolean),
             packages: (consultation.selected_packages ?? []).map((item) => item.name).filter(Boolean),
-            commitmentFeeUsd: Number(consultation.commitment_fee_usd),
-            startingValueUsd: Number(consultation.starting_value_usd),
             creditStatus: consultation.credit_status,
           };
         }
@@ -322,13 +318,13 @@ export function createFinancialOperationsPublicRoutes(deps) {
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
         "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
-        "Commitment amount: USD " + Number(consultation.commitment_fee_usd).toFixed(2),
-        "Indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2),
+        "Commitment amount received: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
+        ...(consultation.starting_value_ngn == null ? [] : ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]),
         "Project credit status: " + consultation.credit_status,
         "", "SELECTED SERVICES AND PACKAGES",
         ...(packages.length ? packages.map((name) => "Package: " + name) : []),
         ...(services.length ? services.map((name) => "Service: " + name) : []),
-        "", "If Reevizit and the client agree to proceed with a project, its USD commitment value is credited toward the agreed project budget.",
+        "", "The confirmed consultation commitment is recorded as a project credit in Reevizit’s financial records.",
         "Thank you for choosing Reevizit.",
       ];
     } else if (payment.invoice_id) {
