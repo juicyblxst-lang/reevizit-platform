@@ -404,7 +404,7 @@ export function CatalogueBrowser({
                             <div className="catalogue-service-price">
                               {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                             </div>
-                            {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(item.indicativePrice)}</button> : (
+                            {(!activePackage.indicativePrice || activePackage.indicativePrice.currency !== "NGN") ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(activePackage.indicativePrice)}</button> : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (packageSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={packageSelected} onChange={() => {
                                   setSelectedPackageIds((current) => current.includes(activePackage.id)
