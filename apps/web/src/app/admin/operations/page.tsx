@@ -53,6 +53,8 @@ export default function AdminOperationsPage(){
  const [quoteTerms,setQuoteTerms]=useState("");
  const [quoteCurrency,setQuoteCurrency]=useState<"NGN"|"USD">("NGN");
  const [quoteExpiry,setQuoteExpiry]=useState("");
+ const [newQuoteDiscount,setNewQuoteDiscount]=useState("0");
+ const [newQuoteDiscountReason,setNewQuoteDiscountReason]=useState("");
  const [quoteDiscount,setQuoteDiscount]=useState("0");
  const [quoteDiscountReason,setQuoteDiscountReason]=useState("");
  const [quoteLines,setQuoteLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
@@ -97,8 +99,8 @@ export default function AdminOperationsPage(){
    if(consultation){
     if(!quoteClientName.trim()) throw new Error("Enter the client name agreed during the consultation.");
    } else if(!inquiry) throw new Error("Select an approved inquiry or a paid consultation.");
-   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),discount_reason:quoteDiscountReason,items:quoteLines})});
-   setQuoteConsultation("");setQuoteClientName("");setQuoteDiscount("0");setQuoteDiscountReason("");
+   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(newQuoteDiscount),discount_reason:newQuoteDiscountReason,items:quoteLines})});
+   setQuoteConsultation("");setQuoteClientName("");setNewQuoteDiscount("0");setNewQuoteDiscountReason("");
    setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
   });
  }
@@ -156,10 +158,10 @@ export default function AdminOperationsPage(){
      <label className={styles.authField}>Terms<textarea maxLength={5000} value={quoteTerms} onChange={e=>setQuoteTerms(e.target.value)}/></label>
      <label className={styles.authField}>Currency<select value={quoteCurrency} onChange={e=>setQuoteCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
      <label className={styles.authField}>Valid until<input type="date" value={quoteExpiry} onChange={e=>setQuoteExpiry(e.target.value)}/></label>
-     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={quoteDiscount} onChange={e=>{setQuoteDiscount(e.target.value);setQuoteDiscountReason("");}}/></label>
-     {Number(quoteDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={quoteDiscountReason} onChange={e=>setQuoteDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
+     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={newQuoteDiscount} onChange={e=>{setNewQuoteDiscount(e.target.value);setNewQuoteDiscountReason("");}}/></label>
+     {Number(newQuoteDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={newQuoteDiscountReason} onChange={e=>setNewQuoteDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
      <h3>Line items</h3>{linesEditor(quoteLines,setQuoteLines)}
-     <p>Total after discount: {money(lineTotal(quoteLines)-Number(quoteDiscount),quoteCurrency)}</p>
+     <p>Total after discount: {money(lineTotal(quoteLines)-Number(newQuoteDiscount),quoteCurrency)}</p>
      <button className={styles.primaryButton} disabled={busy}>Save draft quote</button>
     </form>
    </section>
