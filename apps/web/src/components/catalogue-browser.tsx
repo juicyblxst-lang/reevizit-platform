@@ -30,6 +30,7 @@ type PublicService = {
 type IncludedService = { id: string; name: string; slug: string; indicativePrice?: PublicPrice };
 type PublicPackage = {
   id: string;
+  serviceId?: string | null;
   division: "design" | "technology";
   name: string;
   summary: string;
@@ -192,7 +193,15 @@ export function CatalogueBrowser({
   }
 
   function togglePackage(id: string) {
-    setSelectedPackageIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 10 ? [...current, id] : current);
+    const target = packages.find((item) => item.id === id);
+    if (!target) return;
+    const targetGroup = target.serviceId ?? target.id;
+    const sameServicePackageIds = new Set(packages
+      .filter((item) => (item.serviceId ?? item.id) === targetGroup)
+      .map((item) => item.id));
+    setSelectedPackageIds((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current.filter((item) => !sameServicePackageIds.has(item)), id].slice(-10));
   }
 
   function toggleExpanded(id: string) {
