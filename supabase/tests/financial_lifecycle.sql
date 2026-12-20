@@ -7,6 +7,7 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_project uuid;
+  v_discount_inquiry uuid;
   v_quote jsonb;
   v_quote_id uuid;
   v_quote_version_id uuid;
@@ -61,12 +62,19 @@ begin
     'Reevizit CI Client','ci-client@example.invalid','Finance lifecycle test','awaiting_payment'
   ) returning id into v_project;
 
+  insert into public.reevizit_inquiries(reference,name,email,brief,status)
+  values('CI-INQ-'||replace(gen_random_uuid()::text,'-',''),
+    'Discount Test Client','discount-client@example.invalid',
+    'A controlled commercial discount test inquiry with a sufficiently detailed project brief.',
+    'pending_review')
+  returning id into v_discount_inquiry;
+
   -- A quote discount requires an explicit reason and persists that reason on
   -- the immutable quote version with an actor-attributed audit event.
   v_discount_rejected:=false;
   begin
     perform public.reevizit_admin_create_quote_full_audited_with_discount_reason(
-      null,'Discount Test Client','discount-client@example.invalid','NGN',
+      v_discount_inquiry,'Discount Test Client','discount-client@example.invalid','NGN',
       'Discount authorization test','Test scope',null,null,null,null,
       jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
       v_actor,current_date+30,100,null
