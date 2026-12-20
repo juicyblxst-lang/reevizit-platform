@@ -37,6 +37,7 @@ type PublicPackage = {
   scope: string[];
   discountPercent?: number;
   includedServices: IncludedService[];
+  componentServiceIds?: string[];
   indicativePrice?: PublicPrice;
 };
 type ExchangeRate = {
