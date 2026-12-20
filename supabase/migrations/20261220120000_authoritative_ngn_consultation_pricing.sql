@@ -245,6 +245,18 @@ declare
   v_ngn_total := (v_pricing->>'starting_value_ngn')::numeric;
   v_fee_ngn := (v_pricing->>'commitment_fee_ngn')::numeric;
 
+  -- Preserve the complete canonical service identity for consultation snapshots.
+  -- Package-owned parent services and linked components are included once.
+  select coalesce(array_agg(distinct selected.service_id), '{}'::uuid[])
+    into v_all_services
+  from (
+    select unnest(v_services) as service_id
+    union
+    select component.service_id
+    from unnest(v_packages) selected_package(package_id)
+    cross join lateral unnest(public.reevizit_package_component_service_ids(selected_package.package_id)) component(service_id)
+  ) selected;
+
   select * into v_rate
   from public.reevizit_exchange_rates
   where base_currency='USD' and quote_currency='NGN'
