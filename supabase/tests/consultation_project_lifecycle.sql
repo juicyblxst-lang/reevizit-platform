@@ -150,6 +150,14 @@ begin
   exception when check_violation then
     null;
   end;
+  begin
+    update public.reevizit_consultations
+    set pricing_snapshot=pricing_snapshot||jsonb_build_object('starting_value_ngn',999999)
+    where id=v_consultation;
+    raise exception 'Consultation pricing snapshot immutability guard did not reject an update';
+  exception when check_violation then
+    null;
+  end;
   if (select selected_services is null or jsonb_array_length(selected_services)<>1
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Consultation service identity snapshot was not preserved';
