@@ -81,7 +81,7 @@ begin
   insert into public.reevizit_catalogue_packages(
     division,service_id,name,summary,status,discount_percent,published_at
   ) values(
-    'technology',v_service,'Discount fallback test','Discount fallback test',
+    'technology',null,'Discount fallback test','Discount fallback test',
     'published',10,now()
   ) returning id into v_fallback_package;
   insert into public.reevizit_catalogue_package_services(package_id,service_id)
