@@ -191,11 +191,20 @@ export function createFinancialOperationsPublicRoutes(deps) {
       });
       const providerPayload = await initialized.json().catch(() => ({}));
       if (!initialized.ok || providerPayload.status !== true || typeof providerPayload.data?.authorization_url !== "string") {
-        await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
-          method: "POST", headers: supabaseHeaders(),
-          body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Provider initialization failed" }), cache: "no-store",
-        }).catch(() => {});
-        sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again." } });
+        const definitiveRejection = initialized.status >= 400 && initialized.status < 500 && providerPayload.status === false;
+        if (definitiveRejection) {
+          await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
+            method: "POST", headers: supabaseHeaders(),
+            body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Paystack definitively rejected initialization" }), cache: "no-store",
+          }).catch(() => {});
+          sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again.", retryable: true }, reference: attempt.provider_reference });
+        } else {
+          // A timeout, malformed response, or provider 5xx may mean Paystack
+          // created the transaction but its response was lost. Keep the lease
+          // in progress so it expires into manual review rather than retrying
+          // initialization and risking a second provider session.
+          sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN", message: "We could not confirm whether Paystack created this payment session. Please do not start another payment. Contact Reevizit with the payment reference.", retryable: false }, reference: attempt.provider_reference });
+        }
         return true;
       }
       const finalized = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt`, {
@@ -206,8 +215,8 @@ export function createFinancialOperationsPublicRoutes(deps) {
       await finalized.json().catch(() => ({}));
       sendJson(response, 201, { checkoutUrl: providerPayload.data.authorization_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: "NGN", pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount), breakdown: checkoutData.price_breakdown ?? null }, reused: false });
     } catch (error) {
-      console.error("Consultation payment initialization failed.", error);
-      sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: "We could not start your payment. Please try again." } });
+      console.error("Consultation payment initialization outcome is unknown.", error);
+      sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN", message: "We could not confirm whether Paystack created this payment session. Please do not start another payment. Contact Reevizit with the payment reference.", retryable: false }, reference: attempt.provider_reference });
     }
     return true;
   }
@@ -269,12 +278,15 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const paymentStatus = payment?.status;
     let receipt = null;
     let retryCheckoutUrl = null;
+    let attemptStatus = null;
     if (paymentStatus !== "confirmed") {
       try {
         const attemptResult = await databaseGet("reevizit_payment_attempts?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) +
           "&environment=eq." + config.paystackMode + "&select=consultation_id,status&limit=1");
-        const consultationId = attemptResult.data?.[0]?.consultation_id;
-        if (consultationId) {
+        const paymentAttempt = attemptResult.data?.[0];
+        attemptStatus = paymentAttempt?.status ?? null;
+        const consultationId = paymentAttempt?.consultation_id;
+        if (consultationId && attemptStatus !== "review_required") {
           const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(consultationId) +
             "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids,pricing_snapshot&limit=1");
           const consultation = consultationResult.data?.[0];
@@ -365,7 +377,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }
     }
     sendJson(response, 200, {
-      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review") ? "review_required" : success ? "processing" : "failed",
+      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review" || attemptStatus === "review_required") ? "review_required" : success ? "processing" : "failed",
       reference,
       receipt,
       retryCheckoutUrl,
