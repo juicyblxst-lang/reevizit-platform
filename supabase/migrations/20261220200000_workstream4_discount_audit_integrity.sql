@@ -2,6 +2,31 @@
 -- complete before/after commercial values, not only the discount reason.
 begin;
 
+-- RPC validation is primary; table constraints protect the same invariant if
+-- an internal service path writes directly to these commercial records.
+do $discount_bounds$
+begin
+  if exists(select 1 from public.reevizit_quote_versions where discount>subtotal) then
+    raise exception 'Existing quote versions contain discounts above their subtotal';
+  end if;
+  if exists(select 1 from public.reevizit_invoices where discount>subtotal) then
+    raise exception 'Existing invoices contain discounts above their subtotal';
+  end if;
+  if not exists(select 1 from pg_constraint where conname='reevizit_quote_versions_discount_not_above_subtotal_check'
+    and conrelid='public.reevizit_quote_versions'::regclass) then
+    alter table public.reevizit_quote_versions
+      add constraint reevizit_quote_versions_discount_not_above_subtotal_check
+      check (discount<=subtotal);
+  end if;
+  if not exists(select 1 from pg_constraint where conname='reevizit_invoices_discount_not_above_subtotal_check'
+    and conrelid='public.reevizit_invoices'::regclass) then
+    alter table public.reevizit_invoices
+      add constraint reevizit_invoices_discount_not_above_subtotal_check
+      check (discount<=subtotal);
+  end if;
+end
+$discount_bounds$;
+
 create or replace function public.reevizit_admin_create_quote_full_audited_with_discount_reason(
   p_inquiry_id uuid,p_client_name text,p_client_email text,p_currency text,p_title text,p_scope text,
   p_assumptions text,p_exclusions text,p_estimated_duration text,p_terms text,p_items jsonb,
