@@ -368,7 +368,7 @@ begin
     p_consultation_id,p_idempotency_key,p_actor_user_id
   );
   return v_result;
-end
+end;
 $function$;
 
 revoke all on function public.reevizit_admin_create_paystack_consultation_topup(uuid,text,uuid)
