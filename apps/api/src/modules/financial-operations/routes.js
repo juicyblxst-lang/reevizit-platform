@@ -82,21 +82,28 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
     if(id){
-      const scopedInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id&limit=1`);
+      const scopedInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id,discount,discount_reason&limit=1`);
       if(!scopedInvoice.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found in this payment environment."}});return;}
     }
     if(request.method==="POST"&&!id){
       const input=await readJson(request);
+      const discount=Number(input.discount??0);
+      const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
+      const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
+      if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
+        (discount>0&&(discountReason.length<10||discountReason.length>500))){
+        sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the invoice subtotal. A reason of 10–500 characters is required for any discount."}});return;
+      }
       const projectScope=await databaseGet("reevizit_projects?id=eq."+encodeURIComponent(input.project_id??"")+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
       if(!projectScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"Create the invoice from a project in the current payment environment."}});return;}
       if(input.consultation_id){
         const consultationScope=await databaseGet("reevizit_consultations?id=eq."+encodeURIComponent(input.consultation_id)+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
         if(!consultationScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"The consultation belongs to a different payment environment."}});return;}
       }
-      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
+      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:discount,p_discount_reason:discount>0?discountReason:null};
       const result=input.consultation_id
-        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
-        : await callAdminRpc("reevizit_admin_create_invoice_audited",rpcArgs);
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited_with_discount_reason",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
+        : await callAdminRpc("reevizit_admin_create_invoice_audited_with_discount_reason",rpcArgs);
       sendJson(response,201,result);return;
     }
     if(request.method==="GET"&&id&&!action){
@@ -109,7 +116,16 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(request.method==="PATCH"&&id&&!action){
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_update_draft_invoice",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:input.discount??0,p_actor_user_id:user.id});
+      const discount=Number(input.discount??0);
+      const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
+      const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
+      const beforeDiscount=Number(scopedInvoice.data[0].discount??0);
+      const discountChanged=beforeDiscount!==discount;
+      if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
+        ((discount>0||discountChanged)&&(discountReason.length<10||discountReason.length>500))){
+        sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the invoice subtotal. A reason of 10–500 characters is required when a discount is applied or changed."}});return;
+      }
+      const result=await callAdminRpc("reevizit_admin_update_draft_invoice_with_discount_reason",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:discount,p_actor_user_id:user.id,p_discount_reason:discountReason||null});
       sendJson(response,200,result);return;
     }
     if(request.method==="POST"&&id&&action==="issue"){
