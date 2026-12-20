@@ -87,7 +87,7 @@ export default function AdminOperationsPage(){
   catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
   finally{setBusy(false);}
  }
- async function openQuote(id:string){await run(async()=>setSelectedQuote(await api(`/quotes/${id}`)));}
+ async function openQuote(id:string){await run(async()=>{const data=await api(`/quotes/${id}`);setSelectedQuote(data);const current=data.versions?.[0];setQuoteDiscount(String(current?.discount??0));setQuoteOriginalDiscount(Number(current?.discount??0));setQuoteDiscountReason(current?.discount_reason??"");});}
  async function openProject(id:string){await run(async()=>setSelectedProject(await api(`/projects/${id}`)));}
  async function openInvoice(id:string){await run(async()=>{const data=await api(`/invoices/${id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setInvoiceDiscountDraft(String(data.invoice.discount??0));setInvoiceDiscountDraftReason(data.invoice.discount_reason??"");setInvoiceNotesDraft(data.invoice.notes??"");});}
  async function createQuote(e:FormEvent){
