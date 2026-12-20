@@ -38,7 +38,7 @@ export default async function CheckoutPage({
   return (
     <ContentPage
       eyebrow="REEVIZIT / PRIVATE ENGAGEMENT"
-      title={<>Let’s define the<br /><em>right solution.</em></>}
+      title="Almost there."
       intro="Confirm your selection, tell us what you’re building, and secure your private consultation."
       backHref={backHref}
       backLabel="Back to selection"
