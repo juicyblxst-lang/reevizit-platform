@@ -94,6 +94,14 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
       return true;
     }
+    if (!checkoutData.reused && (
+      !Number.isFinite(Number(checkoutData.ngn_fee)) ||
+      !Number.isFinite(Number(checkoutData.ngn_starting_value)) ||
+      Math.round(Number(checkoutData.ngn_fee) * 100) !== Math.round(Number(attempt.amount) * 100)
+    )) {
+      sendJson(response, 503, { error: { code: "CONSULTATION_PRICE_MISMATCH", message: "We could not verify that the payment amount matches the confirmed NGN commitment. Please try again." } });
+      return true;
+    }
     if (attempt.checkout_url && checkoutData.reused) {
       sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount) }, reused: true });
       return true;
