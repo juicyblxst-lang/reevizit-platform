@@ -10,6 +10,10 @@ declare
   v_checkout jsonb;
   v_package_checkout jsonb;
   v_package_consultation uuid;
+  v_package_attempt jsonb;
+  v_package_event jsonb;
+  v_package_payment uuid;
+  v_package_inquiry uuid;
   v_attempt jsonb;
   v_consultation uuid;
   v_reference text;
@@ -72,9 +76,11 @@ begin
   update public.reevizit_catalogue_services set status='published' where id=v_service;
 
   perform set_config('reevizit.paystack_environment','test',true);
-  v_checkout:=public.reevizit_public_create_consultation_checkout(
+  v_pricing:=public.reevizit_calculate_consultation_pricing(array[v_service]::uuid[],'{}'::uuid[]);
+  v_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
     'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
-    array[v_service]::uuid[],'{}'::uuid[],'lifecycle-checkout-idempotency-0001',
+    'We need a customer portal that helps our clients manage their accounts and requests.',
+    array[v_service]::uuid[],'{}'::uuid[],v_pricing,'lifecycle-checkout-idempotency-0001',
     true,'consultation-commitment-v1','test'
   );
   v_attempt:=v_checkout->'attempt';
@@ -111,18 +117,36 @@ begin
     raise exception 'Checkout did not persist actual client contact details';
   end if;
 
-  v_package_checkout:=public.reevizit_public_create_consultation_checkout(
+  v_pricing:=public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_package]::uuid[]);
+  v_package_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
     'Package Lifecycle Client','package-lifecycle@example.invalid','+2348000000003',
-    '{}'::uuid[],array[v_package]::uuid[],'lifecycle-package-checkout-0001',
+    'We need the combined package to establish the identity and launch presence for our business.',
+    '{}'::uuid[],array[v_package]::uuid[],v_pricing,'lifecycle-package-checkout-0001',
     true,'consultation-commitment-v1','test'
   );
   v_package_consultation:=(v_package_checkout->>'consultation_id')::uuid;
+  v_package_attempt:=v_package_checkout->'attempt';
   if v_package_consultation is null
     or (select cardinality(service_ids)<>0 from public.reevizit_consultations where id=v_package_consultation)
     or (select jsonb_array_length(selected_packages)<>1 from public.reevizit_consultations where id=v_package_consultation)
     or (select starting_value_ngn from public.reevizit_consultations where id=v_package_consultation)<>4500000
-    or (select commitment_fee_ngn from public.reevizit_consultations where id=v_package_consultation)<>450000 then
-    raise exception 'Service-scoped package checkout did not preserve its parent component or authoritative package amount';
+    or (select commitment_fee_ngn from public.reevizit_consultations where id=v_package_consultation)<>450000
+    or (select client_brief is null or pricing_snapshot='{}'::jsonb from public.reevizit_consultations where id=v_package_consultation) then
+    raise exception 'Service-scoped package checkout did not preserve its parent component, brief or authoritative package amount';
+  end if;
+  v_package_event:=public.reevizit_process_paystack_event(
+    'lifecycle-package-event','charge.success',repeat('e',64),v_package_attempt->>'provider_reference',
+    'lifecycle-package-transaction',(v_package_attempt->>'amount')::numeric,'NGN',now(),true,'test'
+  );
+  if v_package_event->>'status'<>'confirmed' then
+    raise exception 'Package consultation payment did not confirm: %',v_package_event;
+  end if;
+  v_package_payment:=(v_package_event->>'payment_id')::uuid;
+  select inquiry_id into v_package_inquiry from public.reevizit_consultations where id=v_package_consultation;
+  if v_package_inquiry is null
+    or not exists(select 1 from public.reevizit_inquiry_services where inquiry_id=v_package_inquiry and service_id=v_service)
+    or (select brief from public.reevizit_inquiries where id=v_package_inquiry)<>'We need the combined package to establish the identity and launch presence for our business.' then
+    raise exception 'Package component and exact customer brief were not linked to the paid inquiry';
   end if;
 
   v_event:=public.reevizit_process_paystack_event(
