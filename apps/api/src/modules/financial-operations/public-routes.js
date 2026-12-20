@@ -362,7 +362,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }
     }
     sendJson(response, 200, {
-      status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
+      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review") ? "review_required" : success ? "processing" : "failed",
       reference,
       receipt,
       retryCheckoutUrl,
