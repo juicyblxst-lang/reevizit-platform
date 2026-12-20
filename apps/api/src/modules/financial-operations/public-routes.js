@@ -244,7 +244,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       return true;
     }
     const success = transactionStatus === "success";
-    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event`, {
+    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event_guarded`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
         p_event_id: (success ? "charge.success:" : "charge.failed:") + transactionId,
