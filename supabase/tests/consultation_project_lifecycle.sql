@@ -98,6 +98,28 @@ begin
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Derived USD compatibility snapshots were not preserved for the legacy project-credit path';
   end if;
+  if (select client_brief<>'We need a customer portal that helps our clients manage their accounts and requests.'
+      or pricing_snapshot->>'currency'<>'NGN'
+      or (pricing_snapshot->>'starting_value_ngn')::numeric<>10000
+      or (pricing_snapshot->>'commitment_fee_ngn')::numeric<>1000
+      or (pricing_snapshot->'services'->0->>'amount_ngn')::numeric<>10000
+      from public.reevizit_consultations where id=v_consultation) then
+    raise exception 'Consultation brief or item-level NGN price snapshot was not preserved';
+  end if;
+  update public.reevizit_catalogue_services set indicative_price_min=12000,indicative_price_max=12000 where id=v_service;
+  if (select (pricing_snapshot->>'starting_value_ngn')::numeric<>10000
+      from public.reevizit_consultations where id=v_consultation) then
+    raise exception 'Catalogue price change rewrote the confirmed consultation price snapshot';
+  end if;
+  update public.reevizit_catalogue_services set indicative_price_min=10000,indicative_price_max=10000 where id=v_service;
+  begin
+    update public.reevizit_consultations
+    set client_brief='An altered brief that must never replace the original customer submission.'
+    where id=v_consultation;
+    raise exception 'Consultation brief immutability guard did not reject an update';
+  exception when check_violation then
+    null;
+  end;
   if (select selected_services is null or jsonb_array_length(selected_services)<>1
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Consultation service identity snapshot was not preserved';
@@ -162,6 +184,9 @@ begin
   from public.reevizit_consultations where id=v_consultation;
   if v_inquiry is null or v_project is null then
     raise exception 'Successful payment did not create and link inquiry and project';
+  end if;
+  if (select brief from public.reevizit_inquiries where id=v_inquiry)<>'We need a customer portal that helps our clients manage their accounts and requests.' then
+    raise exception 'Paid inquiry did not inherit the exact checkout project brief';
   end if;
   if not exists(select 1 from public.reevizit_inquiry_services where inquiry_id=v_inquiry and service_id=v_service) then
     raise exception 'Package component service was not expanded into the linked inquiry';
