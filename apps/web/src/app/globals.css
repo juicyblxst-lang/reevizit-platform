@@ -4826,3 +4826,71 @@ h6 {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Shared page rhythm, width constraints and mobile touch ergonomics. */
+:root {
+  --rv-page-max: 1600px;
+  --rv-content-measure: 1320px;
+  --rv-section-gap: clamp(64px, 8vw, 120px);
+  --rv-touch-target: 44px;
+}
+.site-shell,
+.site-shell > main,
+.site-shell > .site-footer {
+  min-width: 0;
+}
+.site-shell > main {
+  width: 100%;
+}
+.site-shell :where(.content-page, .policies-page, .policy-detail-page, .checkout-page-refined) {
+  width: 100%;
+  max-width: var(--rv-page-max);
+  margin-inline: auto;
+}
+.site-shell :where(.content-page > .content-intro, .content-page > .content-grid) {
+  max-width: var(--rv-content-measure);
+}
+.site-shell :where(.section-wrap, .approach, .contact-band) {
+  scroll-margin-top: 96px;
+}
+.site-shell :where(.content-grid, .division-grid, .catalogue-professional-grid, .checkout-refined-grid) > * {
+  min-width: 0;
+}
+.site-shell :where(img, video, svg, canvas) {
+  max-width: 100%;
+}
+.site-shell :where(button, .button, .header-cta, .catalogue-select, .catalogue-service-action, .catalogue-scope-toggle) {
+  min-height: var(--rv-touch-target);
+}
+.site-shell :where(a, button, summary, input, textarea, select) {
+  touch-action: manipulation;
+}
+.site-shell :where(input, textarea, select) {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .site-shell :where(.content-page, .policies-page, .policy-detail-page, .checkout-page-refined) {
+    padding-inline: var(--page-gutter);
+  }
+  .site-shell .site-footer {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .site-shell .site-footer > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .site-shell :where(.hero-actions, .catalogue-card-actions, .policies-contact, .policy-document-end) {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .site-shell :where(*, *::before, *::after) {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
