@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { CONSULTATION_COMMITMENT_TERMS_VERSION, formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
+import { clearCheckoutIdempotencyKey, getOrCreateCheckoutIdempotencyKey, rememberCheckoutIdempotencyReference } from "../lib/checkout-idempotency.js";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
 type Service = { id: string; name: string; slug: string; summary: string; indicativePrice?: Price };
@@ -28,7 +29,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [brief, setBrief] = useState("");
-  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [idempotencyState, setIdempotencyState] = useState<{ fingerprint: string; key: string }>({ fingerprint: "", key: "" });
   const [priceAcknowledged, setPriceAcknowledged] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
@@ -38,15 +39,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   useEffect(() => {
     setPortalReady(true);
   }, []);
-
-  useEffect(() => {
-    // One key belongs to this mounted checkout form. It remains stable for
-    // network retries, but a new checkout form must receive a fresh identity.
-    const makeKey = () => typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-    setIdempotencyKey(makeKey());
-  }, [retryReference]);
 
   useEffect(() => {
     if (!retryReference) return;
@@ -150,10 +142,19 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     setSubmitting(true);
     setError("");
     try {
-      const requestKey = idempotencyKey || (typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2));
-      if (!idempotencyKey) setIdempotencyKey(requestKey);
+      const identity = await getOrCreateCheckoutIdempotencyKey({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        brief: brief.trim(),
+        serviceIds: [...selected.serviceIds].sort(),
+        packageIds: [...initialPackageIds].sort(),
+        expectedPricingSnapshot: pricing,
+        commitmentTermsAccepted: true,
+        commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION,
+      }, retryReference, idempotencyState);
+      const requestKey = identity.key;
+      setIdempotencyState({ fingerprint: identity.fingerprint, key: requestKey });
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": requestKey },
@@ -161,14 +162,20 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       });
       const payload = await response.json().catch(() => ({}));
       if (typeof payload.reference === "string") {
-        window.sessionStorage.setItem(
-          "reevizit:consultation-checkout:draft:" + payload.reference,
-          JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim() })
-        );
+        rememberCheckoutIdempotencyReference(payload.reference, identity.storageKey);
+        try {
+          window.sessionStorage.setItem(
+            "reevizit:consultation-checkout:draft:" + payload.reference,
+            JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim() })
+          );
+        } catch {
+          // Draft restoration is optional; the server-side checkout remains authoritative.
+        }
       }
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
-        if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "CONSULTATION_CHECKOUT_INVALID") {
-          setIdempotencyKey("");
+        if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "PAYSTACK_INITIALIZATION_FAILED") {
+          clearCheckoutIdempotencyKey(identity.storageKey);
+          setIdempotencyState({ fingerprint: "", key: "" });
         }
         throw new Error(payload.error?.message ?? "We couldn’t start your payment. Please try again.");
       }
