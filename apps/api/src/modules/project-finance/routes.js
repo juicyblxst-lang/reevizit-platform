@@ -104,7 +104,7 @@ export function createProjectFinanceRoutes(deps) {
         ((discount>0||discountChanged)&&(discountReason.length<10||discountReason.length>500))){
         sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the quote subtotal. A reason of 10–500 characters is required when a discount is applied or changed."}});return;
       }
-      const result=await callAdminRpc("reevizit_admin_create_quote_version_full_audited_with_discount_reason",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:discount,p_discount_reason:discountReason||null});
+      const result=await callAdminRpc("reevizit_admin_create_quote_version_with_discount_reason",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:discount,p_discount_reason:discountReason||null});
       sendJson(response,201,result);return;
     }
     if (request.method === "POST" && id && action === "issue") {
