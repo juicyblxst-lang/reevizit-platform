@@ -123,7 +123,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Apply authorized discount reason migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220150000_authorized_discount_reasons.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220160000_authorized_discount_reasons.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
