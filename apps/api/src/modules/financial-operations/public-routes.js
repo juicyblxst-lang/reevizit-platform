@@ -121,11 +121,11 @@ export function createFinancialOperationsPublicRoutes(deps) {
       return true;
     }
     if (attempt.status === "succeeded") {
-      sendJson(response, 409, { error: { code: "PAYMENT_ALREADY_CONFIRMED", message: "This consultation payment has already been confirmed. Check your payment confirmation before starting another checkout." } });
+      sendJson(response, 409, { error: { code: "PAYMENT_ALREADY_CONFIRMED", message: "This consultation payment has already been confirmed. Check your payment confirmation before starting another checkout." }, reference: attempt.provider_reference });
       return true;
     }
     if (attempt.status === "review_required") {
-      sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." } });
+      sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." }, reference: attempt.provider_reference });
       return true;
     }
     if (attempt.status !== "created") {
@@ -162,6 +162,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
             ? "Your payment session needs a reconciliation check before it can be restarted. Please contact Reevizit."
             : "Your payment session is already being prepared. Wait a moment and retry; a second session will not be created.",
         },
+        reference: attempt.provider_reference,
       });
       return true;
     }
