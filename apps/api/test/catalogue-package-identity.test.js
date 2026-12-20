@@ -98,3 +98,117 @@ test("package discounts accept only bounded percentages and normalize null to ze
   assert.equal(packagePayload({ ...base, discount_percent: 100.01 }, true), null);
   assert.equal(packagePayload({ ...base, discount_percent: "not-a-number" }, true), null);
 });
+
+
+test("unpriced service packages expose the same discounted component range used by consultation pricing", () => {
+  const service = {
+    id: "service-technology",
+    division: "technology",
+    name: "Business Platform",
+    slug: "business-platform",
+    status: "published",
+    published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 10000,
+    indicative_price_max: 12000,
+    indicative_price_currency: "NGN",
+  };
+  const mapped = mapDivisionPackage({
+    id: "package-platform",
+    service_id: service.id,
+    division: "technology",
+    name: "Platform package",
+    summary: "Platform package",
+    status: "published",
+    discount_percent: 10,
+    indicative_price_min: null,
+    indicative_price_max: null,
+    indicative_price_currency: null,
+  }, [], [service]);
+  assert.deepEqual(mapped.indicativePrice, { min: 9000, max: 10800, currency: "NGN" });
+});
+
+test("unpriced packages with archived or future components are not presented as checkout-ready", () => {
+  const archived = {
+    id: "service-archived",
+    division: "design",
+    name: "Archived component",
+    slug: "archived-component",
+    status: "archived",
+    published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 10000,
+    indicative_price_max: 12000,
+    indicative_price_currency: "NGN",
+  };
+  const mapped = mapDivisionPackage({
+    id: "package-unpriced-archived",
+    service_id: archived.id,
+    division: "design",
+    name: "Unpriced archived package",
+    summary: "Unpriced archived package",
+    status: "published",
+    discount_percent: 0,
+    indicative_price_min: null,
+    indicative_price_max: null,
+    indicative_price_currency: null,
+  }, [], [archived]);
+  assert.equal(mapped.indicativePrice, undefined);
+});
+
+test("explicitly priced packages without included services are not exposed as selectable", () => {
+  const mapped = mapDivisionPackage({
+    id: "package-empty-priced",
+    service_id: null,
+    division: "technology",
+    name: "Empty package",
+    summary: "Invalid package",
+    status: "published",
+    indicative_price_min: 1000,
+    indicative_price_max: 1000,
+    indicative_price_currency: "NGN",
+  }, [], []);
+  assert.deepEqual(mapped.componentServiceIds, []);
+  assert.equal(mapped.indicativePrice, undefined);
+});
+
+test("service-scoped package fallback pricing uses all included service snapshots", () => {
+  const service = {
+    id: "service-parent",
+    division: "technology",
+    name: "Parent",
+    slug: "parent",
+    status: "published",
+    published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 10000,
+    indicative_price_max: 10000,
+    indicative_price_currency: "NGN",
+  };
+  const component = {
+    id: "service-component",
+    division: "technology",
+    name: "Component",
+    slug: "component",
+    status: "published",
+    published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 5000,
+    indicative_price_max: 6000,
+    indicative_price_currency: "NGN",
+  };
+  const mapped = mapCatalogueService(service, [{
+    id: "package-linked",
+    service_id: service.id,
+    name: "Linked package",
+    summary: "Linked package",
+    status: "published",
+    discount_percent: 10,
+    indicative_price_min: null,
+    indicative_price_max: null,
+    indicative_price_currency: null,
+  }], [{ package_id: "package-linked", service_id: component.id }], [service, component]);
+  assert.deepEqual(mapped.packages[0].indicativePrice, { min: 13500, max: 14400, currency: "NGN" });
+});
+
+test("catalogue price validation rejects zero-value and unsupported USDT price records", () => {
+  const base = { name: "Valid service", summary: "A valid service" };
+  assert.equal(packagePayload({ ...base, indicative_price_min: 0, indicative_price_max: 0, indicative_price_currency: "NGN" }, true), null);
+  assert.equal(packagePayload({ ...base, indicative_price_min: 100, indicative_price_max: 100, indicative_price_currency: "USDT" }, true), null);
+});
