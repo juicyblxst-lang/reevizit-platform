@@ -89,6 +89,14 @@ begin
     raise exception 'One or more selected packages are unavailable' using errcode='22023';
   end if;
 
+  if exists(
+    select 1 from public.reevizit_catalogue_packages p
+    where p.id=any(v_packages) and p.service_id is not null
+    group by p.service_id having count(*)>1
+  ) then
+    raise exception 'Choose only one package for each service' using errcode='22023';
+  end if;
+
   -- Archived services may remain valid package components. They are no
   -- longer independently sellable, but a package with an explicit NGN price
   -- owns its commercial scope. Component availability is required only when
