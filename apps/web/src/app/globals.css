@@ -4894,3 +4894,167 @@ h6 {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Reevizit sticky behaviour — consolidated final authority.
+   Keep viewport-pinned controls outside clipped/scrolling layout contexts. */
+.site-shell {
+  overflow: visible !important;
+}
+.site-shell .site-header {
+  position: sticky !important;
+  inset-block-start: 0;
+  z-index: 80;
+  isolation: isolate;
+}
+
+/* A selected package remains available while the customer browses the catalogue.
+   Fixed positioning is intentional: sticky positioning was being overridden by
+   multiple historical rules at different breakpoints. */
+.site-shell .catalogue-professional {
+  padding-block-end: calc(132px + env(safe-area-inset-bottom));
+}
+.site-shell .catalogue-selection-bar-pro {
+  position: fixed !important;
+  inset-inline-start: 50% !important;
+  inset-inline-end: auto !important;
+  inset-block-end: calc(16px + env(safe-area-inset-bottom)) !important;
+  z-index: 90 !important;
+  display: flex !important;
+  width: min(900px, calc(100vw - 48px)) !important;
+  max-width: 900px !important;
+  margin: 0 !important;
+  transform: translateX(-50%) !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 16px;
+  background: rgba(28,26,28,.96);
+  box-shadow: 0 14px 44px rgba(0,0,0,.38);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(130%);
+}
+.site-shell .catalogue-selection-bar-pro > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.site-shell .catalogue-selection-bar-pro strong {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.site-shell .catalogue-selection-bar-pro p {
+  margin: 3px 0 0;
+  max-width: 100%;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.site-shell .catalogue-selection-bar-pro .button {
+  flex: 0 0 auto;
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+/* Checkout order summary: sticky only when there is enough horizontal and
+   vertical room; on narrower layouts it returns to normal document flow. */
+@media (min-width: 1024px) {
+  .site-shell .checkout-standard-grid {
+    align-items: start;
+  }
+  .site-shell .checkout-summary-card {
+    position: sticky !important;
+    top: 100px;
+    align-self: start;
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 681px) and (max-width: 1023px) {
+  .site-shell .checkout-summary-card {
+    position: static !important;
+    max-height: none;
+    overflow: visible;
+  }
+  .site-shell .catalogue-professional {
+    padding-block-end: 132px;
+  }
+}
+@media (max-width: 680px) {
+  .site-shell {
+    overflow: visible !important;
+  }
+  .site-shell .catalogue-professional {
+    padding-block-end: calc(124px + env(safe-area-inset-bottom));
+  }
+  .site-shell .catalogue-selection-bar-pro {
+    inset-inline-start: 10px !important;
+    inset-inline-end: 10px !important;
+    inset-block-end: calc(10px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+  }
+  .site-shell .catalogue-selection-bar-pro > div {
+    min-width: 0;
+    width: auto;
+  }
+  .site-shell .catalogue-selection-bar-pro strong {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .site-shell .catalogue-selection-bar-pro p {
+    font-size: 9px;
+    line-height: 1.35;
+  }
+  .site-shell .catalogue-selection-bar-pro .button {
+    min-width: 0;
+    max-width: 44vw;
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+  .site-shell .checkout-summary-card {
+    position: static !important;
+    max-height: none;
+    overflow: visible;
+  }
+  .site-shell :where(h1,h2,h3,[id]) {
+    scroll-margin-top: 92px;
+  }
+}
+@media (max-width: 380px) {
+  .site-shell .catalogue-selection-bar-pro {
+    gap: 8px;
+    padding: 9px;
+  }
+  .site-shell .catalogue-selection-bar-pro .button {
+    max-width: 40vw;
+    padding-inline: 9px;
+    font-size: 9px;
+  }
+}
+
+/* Floating controls yield to blocking dialogs and never cover focused content. */
+.site-shell :where(.consent-backdrop,[role="dialog"][aria-modal="true"]) {
+  z-index: 120 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .catalogue-selection-bar-pro,
+  .site-shell .site-header,
+  .site-shell .checkout-summary-card {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
