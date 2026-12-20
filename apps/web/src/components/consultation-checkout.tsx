@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { CONSULTATION_COMMITMENT_TERMS_VERSION, formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
+import { CONSULTATION_COMMITMENT_TERMS_VERSION, formatDisplayMoney } from "@reevizit/shared";
 import { clearCheckoutIdempotencyKey, getOrCreateCheckoutIdempotencyKey, rememberCheckoutIdempotencyReference } from "../lib/checkout-idempotency.js";
 
 type Price = { min: number; max: number; currency: "USD" | "NGN" };
@@ -17,7 +16,7 @@ type PriceChange = { previous: PriceSnapshotLine; current?: PriceSnapshotLine };
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, initialPriceSnapshot, retryReference, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; initialPriceSnapshot: PriceSnapshotLine[]; retryReference: string; backHref: string }) {
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialPriceSnapshot, retryReference, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialPriceSnapshot: PriceSnapshotLine[]; retryReference: string; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [pricingLoading, setPricingLoading] = useState(true);
@@ -32,14 +31,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [brief, setBrief] = useState("");
   const [idempotencyState, setIdempotencyState] = useState<{ fingerprint: string; key: string }>({ fingerprint: "", key: "" });
   const [priceAcknowledged, setPriceAcknowledged] = useState(false);
-  const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
-  const [showConsent, setShowConsent] = useState(true);
   const [paymentTermsAccepted, setPaymentTermsAccepted] = useState(false);
-  const [portalReady, setPortalReady] = useState(false);
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
 
   useEffect(() => {
     if (!retryReference) return;
@@ -59,12 +51,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       }
     }
   }, [retryReference]);
-
-  useEffect(() => {
-    if (catalogue && (!catalogue.exchangeRate || catalogue.exchangeRate.rate <= 0) && displayCurrency === "USD") {
-      setDisplayCurrency("NGN");
-    }
-  }, [catalogue, displayCurrency]);
 
   useEffect(() => {
     let active = true;
@@ -141,6 +127,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     return () => { active = false; };
   }, [selected, initialPackageIds]);
 
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
+  const phoneDigits = phone.replace(/\D/g, "");
+  const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
+
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !pricing || !nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting) return;
@@ -169,9 +160,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const payload = await response.json().catch(() => ({}));
       if (typeof payload.reference === "string") {
         rememberCheckoutIdempotencyReference(payload.reference, identity.storageKey);
-        if (payload.error?.code !== "PAYSTACK_INITIALIZATION_FAILED") {
-          setRecoveryReference(payload.reference);
-        }
+        if (payload.error?.code !== "PAYSTACK_INITIALIZATION_FAILED") setRecoveryReference(payload.reference);
         try {
           window.sessionStorage.setItem(
             "reevizit:consultation-checkout:draft:" + payload.reference,
@@ -185,7 +174,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "PAYSTACK_INITIALIZATION_FAILED") {
           clearCheckoutIdempotencyKey(identity.storageKey);
           if (typeof payload.reference === "string") {
-            // A definitive provider rejection is safe to retry with a new key.
             try {
               window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency-reference:v2:" + payload.reference);
             } catch {
@@ -206,7 +194,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   }
 
   if (loading) return <div className="checkout-shell"><p>Preparing your checkout…</p></div>;
-  if (!catalogue || !selected || !selected.services.length && !selected.packages.length) return (
+  if (!catalogue || !selected || (!selected.services.length && !selected.packages.length)) return (
     <div className="checkout-shell" role="status">
       <h2>We couldn’t load your selection.</h2>
       <p>Please return to the services catalogue and choose your services again.</p>
@@ -223,81 +211,63 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     </div>
   );
 
-  const rate = catalogue.exchangeRate?.rate ?? 0;
-  const displayAmount = (amountNgn: number) => displayCurrency === "USD" && rate > 0
-    ? money(roundDisplayPrice(amountNgn / rate, "USD"), "USD", true)
-    : money(amountNgn, "NGN");
-  const displayFee = displayCurrency === "USD" && rate > 0
-    ? money(roundDisplayPrice(pricing.commitment_fee_ngn / rate, "USD"), "USD", true)
-    : money(pricing.commitment_fee_ngn, "NGN");
-  const displayTotal = displayAmount(pricing.starting_value_ngn);
-  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const nameLooksValid = name.trim().length >= 2 && name.trim().length <= 120;
-  const phoneDigits = phone.replace(/\D/g, "");
-  const phoneLooksValid = /^\+?[0-9][0-9\s().-]*$/.test(phone.trim()) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
-  const displayRange = displayTotal;
+  const displayAmount = (amountNgn: number) => money(amountNgn, "NGN");
+  const displayFee = money(pricing.commitment_fee_ngn, "NGN");
 
   return (
-    <div className="checkout-standard">
-      {showConsent && portalReady && createPortal(
-        <div className="consent-backdrop">
-          <section className="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-consent-title">
-            <div className="consent-dialog-topline">
-              <p className="eyebrow">A QUICK CLARIFICATION</p>
-            </div>
-            <h2 id="checkout-consent-title">A little about the consultation</h2>
-            <p>The next step is a private working session with our team. We’ll take time to understand your goals, clarify what you need, and outline a considered path forward.</p>
-            <p>The consultation commitment secures this dedicated session. It is non-refundable and credited toward your agreed project fees if you proceed.</p>
-            <div className="consent-actions">
-              <Link className="button button-quiet" href={backHref}>Back to starting points</Link>
-              <button className="button button-dark" type="button" onClick={() => setShowConsent(false)}>Continue</button>
-            </div>
-          </section>
-        </div>,
-        document.body,
-      )}
-      <div className="checkout-steps" aria-label="Private engagement progress">
-        <span className="is-complete"><i aria-hidden="true">✓</i><b>Your starting point</b></span><span className="is-current"><i aria-hidden="true">2</i><b>Private consultation</b></span><span><i aria-hidden="true">3</i><b>Next steps</b></span>
+    <div className="checkout-standard checkout-refined">
+      <div className="checkout-steps" aria-label="Checkout progress">
+        <span className="is-complete"><i aria-hidden="true">✓</i><b>Selection</b></span>
+        <span className="is-current"><i aria-hidden="true">2</i><b>Your details</b></span>
+        <span><i aria-hidden="true">3</i><b>Payment</b></span>
       </div>
-      <form className="checkout-standard-grid" onSubmit={startPayment}>
+
+      <form className="checkout-standard-grid checkout-refined-grid" onSubmit={startPayment}>
         <div className="checkout-main-column">
           <section className="checkout-card checkout-contact-card" aria-labelledby="checkout-contact-heading">
-            <div className="checkout-card-heading"><span className="checkout-step-number">01</span><div><h2 id="checkout-contact-heading">Your contact details</h2><p>Tell us how to reach you about your consultation.</p></div></div>
-            <label className="checkout-email-field">Full name<input type="text" name="name" autoComplete="name" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" /></label>
-            <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
-            <label className="checkout-email-field">Phone number<input type="tel" name="phone" autoComplete="tel" required minLength={7} maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 ..." /></label>
+            <div className="checkout-card-heading">
+              <span className="checkout-step-number">01</span>
+              <div><h2 id="checkout-contact-heading">Your details</h2><p>How should we reach you about your consultation?</p></div>
+            </div>
+            <div className="checkout-fields-grid">
+              <label className="checkout-email-field">Full name<input type="text" name="name" autoComplete="name" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" /></label>
+              <label className="checkout-email-field">Email address<input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+              <label className="checkout-email-field checkout-field-wide">Phone number<input type="tel" name="phone" autoComplete="tel" required minLength={7} maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 ..." /></label>
+            </div>
           </section>
+
           <section className="checkout-card" aria-labelledby="checkout-brief-heading">
-            <div className="checkout-card-heading"><span className="checkout-step-number">02</span><div><h2 id="checkout-brief-heading">Tell us about your project</h2><p>Share what you are building, what you need, and the outcome you want to achieve.</p></div></div>
+            <div className="checkout-card-heading">
+              <span className="checkout-step-number">02</span>
+              <div><h2 id="checkout-brief-heading">Tell us about your project</h2><p>A short brief helps our team prepare for a useful first conversation.</p></div>
+            </div>
             <label className="checkout-email-field">Project brief
-              <textarea name="brief" required minLength={20} maxLength={5000} rows={6} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Describe your project, goals, current situation and what you want Reevizit to help you achieve." />
+              <textarea name="brief" required minLength={20} maxLength={5000} rows={5} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="What are you looking to build, establish or improve?" />
             </label>
-            <small>{brief.trim().length}/5000 characters · Minimum 20</small>
+            <div className="checkout-brief-meta"><small>Minimum 20 characters</small><small>{brief.trim().length.toLocaleString("en-NG")}/5,000</small></div>
           </section>
-          <section className="checkout-card">
-            <div className="checkout-card-heading"><span className="checkout-step-number">03</span><div><h2>Reserve your consultation</h2><p>Secure your private consultation session with our team.</p></div></div>
+
+          <section className="checkout-card checkout-payment-card" aria-labelledby="checkout-payment-heading">
+            <div className="checkout-card-heading">
+              <span className="checkout-step-number">03</span>
+              <div><h2 id="checkout-payment-heading">Secure your consultation</h2><p>Your commitment is payable in naira and processed securely by Paystack.</p></div>
+            </div>
             <div className="checkout-provider-option is-selected">
               <span className="checkout-radio" aria-hidden="true"><i /></span>
-              <span className="checkout-provider-copy"><strong>Paystack</strong><small>Secure checkout for cards, bank transfer and USSD</small><small className="checkout-provider-context">For your private consultation—not the full project.</small></span>
-              <span className="checkout-provider-due"><small>Due today</small><strong>{displayFee}</strong></span><span className="checkout-provider-wordmark">paystack</span>
+              <span className="checkout-provider-copy"><strong>Paystack</strong><small>Cards, bank transfer and USSD</small></span>
+              <span className="checkout-provider-due"><small>Pay today</small><strong>{displayFee}</strong></span>
+              <span className="checkout-provider-wordmark">paystack</span>
             </div>
-            <div className="checkout-provider-details">
-              <span aria-hidden="true">⌑</span>
-              <p>You’ll continue to Paystack’s secure payment page. The amount charged is fixed in NGN; changing the display currency does not change your payment.</p>
-            </div>
-
+            <p className="checkout-payment-note">You’ll continue to Paystack to complete your payment. Your charge is fixed in NGN.</p>
           </section>
 
-          <section className="checkout-reassurance checkout-reassurance-standard">
-            <span aria-hidden="true">✓</span><p><strong>A considered first step.</strong> This session moves us from an initial direction toward a clearly defined solution. We’ll review your goals, clarify the scope, and outline the next steps together. The consultation commitment is non-refundable and separate from subsequent project fees.</p>
-          </section>
           {priceChanges.length > 0 && (
-            <section className="checkout-card" role="alert" aria-labelledby="checkout-price-change-heading">
+            <section className="checkout-card checkout-price-change" role="alert" aria-labelledby="checkout-price-change-heading">
               <h2 id="checkout-price-change-heading">Your selection has changed</h2>
-              <p>One or more catalogue prices changed since you made your selection. Review the updated prices before continuing.</p>
+              <p>Catalogue pricing changed since you made your selection. Review the update before continuing.</p>
               {priceChanges.map(({ previous, current }) => (
                 <p key={previous.id}>
-                  <strong>{catalogue?.packages.find((item) => item.id === previous.id)?.name ?? catalogue?.services.find((item) => item.id === previous.id)?.name ?? "Selected item"}</strong>
+                  <strong>{catalogue.packages.find((item) => item.id === previous.id)?.name ?? catalogue.services.find((item) => item.id === previous.id)?.name ?? "Selected item"}</strong>
                   {" · "}{money(previous.min, previous.currency, true)}
                   {" → "}{current ? money(current.min, current.currency, true) : "No longer available"}
                 </p>
@@ -308,42 +278,62 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               </label>
             </section>
           )}
-          {error && (
-            <div className="checkout-error" role="alert">
-              <p>{error}</p>
-              {recoveryReference && (
-                <Link className="checkout-confirmation-back" href={"/checkout/confirmation?reference=" + encodeURIComponent(recoveryReference)}>
-                  Check payment status
-                </Link>
-              )}
-            </div>
-          )}
-          <label className="checkout-terms-acknowledgement">
-            <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
-            <span>I understand that the consultation commitment is non-refundable and credited toward the agreed project fees if I proceed.</span>
-          </label>
-          <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting}>
-            {submitting ? "Connecting to Paystack…" : "Book private consultation · " + displayFee} 
-          </button>
 
+          <div className="checkout-finalize">
+            {error && (
+              <div className="checkout-error" role="alert">
+                <p>{error}</p>
+                {recoveryReference && <Link className="checkout-confirmation-back" href={"/checkout/confirmation?reference=" + encodeURIComponent(recoveryReference)}>Check payment status</Link>}
+              </div>
+            )}
+            <label className="checkout-terms-acknowledgement">
+              <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
+              <span>I understand that the consultation commitment is non-refundable and will be credited toward the agreed project fees if I proceed. <Link href="/policies/terms-of-service">Terms apply.</Link></span>
+            </label>
+            <button className="button button-dark checkout-pay-button" type="submit" disabled={!nameLooksValid || !emailLooksValid || !phoneLooksValid || brief.trim().length < 20 || brief.trim().length > 5000 || (priceChanges.length > 0 && !priceAcknowledged) || !paymentTermsAccepted || submitting}>
+              {submitting ? "Connecting to Paystack…" : "Secure consultation · " + displayFee}
+            </button>
+            <p className="checkout-final-note">Your selection, brief and confirmed price are saved with your consultation request.</p>
+          </div>
         </div>
 
-        <aside className="checkout-summary-card">
-          <div className="checkout-summary-title"><h2>Your starting point</h2><label className="currency-switcher"><span className="visually-hidden">Display currency</span><select value={displayCurrency} onChange={(event) => setDisplayCurrency(event.target.value as "USD" | "NGN")}><option value="USD" disabled={!rate}>USD ($)</option><option value="NGN">NGN (₦)</option></select></label><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all") + "&currency=" + displayCurrency}>Edit</Link></div>
-          <p className="checkout-summary-caption">The direction you’ve selected to explore</p>
+        <aside className="checkout-summary-card checkout-summary-refined" aria-label="Order summary">
+          <div className="checkout-summary-title"><div><p className="eyebrow">YOUR SELECTION</p><h2>Your starting point</h2></div><Link href={"/services?division=" + (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("division") ?? "all")}>Edit</Link></div>
+          <p className="checkout-summary-caption">The engagement you’ve selected</p>
           <div className="checkout-summary-items">
             {selected.packages.map((item) => {
               const line = pricing.packages.find((entry) => entry.id === item.id);
-              return <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>{(item.division === "technology" ? "Technology" : "Branding & Identity") + " · " + item.name + " engagement"}</small></div><strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong></div>;
+              return (
+                <div className="checkout-summary-item checkout-summary-item-refined" key={item.id}>
+                  <div><strong>{item.name}</strong><small>{item.division === "technology" ? "Technology engagement" : "Design engagement"}</small></div>
+                  <strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong>
+                  {item.includedServices.length > 0 && (
+                    <details className="checkout-inclusions">
+                      <summary>View included services <span aria-hidden="true">＋</span></summary>
+                      <ul>{item.includedServices.map((service) => <li key={service.id}>{service.name}</li>)}</ul>
+                    </details>
+                  )}
+                </div>
+              );
             })}
             {selected.services.map((item) => {
               const line = pricing.services.find((entry) => entry.id === item.id);
-              return <div className="checkout-summary-item" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong></div>;
+              return <div className="checkout-summary-item checkout-summary-item-refined" key={item.id}><div><strong>{item.name}</strong><small>Selected service</small></div><strong>{line ? displayAmount(line.amount_ngn) : "—"}</strong></div>;
             })}
           </div>
-          <div className="checkout-summary-math"><div><span>Selected engagement starting value</span><strong>{displayRange}</strong></div><div><span>Consultation commitment</span><strong>10%</strong></div></div>
-          <div className="checkout-summary-due"><span>Private consultation commitment</span><strong>{displayFee}</strong><small>Calculated from the authoritative NGN starting value of {money(pricing.starting_value_ngn, "NGN")}. Paystack will charge the exact NGN commitment.</small></div>
-          <p className="checkout-summary-next-step">This step reserves the session where your scope and solution are defined.</p>
+          <div className="checkout-summary-math">
+            <div><span>Engagement starting value</span><strong>{displayAmount(pricing.starting_value_ngn)}</strong></div>
+            <div><span>Consultation commitment</span><strong>10%</strong></div>
+          </div>
+          <div className="checkout-summary-due">
+            <span>Due today</span>
+            <strong>{displayFee}</strong>
+            <small>Calculated from your confirmed NGN engagement value. This is the consultation commitment, not the full project fee.</small>
+          </div>
+          <details className="checkout-summary-explainer">
+            <summary>What does this payment cover?</summary>
+            <p>It secures your private consultation. If you proceed, the commitment is credited toward the agreed project fees.</p>
+          </details>
         </aside>
       </form>
     </div>
