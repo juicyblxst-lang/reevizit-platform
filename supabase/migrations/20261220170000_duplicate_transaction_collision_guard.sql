@@ -298,8 +298,7 @@ begin
   if p_environment is null or p_environment not in ('test','live')
     or p_consultation_id is null or p_actor_user_id is null
     or length(coalesce(p_idempotency_key,'')) not between 16 and 128
-    or p_idempotency_key !~ '^[A-Za-z0-9._:-]+
- then
+    or p_idempotency_key !~ '^[A-Za-z0-9._:-]+$' then
     raise exception 'A consultation, administrator, environment and valid idempotency key are required'
       using errcode='22023';
   end if;
