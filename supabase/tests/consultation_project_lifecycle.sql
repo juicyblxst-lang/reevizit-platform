@@ -44,7 +44,7 @@ begin
     division,service_id,name,summary,status,indicative_price_min,indicative_price_max,
     indicative_price_currency,published_at
   ) values(
-    'design',v_service,'NGN package precedence test','Package pricing precedence test',
+    null,v_service,'NGN package precedence test','Package pricing precedence test',
     'published',4500000,4500000,'NGN',now()
   ) returning id into v_package;
   insert into public.reevizit_catalogue_package_services(package_id,service_id)
