@@ -110,8 +110,13 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 503, { error: { code: "CONSULTATION_PRICE_MISMATCH", message: "We could not verify that the payment amount matches the confirmed NGN commitment. Please try again." } });
       return true;
     }
-    if (attempt.checkout_url && checkoutData.reused) {
+    if (attempt.checkout_url && checkoutData.reused && attempt.status === "pending" &&
+      (!attempt.expires_at || Date.parse(attempt.expires_at) > Date.now())) {
       sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount) }, reused: true });
+      return true;
+    }
+    if (attempt.status === "succeeded") {
+      sendJson(response, 409, { error: { code: "PAYMENT_ALREADY_CONFIRMED", message: "This consultation payment has already been confirmed. Check your payment confirmation before starting another checkout." } });
       return true;
     }
     if (attempt.status === "review_required") {
