@@ -152,6 +152,44 @@ test("unpriced packages with archived or future components are not presented as 
     indicative_price_currency: null,
   }, [], [archived]);
   assert.equal(mapped.indicativePrice, undefined);
+
+  const future = {
+    ...archived,
+    id: "service-future",
+    status: "published",
+    published_at: "2999-01-01T00:00:00.000Z",
+  };
+  const futureMapped = mapDivisionPackage({
+    id: "package-unpriced-future",
+    service_id: future.id,
+    division: "design",
+    name: "Unpriced future package",
+    summary: "Unpriced future package",
+    status: "published",
+    discount_percent: 0,
+    indicative_price_min: null,
+    indicative_price_max: null,
+    indicative_price_currency: null,
+  }, [], [future]);
+  assert.equal(futureMapped.indicativePrice, undefined);
+});
+
+test("mixed-currency components do not produce a misleading package price", () => {
+  const ngn = {
+    id: "service-ngn", status: "published", published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 1000, indicative_price_max: 1000, indicative_price_currency: "NGN",
+  };
+  const usd = {
+    id: "service-usd", status: "published", published_at: "2026-12-01T00:00:00.000Z",
+    indicative_price_min: 10, indicative_price_max: 10, indicative_price_currency: "USD",
+  };
+  const mapped = mapDivisionPackage({
+    id: "package-mixed-currency", service_id: ngn.id, division: "technology",
+    name: "Mixed currency package", summary: "Mixed currency package",
+    discount_percent: 0, indicative_price_min: null, indicative_price_max: null,
+    indicative_price_currency: null,
+  }, [{ package_id: "package-mixed-currency", service_id: usd.id }], [ngn, usd]);
+  assert.equal(mapped.indicativePrice, undefined);
 });
 
 test("explicitly priced packages without included services are not exposed as selectable", () => {
