@@ -90,7 +90,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       return true;
     }
     const attempt = checkoutData.attempt;
-    if (!attempt?.id || !attempt.provider_reference || !Number.isFinite(Number(attempt.amount))) {
+    if (!attempt?.id || !attempt.provider_reference || attempt.currency !== "NGN" || !Number.isFinite(Number(attempt.amount)) || Number(attempt.amount) <= 0) {
       sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
       return true;
     }
