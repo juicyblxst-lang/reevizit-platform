@@ -79,6 +79,10 @@ begin
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Derived USD compatibility snapshots were not preserved for the legacy project-credit path';
   end if;
+  if (select selected_services is null or jsonb_array_length(selected_services)<>1
+      from public.reevizit_consultations where id=v_consultation) then
+    raise exception 'Consultation service identity snapshot was not preserved';
+  end if;
   if (select invoice_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid) is not null
     or (select consultation_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid)<>v_consultation then
     raise exception 'Checkout must create a consultation-owned payment attempt without an invoice';
