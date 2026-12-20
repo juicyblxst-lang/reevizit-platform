@@ -49,7 +49,7 @@ begin
   if exists (
     select 1 from unnest(v_services) selected(id)
     left join public.reevizit_catalogue_services s on s.id=selected.id
-    where s.id is null or s.status<>'published' or s.published_at>now()
+    where s.id is null or s.status<>'published' or s.published_at is null or s.published_at>now()
   ) then
     raise exception 'One or more selected services are unavailable' using errcode='22023';
   end if;
@@ -57,8 +57,8 @@ begin
   if exists (
     select 1 from unnest(v_packages) selected(id)
     left join public.reevizit_catalogue_packages p on p.id=selected.id
-    where p.id is null or p.division not in ('design','technology')
-      or p.status<>'published' or p.published_at>now()
+    where p.id is null or p.division is null or p.division not in ('design','technology')
+      or p.status<>'published' or p.published_at is null or p.published_at>now()
   ) then
     raise exception 'One or more selected packages are unavailable' using errcode='22023';
   end if;
@@ -68,7 +68,7 @@ begin
     from public.reevizit_catalogue_package_services ps
     join public.reevizit_catalogue_services s on s.id=ps.service_id
     where ps.package_id=any(v_packages)
-      and (s.status<>'published' or s.published_at>now())
+      and (s.status<>'published' or s.published_at is null or s.published_at>now())
   ) then
     raise exception 'A selected package contains an unavailable service' using errcode='22023';
   end if;
