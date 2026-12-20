@@ -328,7 +328,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
           <div className="checkout-summary-due">
             <span>Due today</span>
             <strong>{displayFee}</strong>
-            <small>This is the consultation commitment, not the full project fee.</small>
+            
           </div>
           <details className="checkout-summary-explainer">
             <summary>What does this payment cover?</summary>
