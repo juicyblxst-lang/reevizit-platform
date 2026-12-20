@@ -35,7 +35,7 @@ globalThis.fetch = async (input, init = {}) => {
       packages: [],
     });
   }
-  if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout") {
+  if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief") {
     return json({
       ngn_starting_value: 5000,
       ngn_fee: 500,
