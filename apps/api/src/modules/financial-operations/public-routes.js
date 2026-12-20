@@ -48,12 +48,17 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const name = typeof input.name === "string" ? input.name.trim() : "";
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const brief = typeof input.brief === "string" ? input.brief.trim() : "";
     if (name.length < 2 || name.length > 120 || phone.length < 7 || phone.length > 32) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_CONTACT", message: "Enter your full name and a valid phone number." } });
       return true;
     }
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_EMAIL", message: "Enter a valid email address for your payment receipt." } });
+      return true;
+    }
+    if (brief.length < 20 || brief.length > 5000) {
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_BRIEF", message: "Describe the project in at least 20 characters and no more than 5000 characters." } });
       return true;
     }
     if (!Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
@@ -64,11 +69,12 @@ export function createFinancialOperationsPublicRoutes(deps) {
       return true;
     }
     const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
-    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
+    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
-        p_name: name, p_email: email, p_phone: phone || null,
+        p_name: name, p_email: email, p_phone: phone || null, p_brief: brief,
         p_service_ids: serviceIds, p_package_ids: packageIds,
+        p_expected_pricing_snapshot: input.expectedPricingSnapshot,
         p_idempotency_key: scopedIdempotencyKey,
         p_commitment_terms_accepted: input.commitmentTermsAccepted,
         p_commitment_terms_version: input.commitmentTermsVersion,
@@ -78,12 +84,14 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const checkoutData = await checkout.json().catch(() => ({}));
     if (!checkout.ok) {
       const schemaOutdated = checkoutData.code === "PGRST202" || /could not find the function .*schema cache/i.test(String(checkoutData.message ?? ""));
+      const priceChanged = /Catalogue pricing changed/i.test(String(checkoutData.message ?? ""));
       const validation = !schemaOutdated && (checkout.status === 400 || checkout.status === 404);
       sendJson(response, schemaOutdated ? 503 : validation ? 422 : 503, {
         error: {
-          code: schemaOutdated ? "CONSULTATION_CHECKOUT_SCHEMA_OUTDATED" : validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
+          code: schemaOutdated ? "CONSULTATION_CHECKOUT_SCHEMA_OUTDATED" : priceChanged ? "CONSULTATION_PRICE_CHANGED" : validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
           message: schemaOutdated
             ? "Secure checkout is temporarily unavailable while the payment setup is updated. Please try again shortly or contact us."
+            : priceChanged ? "The catalogue price changed while you were reviewing checkout. Refresh the price and acknowledge the updated amount before paying."
             : validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again.",
         },
       });
