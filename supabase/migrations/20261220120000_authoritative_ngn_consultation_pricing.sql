@@ -108,8 +108,9 @@ begin
     select 1 from public.reevizit_catalogue_services s
     where s.id=any(v_services)
       and not exists (
-        select 1 from public.reevizit_catalogue_package_services ps
-        where ps.package_id=any(v_packages) and ps.service_id=s.id
+        select 1 from public.reevizit_catalogue_packages p
+        where p.id=any(v_packages)
+          and s.id=any(public.reevizit_package_component_service_ids(p.id))
       )
       and (s.indicative_price_min is null or s.indicative_price_max is null
         or s.indicative_price_min<=0 or s.indicative_price_max<s.indicative_price_min or s.indicative_price_currency<>'NGN')
