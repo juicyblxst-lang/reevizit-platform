@@ -5,7 +5,13 @@
 
 begin;
 
-create or replace function public.reevizit_process_paystack_event(
+-- Replace the exact environment-aware overload explicitly. This prevents an
+-- older compatibility wrapper from remaining the selected RPC implementation.
+drop function if exists public.reevizit_process_paystack_event(
+  text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text
+);
+
+create function public.reevizit_process_paystack_event(
   p_event_id text,
   p_event_type text,
   p_payload_hash text,
