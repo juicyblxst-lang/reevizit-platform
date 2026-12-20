@@ -18,6 +18,9 @@ declare
   v_package_payment uuid;
   v_package_inquiry uuid;
   v_attempt jsonb;
+  v_initialization_claim jsonb;
+  v_duplicate_claim jsonb;
+  v_finalized_attempt jsonb;
   v_consultation uuid;
   v_reference text;
   v_event jsonb;
@@ -115,6 +118,22 @@ begin
   v_attempt:=v_checkout->'attempt';
   v_consultation:=(v_checkout->>'consultation_id')::uuid;
   v_reference:=v_attempt->>'provider_reference';
+
+  v_initialization_claim:=public.reevizit_admin_claim_paystack_attempt_initialization((v_attempt->>'id')::uuid);
+  if v_initialization_claim->>'claimed'<>'true' then
+    raise exception 'First provider initialization request did not acquire the atomic claim: %',v_initialization_claim;
+  end if;
+  v_duplicate_claim:=public.reevizit_admin_claim_paystack_attempt_initialization((v_attempt->>'id')::uuid);
+  if v_duplicate_claim->>'claimed'<>'false' or v_duplicate_claim->>'state'<>'in_progress' then
+    raise exception 'Concurrent provider initialization was not blocked: %',v_duplicate_claim;
+  end if;
+  v_finalized_attempt:=public.reevizit_admin_finalize_paystack_attempt(
+    (v_attempt->>'id')::uuid,'https://checkout.paystack.com/lifecycle-test-token'
+  );
+  if v_finalized_attempt->>'provider_initialization_state'<>'completed'
+    or v_finalized_attempt->>'status'<>'pending' then
+    raise exception 'Claimed provider initialization did not finalize exactly once';
+  end if;
 
   if v_consultation is null or v_reference is null then
     raise exception 'Checkout did not return consultation and payment attempt identifiers';
