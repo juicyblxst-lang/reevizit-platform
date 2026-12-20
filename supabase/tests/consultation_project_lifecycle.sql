@@ -8,6 +8,8 @@ declare
   v_pricing jsonb;
   v_rate uuid;
   v_checkout jsonb;
+  v_package_checkout jsonb;
+  v_package_consultation uuid;
   v_attempt jsonb;
   v_consultation uuid;
   v_reference text;
