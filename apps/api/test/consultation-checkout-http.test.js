@@ -176,7 +176,7 @@ test("checkout without a valid callback destination does not claim provider init
 test("ambiguous Paystack initialization returns a reference for verification instead of inviting a second charge", async () => {
   const response = await postCheckout({
     name: "Unknown Outcome Client",
-    email: "unknown-outcome@example.com",
+    email: "ambiguous@example.com",
     phone: "+2348012345678",
     brief: "We need a customer-facing platform with a reliable payment and consultation journey.",
     serviceIds: ["11111111-1111-4111-8111-111111111111"],
