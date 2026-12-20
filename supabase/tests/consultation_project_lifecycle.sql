@@ -87,9 +87,13 @@ begin
     or (select discount_percent from public.reevizit_catalogue_packages where id=v_admin_package_id)<>15
     or not exists(select 1 from public.reevizit_audit_log
       where entity_type='catalogue_package' and entity_id=v_admin_package_id::text
+        and action='catalogue.package_created' and actor_user_id=v_actor
         and metadata->>'discount_reason'='Approved 15 percent introductory commercial discount'
-        and (metadata->>'discount_percent_after')::numeric=15) then
-    raise exception 'Catalogue package discount reason or audit metadata was not persisted';
+        and (metadata->>'discount_percent_before')::numeric=0
+        and (metadata->>'discount_percent_after')::numeric=15
+        and (metadata->'before'->>'discount_percent')::numeric=0
+        and (metadata->'after'->>'discount_percent')::numeric=15) then
+    raise exception 'Catalogue package discount reason, actor or before/after audit metadata was not persisted';
   end if;
 
   v_count:=0;
@@ -110,10 +114,13 @@ begin
   if (select discount_percent from public.reevizit_catalogue_packages where id=v_admin_package_id)<>20
     or not exists(select 1 from public.reevizit_audit_log
       where entity_type='catalogue_package' and entity_id=v_admin_package_id::text
+        and action='catalogue.package_updated' and actor_user_id=v_actor
         and metadata->>'discount_reason'='Approved revised discount after commercial review'
         and (metadata->>'discount_percent_before')::numeric=15
-        and (metadata->>'discount_percent_after')::numeric=20) then
-    raise exception 'Catalogue package discount update did not preserve before/after authorization audit';
+        and (metadata->>'discount_percent_after')::numeric=20
+        and (metadata->'before'->>'discount_percent')::numeric=15
+        and (metadata->'after'->>'discount_percent')::numeric=20) then
+    raise exception 'Catalogue package discount update did not preserve actor and before/after authorization audit';
   end if;
 
   insert into public.reevizit_exchange_rates(base_currency,quote_currency,rate,source,observed_at)
