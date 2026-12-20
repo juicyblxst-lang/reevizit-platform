@@ -615,6 +615,23 @@ begin
     raise exception 'Failed consultation payment created an inquiry/project or was not kept retryable';
   end if;
 
+  -- An explicit retry after a final failed charge receives a fresh durable
+  -- checkout identity, while an ordinary network retry keeps the prior key.
+  v_pricing:=public.reevizit_calculate_consultation_pricing(array[v_service]::uuid[],'{}'::uuid[]);
+  v_checkout_retry:=public.reevizit_public_create_consultation_checkout_with_brief(
+    'Failed Lifecycle Client','failed-lifecycle@example.invalid','+2348000000001',
+    'We need to restart our consultation booking after the previous payment attempt failed.',
+    array[v_service]::uuid[],'{}'::uuid[],v_pricing,'lifecycle-failed-explicit-retry-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  if v_checkout_retry->>'reused'='true'
+    or (v_checkout_retry->>'consultation_id')::uuid=v_exception_consultation
+    or v_checkout_retry->'attempt'->>'status'<>'created'
+    or exists(select 1 from public.reevizit_projects
+      where consultation_id=(v_checkout_retry->>'consultation_id')::uuid) then
+    raise exception 'Explicit retry after a failed charge did not create a separate retryable payment attempt';
+  end if;
+
   v_checkout_exception:=public.reevizit_public_create_consultation_checkout(
     'Underpaid Lifecycle Client','underpaid-lifecycle@example.invalid','+2348000000002',
     array[v_service]::uuid[],'{}'::uuid[],'lifecycle-underpaid-idempotency-0001',
