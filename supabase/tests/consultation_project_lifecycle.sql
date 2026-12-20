@@ -132,6 +132,22 @@ begin
     raise exception 'Explicit NGN package pricing or component de-duplication failed: %',v_pricing;
   end if;
 
+  v_inquiry:=public.reevizit_submit_inquiry(
+    'Package Selection Test','package-selection@example.invalid','+2348000000008',
+    'A canonical package-only inquiry test with a complete brief.',
+    array[v_service]::uuid[],array[v_package]::uuid[]
+  );
+  v_inquiry_id:=(v_inquiry->>'id')::uuid;
+  if v_inquiry_id is null
+    or exists(select 1 from public.reevizit_inquiry_services
+      where inquiry_id=v_inquiry_id and service_id=v_service)
+    or (select package_price_snapshot from public.reevizit_inquiry_packages
+      where inquiry_id=v_inquiry_id and package_id=v_package)<>4500000
+    or (select package_currency_snapshot from public.reevizit_inquiry_packages
+      where inquiry_id=v_inquiry_id and package_id=v_package)<>'NGN' then
+    raise exception 'Package components were duplicated as standalone services or package price snapshot was incorrect';
+  end if;
+
   update public.reevizit_catalogue_packages set discount_percent=10 where id=v_package;
   v_pricing:=public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_package]::uuid[]);
   if (v_pricing->>'starting_value_ngn')::numeric<>4500000 then
