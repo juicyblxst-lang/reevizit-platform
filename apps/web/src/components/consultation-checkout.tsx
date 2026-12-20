@@ -40,16 +40,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   }, []);
 
   useEffect(() => {
-    const storageKey = "reevizit:consultation-checkout:idempotency:v1";
-    const stored = window.sessionStorage.getItem(storageKey);
+    // One key belongs to this mounted checkout form. It remains stable for
+    // network retries, but a new checkout form must receive a fresh identity.
     const makeKey = () => typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-    const nextKey = retryReference
-      ? makeKey()
-      : stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored) ? stored : makeKey();
-    window.sessionStorage.setItem(storageKey, nextKey);
-    setIdempotencyKey(nextKey);
+    setIdempotencyKey(makeKey());
   }, [retryReference]);
 
   useEffect(() => {
@@ -157,10 +153,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const requestKey = idempotencyKey || (typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2));
-      if (!idempotencyKey) {
-        setIdempotencyKey(requestKey);
-        window.sessionStorage.setItem("reevizit:consultation-checkout:idempotency:v1", requestKey);
-      }
+      if (!idempotencyKey) setIdempotencyKey(requestKey);
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": requestKey },
@@ -176,7 +169,6 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
         if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "CONSULTATION_CHECKOUT_INVALID") {
           setIdempotencyKey("");
-          window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
         }
         throw new Error(payload.error?.message ?? "We couldn’t start your payment. Please try again.");
       }
