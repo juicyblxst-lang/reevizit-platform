@@ -25,9 +25,9 @@ function parsePriceSnapshot(value?: string): PriceSnapshotLine[] {
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ services?: string; packages?: string; currency?: string; division?: string; priceSnapshot?: string }>;
+  searchParams: Promise<{ services?: string; packages?: string; currency?: string; division?: string; priceSnapshot?: string; retryReference?: string }>;
 }) {
-  const { services, packages, currency, division, priceSnapshot } = await searchParams;
+  const { services, packages, currency, division, priceSnapshot, retryReference } = await searchParams;
   const initialServiceIds = Array.from(new Set((services ?? "").split(",").filter(Boolean)));
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
   const initialCurrency = currency === "NGN" ? "NGN" : "USD";
@@ -43,7 +43,7 @@ export default async function CheckoutPage({
       backIconOnly
       className="checkout-page"
     >
-      <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} initialPriceSnapshot={initialPriceSnapshot} backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency} />
+      <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} initialPriceSnapshot={initialPriceSnapshot} retryReference={retryReference ?? ""} backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency} />
     </ContentPage>
   );
 }
