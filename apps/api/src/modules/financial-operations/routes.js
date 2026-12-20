@@ -18,6 +18,7 @@ export function createFinancialOperationsRoutes(deps) {
       "LINE ITEMS"];
     for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+invoice.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
     lines.push("","Subtotal: "+invoice.subtotal+" "+invoice.currency,"Discount: "+invoice.discount+" "+invoice.currency,
+      ...(Number(invoice.discount)>0?["Discount reason: "+(invoice.discount_reason??"Legacy reason not recorded")]:[]),
       "Total: "+invoice.total+" "+invoice.currency,"Amount recorded paid: "+invoice.amount_paid+" "+invoice.currency,
       "Balance: "+(Number(invoice.total)-Number(invoice.amount_paid)).toFixed(2)+" "+invoice.currency,"",
       "Payment is confirmed only after provider verification and ledger reconciliation.");
@@ -82,21 +83,28 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(id&&!UUID_PATTERN.test(id)){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
     if(id){
-      const scopedInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id&limit=1`);
+      const scopedInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id,discount,discount_reason&limit=1`);
       if(!scopedInvoice.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found in this payment environment."}});return;}
     }
     if(request.method==="POST"&&!id){
       const input=await readJson(request);
+      const discount=Number(input.discount??0);
+      const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
+      const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
+      if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
+        (discount>0&&(discountReason.length<10||discountReason.length>500))){
+        sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the invoice subtotal. A reason of 10–500 characters is required for any discount."}});return;
+      }
       const projectScope=await databaseGet("reevizit_projects?id=eq."+encodeURIComponent(input.project_id??"")+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
       if(!projectScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"Create the invoice from a project in the current payment environment."}});return;}
       if(input.consultation_id){
         const consultationScope=await databaseGet("reevizit_consultations?id=eq."+encodeURIComponent(input.consultation_id)+"&environment=eq."+config.paystackMode+"&select=id&limit=1");
         if(!consultationScope.data.length){sendJson(response,409,{error:{code:"PAYMENT_ENVIRONMENT_MISMATCH",message:"The consultation belongs to a different payment environment."}});return;}
       }
-      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:input.discount??0};
+      const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:discount,p_discount_reason:discount>0?discountReason:null};
       const result=input.consultation_id
-        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
-        : await callAdminRpc("reevizit_admin_create_invoice_audited",rpcArgs);
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_discount_reason",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
+        : await callAdminRpc("reevizit_admin_create_invoice_audited_with_discount_reason",rpcArgs);
       sendJson(response,201,result);return;
     }
     if(request.method==="GET"&&id&&!action){
@@ -109,7 +117,17 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(request.method==="PATCH"&&id&&!action){
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_update_draft_invoice",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:input.discount??0,p_actor_user_id:user.id});
+      const currentInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id,discount,discount_reason&limit=1`);
+      const discount=Number(input.discount??0);
+      const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
+      const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
+      const beforeDiscount=Number(currentInvoice.data?.[0]?.discount??0);
+      const discountChanged=beforeDiscount!==discount;
+      if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
+        ((discount>0||discountChanged)&&(discountReason.length<10||discountReason.length>500))){
+        sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the invoice subtotal. A reason of 10–500 characters is required when a discount is applied or changed."}});return;
+      }
+      const result=await callAdminRpc("reevizit_admin_update_draft_invoice_with_discount_reason",{p_invoice_id:id,p_due_date:input.due_date??null,p_notes:input.notes??null,p_items:input.items,p_discount:discount,p_actor_user_id:user.id,p_discount_reason:discountReason||null});
       sendJson(response,200,result);return;
     }
     if(request.method==="POST"&&id&&action==="issue"){
@@ -699,16 +717,28 @@ export function createFinancialOperationsRoutes(deps) {
     if(typeof idempotencyKey!=="string"||!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)){
       sendJson(response,422,{error:{code:"INVALID_TOPUP_ATTEMPT",message:"Provide a valid idempotency key."}});return;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({environment:config.paystackMode,consultationId:consultationTopupMatch[1],idempotencyKey})).digest("hex");
     const created=await callAdminRpc("reevizit_admin_create_paystack_consultation_topup",{
       p_consultation_id:consultationTopupMatch[1],p_idempotency_key:scopedIdempotencyKey,p_actor_user_id:user.id,
       p_environment:config.paystackMode,
     });
+    if(created.conflict){
+      const reviewRequired=created.reason==="review_required";
+      sendJson(response,409,{error:{code:reviewRequired?"TOPUP_REVIEW_REQUIRED":"TOPUP_ATTEMPT_CONFLICT",
+        message:reviewRequired?"A previous consultation top-up is under manual review. Resolve it before another payment.":"An active consultation top-up already exists. Complete or resolve it before creating another."}});return;
+    }
     if(created.reused&&created.attempt.checkout_url){
       sendJson(response,200,{attempt:created.attempt,checkout_url:created.attempt.checkout_url,reused:true});return;
     }
     if(created.reused&&created.attempt.status!=="created"){
       sendJson(response,409,{error:{code:"TOPUP_ATTEMPT_NOT_REUSABLE",message:"This top-up attempt has already been processed. Create a new attempt."}});return;
+    }
+    const initializationClaim=await callAdminRpc("reevizit_admin_claim_paystack_attempt_initialization",{p_attempt_id:created.attempt.id});
+    if(!initializationClaim.claimed){
+      if(initializationClaim.state==="completed"&&initializationClaim.checkout_url){
+        sendJson(response,200,{attempt:created.attempt,checkout_url:initializationClaim.checkout_url,reused:true});return;
+      }
+      sendJson(response,409,{error:{code:"TOPUP_INITIALIZATION_IN_PROGRESS",message:"This top-up is already being initialized or requires review."}});return;
     }
     try{
       const initialized=await fetch("https://api.paystack.co/transaction/initialize",{
@@ -743,19 +773,36 @@ export function createFinancialOperationsRoutes(deps) {
     const input = await readJson(request);
     const amount = Number(input.amount);
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotency_key;
-    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 || typeof idempotencyKey !== "string") {
+    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
       sendJson(response, 422, { error: { code: "INVALID_PAYMENT_ATTEMPT", message: "Provide a valid payment amount and idempotency key." } }); return;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({
+      environment:config.paystackMode,invoiceId:paymentAttemptMatch[1],amount,idempotencyKey,
+    })).digest("hex");
     const created = await callAdminRpc("reevizit_admin_create_paystack_attempt", {
       p_invoice_id: paymentAttemptMatch[1], p_amount: amount, p_idempotency_key: scopedIdempotencyKey,
       p_actor_user_id: user.id, p_environment: config.paystackMode,
     });
+    if (created.conflict) {
+      const reviewRequired=created.reason==="review_required";
+      sendJson(response,409,{error:{
+        code:reviewRequired?"PAYMENT_REVIEW_REQUIRED":"ACTIVE_PAYMENT_ATTEMPT_CONFLICT",
+        message:reviewRequired?"A previous payment attempt is under manual review. Resolve it before creating another payment.":"An active payment attempt already exists for this invoice with a different amount. Complete or resolve it before creating another."
+      }});return;
+    }
     if (created.reused && created.attempt.checkout_url) {
       sendJson(response, 200, { attempt: created.attempt, checkout_url: created.attempt.checkout_url, reused: true }); return;
     }
     if (created.reused && created.attempt.status !== "created") {
       sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Create a new attempt." } }); return;
+    }
+    const initializationClaim=await callAdminRpc("reevizit_admin_claim_paystack_attempt_initialization",{p_attempt_id:created.attempt.id});
+    if(!initializationClaim.claimed){
+      if(initializationClaim.state==="completed"&&initializationClaim.checkout_url){
+        sendJson(response,200,{attempt:created.attempt,checkout_url:initializationClaim.checkout_url,reused:true});return;
+      }
+      sendJson(response,409,{error:{code:"PAYMENT_INITIALIZATION_IN_PROGRESS",message:"This payment attempt is already being initialized or requires review. Please check its status before trying again."}});return;
     }
     try {
       const initialized = await fetch("https://api.paystack.co/transaction/initialize", {

@@ -59,6 +59,8 @@ export default function AdminCataloguePage() {
   const [packageScope, setPackageScope] = useState("");
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [editingPackage, setEditingPackage] = useState<Package | null>(null);
+  const [editingPackageOriginalDiscount, setEditingPackageOriginalDiscount] = useState(0);
+  const [packageDiscountReason, setPackageDiscountReason] = useState("");
 
   async function load() {
     const result = await request("/catalogue");
@@ -155,6 +157,12 @@ export default function AdminCataloguePage() {
     if (!editingPackage) return;
     setBusy(true); setError(""); setNotice("");
     const hasPrice = editingPackage.indicative_price_min != null || editingPackage.indicative_price_max != null;
+    const discountChanged = Number(editingPackage.discount_percent ?? 0) !== editingPackageOriginalDiscount;
+    if (discountChanged && packageDiscountReason.trim().length < 10) {
+      setError("Provide a reason of at least 10 characters when changing the package discount.");
+      setBusy(false);
+      return;
+    }
     if (hasPrice && (editingPackage.indicative_price_min == null || editingPackage.indicative_price_max == null || !editingPackage.indicative_price_currency)) {
       setError("A package price range needs both minimum and maximum values and a currency.");
       setBusy(false);
@@ -170,10 +178,14 @@ export default function AdminCataloguePage() {
           indicative_price_min: hasPrice ? editingPackage.indicative_price_min : null,
           indicative_price_max: hasPrice ? editingPackage.indicative_price_max : null,
           indicative_price_currency: hasPrice ? editingPackage.indicative_price_currency : null,
+          discount_percent: editingPackage.discount_percent ?? 0,
+          ...(discountChanged ? { discount_reason: packageDiscountReason.trim() } : {}),
         }),
       });
       setNotice("Package changes saved.");
       setEditingPackage(null);
+      setPackageDiscountReason("");
+      setEditingPackageOriginalDiscount(0);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save package changes.");
@@ -235,6 +247,8 @@ export default function AdminCataloguePage() {
                 <label className={styles.authField}>Maximum<input type="number" min="0" step="0.01" value={editingPackage.indicative_price_max ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_max: event.target.value === "" ? null : Number(event.target.value) })} /></label>
               </div>
               <label className={styles.authField}>Currency<select value={editingPackage.indicative_price_currency ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
+              <label className={styles.authField}>Package discount (%)<input type="number" min="0" max="100" step="0.01" value={editingPackage.discount_percent ?? 0} onChange={(event) => setEditingPackage({ ...editingPackage, discount_percent: Number(event.target.value) })} /><span>Applied only when package pricing is derived from component services. Explicit package prices remain authoritative.</span></label>
+               {Number(editingPackage.discount_percent ?? 0) !== editingPackageOriginalDiscount && <label className={styles.authField}>Reason for discount change<textarea required minLength={10} maxLength={500} value={packageDiscountReason} onChange={(event) => setPackageDiscountReason(event.target.value)} placeholder="Record the commercial reason and authorization for this change." /></label>}
               <label className={styles.authField}>Display order<input type="number" min="0" max="10000" value={editingPackage.display_order} onChange={(event) => setEditingPackage({ ...editingPackage, display_order: Number(event.target.value) })} /></label>
               <label className={styles.authField}>Status<select value={editingPackage.status} onChange={(event) => setEditingPackage({ ...editingPackage, status: event.target.value as Package["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
               <div><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
@@ -246,7 +260,7 @@ export default function AdminCataloguePage() {
             <article className={styles.catalogueAdminRow} key={item.id}>
               <div><span>{item.division?.toUpperCase()} · {item.status.toUpperCase()}</span><h3>{item.name}</h3><p>{item.summary}</p><p>{item.discount_percent ? item.discount_percent + "% package discount · " : ""}{item.scope.join(" · ")}</p></div>
               <div className={styles.catalogueActions}>
-                <button type="button" disabled={busy} onClick={() => setEditingPackage(item)}>Edit package</button>
+                <button type="button" disabled={busy} onClick={() => { setEditingPackage(item); setEditingPackageOriginalDiscount(Number(item.discount_percent ?? 0)); setPackageDiscountReason(""); }}>Edit package</button>
                 <button type="button" disabled={busy} onClick={() => void changePackageStatus(item)}>{item.status === "published" ? "Archive" : "Publish"}</button>
               </div>
             </article>

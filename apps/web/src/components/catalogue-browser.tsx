@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { formatDisplayMoney, roundDisplayPrice, consultationCommitmentFromDisplayPrice } from "@reevizit/shared";
+import { formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
 import { useMemo, useState } from "react";
 
 type PublicPrice = { min: number; max: number; currency: "NGN" | "USD"; note?: string };
@@ -30,6 +30,7 @@ type PublicService = {
 type IncludedService = { id: string; name: string; slug: string; indicativePrice?: PublicPrice };
 type PublicPackage = {
   id: string;
+  serviceId?: string | null;
   division: "design" | "technology";
   name: string;
   summary: string;
@@ -37,6 +38,7 @@ type PublicPackage = {
   scope: string[];
   discountPercent?: number;
   includedServices: IncludedService[];
+  componentServiceIds?: string[];
   indicativePrice?: PublicPrice;
 };
 type ExchangeRate = {
@@ -67,19 +69,16 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
   if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
-  if (isStartingFrom(price)) return currency(displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min, displayCurrency);
+  if (isStartingFrom(price)) return currency(roundDisplayPrice(min, displayCurrency), displayCurrency);
   const displayMin = roundDisplayPrice(min, displayCurrency);
   const displayMax = roundDisplayPrice(max, displayCurrency);
   return displayMin === displayMax ? currency(displayMin, displayCurrency) : currency(displayMin, displayCurrency) + " – " + currency(displayMax, displayCurrency);
 }
 
-function formatCommitment(price: PublicPrice | undefined, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
+function formatCommitment(price: PublicPrice | undefined, _exchangeRate: ExchangeRate, _displayCurrency: DisplayCurrency) {
   if (!price) return null;
-  const baseAmount = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
-  if (baseAmount === null) return "Consultation commitment · rate unavailable";
-  const roundedBase = roundDisplayPrice(baseAmount, displayCurrency);
-  const amount = consultationCommitmentFromDisplayPrice(roundedBase);
-  return "Consultation commitment · " + currency(amount, displayCurrency);
+  if (price.currency !== "NGN") return "USD display only · NGN pricing required before checkout";
+  return "10% consultation commitment · confirmed in NGN at checkout";
 }
 
 function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCurrency: DisplayCurrency) {
@@ -88,11 +87,12 @@ function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, dis
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
   const sourceCurrency = prices[0]!.currency;
+  if (prices.some((price) => price!.currency !== sourceCurrency)) return null;
   const convertedMin = convertAmount(min, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(max, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null) return null;
-  const roundedMin = Math.ceil(convertedMin);
-  const roundedMax = Math.ceil(convertedMax);
+  const roundedMin = roundDisplayPrice(convertedMin, displayCurrency);
+  const roundedMax = roundDisplayPrice(convertedMax, displayCurrency);
   return roundedMin === roundedMax ? currency(roundedMin, displayCurrency) : currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
@@ -101,6 +101,7 @@ function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCu
   const prices = item.includedServices.map((service) => service.indicativePrice);
   if (prices.some((price) => !price)) return null;
   const sourceCurrency = prices[0]!.currency;
+  if (prices.some((price) => price!.currency !== sourceCurrency) || item.indicativePrice.currency !== sourceCurrency) return null;
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
   const savedMin = Math.max(0, min - item.indicativePrice.min);
@@ -108,8 +109,8 @@ function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCu
   const convertedMin = convertAmount(savedMin, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(savedMax, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null || convertedMin <= 0) return null;
-  const roundedMin = Math.ceil(convertedMin);
-  const roundedMax = Math.ceil(convertedMax);
+  const roundedMin = roundDisplayPrice(convertedMin, displayCurrency);
+  const roundedMax = roundDisplayPrice(convertedMax, displayCurrency);
   return roundedMin === roundedMax ? "Save " + currency(roundedMin, displayCurrency) : "Save " + currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
@@ -163,47 +164,57 @@ export function CatalogueBrowser({
     return Array.from(map.entries());
   }, [visibleServices]);
   const standaloneServices = visibleServices.filter(isStandaloneTechnologyService);
+  const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
+  const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.componentServiceIds ?? item.includedServices.map((service) => service.id)));
+  const standaloneSelectedIds = selectedIds.filter((id) => !includedBySelectedPackages.has(id));
+  const selectionCount = standaloneSelectedIds.length + selectedPackageIds.length;
+  const selectedItems = [
+    ...services.filter((service) => standaloneSelectedIds.includes(service.id)),
+    ...selectedPackages,
+  ];
   const params = new URLSearchParams();
-  if (selectedIds.length) params.set("services", selectedIds.join(","));
+  if (standaloneSelectedIds.length) params.set("services", standaloneSelectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
   params.set("currency", displayCurrency);
   if (selectedDivision !== "all") params.set("division", selectedDivision);
+  if (selectedItems.length && selectedItems.every((item) => item.indicativePrice)) {
+    params.set("priceSnapshot", JSON.stringify(selectedItems.map((item) => ({
+      id: item.id,
+      min: item.indicativePrice!.min,
+      max: item.indicativePrice!.max,
+      currency: item.indicativePrice!.currency,
+    }))));
+  }
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
-  const selectionCount = selectedIds.length + selectedPackageIds.length;
-  const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
-  const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.includedServices.map((service) => service.id)));
-  const selectedItems = [
-    ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
-    ...selectedPackages,
-  ];
-  // Calculate the commitment from the exact rounded prices shown to the customer.
-  // This keeps the 10% amount aligned with the displayed package price while
-  // continuing to use the current exchange rate for the selected display currency.
-  const selectionStartingDisplay = selectedItems.reduce((sum, item) => {
-    if (!item.indicativePrice) return sum;
-    const converted = convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate);
-    if (converted === null) return sum;
-    return sum + roundDisplayPrice(converted, displayCurrency);
-  }, 0);
-  const selectionFeeDisplay = Math.ceil(selectionStartingDisplay * 0.1);
-  const selectionFeeLabel = selectedItems.some((item) => item.indicativePrice && convertAmount(item.indicativePrice.min, item.indicativePrice.currency, displayCurrency, exchangeRate) === null)
-    ? "Rate unavailable"
-    : currency(selectionFeeDisplay, displayCurrency);
+  // The catalogue never calculates a payable commitment. The backend returns
+  // the authoritative NGN amount during checkout.
+  const selectionFeeLabel = "Amount confirmed in NGN at checkout";
 
   function toggleService(id: string) {
     setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 20 ? [...current, id] : current);
   }
 
   function togglePackage(id: string) {
-    setSelectedPackageIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 10 ? [...current, id] : current);
+    const target = packages.find((item) => item.id === id);
+    if (!target) return;
+    const targetGroup = target.serviceId ?? target.id;
+    const sameServicePackageIds = new Set(packages
+      .filter((item) => (item.serviceId ?? item.id) === targetGroup)
+      .map((item) => item.id));
+    setSelectedPackageIds((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      const withoutSameServicePackage = current.filter((item) => !sameServicePackageIds.has(item));
+      return withoutSameServicePackage.length < 10 ? [...withoutSameServicePackage, id] : current;
+    });
   }
 
   function toggleExpanded(id: string) {
     setExpanded((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
-  const isWaitlist = (service: PublicService) => !service.indicativePrice;
-  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice;
+  const isWaitlist = (service: PublicService) => !service.indicativePrice || service.indicativePrice.currency !== "NGN";
+  const packageIsWaitlist = (item: PublicPackage) => !item.indicativePrice || item.indicativePrice.currency !== "NGN";
+  const waitlistLabel = (price: PublicPrice | undefined) => price && price.currency !== "NGN" ? "NGN pricing required" : "Join the waitlist";
 
   function packageDecisionLabel(name: string | undefined) {
     if (name === "Foundation") return "Start with Foundation";
@@ -291,7 +302,7 @@ export function CatalogueBrowser({
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
-                {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                {(!activePackage.indicativePrice || activePackage.indicativePrice.currency !== "NGN") ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(activePackage.indicativePrice)}</button> : (
                   <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
                     <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => {
                       setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -416,7 +427,7 @@ export function CatalogueBrowser({
                             <div className="catalogue-service-price">
                               {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                             </div>
-                            {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>Join the waitlist</button> : (
+                            {(!activePackage.indicativePrice || activePackage.indicativePrice.currency !== "NGN") ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(activePackage.indicativePrice)}</button> : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (packageSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={packageSelected} onChange={() => {
                                   setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -490,7 +501,7 @@ export function CatalogueBrowser({
                     {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(item.indicativePrice)}</button>
                   ) : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
@@ -522,7 +533,7 @@ export function CatalogueBrowser({
                     </div>
                     <div className="catalogue-professional-grid">
                       {service.packages.map((item) => {
-                        const waitlist = !item.indicativePrice;
+                        const waitlist = !item.indicativePrice || item.indicativePrice.currency !== "NGN";
                         const isSelected = selectedPackageIds.includes(item.id);
                         const isExpanded = expanded.includes(item.id);
                         return (
@@ -543,7 +554,7 @@ export function CatalogueBrowser({
                             </button>
                             {isExpanded && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
                             {waitlist ? (
-                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(item.indicativePrice)}</button>
                             ) : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
@@ -580,7 +591,7 @@ export function CatalogueBrowser({
                     </div>
                   )}
                   {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
                   ) : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
@@ -627,7 +638,7 @@ export function CatalogueBrowser({
                       {service.exclusions?.length ? <><h4>Not included</h4><ul className="catalogue-exclusions">{service.exclusions.map((line) => <li key={line}>{line}</li>)}</ul></> : null}
                     </div>
                   )}
-                  {waitlist ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button> : (
+                  {waitlist ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button> : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
                       <span>{isSelected ? "Added to brief" : "Add to brief"}</span>

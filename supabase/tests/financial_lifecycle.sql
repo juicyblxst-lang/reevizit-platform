@@ -7,8 +7,23 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_project uuid;
+  v_discount_inquiry uuid;
+  v_quote jsonb;
+  v_quote_id uuid;
+  v_quote_version_id uuid;
+  v_discount_invoice jsonb;
+  v_discount_invoice_id uuid;
+  v_discount_update jsonb;
+  v_discount_rejected boolean:=false;
   v_invoice uuid;
   v_invoice_two uuid;
+  v_invoice_attempt jsonb;
+  v_invoice_attempt_repeat jsonb;
+  v_invoice_attempt_conflict jsonb;
+  v_invoice_attempt_id uuid;
+  v_invoice_claim jsonb;
+  v_invoice_claim_repeat jsonb;
+  v_invoice_finalized jsonb;
   v_manual jsonb;
   v_manual_repeat jsonb;
   v_payment uuid;
@@ -54,6 +69,176 @@ begin
     'Reevizit CI Client','ci-client@example.invalid','Finance lifecycle test','awaiting_payment'
   ) returning id into v_project;
 
+  insert into public.reevizit_inquiries(reference,name,email,brief,status)
+  values('CI-INQ-'||replace(gen_random_uuid()::text,'-',''),
+    'Discount Test Client','discount-client@example.invalid',
+    'A controlled commercial discount test inquiry with a sufficiently detailed project brief.',
+    'approved')
+  returning id into v_discount_inquiry;
+
+  -- A quote discount requires an explicit reason and persists that reason on
+  -- the immutable quote version with an actor-attributed audit event.
+  v_discount_rejected:=false;
+  begin
+    perform public.reevizit_admin_create_quote_full_audited_with_discount_reason(
+      v_discount_inquiry,'Discount Test Client','discount-client@example.invalid','NGN',
+      'Discount authorization test','Test scope',null,null,null,null,
+      jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+      v_actor,current_date+30,100,null
+    );
+  exception when sqlstate '22023' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Quote discount without a reason was accepted';
+  end if;
+
+  v_quote:=public.reevizit_admin_create_quote_full_audited_with_discount_reason(
+    v_discount_inquiry,'Discount Test Client','discount-client@example.invalid','NGN',
+    'Discount authorization test','Test scope',null,null,null,null,
+    jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+    v_actor,current_date+30,100,'Approved launch incentive for the initial engagement'
+  );
+  v_quote_id:=(v_quote->'quote'->>'id')::uuid;
+  v_quote_version_id:=(v_quote->'version'->>'id')::uuid;
+  if v_quote_version_id is null
+    or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Approved launch incentive for the initial engagement'
+    or not exists(select 1 from public.reevizit_audit_log
+      where entity_type='quote_version' and entity_id=v_quote_version_id::text
+        and action='quote.discount_authorized' and actor_user_id=v_actor
+        and (metadata->'before'->>'discount')::numeric=0
+        and (metadata->'after'->>'discount')::numeric=100
+        and (metadata->'before'->>'total')::numeric=0
+        and (metadata->'after'->>'total')::numeric=900
+        and metadata->>'discount_reason'='Approved launch incentive for the initial engagement') then
+    raise exception 'Quote discount reason, actor or before/after audit evidence was not persisted';
+  end if;
+
+  -- The database must reject a direct quote-version write that exceeds subtotal.
+  v_discount_rejected:=false;
+  begin
+    insert into public.reevizit_quote_versions(
+      quote_id,version_number,title,scope,subtotal,discount,currency,created_by
+    ) values(v_quote_id,99,'Invalid discount ceiling','Test scope',100,101,'NGN',v_actor);
+  exception when check_violation then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database accepted a quote discount above its subtotal';
+  end if;
+
+  v_quote:=public.reevizit_admin_create_quote_version_with_discount_reason(
+    v_quote_id,'Discount authorization test revised','Revised scope',null,null,null,null,
+    jsonb_build_array(jsonb_build_object('description','Test delivery','quantity',1,'unit_price',1000)),
+    v_actor,0,'Discount removed after updated commercial approval'
+  );
+  v_quote_version_id:=(v_quote->'version'->>'id')::uuid;
+  if v_quote_version_id is null
+    or (select discount from public.reevizit_quote_versions where id=v_quote_version_id)<>0
+    or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Discount removed after updated commercial approval'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_changed'
+      and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=100
+      and (metadata->'after'->>'discount')::numeric=0
+      and (metadata->'before'->>'total')::numeric=900
+      and (metadata->'after'->>'total')::numeric=1000
+      and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
+    raise exception 'Quote discount removal reason, actor or before/after audit entry was not persisted';
+  end if;
+
+  v_discount_rejected:=false;
+  begin
+    perform public.reevizit_admin_create_invoice_audited_with_discount_reason(
+      v_project,null,'NGN',
+      jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+      v_actor,current_date+14,100,null
+    );
+  exception when sqlstate '22023' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Invoice discount without a reason was accepted';
+  end if;
+
+  v_discount_invoice:=public.reevizit_admin_create_invoice_audited_with_discount_reason(
+    v_project,null,'NGN',
+    jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+    v_actor,current_date+14,100,'Approved commercial adjustment for the pilot'
+  );
+  v_discount_invoice_id:=(v_discount_invoice->'invoice'->>'id')::uuid;
+  if v_discount_invoice_id is null
+    or (select discount_reason from public.reevizit_invoices where id=v_discount_invoice_id)<>'Approved commercial adjustment for the pilot'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text
+      and action='invoice.discount_authorized' and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=0
+      and (metadata->'after'->>'discount')::numeric=100
+      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'after'->>'total')::numeric=900
+      and metadata->>'discount_reason'='Approved commercial adjustment for the pilot') then
+    raise exception 'Invoice discount reason, actor or before/after audit evidence was not persisted';
+  end if;
+
+  v_discount_update:=public.reevizit_admin_update_draft_invoice_with_discount_reason(
+    v_discount_invoice_id,current_date+21,'Discount removed after scope revision',
+    jsonb_build_array(jsonb_build_object('description','Invoice discount test','quantity',1,'unit_price',1000)),
+    0,v_actor,'Discount removed after revised scope approval'
+  );
+  if (v_discount_update->'invoice'->>'discount')::numeric<>0
+    or (v_discount_update->'invoice'->>'discount_reason')<>'Discount removed after revised scope approval'
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed'
+      and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=100
+      and (metadata->'after'->>'discount')::numeric=0
+      and (metadata->'before'->>'total')::numeric=900
+      and (metadata->'after'->>'total')::numeric=1000
+      and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
+    raise exception 'Invoice discount removal assertion failed: returned_discount=%, returned_reason=%, audit_before=%, audit_after=%',
+      v_discount_update->'invoice'->>'discount',
+      v_discount_update->'invoice'->>'discount_reason',
+      (select metadata->>'before_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1),
+      (select metadata->>'after_discount' from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed' order by created_at desc limit 1);
+  end if;
+
+  -- Direct invoice writes must obey the same discount ceiling as the RPC.
+  v_discount_rejected:=false;
+  begin
+    insert into public.reevizit_invoices(
+      invoice_number,project_id,currency,subtotal,discount,amount_paid,status,created_by
+    ) values(
+      'CI-INV-INVALID-'||replace(gen_random_uuid()::text,'-',''),
+      v_project,'NGN',100,101,0,'draft',v_actor
+    );
+  exception when check_violation then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database accepted an invoice discount above its subtotal';
+  end if;
+
+  -- Quote versions and their authorization evidence are immutable records.
+  v_discount_rejected:=false;
+  begin
+    update public.reevizit_quote_versions set discount=1 where id=v_quote_version_id;
+  exception when sqlstate '55000' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database allowed mutation of an immutable quote version';
+  end if;
+
+  v_discount_rejected:=false;
+  begin
+    update public.reevizit_audit_log
+      set metadata=metadata||jsonb_build_object('tampered',true)
+      where entity_type='quote_version' and entity_id=v_quote_version_id::text
+        and action='quote.discount_changed';
+  exception when sqlstate 'P0001' or sqlstate '55000' then
+    v_discount_rejected:=true;
+  end;
+  if not v_discount_rejected then
+    raise exception 'Database allowed mutation of immutable discount authorization evidence';
+  end if;
+
   insert into public.reevizit_invoices(
     invoice_number,project_id,currency,subtotal,discount,amount_paid,status
   ) values (
@@ -64,6 +249,44 @@ begin
   update public.reevizit_invoices
   set status='issued',issued_at=now()
   where id=v_invoice;
+
+  v_invoice_attempt:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,100,'ci-invoice-attempt-key-0001',v_actor,'test'
+  );
+  v_invoice_attempt_id:=(v_invoice_attempt->'attempt'->>'id')::uuid;
+  if v_invoice_attempt_id is null or coalesce((v_invoice_attempt->>'reused')::boolean,true) then
+    raise exception 'First invoice Paystack attempt was not created';
+  end if;
+  v_invoice_attempt_repeat:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,100,'ci-invoice-attempt-key-0002',v_actor,'test'
+  );
+  if coalesce((v_invoice_attempt_repeat->>'reused')::boolean,false) is not true
+    or (v_invoice_attempt_repeat->'attempt'->>'id')::uuid<>v_invoice_attempt_id then
+    raise exception 'A second idempotency key created another active invoice attempt';
+  end if;
+  v_invoice_attempt_conflict:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,50,'ci-invoice-attempt-key-0003',v_actor,'test'
+  );
+  if coalesce((v_invoice_attempt_conflict->>'conflict')::boolean,false) is not true
+    or (v_invoice_attempt_conflict->'attempt'->>'id')::uuid<>v_invoice_attempt_id
+    or (select count(*) from public.reevizit_payment_attempts where invoice_id=v_invoice and status in ('created','pending'))<>1 then
+    raise exception 'A different concurrent invoice amount was not blocked';
+  end if;
+  v_invoice_claim:=public.reevizit_admin_claim_paystack_attempt_initialization(v_invoice_attempt_id);
+  v_invoice_claim_repeat:=public.reevizit_admin_claim_paystack_attempt_initialization(v_invoice_attempt_id);
+  if v_invoice_claim->>'claimed'<>'true'
+    or v_invoice_claim_repeat->>'claimed'<>'false'
+    or v_invoice_claim_repeat->>'state'<>'in_progress' then
+    raise exception 'Invoice provider initialization was not atomically claimed';
+  end if;
+  v_invoice_finalized:=public.reevizit_admin_finalize_paystack_attempt(
+    v_invoice_attempt_id,'https://checkout.paystack.com/ci-invoice-attempt'
+  );
+  if v_invoice_finalized->>'provider_initialization_state'<>'completed'
+    or v_invoice_finalized->>'status'<>'pending' then
+    raise exception 'Invoice provider initialization did not finalize exactly once';
+  end if;
+  perform public.reevizit_admin_fail_paystack_attempt(v_invoice_attempt_id,'Lifecycle test cleanup');
 
   v_manual:=public.reevizit_admin_record_manual_payment(
     v_invoice,500,'NGN','bank_transfer','CI-MANUAL-PAY-1',now(),
@@ -357,7 +580,7 @@ begin
     'NGN',15000,'pending',now()+interval '1 hour',v_actor
   ) returning id into v_commitment_attempt;
 
-  v_commitment_event:=public.reevizit_process_paystack_event(
+  v_commitment_event:=public.reevizit_process_paystack_event_guarded(
     'CI-COMMIT-EVENT-1','charge.success',repeat('c',64),
     'CI-COMMIT-REF-1','CI-COMMIT-TXN-1',15000,'NGN',now(),true,'test'
   );

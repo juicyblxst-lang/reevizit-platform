@@ -102,6 +102,61 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply authoritative NGN consultation pricing migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220120000_authoritative_ngn_consultation_pricing.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply customer brief and price snapshot migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220130000_customer_brief_and_price_snapshots.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply catalogue discount controls migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220140000_catalogue_discount_controls.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply atomic Paystack initialization migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220150000_atomic_paystack_initialization.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply authorized discount reason migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220160000_authorized_discount_reasons.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply duplicate transaction collision guard
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220170000_duplicate_transaction_collision_guard.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply environment-scoped consultation top-up migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220180000_environment_scoped_consultation_topup.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply canonical package selection migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220190000_canonical_package_selection.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply Workstream 4 discount audit integrity migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220200000_workstream4_discount_audit_integrity.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply Workstream 5 Paystack event collision guard
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220210000_workstream5_paystack_event_collision_guard.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Apply Workstream 6 catalogue pricing alignment
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220220000_workstream6_catalogue_pricing_alignment.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run full consultation-to-project lifecycle integration test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/consultation_project_lifecycle.sql
         env:
@@ -155,6 +210,11 @@ jobs:
 
       - name: Run financial lifecycle integration tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/financial_lifecycle.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
+      - name: Run professional assignment, payable and payout lifecycle tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/professional_finance_lifecycle.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 

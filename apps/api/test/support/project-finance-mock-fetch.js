@@ -1,4 +1,6 @@
 const calls = [];
+const checkoutAttempts = new Map();
+let checkoutAttemptSequence = 0;
 globalThis.__reevizitMockCalls = calls;
 
 globalThis.fetch = async (input, init = {}) => {
@@ -22,23 +24,66 @@ globalThis.fetch = async (input, init = {}) => {
     if (body?.currency !== "NGN" || body?.amount !== "50000") {
       throw new Error("Fixed NGN instalment was not converted to the exact 50,000 kobo request.");
     }
-    if (String(body.reference).endsWith("5555")) return json({ status: false, message: "mock provider failure" }, 400);
+    if (String(body.reference).endsWith("4444")) return json({ status: false, message: "mock provider rejection" }, 400);
+    if (String(body.reference).endsWith("5555") || String(body.reference).endsWith("6666")) return json({ status: false, message: "mock provider server error" }, 502);
     return json({ status: true, data: { authorization_url: "https://checkout.paystack.test/mock-reference" } });
   }
-  if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout") {
+  if (url.hostname === "api.paystack.co" && url.pathname.startsWith("/transaction/verify/")) {
+    const reference = decodeURIComponent(url.pathname.split("/").pop() ?? "");
+    return json({ status: true, data: {
+      id: 987654321, amount: 50000, currency: "NGN", domain: "test",
+      reference, status: "success", paid_at: new Date().toISOString(),
+    } });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_calculate_consultation_pricing") {
     return json({
+      currency: "NGN",
+      starting_value_ngn: 5000,
+      commitment_rate: 0.1,
+      commitment_fee_ngn: 500,
+      services: [{ id: body.p_service_ids[0], name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief") {
+    if (typeof body.p_brief !== "string" || body.p_brief.length < 20 || !body.p_expected_pricing_snapshot) {
+      return json({ message: "A project brief and expected pricing snapshot are required." }, 422);
+    }
+    const identity = JSON.stringify({
+      name: body.p_name, email: body.p_email, phone: body.p_phone,
+      brief: body.p_brief, services: body.p_service_ids, packages: body.p_package_ids,
+      pricing: body.p_expected_pricing_snapshot,
+    });
+    const existing = checkoutAttempts.get(body.p_idempotency_key);
+    if (existing && existing.identity !== identity) {
+      return json({ message: "This checkout identity is already bound to different customer details or selections." }, 400);
+    }
+    if (existing) {
+      return json({ ...existing.payload, attempt: existing.attempt, reused: true });
+    }
+    checkoutAttemptSequence += 1;
+    const attempt = {
+      id: "88888888-8888-4888-8888-" + String(checkoutAttemptSequence).padStart(12, "0"),
+      amount: "500.00",
+      currency: "NGN",
+      status: "created",
+      provider_initialization_state: "pending",
+      provider_reference: body.p_email.startsWith("ambiguous@") ? "RV-CHECKOUT-MOCK-5555"
+        : body.p_email.startsWith("definitive@") ? "RV-CHECKOUT-MOCK-4444"
+        : body.p_email.startsWith("unknown-outcome@") ? "RV-CHECKOUT-MOCK-6666" : "RV-CHECKOUT-MOCK-0001",
+    };
+    const payload = {
+      ngn_starting_value: 5000,
+      ngn_fee: 500,
+      price_breakdown: { currency: "NGN", starting_value_ngn: 5000, commitment_fee_ngn: 500 },
       consultation_id: "99999999-9999-4999-8999-999999999999",
       consultation_reference: "RV-CONSULT-MOCK-0001",
       email: body.p_email,
-      attempt: {
-        id: "88888888-8888-4888-8888-888888888888",
-        amount: "500.00",
-        currency: "NGN",
-        status: "created",
-        provider_reference: "RV-CHECKOUT-MOCK-0001",
-      },
+      attempt,
       reused: false,
-    });
+    };
+    checkoutAttempts.set(body.p_idempotency_key, { identity, payload, attempt });
+    return json(payload);
   }
   if (url.pathname === "/rest/v1/reevizit_project_payment_instalments") {
     return json(url.searchParams.get("invoice_id")?.includes("4444") ? [{ id: "fixed-schedule" }] : []);
@@ -61,11 +106,47 @@ globalThis.fetch = async (input, init = {}) => {
     };
     return json({ reused: mode !== "created", email: "client@reevizit.test", attempt });
   }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization") {
+    const entry = [...checkoutAttempts.values()].find((item) => item.attempt.id === body.p_attempt_id);
+    if (entry?.attempt.provider_initialization_state === "in_progress") {
+      return json({ claimed: false, completed: false, state: "in_progress" });
+    }
+    if (entry?.attempt.provider_initialization_state === "review_required") {
+      return json({ claimed: false, completed: false, state: "review_required" });
+    }
+    if (entry) entry.attempt.provider_initialization_state = "in_progress";
+    return json({ claimed: true, completed: false, state: "in_progress" });
+  }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt") {
+    for (const entry of checkoutAttempts.values()) {
+      if (entry.attempt.id === body.p_attempt_id) {
+        entry.attempt = { ...entry.attempt, status: "pending", provider_initialization_state: "completed", checkout_url: body.p_checkout_url };
+      }
+    }
     return json({ id: body.p_attempt_id, status: "pending", checkout_url: body.p_checkout_url });
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_fail_paystack_attempt") {
+    for (const entry of checkoutAttempts.values()) {
+      if (entry.attempt.id === body.p_attempt_id) {
+        entry.attempt.status = "failed";
+        entry.attempt.provider_initialization_state = "failed";
+      }
+    }
     return json({ id: body.p_attempt_id, status: "failed" });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_process_paystack_event_guarded") {
+    const entry = [...checkoutAttempts.values()].find((item) => item.attempt.provider_reference === body.p_reference);
+    if (entry) {
+      entry.attempt.status = "review_required";
+      entry.attempt.provider_initialization_state = "review_required";
+    }
+    return json({ status: "duplicate_transaction_id_held", payment_created: false });
+  }
+  if (url.pathname === "/rest/v1/reevizit_payments") return json([]);
+  if (url.pathname === "/rest/v1/reevizit_payment_attempts") {
+    const reference = url.searchParams.get("provider_reference")?.replace(/^eq\./, "") ?? "";
+    const entry = [...checkoutAttempts.values()].find((item) => item.attempt.provider_reference === reference);
+    return json(entry ? [{ consultation_id: "99999999-9999-4999-8999-999999999999", status: entry.attempt.status }] : []);
   }
 
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_assign_professional_to_project") {

@@ -44,7 +44,7 @@ export function createProjectFinanceRoutes(deps) {
       "Exclusions:",version.exclusions??"None specified","Estimated duration:",version.estimated_duration??"Not specified",
       "Terms:",version.terms??"Not specified","","LINE ITEMS"];
     for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+version.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
-    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,"Total: "+version.total+" "+version.currency,"",
+    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,...(Number(version.discount)>0?["Discount reason: "+(version.discount_reason??"Legacy reason not recorded")]:[]),"Total: "+version.total+" "+version.currency,"",
       "This document reflects the current stored quote version. Acceptance is recorded separately by Reevizit administration.");
     sendPdf(response,quote.quote_number+".pdf",lines);return;
   }
@@ -63,13 +63,22 @@ export function createProjectFinanceRoutes(deps) {
     if (request.method === "POST" && !id) {
       const input = await readJson(request);
       const items = input.items;
-      const payload = await callAdminRpc("reevizit_admin_create_quote_full_audited", {
+      const discount = Number(input.discount ?? 0);
+      const discountReason = typeof input.discount_reason === "string" ? input.discount_reason.trim() : "";
+      const subtotal = Array.isArray(items) ? items.reduce((sum, item) => sum + Number(item?.quantity) * Number(item?.unit_price), 0) : NaN;
+      if (!Number.isFinite(discount) || discount < 0 || !Number.isFinite(subtotal) ||
+        discount > subtotal || (discount > 0 && (discountReason.length < 10 || discountReason.length > 500))) {
+        sendJson(response, 422, { error: { code: "INVALID_COMMERCIAL_DISCOUNT", message: "Discount cannot exceed the quote subtotal. A reason of 10–500 characters is required for any discount." } });
+        return true;
+      }
+      const payload = await callAdminRpc("reevizit_admin_create_quote_full_audited_with_discount_reason", {
         p_inquiry_id: input.inquiry_id ?? null, p_client_name: input.client_name,
         p_client_email: input.client_email, p_currency: input.currency, p_title: input.title,
         p_scope: input.scope, p_assumptions: input.assumptions ?? null, p_exclusions: input.exclusions ?? null,
         p_estimated_duration: input.estimated_duration ?? null, p_terms: input.terms ?? null,
         p_items: items, p_actor_user_id: user.id,
-        p_valid_until: input.valid_until ?? null, p_discount: input.discount ?? 0,
+        p_valid_until: input.valid_until ?? null, p_discount: discount,
+        p_discount_reason: discount > 0 ? discountReason : null,
       });
       sendJson(response, 201, payload); return;
     }
@@ -85,7 +94,17 @@ export function createProjectFinanceRoutes(deps) {
     }
     if (request.method === "POST" && id && action === "versions") {
       const input=await readJson(request);
-      const result=await callAdminRpc("reevizit_admin_create_quote_version_full_audited",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:input.discount??0});
+      const previousVersion=await databaseGet(`reevizit_quote_versions?quote_id=eq.${id}&select=discount&order=version_number.desc&limit=1`);
+      const previousDiscount=Number(previousVersion.data?.[0]?.discount??0);
+      const discount=Number(input.discount??0);
+      const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
+      const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
+      const discountChanged=previousDiscount!==discount;
+      if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
+        ((discount>0||discountChanged)&&(discountReason.length<10||discountReason.length>500))){
+        sendJson(response,422,{error:{code:"INVALID_COMMERCIAL_DISCOUNT",message:"Discount cannot exceed the quote subtotal. A reason of 10–500 characters is required when a discount is applied or changed."}});return;
+      }
+      const result=await callAdminRpc("reevizit_admin_create_quote_version_with_discount_reason",{p_quote_id:id,p_title:input.title,p_scope:input.scope,p_assumptions:input.assumptions??null,p_exclusions:input.exclusions??null,p_estimated_duration:input.estimated_duration??null,p_terms:input.terms??null,p_items:input.items,p_actor_user_id:user.id,p_discount:discount,p_discount_reason:discountReason||null});
       sendJson(response,201,result);return;
     }
     if (request.method === "POST" && id && action === "issue") {

@@ -34,7 +34,7 @@ export function createPaystackWebhookRoute({ config, readRawBody, sendJson, isSu
       const reference = parsedEvent.reference;
       const transactionId = parsedEvent.transactionId;
       const eventId = parsedEvent.eventId;
-      const result = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_event", {
+      const result = await fetch(config.supabaseUrl + "/rest/v1/rpc/reevizit_process_paystack_event_guarded", {
         method: "POST", headers: supabaseHeaders(),
         body: JSON.stringify({
           p_event_id: eventId, p_event_type: parsedEvent.eventType,

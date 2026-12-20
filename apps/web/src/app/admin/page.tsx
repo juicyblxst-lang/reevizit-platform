@@ -15,8 +15,18 @@ type Inquiry = {
 
 type InquiryDetail = {
   inquiry: Inquiry & { brief: string; created_at: string; updated_at: string };
-  services: Array<{ service_id: string; service_name_snapshot: string; service_slug_snapshot: string }>;
+  services: Array<{ service_id: string; service_name_snapshot: string; service_slug_snapshot: string; service_price_min_snapshot: number | null; service_price_max_snapshot: number | null; service_currency_snapshot: string | null }>;
   packages: Array<{ package_id: string; package_name_snapshot: string; package_summary_snapshot: string; package_price_snapshot: number | null; package_currency_snapshot: string | null }>;
+  consultation: null | {
+    id: string; reference: string; client_brief: string | null;
+    starting_value_ngn: number | null; commitment_fee_ngn: number | null;
+    payment_status: string; credit_status: string; paid_at: string | null;
+    pricing_snapshot: {
+      currency?: string; starting_value_ngn?: number; commitment_fee_ngn?: number;
+      services?: Array<{ id: string; name: string; amount_ngn: number }>;
+      packages?: Array<{ id: string; name: string; amount_ngn: number; pricing_source?: string }>;
+    };
+  };
   activity: Array<{ id: string; event_type: string; from_status: string | null; to_status: string | null; note: string | null; created_at: string }>;
 };
 
@@ -271,8 +281,17 @@ export default function AdminPage() {
               <div className={styles.detailTitle}><h2>{selected.inquiry.name}</h2><span>{prettyStatus(selected.inquiry.status)}</span></div>
               <div className={styles.detailContact}><a href={`mailto:${selected.inquiry.email}`}>{selected.inquiry.email}</a>{selected.inquiry.phone && <a href={`tel:${selected.inquiry.phone}`}>{selected.inquiry.phone}</a>}</div>
               <div className={styles.detailSection}><h3>PROJECT BRIEF</h3><p>{selected.inquiry.brief}</p></div>
-              <div className={styles.detailSection}><h3>SELECTED SERVICES</h3>{selected.services.length ? <ul>{selected.services.map((service) => <li key={service.service_id}>{service.service_name_snapshot}</li>)}</ul> : <p>No services selected.</p>}</div>
+              <div className={styles.detailSection}><h3>SELECTED SERVICES</h3>{selected.services.length ? <ul>{selected.services.map((service) => <li key={service.service_id}>{service.service_name_snapshot}{service.service_price_min_snapshot != null && service.service_currency_snapshot ? " · " + service.service_currency_snapshot + " " + Number(service.service_price_min_snapshot).toLocaleString() + (service.service_price_max_snapshot != null && Number(service.service_price_max_snapshot) !== Number(service.service_price_min_snapshot) ? "–" + Number(service.service_price_max_snapshot).toLocaleString() : "") : " · No catalogue price snapshot"}</li>)}</ul> : <p>No services selected.</p>}</div>
               {selected.packages?.length > 0 && <div className={styles.detailSection}><h3>SELECTED PACKAGES</h3><ul>{selected.packages.map((item) => <li key={item.package_id}>{item.package_name_snapshot}{item.package_price_snapshot != null && item.package_currency_snapshot ? " · " + item.package_currency_snapshot + " " + item.package_price_snapshot : ""}</li>)}</ul></div>}
+              {selected.consultation && <div className={styles.detailSection}>
+                <h3>PAID CONSULTATION · {selected.consultation.reference}</h3>
+                <p>Payment: {prettyStatus(selected.consultation.payment_status)} · Project credit: {prettyStatus(selected.consultation.credit_status)}</p>
+                {selected.consultation.paid_at && <p>Paid {new Date(selected.consultation.paid_at).toLocaleString()}</p>}
+                <p>Starting value: NGN {Number(selected.consultation.pricing_snapshot?.starting_value_ngn ?? selected.consultation.starting_value_ngn ?? 0).toLocaleString()}</p>
+                <p>10% commitment: NGN {Number(selected.consultation.pricing_snapshot?.commitment_fee_ngn ?? selected.consultation.commitment_fee_ngn ?? 0).toLocaleString()}</p>
+                {selected.consultation.pricing_snapshot?.services?.map((item) => <p key={item.id}>Service · {item.name} · NGN {Number(item.amount_ngn).toLocaleString()}</p>)}
+                {selected.consultation.pricing_snapshot?.packages?.map((item) => <p key={item.id}>Package · {item.name} · NGN {Number(item.amount_ngn).toLocaleString()}</p>)}
+              </div>}
               <div className={styles.detailSection}>
                 <h3>REVIEW ACTION</h3>
                 <div className={styles.reviewControls}>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatDisplayMoney } from "@reevizit/shared";
+import { clearCheckoutIdempotencyForReference } from "../lib/checkout-idempotency.js";
 import { useEffect, useMemo, useState } from "react";
 
 type Receipt = {
@@ -11,10 +12,9 @@ type Receipt = {
   consultationReference: string | null;
   amount: number;
   currency: string;
-  commitmentFeeUsd?: number;
-  startingValueUsd?: number;
   isConsultationPayment?: boolean;
   startingValueAmount?: number | null;
+  startingValueCurrency?: string | null;
   paidAt: string | null;
   services: string[];
   packages: string[];
@@ -23,6 +23,7 @@ type Result = {
   status: "loading" | "confirmed" | "processing" | "review_required" | "failed" | "error";
   reference: string;
   receipt?: Receipt | null;
+  retryCheckoutUrl?: string | null;
 };
 
 const WHATSAPP_NUMBER = "2349133072627";
@@ -33,22 +34,54 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
   const [result, setResult] = useState<Result>({ status: "loading", reference });
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
     if (!reference) { setResult({ status: "error", reference: "" }); return; }
-    fetch("/api/v1/payments/verify?reference=" + encodeURIComponent(reference), { cache: "no-store" })
-      .then(async (response) => {
+
+    const verify = async () => {
+      attempts += 1;
+      try {
+        const response = await fetch("/api/v1/payments/verify?reference=" + encodeURIComponent(reference), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error?.message ?? "Payment verification is not available yet.");
-        return data;
-      })
-      .then((data) => {
-        if (active) setResult({
-          status: data.status ?? "processing",
-          reference,
-          receipt: data.status === "confirmed" ? data.receipt ?? null : null,
-        });
-      })
-      .catch(() => { if (active) setResult({ status: "error", reference }); });
-    return () => { active = false; };
+        if (!response.ok && response.status !== 202) {
+          throw new Error(data.error?.message ?? "Payment verification is not available yet.");
+        }
+        const status = data.status ?? "processing";
+        const receipt = status === "confirmed" ? data.receipt ?? null : null;
+        const retryCheckoutUrl = typeof data.retryCheckoutUrl === "string" && data.retryCheckoutUrl.startsWith("/checkout?")
+          ? data.retryCheckoutUrl : null;
+
+        if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
+        if (status === "confirmed" || status === "failed") {
+          clearCheckoutIdempotencyForReference(reference);
+        }
+        if (status === "confirmed") {
+          try {
+            window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
+            window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
+          } catch {
+            // Receipt confirmation must remain successful if browser storage is unavailable.
+          }
+        }
+        const needsAnotherCheck = status === "processing" || status === "review_required" ||
+          (status === "confirmed" && !receipt);
+        if (active && needsAnotherCheck && attempts < 9) {
+          timer = setTimeout(verify, 3000);
+        }
+      } catch {
+        if (active && attempts < 4) {
+          timer = setTimeout(verify, 3000);
+        } else if (active) {
+          setResult({ status: "error", reference });
+        }
+      }
+    };
+
+    void verify();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, [reference]);
 
   const whatsappMessage = useMemo(() => {
@@ -67,7 +100,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       "Receipt number: " + receipt.receiptNumber,
       "Payment reference: " + result.reference,
       ...(receipt.isConsultationPayment && receipt.startingValueAmount != null
-        ? ["Selected work starting value (catalogue estimate): " + formatMoney(receipt.startingValueAmount, receipt.currency)]
+        ? ["Selected work starting value (catalogue estimate): " + formatMoney(receipt.startingValueAmount, receipt.startingValueCurrency ?? receipt.currency)]
         : []),
       ...(receipt.isConsultationPayment
         ? ["Consultation commitment fee paid (10%): " + formatMoney(receipt.amount, receipt.currency)]
@@ -105,7 +138,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           </div>
           <div className="checkout-summary-math">
             <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            {result.receipt.isConsultationPayment && result.receipt.startingValueAmount != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueAmount, result.receipt.currency)}</strong></div>}
+            {result.receipt.isConsultationPayment && result.receipt.startingValueAmount != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueAmount, result.receipt.startingValueCurrency ?? result.receipt.currency)}</strong></div>}
             <div><span>{result.receipt.isConsultationPayment ? "Commitment fee paid" : "Amount received"}</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
             {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
             <div><span>Payment reference</span><strong>{result.reference}</strong></div>
@@ -135,11 +168,19 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">…</span>
       <p className="eyebrow">PAYMENT STATUS</p>
-      <h2>{result.status === "failed" ? "Payment wasn’t completed." : "We’re still confirming your payment."}</h2>
-      <p>{result.status === "failed" ? "No successful payment has been recorded for this reference. You can return to checkout and try again." : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
+      <h2>{result.status === "failed" ? "Payment wasn’t completed." : result.status === "review_required" ? "Your payment needs a manual review." : "We’re still confirming your payment."}</h2>
+      <p>{result.status === "failed"
+        ? "No successful payment has been recorded for this reference. You can return to checkout and try again."
+        : result.status === "review_required"
+          ? "We’ve held this payment for a reconciliation check. Please do not make another payment. Contact Reevizit and share the payment reference below."
+          : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
       {reference && <small>Payment reference: {reference}</small>}
       <button className="button button-dark" type="button" onClick={() => window.location.reload()}>{pending ? "Check payment again" : "Refresh status"}</button>
-      <Link href="/services" className="checkout-confirmation-back">Return to services</Link>
+      {result.status === "failed" && result.retryCheckoutUrl ? (
+        <Link href={result.retryCheckoutUrl} className="checkout-confirmation-back">Review your selection and try again</Link>
+      ) : (
+        <Link href="/services" className="checkout-confirmation-back">Return to services</Link>
+      )}
     </div>
   );
 }

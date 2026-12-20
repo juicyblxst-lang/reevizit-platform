@@ -1,6 +1,37 @@
 export function createFinancialOperationsPublicRoutes(deps) {
   const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
   return async function handleFinancialOperationsPublicRequest(request, response, url) {
+  if (request.method === "POST" && url.pathname === "/api/v1/consultations/pricing") {
+    const input = await readJson(request);
+    const serviceIds = input.serviceIds;
+    const packageIds = input.packageIds;
+    if (!Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      !Array.isArray(packageIds) || packageIds.length > 10 || !packageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
+      serviceIds.length + packageIds.length === 0) {
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_SELECTION", message: "Choose valid services or packages before reviewing the consultation commitment." } });
+      return true;
+    }
+    const pricingResponse = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_calculate_consultation_pricing`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ p_service_ids: serviceIds, p_package_ids: packageIds }),
+      cache: "no-store",
+    });
+    const pricing = await pricingResponse.json().catch(() => ({}));
+    if (!pricingResponse.ok) {
+      const validation = pricingResponse.status === 400 || pricingResponse.status === 404;
+      sendJson(response, validation ? 422 : 503, {
+        error: {
+          code: validation ? "CONSULTATION_PRICING_INVALID" : "CONSULTATION_PRICING_UNAVAILABLE",
+          message: validation ? (pricing.message ?? "This selection is not currently ready for checkout.") : "We could not confirm the consultation amount. Please try again.",
+        },
+      });
+      return true;
+    }
+    sendJson(response, 200, { pricing });
+    return true;
+  }
+
   if (request.method === "POST" && url.pathname === "/api/v1/consultations/checkout") {
     if (!config.paystackSecretKey) {
       sendJson(response, 503, { error: { code: "PAYSTACK_NOT_CONFIGURED", message: "Secure payment is not available yet. Please contact Reevizit." } });
@@ -17,12 +48,17 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const name = typeof input.name === "string" ? input.name.trim() : "";
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const brief = typeof input.brief === "string" ? input.brief.trim() : "";
     if (name.length < 2 || name.length > 120 || phone.length < 7 || phone.length > 32) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_CONTACT", message: "Enter your full name and a valid phone number." } });
       return true;
     }
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       sendJson(response, 422, { error: { code: "INVALID_CHECKOUT_EMAIL", message: "Enter a valid email address for your payment receipt." } });
+      return true;
+    }
+    if (brief.length < 20 || brief.length > 5000) {
+      sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_BRIEF", message: "Describe the project in at least 20 characters and no more than 5000 characters." } });
       return true;
     }
     if (!Array.isArray(serviceIds) || serviceIds.length > 20 || !serviceIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id)) ||
@@ -32,12 +68,18 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Your selected services could not be validated. Return to the catalogue, refresh your selection, and try again." } });
       return true;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
-    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout`, {
+    // Keep the idempotency identity stable across retries. The database binds
+    // this key to the original customer, brief, selection and confirmed price,
+    // and rejects attempts to reuse it with changed commercial details.
+    const scopedIdempotencyKey=createHash("sha256")
+      .update(`${config.paystackMode}:${idempotencyKey}`)
+      .digest("hex");
+    const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
-        p_name: name, p_email: email, p_phone: phone || null,
+        p_name: name, p_email: email, p_phone: phone || null, p_brief: brief,
         p_service_ids: serviceIds, p_package_ids: packageIds,
+        p_expected_pricing_snapshot: input.expectedPricingSnapshot,
         p_idempotency_key: scopedIdempotencyKey,
         p_commitment_terms_accepted: input.commitmentTermsAccepted,
         p_commitment_terms_version: input.commitmentTermsVersion,
@@ -47,37 +89,85 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const checkoutData = await checkout.json().catch(() => ({}));
     if (!checkout.ok) {
       const schemaOutdated = checkoutData.code === "PGRST202" || /could not find the function .*schema cache/i.test(String(checkoutData.message ?? ""));
+      const priceChanged = /Catalogue pricing changed/i.test(String(checkoutData.message ?? ""));
       const validation = !schemaOutdated && (checkout.status === 400 || checkout.status === 404);
       sendJson(response, schemaOutdated ? 503 : validation ? 422 : 503, {
         error: {
-          code: schemaOutdated ? "CONSULTATION_CHECKOUT_SCHEMA_OUTDATED" : validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
+          code: schemaOutdated ? "CONSULTATION_CHECKOUT_SCHEMA_OUTDATED" : priceChanged ? "CONSULTATION_PRICE_CHANGED" : validation ? "CONSULTATION_CHECKOUT_INVALID" : "CONSULTATION_CHECKOUT_UNAVAILABLE",
           message: schemaOutdated
             ? "Secure checkout is temporarily unavailable while the payment setup is updated. Please try again shortly or contact us."
+            : priceChanged ? "The catalogue price changed while you were reviewing checkout. Refresh the price and acknowledge the updated amount before paying."
             : validation ? (checkoutData.message ?? "Your selection is no longer available. Refresh the catalogue.") : "We could not prepare your checkout. Please try again.",
         },
       });
       return true;
     }
     const attempt = checkoutData.attempt;
-    if (!attempt?.id || !attempt.provider_reference || !Number.isFinite(Number(attempt.amount))) {
+    if (!attempt?.id || !attempt.provider_reference || attempt.currency !== "NGN" || !Number.isFinite(Number(attempt.amount)) || Number(attempt.amount) <= 0) {
       sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
       return true;
     }
-    if (attempt.checkout_url && checkoutData.reused) {
-      sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, reused: true });
+    if (!checkoutData.reused && (
+      !Number.isFinite(Number(checkoutData.ngn_fee)) ||
+      !Number.isFinite(Number(checkoutData.ngn_starting_value)) ||
+      Math.round(Number(checkoutData.ngn_fee) * 100) !== Math.round(Number(attempt.amount) * 100)
+    )) {
+      sendJson(response, 503, { error: { code: "CONSULTATION_PRICE_MISMATCH", message: "We could not verify that the payment amount matches the confirmed NGN commitment. Please try again." } });
+      return true;
+    }
+    if (attempt.checkout_url && checkoutData.reused && attempt.status === "pending" &&
+      (!attempt.expires_at || Date.parse(attempt.expires_at) > Date.now())) {
+      sendJson(response, 200, { checkoutUrl: attempt.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount) }, reused: true });
+      return true;
+    }
+    if (attempt.status === "succeeded") {
+      sendJson(response, 409, { error: { code: "PAYMENT_ALREADY_CONFIRMED", message: "This consultation payment has already been confirmed. Check your payment confirmation before starting another checkout." }, reference: attempt.provider_reference });
+      return true;
+    }
+    if (attempt.status === "review_required") {
+      sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." }, reference: attempt.provider_reference });
       return true;
     }
     if (attempt.status !== "created") {
-      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Refresh checkout to start again." } });
+      sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Review the payment status before starting another checkout." } });
       return true;
     }
+    // Validate the callback destination before acquiring an initialization
+    // lease; a configuration error must not strand the attempt in progress.
+    const origin = request.headers.origin;
+    const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
+    if (!callbackUrl) {
+      sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
+      return true;
+    }
+    const claimResponse = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization`, {
+      method: "POST", headers: supabaseHeaders(),
+      body: JSON.stringify({ p_attempt_id: attempt.id }), cache: "no-store",
+    });
+    const claim = await claimResponse.json().catch(() => ({}));
+    if (!claimResponse.ok) {
+      sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_CLAIM_FAILED", message: "We could not safely reserve your payment session. Please try again." } });
+      return true;
+    }
+    if (claim.completed && typeof claim.checkout_url === "string") {
+      sendJson(response, 200, { checkoutUrl: claim.checkout_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: attempt.currency, reused: true });
+      return true;
+    }
+    if (claim.claimed !== true) {
+      const reviewRequired = claim.state === "review_required" || claim.status === "review_required";
+      sendJson(response, 409, {
+        error: {
+          code: reviewRequired ? "PAYMENT_INITIALIZATION_REVIEW_REQUIRED" : "PAYMENT_INITIALIZATION_IN_PROGRESS",
+          message: reviewRequired
+            ? "Your payment session needs a reconciliation check before it can be restarted. Please contact Reevizit."
+            : "Your payment session is already being prepared. Wait a moment and retry; a second session will not be created.",
+        },
+        reference: attempt.provider_reference,
+      });
+      return true;
+    }
+
     try {
-      const origin = request.headers.origin;
-      const callbackUrl = config.paystackCallbackUrl || (origin && config.allowedOrigins.includes(origin) ? origin + "/checkout/confirmation" : "");
-      if (!callbackUrl) {
-        sendJson(response, 503, { error: { code: "PAYSTACK_CALLBACK_NOT_CONFIGURED", message: "Checkout callback URL is not configured for this preview." } });
-        return true;
-      }
       const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST",
         headers: { authorization: "Bearer " + config.paystackSecretKey, "content-type": "application/json" },
@@ -102,11 +192,20 @@ export function createFinancialOperationsPublicRoutes(deps) {
       });
       const providerPayload = await initialized.json().catch(() => ({}));
       if (!initialized.ok || providerPayload.status !== true || typeof providerPayload.data?.authorization_url !== "string") {
-        await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
-          method: "POST", headers: supabaseHeaders(),
-          body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Provider initialization failed" }), cache: "no-store",
-        }).catch(() => {});
-        sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again." } });
+        const definitiveRejection = initialized.status >= 400 && initialized.status < 500 && providerPayload.status === false;
+        if (definitiveRejection) {
+          await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_fail_paystack_attempt`, {
+            method: "POST", headers: supabaseHeaders(),
+            body: JSON.stringify({ p_attempt_id: attempt.id, p_reason: "Paystack definitively rejected initialization" }), cache: "no-store",
+          }).catch(() => {});
+          sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: providerPayload.message ?? "Paystack could not initialize this payment. Please try again.", retryable: true }, reference: attempt.provider_reference });
+        } else {
+          // A timeout, malformed response, or provider 5xx may mean Paystack
+          // created the transaction but its response was lost. Keep the lease
+          // in progress so it expires into manual review rather than retrying
+          // initialization and risking a second provider session.
+          sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN", message: "We could not confirm whether Paystack created this payment session. Please do not start another payment. Contact Reevizit with the payment reference.", retryable: false }, reference: attempt.provider_reference });
+        }
         return true;
       }
       const finalized = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt`, {
@@ -115,10 +214,10 @@ export function createFinancialOperationsPublicRoutes(deps) {
       });
       if (!finalized.ok) throw new Error("Payment attempt could not be finalized.");
       await finalized.json().catch(() => ({}));
-      sendJson(response, 201, { checkoutUrl: providerPayload.data.authorization_url, reference: attempt.provider_reference, reused: false });
+      sendJson(response, 201, { checkoutUrl: providerPayload.data.authorization_url, reference: attempt.provider_reference, amount: Number(attempt.amount), currency: "NGN", pricing: { startingValueNgn: checkoutData.ngn_starting_value ?? null, commitmentFeeNgn: checkoutData.ngn_fee ?? Number(attempt.amount), breakdown: checkoutData.price_breakdown ?? null }, reused: false });
     } catch (error) {
-      console.error("Consultation payment initialization failed.", error);
-      sendJson(response, 502, { error: { code: "PAYSTACK_INITIALIZATION_FAILED", message: "We could not start your payment. Please try again." } });
+      console.error("Consultation payment initialization outcome is unknown.", error);
+      sendJson(response, 503, { error: { code: "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN", message: "We could not confirm whether Paystack created this payment session. Please do not start another payment. Contact Reevizit with the payment reference.", retryable: false }, reference: attempt.provider_reference });
     }
     return true;
   }
@@ -158,7 +257,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       return true;
     }
     const success = transactionStatus === "success";
-    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event`, {
+    const processed = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_process_paystack_event_guarded`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
         p_event_id: (success ? "charge.success:" : "charge.failed:") + transactionId,
@@ -171,6 +270,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }), cache: "no-store",
     });
     const processedPayload = await processed.json().catch(() => ({}));
+    const processingRequiresReview = ["duplicate_transaction_id_held", "event_id_collision_held", "exception_review", "review_required"].includes(processedPayload.status);
     if (!processed.ok) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
@@ -179,10 +279,44 @@ export function createFinancialOperationsPublicRoutes(deps) {
     const payment = recorded.data[0];
     const paymentStatus = payment?.status;
     let receipt = null;
+    let retryCheckoutUrl = null;
+    let attemptStatus = null;
+    if (paymentStatus !== "confirmed") {
+      try {
+        const attemptResult = await databaseGet("reevizit_payment_attempts?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) +
+          "&environment=eq." + config.paystackMode + "&select=consultation_id,status&limit=1");
+        const paymentAttempt = attemptResult.data?.[0];
+        attemptStatus = paymentAttempt?.status ?? null;
+        const consultationId = paymentAttempt?.consultation_id;
+        if (consultationId && attemptStatus !== "review_required" && !processingRequiresReview) {
+          const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(consultationId) +
+            "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids,pricing_snapshot&limit=1");
+          const consultation = consultationResult.data?.[0];
+          if (consultation) {
+            const params = new URLSearchParams();
+            if (Array.isArray(consultation.service_ids) && consultation.service_ids.length) params.set("services", consultation.service_ids.join(","));
+            if (Array.isArray(consultation.package_ids) && consultation.package_ids.length) params.set("packages", consultation.package_ids.join(","));
+            const snapshot = consultation.pricing_snapshot && typeof consultation.pricing_snapshot === "object" ? consultation.pricing_snapshot : {};
+            const snapshotLines = [
+              ...(Array.isArray(snapshot.services) ? snapshot.services : []),
+              ...(Array.isArray(snapshot.packages) ? snapshot.packages : []),
+            ].filter((item) => item && typeof item.id === "string" && Number.isFinite(Number(item.amount_ngn)))
+              .map((item) => ({ id: item.id, min: Number(item.amount_ngn), max: Number(item.amount_max_ngn ?? item.amount_ngn), currency: "NGN" }));
+            if (snapshotLines.length) params.set("priceSnapshot", JSON.stringify(snapshotLines));
+            params.set("retryReference", reference);
+            params.set("retry", "1");
+            params.set("currency", "NGN");
+            if (params.has("services") || params.has("packages")) retryCheckoutUrl = "/checkout?" + params.toString();
+          }
+        }
+      } catch (error) {
+        console.error("Failed-payment checkout recovery lookup failed.", error);
+      }
+    }
     if (paymentStatus === "confirmed" && payment.consultation_id) {
       try {
         const [consultationResult, receiptResult] = await Promise.all([
-          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
+          databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_ngn,starting_value_ngn,commitment_fee_usd,starting_value_usd,credit_status&limit=1"),
           databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=id,receipt_number,currency,amount,issued_at&limit=1"),
         ]);
         const consultation = consultationResult.data[0];
@@ -193,14 +327,13 @@ export function createFinancialOperationsPublicRoutes(deps) {
             invoiceNumber: null, projectNumber: null, consultationReference: consultation.reference,
             amount: Number(payment.amount_applied), currency: officialReceipt.currency,
             isConsultationPayment: true,
-            startingValueAmount: Number(consultation.commitment_fee_usd) > 0
-              ? Number(payment.amount_applied) * Number(consultation.starting_value_usd) / Number(consultation.commitment_fee_usd)
-              : null,
+            startingValueAmount: consultation.starting_value_ngn != null ? Number(consultation.starting_value_ngn)
+              : consultation.starting_value_usd != null ? Number(consultation.starting_value_usd) : null,
+            startingValueCurrency: consultation.starting_value_ngn != null ? "NGN"
+              : consultation.starting_value_usd != null ? "USD" : null,
             paidAt: officialReceipt.issued_at ?? payment.confirmed_at ?? data.paid_at ?? data.transaction_date ?? null,
             services: (consultation.selected_services ?? []).map((item) => item.name).filter(Boolean),
             packages: (consultation.selected_packages ?? []).map((item) => item.name).filter(Boolean),
-            commitmentFeeUsd: Number(consultation.commitment_fee_usd),
-            startingValueUsd: Number(consultation.starting_value_usd),
             creditStatus: consultation.credit_status,
           };
         }
@@ -246,9 +379,10 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }
     }
     sendJson(response, 200, {
-      status: paymentStatus === "confirmed" ? "confirmed" : paymentStatus === "exception_review" ? "review_required" : success ? "processing" : "failed",
+      status: paymentStatus === "confirmed" ? "confirmed" : (paymentStatus === "review_required" || paymentStatus === "exception_review" || attemptStatus === "review_required" || processingRequiresReview) ? "review_required" : success ? "processing" : "failed",
       reference,
       receipt,
+      retryCheckoutUrl,
     });
     return true;
   }
@@ -273,7 +407,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
     }
     let lines;
     if (payment.consultation_id) {
-      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
+      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_ngn,starting_value_ngn,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
       const consultation = consultationResult.data[0];
       if (!consultation) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The consultation receipt details are not available." } });
@@ -291,13 +425,18 @@ export function createFinancialOperationsPublicRoutes(deps) {
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
         "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
-        "Commitment amount: USD " + Number(consultation.commitment_fee_usd).toFixed(2),
-        "Indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2),
+        "Consultation commitment amount: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
+        "Amount applied to this receipt: NGN " + Number(payment.amount_applied).toFixed(2),
+        ...(consultation.starting_value_ngn != null
+          ? ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]
+          : consultation.starting_value_usd != null
+            ? ["Legacy indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2)]
+            : []),
         "Project credit status: " + consultation.credit_status,
         "", "SELECTED SERVICES AND PACKAGES",
         ...(packages.length ? packages.map((name) => "Package: " + name) : []),
         ...(services.length ? services.map((name) => "Service: " + name) : []),
-        "", "If Reevizit and the client agree to proceed with a project, its USD commitment value is credited toward the agreed project budget.",
+        "", "The confirmed consultation commitment is recorded as a project credit in Reevizit’s financial records.",
         "Thank you for choosing Reevizit.",
       ];
     } else if (payment.invoice_id) {

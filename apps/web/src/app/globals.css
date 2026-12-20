@@ -3237,6 +3237,26 @@ h6 {
   color: #F3F0F2 !important;
   border-color: rgba(196,190,195,.32);
 }
+.site-shell .checkout-page .checkout-email-field textarea {
+  width: 100%;
+  min-height: 148px;
+  padding: 14px 16px;
+  border: 1px solid rgba(196,190,195,.32);
+  border-radius: 10px;
+  background: rgba(17,15,17,.45);
+  color: #F3F0F2 !important;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+.site-shell .checkout-page .checkout-email-field textarea::placeholder {
+  color: #AAA2A8 !important;
+  opacity: 1;
+}
+.site-shell .checkout-page .checkout-email-field textarea:focus {
+  outline: 2px solid rgba(255,145,42,.55);
+  outline-offset: 2px;
+}
 .site-shell .checkout-page .checkout-email-field input::placeholder {
   color: #AAA2A8 !important;
   opacity: 1;

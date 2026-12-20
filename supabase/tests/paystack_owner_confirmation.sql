@@ -64,7 +64,7 @@ begin
   ) returning id into v_attempt;
 
   -- A verified successful charge must settle immediately.
-  v_result:=public.reevizit_process_paystack_event(
+  v_result:=public.reevizit_process_paystack_event_guarded(
     'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('d',64),
     'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
     1000,'NGN',now(),true,'test'
@@ -100,7 +100,7 @@ begin
   end if;
 
   -- Exact webhook retry is idempotent.
-  v_duplicate:=public.reevizit_process_paystack_event(
+  v_duplicate:=public.reevizit_process_paystack_event_guarded(
     'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('d',64),
     'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
     1000,'NGN',now(),true,'test'
@@ -109,12 +109,28 @@ begin
     raise exception 'Exact webhook retry was not idempotent: %',v_duplicate;
   end if;
 
+  -- Reusing an event ID with a different payload is a collision, not an exact retry.
+  v_duplicate:=public.reevizit_process_paystack_event_guarded(
+    'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('c',64),
+    'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
+    1000,'NGN',now(),true,'test'
+  );
+  if v_duplicate->>'status'<>'event_id_collision_held'
+    or v_duplicate->>'payment_created'<>'false'
+    or v_duplicate->>'existing_payment_id'<>v_payment::text
+    or (select status from public.reevizit_payment_attempts where id=v_attempt)<>'succeeded'
+    or not exists(select 1 from public.reevizit_payment_exceptions
+      where payment_id=v_payment and exception_type='duplicate' and status='open'
+        and note like '%event ID test:CI-AUTO-SETTLE-EVENT-1%') then
+    raise exception 'Changed payload under an existing Paystack event ID was not held for review: %',v_duplicate;
+  end if;
+
   -- A second notification for the same successful provider transaction must not
   -- create another payment, receipt, or journal.
-  v_duplicate:=public.reevizit_process_paystack_event(
+  v_duplicate:=public.reevizit_process_paystack_event_guarded(
     'CI-AUTO-SETTLE-EVENT-2','charge.success',repeat('e',64),
     'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
-    1000,'NGN',now(),true
+    1000,'NGN',now(),true,'test'
   );
   if v_duplicate->>'status'<>'duplicate_transaction_notification' then
     raise exception 'Repeated transaction notification was not recognized: %',v_duplicate;
@@ -163,7 +179,7 @@ begin
       now()+v_case.expires_after
     ) returning id into v_case_attempt;
 
-    v_case_result:=public.reevizit_process_paystack_event(
+    v_case_result:=public.reevizit_process_paystack_event_guarded(
       'CI-AUTO-CASE-EVENT-'||upper(v_case.case_name),
       'charge.success',repeat('f',64),
       'CI-AUTO-CASE-'||upper(v_case.case_name),
@@ -251,11 +267,11 @@ begin
     'NGN',1000,'pending',now()+interval '1 hour'
   ) returning id into v_live_attempt;
 
-  v_result:=public.reevizit_process_paystack_event(
+  v_result:=public.reevizit_process_paystack_event_guarded(
     'CI-ENV-SHARED-EVENT','charge.success',repeat('a',64),
     'CI-ENV-SHARED-REF','CI-ENV-SHARED-TXN',1000,'NGN',now(),true,'test'
   );
-  v_live_result:=public.reevizit_process_paystack_event(
+  v_live_result:=public.reevizit_process_paystack_event_guarded(
     'CI-ENV-SHARED-EVENT','charge.success',repeat('a',64),
     'CI-ENV-SHARED-REF','CI-ENV-SHARED-TXN',1000,'NGN',now(),true,'live'
   );

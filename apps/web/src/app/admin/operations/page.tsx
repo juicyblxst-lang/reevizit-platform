@@ -28,6 +28,7 @@ export default function AdminOperationsPage(){
  const [invoices,setInvoices]=useState<Invoice[]>([]);
  const [invoiceItemsDraft,setInvoiceItemsDraft]=useState<Line[]>([]);
  const [invoiceDiscountDraft,setInvoiceDiscountDraft]=useState("0");
+ const [invoiceDiscountDraftReason,setInvoiceDiscountDraftReason]=useState("");
  const [invoiceNotesDraft,setInvoiceNotesDraft]=useState("");
  const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
  const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
@@ -52,7 +53,10 @@ export default function AdminOperationsPage(){
  const [quoteTerms,setQuoteTerms]=useState("");
  const [quoteCurrency,setQuoteCurrency]=useState<"NGN"|"USD">("NGN");
  const [quoteExpiry,setQuoteExpiry]=useState("");
+ const [newQuoteDiscount,setNewQuoteDiscount]=useState("0");
+ const [newQuoteDiscountReason,setNewQuoteDiscountReason]=useState("");
  const [quoteDiscount,setQuoteDiscount]=useState("0");
+ const [quoteDiscountReason,setQuoteDiscountReason]=useState("");
  const [quoteLines,setQuoteLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
  const [decisionNote,setDecisionNote]=useState("");
  const [versionTitle,setVersionTitle]=useState("");
@@ -68,6 +72,7 @@ export default function AdminOperationsPage(){
  const [invoiceDue,setInvoiceDue]=useState("");
  const [invoiceCurrency,setInvoiceCurrency]=useState<"NGN"|"USD">("NGN");
  const [invoiceDiscount,setInvoiceDiscount]=useState("0");
+ const [invoiceDiscountReason,setInvoiceDiscountReason]=useState("");
  const [invoiceLines,setInvoiceLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
 
  const load=useCallback(async()=>{
@@ -83,9 +88,9 @@ export default function AdminOperationsPage(){
   catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
   finally{setBusy(false);}
  }
- async function openQuote(id:string){await run(async()=>setSelectedQuote(await api(`/quotes/${id}`)));}
+ async function openQuote(id:string){await run(async()=>{const data=await api(`/quotes/${id}`);setSelectedQuote(data);const current=data.versions?.[0];setQuoteDiscount(String(current?.discount??0));setQuoteDiscountReason(current?.discount_reason??"");});}
  async function openProject(id:string){await run(async()=>setSelectedProject(await api(`/projects/${id}`)));}
- async function openInvoice(id:string){await run(async()=>{const data=await api(`/invoices/${id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setInvoiceDiscountDraft(String(data.invoice.discount??0));setInvoiceNotesDraft(data.invoice.notes??"");});}
+ async function openInvoice(id:string){await run(async()=>{const data=await api(`/invoices/${id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setInvoiceDiscountDraft(String(data.invoice.discount??0));setInvoiceDiscountDraftReason(data.invoice.discount_reason??"");setInvoiceNotesDraft(data.invoice.notes??"");});}
  async function createQuote(e:FormEvent){
   e.preventDefault();
   await run(async()=>{
@@ -94,8 +99,8 @@ export default function AdminOperationsPage(){
    if(consultation){
     if(!quoteClientName.trim()) throw new Error("Enter the client name agreed during the consultation.");
    } else if(!inquiry) throw new Error("Select an approved inquiry or a paid consultation.");
-   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),items:quoteLines})});
-   setQuoteConsultation("");setQuoteClientName("");
+   const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(newQuoteDiscount),discount_reason:newQuoteDiscountReason,items:quoteLines})});
+   setQuoteConsultation("");setQuoteClientName("");setNewQuoteDiscount("0");setNewQuoteDiscountReason("");
    setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
   });
  }
@@ -106,9 +111,9 @@ export default function AdminOperationsPage(){
  }
  async function projectAction(path:string,body:unknown={}){if(!selectedProject?.project?.id)return;await run(async()=>{await api(`/projects/${selectedProject.project.id}/${path}`,{method:path==="deliverables"?"PUT":"POST",body:JSON.stringify(body)});setSelectedProject(await api(`/projects/${selectedProject.project.id}`));setNotice("Project updated.");});}
  async function createInvoice(e:FormEvent){
-  e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,quote_id:projects.find(p=>p.id===invoiceProject)?.quote_id??null,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),items:invoiceLines,consultation_id:invoiceConsultation||null})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setInvoiceConsultation("");setTab("invoices");setNotice(r.invoice.consultation_credit_applied>0?"Draft invoice created with consultation credit applied.":"Draft invoice created.");});
+  e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,quote_id:projects.find(p=>p.id===invoiceProject)?.quote_id??null,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),discount_reason:invoiceDiscountReason,items:invoiceLines,consultation_id:invoiceConsultation||null})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setInvoiceConsultation("");setInvoiceDiscount("0");setInvoiceDiscountReason("");setTab("invoices");setNotice(r.invoice.consultation_credit_applied>0?"Draft invoice created with consultation credit applied.":"Draft invoice created.");});
  }
- async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:invoiceNotesDraft,discount:Number(invoiceDiscountDraft),items:invoiceItemsDraft})});const data=await api(`/invoices/${selectedInvoice.invoice.id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setNotice("Invoice draft saved.");});}
+ async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:invoiceNotesDraft,discount:Number(invoiceDiscountDraft),discount_reason:invoiceDiscountDraftReason,items:invoiceItemsDraft})});const data=await api(`/invoices/${selectedInvoice.invoice.id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setNotice("Invoice draft saved.");});}
 
  const linesEditor=(items:Line[],setItems:(items:Line[])=>void,disabled=false)=> <div>
   {items.map((line,index)=><div className={styles.packageRow} key={index}>
@@ -153,19 +158,20 @@ export default function AdminOperationsPage(){
      <label className={styles.authField}>Terms<textarea maxLength={5000} value={quoteTerms} onChange={e=>setQuoteTerms(e.target.value)}/></label>
      <label className={styles.authField}>Currency<select value={quoteCurrency} onChange={e=>setQuoteCurrency(e.target.value as "NGN"|"USD")}><option>NGN</option><option>USD</option></select></label>
      <label className={styles.authField}>Valid until<input type="date" value={quoteExpiry} onChange={e=>setQuoteExpiry(e.target.value)}/></label>
-     <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={quoteDiscount} onChange={e=>setQuoteDiscount(e.target.value)}/></label>
+     <label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={newQuoteDiscount} onChange={e=>{setNewQuoteDiscount(e.target.value);setNewQuoteDiscountReason("");}}/></label>
+     {Number(newQuoteDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={newQuoteDiscountReason} onChange={e=>setNewQuoteDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
      <h3>Line items</h3>{linesEditor(quoteLines,setQuoteLines)}
-     <p>Total before discount: {money(lineTotal(quoteLines)-Number(quoteDiscount),quoteCurrency)}</p>
+     <p>Total after discount: {money(lineTotal(quoteLines)-Number(newQuoteDiscount),quoteCurrency)}</p>
      <button className={styles.primaryButton} disabled={busy}>Save draft quote</button>
     </form>
    </section>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>QUOTE REGISTER</p>
     {quotes.map(q=><button className={styles.packageRow} key={q.id} type="button" onClick={()=>void openQuote(q.id)}>{q.quote_number} · {q.client_name} · {q.status} · v{q.current_version}</button>)}
     {selectedQuote&&<div className={styles.detailSection}><h2>{selectedQuote.quote.quote_number}</h2><p>{selectedQuote.quote.client_name} · {selectedQuote.quote.currency} · {selectedQuote.quote.status}</p>
-     {selectedQuote.versions.map((v:any)=><article key={v.id}><h3>Version {v.version_number} · {v.title}</h3><p>{v.scope}</p>{v.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),v.currency)}</p>)}</article>)}
+     {selectedQuote.versions.map((v:any)=><article key={v.id}><h3>Version {v.version_number} · {v.title}</h3><p>{v.scope}</p>{v.discount>0&&<p>Discount: {money(Number(v.discount),v.currency)} · {v.discount_reason??"Legacy discount reason not recorded"}</p>}{v.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),v.currency)}</p>)}</article>)}
      {selectedQuote.quote.status==="draft"&&<button disabled={busy} onClick={()=>void quoteAction("issue")}>Issue quote</button>}<p><a href={"/api/v1/admin/quotes/"+selectedQuote.quote.id+"/pdf"} target="_blank" rel="noreferrer">Download current quote PDF ↗</a></p>
      {selectedQuote.quote.status==="issued"&&<><label className={styles.authField}>Decision note<input value={decisionNote} onChange={e=>setDecisionNote(e.target.value)}/></label><button disabled={busy} onClick={()=>void quoteAction("decision",{decision:"accepted",channel:"whatsapp",note:decisionNote})}>Record WhatsApp acceptance</button><button disabled={busy} onClick={()=>void quoteAction("decision",{decision:"declined",channel:"whatsapp",note:decisionNote})}>Record decline</button></>}
-     {["draft","issued"].includes(selectedQuote.quote.status)&&<form onSubmit={e=>{e.preventDefault();void quoteAction("versions",{title:versionTitle,scope:versionScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,items:quoteLines,discount:Number(quoteDiscount)});}}><h3>Create new version</h3><label className={styles.authField}>Version title<input required value={versionTitle} onChange={e=>setVersionTitle(e.target.value)}/></label><label className={styles.authField}>Scope<textarea required value={versionScope} onChange={e=>setVersionScope(e.target.value)}/></label>{linesEditor(quoteLines,setQuoteLines)}<button disabled={busy}>Save new version</button></form>}
+     {["draft","issued"].includes(selectedQuote.quote.status)&&<form onSubmit={e=>{e.preventDefault();void quoteAction("versions",{title:versionTitle,scope:versionScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,items:quoteLines,discount:Number(quoteDiscount),discount_reason:quoteDiscountReason});}}><h3>Create new version</h3><label className={styles.authField}>Version title<input required value={versionTitle} onChange={e=>setVersionTitle(e.target.value)}/></label><label className={styles.authField}>Scope<textarea required value={versionScope} onChange={e=>setVersionScope(e.target.value)}/></label><label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={quoteDiscount} onChange={e=>{setQuoteDiscount(e.target.value);if(Number(e.target.value)!==Number(selectedQuote.versions?.[0]?.discount??0))setQuoteDiscountReason("");}}/></label>{(Number(quoteDiscount)>0||Number(selectedQuote.versions?.[0]?.discount??0)!==Number(quoteDiscount))&&<label className={styles.authField}>Reason for discount change<textarea required minLength={10} maxLength={500} value={quoteDiscountReason} onChange={e=>setQuoteDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this change."/></label>}{linesEditor(quoteLines,setQuoteLines)}<button disabled={busy}>Save new version</button></form>}
      {selectedQuote.quote.status==="accepted"&&<form onSubmit={createProject}><h3>Start project</h3><label className={styles.authField}>Project title<input required value={projectTitle} onChange={e=>setProjectTitle(e.target.value)}/></label><label className={styles.authField}>Target date<input type="date" value={projectDate} onChange={e=>setProjectDate(e.target.value)}/></label><button disabled={busy}>Create project</button></form>}
     </div>}
    </section>
@@ -195,11 +201,12 @@ export default function AdminOperationsPage(){
     </label>
     <p>Only paid, unapplied commitments can be credited. The system validates that the consultation email matches the project and converts the USD credit using the agreed quote’s saved FX rate.</p>
     <label className={styles.authField}>Due date<input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></label>
-    <label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>setInvoiceDiscount(e.target.value)}/></label>
-    <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
+    <label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={e=>{setInvoiceDiscount(e.target.value);setInvoiceDiscountReason("");}}/></label>
+     {Number(invoiceDiscount)>0&&<label className={styles.authField}>Reason for discount<textarea required minLength={10} maxLength={500} value={invoiceDiscountReason} onChange={e=>setInvoiceDiscountReason(e.target.value)} placeholder="Record the commercial reason and authorization for this discount."/></label>}
+    <h3>Line items</h3>{linesEditor(invoiceLines,setInvoiceLines)}<p>Total after discount: {money(lineTotal(invoiceLines)-Number(invoiceDiscount),invoiceCurrency)}</p><button className={styles.primaryButton} disabled={busy}>Save draft invoice</button>
    </form></section>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>INVOICE REGISTER</p>{invoices.map(i=><button className={styles.packageRow} type="button" key={i.id} onClick={()=>void openInvoice(i.id)}>{i.invoice_number} · {i.status} · {money(Number(i.total),i.currency)}</button>)}
-   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{Number(selectedInvoice.invoice.consultation_credit_applied)>0&&<p>Consultation commitment credit applied: {money(Number(selectedInvoice.invoice.consultation_credit_applied),selectedInvoice.invoice.currency)}</p>}{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>setInvoiceDiscountDraft(e.target.value)}/></label><label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
+   {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{Number(selectedInvoice.invoice.discount)>0&&<p>Discount reason: {selectedInvoice.invoice.discount_reason??"Legacy discount reason not recorded"}</p>}{Number(selectedInvoice.invoice.consultation_credit_applied)>0&&<p>Consultation commitment credit applied: {money(Number(selectedInvoice.invoice.consultation_credit_applied),selectedInvoice.invoice.currency)}</p>}{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>{setInvoiceDiscountDraft(e.target.value);if(Number(e.target.value)!==Number(selectedInvoice.invoice.discount??0))setInvoiceDiscountDraftReason("");}}/></label>{(Number(invoiceDiscountDraft)>0||Number(selectedInvoice.invoice.discount??0)!==Number(invoiceDiscountDraft))&&<label className={styles.authField}>Reason for discount change<textarea required minLength={10} maxLength={500} value={invoiceDiscountDraftReason} onChange={e=>setInvoiceDiscountDraftReason(e.target.value)} placeholder="Record the commercial reason and authorization for this change."/></label>}<label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
     <p><a href={"/api/v1/admin/invoices/"+selectedInvoice.invoice.id+"/pdf"} target="_blank" rel="noreferrer">Download invoice PDF ↗</a></p>{selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button type="button" disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
    </div>}</section>
   </div>}

@@ -1,5 +1,41 @@
 // Catalogue domain mapping and input validation.
-function mapCatalogueService(row, packages = [], packageServices = []) {
+function publicPrice(row) {
+  if (!validPrice(row) || row.indicative_price_min == null) return undefined;
+  return {
+    min: Number(row.indicative_price_min),
+    max: Number(row.indicative_price_max),
+    currency: row.indicative_price_currency,
+  };
+}
+
+function packagePrice(row, componentServiceIds, services) {
+  const hasExplicitPrice = row.indicative_price_min != null ||
+    row.indicative_price_max != null || row.indicative_price_currency != null;
+  if (hasExplicitPrice) {
+    // A fixed package price is valid only when the package still resolves to
+    // at least one included service; the paid inquiry requires that same link.
+    return componentServiceIds.length > 0 ? publicPrice(row) : undefined;
+  }
+  if (!componentServiceIds.length) return undefined;
+  const includedRows = componentServiceIds.map((id) => services.find((service) => service.id === id));
+  if (includedRows.some((service) => !service)) return undefined;
+  const currency = includedRows[0].indicative_price_currency;
+  if (new Set(includedRows.map((service) => service.indicative_price_currency)).size !== 1) return undefined;
+  const now = Date.now();
+  if (!includedRows.every((service) =>
+    service.status === "published" && service.published_at &&
+    Date.parse(service.published_at) <= now && validPrice(service)
+  )) return undefined;
+  const multiplier = 1 - Number(row.discount_percent ?? 0) / 100;
+  return {
+    min: Math.round(includedRows.reduce((sum, service) => sum + Number(service.indicative_price_min), 0) * multiplier * 100) / 100,
+    max: Math.round(includedRows.reduce((sum, service) => sum + Number(service.indicative_price_max), 0) * multiplier * 100) / 100,
+    currency,
+  };
+}
+
+function mapCatalogueService(row, packages = [], packageServices = [], allServices = []) {
+  const serviceRows = [...allServices.filter((item) => item.id !== row.id), row];
   return {
     id: row.id,
     division: row.division,
@@ -14,78 +50,71 @@ function mapCatalogueService(row, packages = [], packageServices = []) {
     process: row.process,
     status: row.status,
     publishedAt: row.published_at,
-    indicativePrice: row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
-      min: Number(row.indicative_price_min),
-      max: Number(row.indicative_price_max),
-      currency: row.indicative_price_currency,
-      note: row.indicative_price_note ?? undefined,
-    },
-    packages: packages.filter((item) => (item.service_id === row.id || packageServices.some((link) => link.package_id === item.id && link.service_id === row.id)) && (item.division == null || item.division === row.division)).map((item) => ({
-      id: item.id,
-      name: item.name,
-      summary: item.summary,
-      outcome: ({
-        "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
-        "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
-        "Both": "A complete brand identity and professional market presence, developed as one connected engagement.",
-      })[item.name] ?? null,
-      scope: item.scope,
-      deliverables: item.deliverables,
-      status: item.status,
-      publishedAt: item.published_at,
-      displayOrder: item.display_order,
-      indicativePrice: item.indicative_price_min == null || item.indicative_price_max == null ? undefined : {
-        min: Number(item.indicative_price_min),
-        max: Number(item.indicative_price_max),
-        currency: item.indicative_price_currency,
-      },
-    })),
+    indicativePrice: publicPrice(row),
+    packages: packages.filter((item) =>
+      (item.service_id === row.id || packageServices.some((link) => link.package_id === item.id && link.service_id === row.id)) &&
+      (item.division == null || item.division === row.division)
+    ).map((item) => {
+      const componentServiceIds = Array.from(new Set([
+        ...(item.service_id ? [item.service_id] : []),
+        ...packageServices.filter((link) => link.package_id === item.id).map((link) => link.service_id),
+      ]));
+      return {
+        id: item.id,
+        serviceId: item.service_id ?? null,
+        division: item.division ?? row.division,
+        name: item.name,
+        summary: item.summary,
+        componentServiceIds,
+        outcome: ({
+          "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
+          "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
+          "Both": "A complete brand identity and professional market presence, developed as one connected engagement.",
+        })[item.name] ?? null,
+        scope: item.scope,
+        deliverables: item.deliverables,
+        status: item.status,
+        publishedAt: item.published_at,
+        displayOrder: item.display_order,
+        indicativePrice: packagePrice(item, componentServiceIds, serviceRows),
+      };
+    }),
   };
 }
 
 function mapDivisionPackage(row, packageServices, services) {
-  const includedRows = packageServices
-    .filter((item) => item.package_id === row.id)
-    .map((item) => {
-      const service = services.find((candidate) => candidate.id === item.service_id);
-      return service ? { id: service.id, name: service.name, slug: service.slug, service, indicativePrice: service.indicative_price_min == null || service.indicative_price_max == null ? undefined : { min: Number(service.indicative_price_min), max: Number(service.indicative_price_max), currency: service.indicative_price_currency } } : null;
-    })
+  const componentServiceIds = Array.from(new Set([
+    ...(row.service_id ? [row.service_id] : []),
+    ...packageServices.filter((item) => item.package_id === row.id).map((item) => item.service_id),
+  ]));
+  const includedRows = componentServiceIds
+    .map((serviceId) => services.find((candidate) => candidate.id === serviceId))
     .filter(Boolean);
-  const includedServices = includedRows.map(({ id, name, slug, indicativePrice }) => ({ id, name, slug, indicativePrice }));
-  const discountPercent = Number(row.discount_percent ?? 0);
-  const oneCurrency = new Set(includedRows.map((item) => item.service.indicative_price_currency)).size === 1;
-  const canCalculate = includedRows.length > 0 && oneCurrency && includedRows.every((item) =>
-    item.service.indicative_price_min != null && item.service.indicative_price_max != null
-  );
-  const multiplier = 1 - discountPercent / 100;
-  const calculatedPrice = canCalculate ? {
-    min: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_min), 0) * multiplier * 100) / 100,
-    max: Math.round(includedRows.reduce((sum, item) => sum + Number(item.service.indicative_price_max), 0) * multiplier * 100) / 100,
-    currency: includedRows[0].service.indicative_price_currency,
-  } : null;
-  const storedPrice = row.indicative_price_min == null || row.indicative_price_max == null ? undefined : {
-    min: Number(row.indicative_price_min),
-    max: Number(row.indicative_price_max),
-    currency: row.indicative_price_currency,
-  };
+  const includedServices = includedRows.map((service) => ({
+    id: service.id,
+    name: service.name,
+    slug: service.slug,
+    indicativePrice: publicPrice(service),
+  }));
   return {
     id: row.id,
-    division: row.division,
+    serviceId: row.service_id ?? null,
+    division: row.division ?? services.find((item) => item.id === row.service_id)?.division ?? includedRows[0]?.division ?? null,
     name: row.name,
     summary: row.summary,
     outcome: ({
       "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
       "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
-      "Foundation + Launch": "A complete brand identity and professional market presence, developed as one connected engagement.",
+      "Both": "A complete brand identity and professional market presence, developed as one connected engagement.",
     })[row.name] ?? null,
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
-    componentServiceIds: packageServices.filter((item) => item.package_id === row.id).map((item) => item.service_id),
-    discountPercent,
+    componentServiceIds,
+    discountPercent: Number(row.discount_percent ?? 0),
     publishedAt: row.published_at,
     displayOrder: row.display_order,
-    indicativePrice: storedPrice ?? calculatedPrice,
+    indicativePrice: packagePrice(row, componentServiceIds, services),
   };
 }
 
@@ -102,8 +131,8 @@ function validPrice(input) {
   const max = input.indicative_price_max;
   const currency = input.indicative_price_currency;
   if (min == null && max == null && currency == null) return true;
-  if (min == null || max == null || !["NGN", "USD", "USDT"].includes(currency)) return false;
-  return Number.isFinite(Number(min)) && Number(min) >= 0 &&
+  if (min == null || max == null || !["NGN", "USD"].includes(currency)) return false;
+  return Number.isFinite(Number(min)) && Number(min) > 0 &&
     Number.isFinite(Number(max)) && Number(max) >= Number(min);
 }
 
@@ -117,9 +146,12 @@ function packagePayload(input, creating = false) {
   if (input.deliverables !== undefined && !validStringArray(input.deliverables)) return null;
   if (input.status !== undefined && !allowedStatuses.includes(input.status)) return null;
   if (input.display_order !== undefined && (!Number.isInteger(input.display_order) || input.display_order < 0 || input.display_order > 10000)) return null;
+  if (input.discount_percent !== undefined && input.discount_percent !== null &&
+      (!Number.isFinite(Number(input.discount_percent)) || Number(input.discount_percent) < 0 || Number(input.discount_percent) > 100)) return null;
   if (!validPrice(input)) return null;
-  const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order"];
+  const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order", "discount_percent"];
   const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
+  if (Object.hasOwn(result, "discount_percent") && result.discount_percent == null) result.discount_percent = 0;
   if (result.status === "published") result.published_at = new Date().toISOString();
   return result;
 }
