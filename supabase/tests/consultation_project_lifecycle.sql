@@ -60,6 +60,7 @@ declare
   v_statement jsonb;
   v_import_id uuid;
   v_statement_line uuid;
+  v_clearing_balance numeric(20,2);
 begin
   insert into auth.users(id) values(v_actor);
 
@@ -742,6 +743,16 @@ begin
     or not exists(select 1 from public.reevizit_bank_statement_lines
       where id=v_statement_line and match_status='matched' and matched_settlement_id=v_settlement_id) then
     raise exception 'Consultation Paystack settlement was not reconciled to its bank statement deposit';
+  end if;
+  select coalesce(sum(l.debit-l.credit),0) into v_clearing_balance
+  from public.reevizit_journal_entries j
+  join public.reevizit_journal_lines l on l.journal_entry_id=j.id
+  join public.reevizit_accounts a on a.id=l.account_id
+  where a.account_code='1020' and j.status='posted'
+    and ((j.source_type='payment' and j.source_id=v_payment)
+      or (j.source_type='paystack_settlement' and j.source_id=v_settlement_id));
+  if v_clearing_balance<>0 then
+    raise exception 'Consultation payment clearing did not reconcile to zero after settlement: %',v_clearing_balance;
   end if;
 
   -- Failed and underpaid transactions never create inquiries or projects.
