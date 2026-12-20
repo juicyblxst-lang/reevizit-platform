@@ -160,14 +160,16 @@ begin
   insert into public.reevizit_catalogue_packages(
     service_id,name,summary,status,indicative_price_min,indicative_price_max,
     indicative_price_currency,published_at
-  ) values
-    (v_service,'Service Option One','Mutually exclusive package test','published',10000,10000,'NGN',now()),
-    (v_service,'Service Option Two','Mutually exclusive package test','published',20000,20000,'NGN',now())
-  returning id into v_service_package_one;
+  ) values(
+    v_service,'Service Option One','Mutually exclusive package test','published',10000,10000,'NGN',now()
+  ) returning id into v_service_package_one;
 
-  select id into v_service_package_two
-  from public.reevizit_catalogue_packages
-  where service_id=v_service and name='Service Option Two';
+  insert into public.reevizit_catalogue_packages(
+    service_id,name,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values(
+    v_service,'Service Option Two','Mutually exclusive package test','published',20000,20000,'NGN',now()
+  ) returning id into v_service_package_two;
 
   v_count:=0;
   begin
