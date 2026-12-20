@@ -54,7 +54,6 @@ export default function AdminOperationsPage(){
  const [quoteCurrency,setQuoteCurrency]=useState<"NGN"|"USD">("NGN");
  const [quoteExpiry,setQuoteExpiry]=useState("");
  const [quoteDiscount,setQuoteDiscount]=useState("0");
- const [quoteOriginalDiscount,setQuoteOriginalDiscount]=useState(0);
  const [quoteDiscountReason,setQuoteDiscountReason]=useState("");
  const [quoteLines,setQuoteLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
  const [decisionNote,setDecisionNote]=useState("");
@@ -87,7 +86,7 @@ export default function AdminOperationsPage(){
   catch(e){setError(e instanceof Error?e.message:"The operation failed.");}
   finally{setBusy(false);}
  }
- async function openQuote(id:string){await run(async()=>{const data=await api(`/quotes/${id}`);setSelectedQuote(data);const current=data.versions?.[0];setQuoteDiscount(String(current?.discount??0));setQuoteOriginalDiscount(Number(current?.discount??0));setQuoteDiscountReason(current?.discount_reason??"");});}
+ async function openQuote(id:string){await run(async()=>{const data=await api(`/quotes/${id}`);setSelectedQuote(data);const current=data.versions?.[0];setQuoteDiscount(String(current?.discount??0));setQuoteDiscountReason(current?.discount_reason??"");});}
  async function openProject(id:string){await run(async()=>setSelectedProject(await api(`/projects/${id}`)));}
  async function openInvoice(id:string){await run(async()=>{const data=await api(`/invoices/${id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setInvoiceDiscountDraft(String(data.invoice.discount??0));setInvoiceDiscountDraftReason(data.invoice.discount_reason??"");setInvoiceNotesDraft(data.invoice.notes??"");});}
  async function createQuote(e:FormEvent){
@@ -99,7 +98,7 @@ export default function AdminOperationsPage(){
     if(!quoteClientName.trim()) throw new Error("Enter the client name agreed during the consultation.");
    } else if(!inquiry) throw new Error("Select an approved inquiry or a paid consultation.");
    const result=await api("/quotes",{method:"POST",body:JSON.stringify({inquiry_id:consultation?null:inquiry!.id,client_name:consultation?quoteClientName.trim():inquiry!.name,client_email:consultation?consultation.client_email:inquiry!.email,currency:quoteCurrency,title:quoteTitle,scope:quoteScope,assumptions:quoteAssumptions||null,exclusions:quoteExclusions||null,estimated_duration:quoteDuration||null,terms:quoteTerms||null,valid_until:quoteExpiry||null,discount:Number(quoteDiscount),discount_reason:quoteDiscountReason,items:quoteLines})});
-   setQuoteConsultation("");setQuoteClientName("");setQuoteDiscount("0");setQuoteOriginalDiscount(0);setQuoteDiscountReason("");
+   setQuoteConsultation("");setQuoteClientName("");setQuoteDiscount("0");setQuoteDiscountReason("");
    setSelectedQuote(await api(`/quotes/${result.quote.id}`));setNotice("Draft quote created.");
   });
  }
