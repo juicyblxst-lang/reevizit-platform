@@ -68,7 +68,11 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 422, { error: { code: "INVALID_CONSULTATION_CHECKOUT", message: "Your selected services could not be validated. Return to the catalogue, refresh your selection, and try again." } });
       return true;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({
+      environment: config.paystackMode, idempotencyKey, name, email, phone, brief,
+      serviceIds, packageIds, expectedPricingSnapshot: input.expectedPricingSnapshot,
+      commitmentTermsVersion: input.commitmentTermsVersion,
+    })).digest("hex");
     const checkout = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_public_create_consultation_checkout_with_brief`, {
       method: "POST", headers: supabaseHeaders(),
       body: JSON.stringify({
@@ -269,14 +273,23 @@ export function createFinancialOperationsPublicRoutes(deps) {
         const consultationId = attemptResult.data?.[0]?.consultation_id;
         if (consultationId) {
           const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(consultationId) +
-            "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids&limit=1");
+            "&environment=eq." + config.paystackMode + "&select=service_ids,package_ids,pricing_snapshot&limit=1");
           const consultation = consultationResult.data?.[0];
           if (consultation) {
             const params = new URLSearchParams();
             if (Array.isArray(consultation.service_ids) && consultation.service_ids.length) params.set("services", consultation.service_ids.join(","));
             if (Array.isArray(consultation.package_ids) && consultation.package_ids.length) params.set("packages", consultation.package_ids.join(","));
+            const snapshot = consultation.pricing_snapshot && typeof consultation.pricing_snapshot === "object" ? consultation.pricing_snapshot : {};
+            const snapshotLines = [
+              ...(Array.isArray(snapshot.services) ? snapshot.services : []),
+              ...(Array.isArray(snapshot.packages) ? snapshot.packages : []),
+            ].filter((item) => item && typeof item.id === "string" && Number.isFinite(Number(item.amount_ngn)))
+              .map((item) => ({ id: item.id, min: Number(item.amount_ngn), max: Number(item.amount_ngn), currency: "NGN" }));
+            if (snapshotLines.length) params.set("priceSnapshot", JSON.stringify(snapshotLines));
+            params.set("retryReference", reference);
+            params.set("retry", "1");
             params.set("currency", "NGN");
-            if (params.size > 1) retryCheckoutUrl = "/checkout?" + params.toString();
+            if (params.has("services") || params.has("packages")) retryCheckoutUrl = "/checkout?" + params.toString();
           }
         }
       } catch (error) {
