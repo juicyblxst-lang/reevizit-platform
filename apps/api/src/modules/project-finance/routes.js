@@ -44,7 +44,7 @@ export function createProjectFinanceRoutes(deps) {
       "Exclusions:",version.exclusions??"None specified","Estimated duration:",version.estimated_duration??"Not specified",
       "Terms:",version.terms??"Not specified","","LINE ITEMS"];
     for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+version.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
-    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,"Total: "+version.total+" "+version.currency,"",
+    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,...(Number(version.discount)>0?["Discount reason: "+(version.discount_reason??"Legacy reason not recorded")]:[]),"Total: "+version.total+" "+version.currency,"",
       "This document reflects the current stored quote version. Acceptance is recorded separately by Reevizit administration.");
     sendPdf(response,quote.quote_number+".pdf",lines);return;
   }
