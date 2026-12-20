@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatDisplayMoney, roundDisplayPrice } from "@reevizit/shared";
 import { useMemo, useState } from "react";
 
@@ -129,6 +130,8 @@ export function CatalogueBrowser({
   initialCurrency: DisplayCurrency;
   selectedCategory?: string;
 }) {
+  const router = useRouter();
+  const [navigatingToCheckout, setNavigatingToCheckout] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -186,6 +189,17 @@ export function CatalogueBrowser({
     }))));
   }
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
+  function continueToCheckout() {
+    if (navigatingToCheckout) return;
+    setNavigatingToCheckout(true);
+    router.push(checkoutHref);
+  }
+  if (navigatingToCheckout) return (
+    <div className="checkout-shell checkout-loading" role="status" aria-live="polite">
+      <span className="checkout-loading-mark" aria-hidden="true"><img src="/favicon.svg" alt="" /></span>
+      <div className="checkout-loading-copy"><strong>Please wait</strong><span>Redirecting you to checkout…</span></div>
+    </div>
+  );
   // The catalogue never calculates a payable commitment. The backend returns
   // the authoritative NGN amount during checkout.
   const selectionFeeLabel = "Amount confirmed in NGN at checkout";
@@ -320,7 +334,7 @@ export function CatalogueBrowser({
         {selectionCount > 0 && (
           <div className="catalogue-selection-bar catalogue-selection-bar-pro">
             <div><strong>{selectedPackageIds.length === 1 ? `You selected ${servicePackages.find((item) => item.id === selectedPackageIds[0])?.name === "Both" ? "Foundation + Launch" : servicePackages.find((item) => item.id === selectedPackageIds[0])?.name ?? "your package"}` : `${selectionCount} choices selected for your project`}</strong><p>Consultation commitment (10%) · {selectionFeeLabel}</p></div>
-            <Link className="button button-dark" href={checkoutHref}>Continue with {selectedPackageIds.length === 1 ? servicePackages.find((item) => item.id === selectedPackageIds[0])?.name ?? "your selection" : "your brief"}</Link>
+            <button className="button button-dark" type="button" onClick={continueToCheckout}>Continue with {selectedPackageIds.length === 1 ? servicePackages.find((item) => item.id === selectedPackageIds[0])?.name ?? "your selection" : "your brief"}</button>
           </div>
         )}
       </div>
@@ -454,7 +468,7 @@ export function CatalogueBrowser({
               <strong>{technologySelectedPackages.length} {technologySelectedPackages.length === 1 ? "service" : "services"} selected for your project</strong>
               <p>{technologySelectedPackages.map(({ service, item }) => service.name + " · " + item.name).join(" / ")} · 10% commitment · {selectionFeeLabel}</p>
             </div>
-            <Link className="button button-dark" href={checkoutHref}>Continue</Link>
+            <button className="button button-dark" type="button" onClick={continueToCheckout}>Continue</button>
           </div>
         )}
       </div>
@@ -658,7 +672,7 @@ export function CatalogueBrowser({
             <strong>{selectedItems[0] ? (selectedItems[0].name + " · " + ("category" in selectedItems[0] ? selectedItems[0].category : selectedItems[0].division === "design" ? "Design" : "Technology")) : "Your selection"}</strong>
             <p>Private consultation · 10% commitment · {selectionFeeLabel}</p>
           </div>
-          <Link className="button button-dark" href={checkoutHref}>Continue to define your brief</Link>
+          <button className="button button-dark" type="button" onClick={continueToCheckout}>Continue to define your brief</button>
         </div>
       )}
 
