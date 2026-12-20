@@ -25,6 +25,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [recoveryReference, setRecoveryReference] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -167,6 +168,9 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       const payload = await response.json().catch(() => ({}));
       if (typeof payload.reference === "string") {
         rememberCheckoutIdempotencyReference(payload.reference, identity.storageKey);
+        if (payload.error?.code !== "PAYSTACK_INITIALIZATION_FAILED") {
+          setRecoveryReference(payload.reference);
+        }
         try {
           window.sessionStorage.setItem(
             "reevizit:consultation-checkout:draft:" + payload.reference,
@@ -179,6 +183,15 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
         if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "PAYSTACK_INITIALIZATION_FAILED") {
           clearCheckoutIdempotencyKey(identity.storageKey);
+          if (typeof payload.reference === "string") {
+            // A definitive provider rejection is safe to retry with a new key.
+            try {
+              window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency-reference:v2:" + payload.reference);
+            } catch {
+              // Browser storage cleanup is best-effort.
+            }
+          }
+          setRecoveryReference("");
           setIdempotencyState({ fingerprint: "", key: "" });
         }
         throw new Error(payload.error?.message ?? "We couldn’t start your payment. Please try again.");
@@ -293,7 +306,16 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
               </label>
             </section>
           )}
-          {error && <p className="checkout-error" role="alert">{error}</p>}
+          {error && (
+            <div className="checkout-error" role="alert">
+              <p>{error}</p>
+              {recoveryReference && (
+                <Link className="checkout-confirmation-back" href={"/checkout/confirmation?reference=" + encodeURIComponent(recoveryReference)}>
+                  Check payment status
+                </Link>
+              )}
+            </div>
+          )}
           <label className="checkout-terms-acknowledgement">
             <input type="checkbox" checked={paymentTermsAccepted} onChange={(event) => setPaymentTermsAccepted(event.target.checked)} />
             <span>I understand that the consultation commitment is non-refundable and credited toward the agreed project fees if I proceed.</span>
