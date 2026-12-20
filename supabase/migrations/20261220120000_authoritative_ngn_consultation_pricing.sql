@@ -75,7 +75,15 @@ begin
   if exists (
     select 1 from unnest(v_packages) selected(id)
     left join public.reevizit_catalogue_packages p on p.id=selected.id
-    where p.id is null or p.division is null or p.division not in ('design','technology')
+    where p.id is null
+      or coalesce(
+        p.division,
+        (select parent_service.division from public.reevizit_catalogue_services parent_service where parent_service.id=p.service_id),
+        (select component_service.division
+          from public.reevizit_catalogue_package_services ps
+          join public.reevizit_catalogue_services component_service on component_service.id=ps.service_id
+          where ps.package_id=p.id order by component_service.id limit 1)
+      ) not in ('design','technology')
       or p.status<>'published' or p.published_at is null or p.published_at>now()
   ) then
     raise exception 'One or more selected packages are unavailable' using errcode='22023';
