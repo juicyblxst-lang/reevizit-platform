@@ -39,13 +39,13 @@ async function postPricing(body) {
   });
 }
 
-async function postCheckout(body) {
+async function postCheckout(body, idempotencyKey = "public-checkout-test-0001") {
   return fetch(baseUrl + "/api/v1/consultations/checkout", {
     method: "POST",
     headers: {
       origin,
       "content-type": "application/json",
-      "idempotency-key": "public-checkout-test-0001",
+      "idempotency-key": idempotencyKey,
     },
     body: JSON.stringify(body),
   });
@@ -195,6 +195,68 @@ test("public customer checkout keeps idempotency identity stable and rejects cha
   });
   assert.equal(changedCustomer.status, 422);
   assert.match((await changedCustomer.json()).error.message, /different customer details or selections/i);
+});
+
+test("definitive Paystack initialization rejection is marked retryable", async () => {
+  const response = await postCheckout({
+    name: "Definitive Failure Client",
+    email: "definitive@example.com",
+    phone: "+2348012345678",
+    brief: "We need a customer platform and want to arrange a consultation about the scope.",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN", starting_value_ngn: 5000, commitment_rate: 0.1, commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  }, "public-checkout-definitive-0001");
+  assert.equal(response.status, 502);
+  const payload = await response.json();
+  assert.equal(payload.error.code, "PAYSTACK_INITIALIZATION_FAILED");
+  assert.equal(payload.error.retryable, true);
+  assert.equal(payload.reference, "RV-CHECKOUT-MOCK-4444");
+});
+
+test("ambiguous Paystack server failure is held instead of being marked failed or restarted", async () => {
+  const body = {
+    name: "Ambiguous Failure Client",
+    email: "ambiguous@example.com",
+    phone: "+2348012345678",
+    brief: "We need a customer platform and want to arrange a consultation about the scope.",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN", starting_value_ngn: 5000, commitment_rate: 0.1, commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  };
+  const key = "public-checkout-ambiguous-0001";
+  const response = await postCheckout(body, key);
+  assert.equal(response.status, 503);
+  const payload = await response.json();
+  assert.equal(payload.error.code, "PAYMENT_INITIALIZATION_OUTCOME_UNKNOWN");
+  assert.equal(payload.error.retryable, false);
+  assert.equal(payload.reference, "RV-CHECKOUT-MOCK-5555");
+
+  const retry = await postCheckout(body, key);
+  assert.equal(retry.status, 409);
+  assert.equal((await retry.json()).error.code, "PAYMENT_INITIALIZATION_IN_PROGRESS");
+});
+
+test("payment verification surfaces an attempt held for manual review", async () => {
+  const response = await fetch(baseUrl + "/api/v1/payments/verify?reference=RV-CHECKOUT-MOCK-5555", {
+    headers: { origin }, cache: "no-store",
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.status, "review_required");
+  assert.equal(payload.retryCheckoutUrl, null);
 });
 
 test("public customer checkout rejects a missing project brief", async () => {
