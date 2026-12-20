@@ -58,9 +58,31 @@ export function createCatalogueAdminRoutes({ databaseGet, sendJson, readJson, ca
       sendJson(response, 422, { error: { code: "INVALID_PACKAGE", message: "Provide valid package fields to update." } });
       return true;
     }
+    const current = await databaseGet(`reevizit_catalogue_packages?id=eq.${id}&select=id,name,discount_percent,indicative_price_min,indicative_price_max,indicative_price_currency&limit=1`);
+    const before = current.data?.[0];
+    if (!before) {
+      sendJson(response, 404, { error: { code: "PACKAGE_NOT_FOUND", message: "Package not found." } });
+      return true;
+    }
     const item = await callAdminRpc("reevizit_admin_update_catalogue_package_audited", {
       p_package_id: id, p_payload: payload, p_actor_user_id: user.id,
-      p_metadata: { fields: Object.keys(payload) },
+      p_metadata: {
+        fields: Object.keys(payload),
+        commercial_change: Object.hasOwn(payload, "discount_percent") || Object.hasOwn(payload, "indicative_price_min") ||
+          Object.hasOwn(payload, "indicative_price_max") || Object.hasOwn(payload, "indicative_price_currency"),
+        before: {
+          discount_percent: before.discount_percent ?? 0,
+          price_min: before.indicative_price_min,
+          price_max: before.indicative_price_max,
+          price_currency: before.indicative_price_currency,
+        },
+        after: {
+          discount_percent: Object.hasOwn(payload, "discount_percent") ? payload.discount_percent : before.discount_percent ?? 0,
+          price_min: Object.hasOwn(payload, "indicative_price_min") ? payload.indicative_price_min : before.indicative_price_min,
+          price_max: Object.hasOwn(payload, "indicative_price_max") ? payload.indicative_price_max : before.indicative_price_max,
+          price_currency: Object.hasOwn(payload, "indicative_price_currency") ? payload.indicative_price_currency : before.indicative_price_currency,
+        },
+      },
     });
     sendJson(response, 200, { package: item });
     return true;
