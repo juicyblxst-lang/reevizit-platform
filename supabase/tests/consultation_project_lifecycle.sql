@@ -272,7 +272,9 @@ begin
   v_package_payment:=(v_package_event->>'payment_id')::uuid;
   select inquiry_id into v_package_inquiry from public.reevizit_consultations where id=v_package_consultation;
   if v_package_inquiry is null
-    or not exists(select 1 from public.reevizit_inquiry_services where inquiry_id=v_package_inquiry and service_id=v_service)
+    or not exists(select 1 from public.reevizit_inquiry_services
+      where inquiry_id=v_package_inquiry and service_id=v_service
+        and service_price_min_snapshot=10000 and service_currency_snapshot='NGN')
     or (select brief from public.reevizit_inquiries where id=v_package_inquiry)<>'We need the combined package to establish the identity and launch presence for our business.' then
     raise exception 'Package component and exact customer brief were not linked to the paid inquiry';
   end if;
