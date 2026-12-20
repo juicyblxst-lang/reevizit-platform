@@ -149,6 +149,20 @@ begin
 end
 $function$;
 
+do $verify_duplicate_guard$
+declare
+  v_definition text;
+begin
+  v_definition:=pg_get_functiondef(
+    'public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text)'::regprocedure
+  );
+  if position('paystack:transaction:' in v_definition)=0
+    or position('duplicate_transaction_id_held' in v_definition)=0 then
+    raise exception 'The environment-aware Paystack duplicate transaction guard was not installed';
+  end if;
+end
+$verify_duplicate_guard$;
+
 revoke all on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text) from public,anon,authenticated;
 grant execute on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text) to service_role;
 
