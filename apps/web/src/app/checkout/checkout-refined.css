@@ -783,3 +783,69 @@
     width: 100%;
   }
 }
+
+
+/* Minimal Reevizit transition inspired by the supplied rotating-mark reference. */
+.site-shell .checkout-page-refined .checkout-loading {
+  width: 100%;
+  min-height: 250px;
+  margin: 0 auto;
+  padding: 28px 18px;
+  gap: 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #F4F0ED;
+}
+.site-shell .checkout-page-refined .checkout-loading::before {
+  content: none;
+  display: none;
+}
+.site-shell .checkout-page-refined .checkout-loading-mark {
+  position: relative;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  border: 2px solid rgba(244,240,237,.14);
+  border-top-color: #FF912A;
+  border-right-color: rgba(255,145,42,.58);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  box-shadow: none;
+  animation: reevizit-loader-spin 1.25s linear infinite;
+}
+.site-shell .checkout-page-refined .checkout-loading-mark img {
+  display: block;
+  width: 39px;
+  height: 39px;
+  object-fit: contain;
+  animation: reevizit-loader-counterspin 1.25s linear infinite;
+}
+.site-shell .checkout-page-refined .checkout-loading-copy {
+  display: block;
+  text-align: center;
+}
+.site-shell .checkout-page-refined .checkout-loading-copy strong {
+  color: #F4F0ED;
+  font-size: clamp(19px, 4.8vw, 23px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.site-shell .checkout-page-refined .checkout-loading-track {
+  display: none;
+}
+@keyframes reevizit-loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes reevizit-loader-counterspin {
+  to { transform: rotate(-360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .checkout-page-refined .checkout-loading-mark,
+  .site-shell .checkout-page-refined .checkout-loading-mark img {
+    animation: none;
+  }
+}
