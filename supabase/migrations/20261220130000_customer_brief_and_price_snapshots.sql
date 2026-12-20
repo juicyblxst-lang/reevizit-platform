@@ -79,6 +79,7 @@ declare
   v_result jsonb;
   v_consultation_id uuid;
   v_consultation public.reevizit_consultations;
+  v_existing_attempt public.reevizit_payment_attempts;
   v_current_pricing jsonb;
   v_snapshot jsonb;
   v_brief text:=btrim(coalesce(p_brief,''));
@@ -95,23 +96,32 @@ begin
 
   perform set_config('reevizit.paystack_environment',p_environment,true);
 
-  -- Hold the catalogue records stable between preview comparison and the
-  -- underlying checkout RPC's authoritative calculation.
-  perform 1 from public.reevizit_catalogue_packages p
-    where p.id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
-  perform 1 from public.reevizit_catalogue_services s
-    where s.id=any(coalesce(p_service_ids,'{}'::uuid[]))
-      or exists (
-        select 1 from unnest(coalesce(p_package_ids,'{}'::uuid[])) selected(package_id)
-        where s.id=any(public.reevizit_package_component_service_ids(selected.package_id))
-      )
-    for share;
-  perform 1 from public.reevizit_catalogue_package_services ps
-    where ps.package_id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+  -- Serialize on the idempotency identity before deciding whether this is a
+  -- retry or a new commercial commitment.
+  perform pg_advisory_xact_lock(hashtextextended('consultation-checkout:'||p_idempotency_key,0));
+  select * into v_existing_attempt
+  from public.reevizit_payment_attempts
+  where idempotency_key=p_idempotency_key;
 
-  v_current_pricing:=public.reevizit_calculate_consultation_pricing(p_service_ids,p_package_ids);
-  if p_expected_pricing_snapshot is distinct from v_current_pricing then
-    raise exception 'Catalogue pricing changed. Review the updated selection and confirm it before payment.' using errcode='P0001';
+  if not found then
+    -- Keep the catalogue stable while comparing the customer's displayed
+    -- snapshot with the authoritative calculation and creating the attempt.
+    perform 1 from public.reevizit_catalogue_packages p
+      where p.id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+    perform 1 from public.reevizit_catalogue_services s
+      where s.id=any(coalesce(p_service_ids,'{}'::uuid[]))
+        or exists (
+          select 1 from unnest(coalesce(p_package_ids,'{}'::uuid[])) selected(package_id)
+          where s.id=any(public.reevizit_package_component_service_ids(selected.package_id))
+        )
+      for share;
+    perform 1 from public.reevizit_catalogue_package_services ps
+      where ps.package_id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+
+    v_current_pricing:=public.reevizit_calculate_consultation_pricing(p_service_ids,p_package_ids);
+    if p_expected_pricing_snapshot is distinct from v_current_pricing then
+      raise exception 'Catalogue pricing changed. Review the updated selection and confirm it before payment.' using errcode='P0001';
+    end if;
   end if;
 
   v_result:=public.reevizit_public_create_consultation_checkout(
@@ -135,8 +145,22 @@ begin
     if v_consultation.client_brief is null or v_consultation.pricing_snapshot='{}'::jsonb then
       raise exception 'This older payment attempt has no customer brief and price snapshot. Start a new checkout.' using errcode='22023';
     end if;
-    if v_consultation.client_brief is distinct from v_brief then
-      raise exception 'This checkout identity is already bound to a different project brief' using errcode='23514';
+    if v_consultation.client_brief is distinct from v_brief
+      or lower(v_consultation.client_email) is distinct from lower(btrim(p_email))
+      or v_consultation.client_name is distinct from btrim(p_name)
+      or coalesce(v_consultation.client_phone,'') is distinct from coalesce(nullif(btrim(p_phone),''),'')
+      or (select coalesce(array_agg(x order by x),'{}'::uuid[]) from unnest(coalesce(v_consultation.service_ids,'{}'::uuid[])) x)
+        is distinct from (select coalesce(array_agg(x order by x),'{}'::uuid[]) from unnest(coalesce(p_service_ids,'{}'::uuid[])) x)
+      or (select coalesce(array_agg(x order by x),'{}'::uuid[]) from unnest(coalesce(v_consultation.package_ids,'{}'::uuid[])) x)
+        is distinct from (select coalesce(array_agg(x order by x),'{}'::uuid[]) from unnest(coalesce(p_package_ids,'{}'::uuid[])) x) then
+      raise exception 'This checkout identity is already bound to different customer details or selections' using errcode='23514';
+    end if;
+    if p_expected_pricing_snapshot->>'currency' is distinct from v_consultation.pricing_snapshot->>'currency'
+      or (p_expected_pricing_snapshot->>'starting_value_ngn')::numeric is distinct from (v_consultation.pricing_snapshot->>'starting_value_ngn')::numeric
+      or (p_expected_pricing_snapshot->>'commitment_fee_ngn')::numeric is distinct from (v_consultation.pricing_snapshot->>'commitment_fee_ngn')::numeric
+      or p_expected_pricing_snapshot->'services' is distinct from v_consultation.pricing_snapshot->'services'
+      or p_expected_pricing_snapshot->'packages' is distinct from v_consultation.pricing_snapshot->'packages' then
+      raise exception 'This checkout identity is bound to a different price snapshot. Start a new checkout to confirm updated pricing.' using errcode='23514';
     end if;
     v_snapshot:=v_consultation.pricing_snapshot;
   else
