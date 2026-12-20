@@ -130,6 +130,7 @@ begin
     select 1
     from public.reevizit_catalogue_packages p
     where p.id=any(v_packages)
+      and p.indicative_price_min is null
       and cardinality(public.reevizit_package_component_service_ids(p.id))=0
   ) then
     raise exception 'A selected package has no included services' using errcode='22023';
@@ -173,19 +174,18 @@ begin
         and s.id=any(public.reevizit_package_component_service_ids(p.id))
     );
 
-  select coalesce(sum(package_price.amount),0)
-    into v_package_total
-  from (
-    select p.id,
-      case when p.indicative_price_min is not null then p.indicative_price_min
-        else round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2)
-      end as amount
-    from public.reevizit_catalogue_packages p
-    cross join lateral unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
+  select coalesce(sum(
+    case when p.indicative_price_min is not null then p.indicative_price_min
+      else component_total.amount_ngn end
+  ),0)
+  into v_package_total
+  from public.reevizit_catalogue_packages p
+  left join lateral (
+    select round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2) as amount_ngn
+    from unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
     join public.reevizit_catalogue_services s on s.id=component.service_id
-    where p.id=any(v_packages)
-    group by p.id,p.indicative_price_min,p.discount_percent
-  ) package_price;
+  ) component_total on true
+  where p.id=any(v_packages);
 
   v_total := v_service_total + v_package_total;
   if v_total<=0 then
