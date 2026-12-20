@@ -1,0 +1,284 @@
+-- Centralize consultation pricing in one database-owned NGN pricing function.
+-- NGN catalogue prices are authoritative. USD-only and unpriced selections are
+-- deliberately rejected until an NGN commercial price is approved.
+-- Existing consultations, payment attempts, invoices, receipts and ledger rows
+-- are not rewritten.
+
+begin;
+
+alter table public.reevizit_consultations
+  add column if not exists starting_value_ngn numeric(18,2);
+
+-- USD and FX fields are retained as optional display-only historical context.
+alter table public.reevizit_consultations
+  alter column starting_value_usd drop not null,
+  alter column commitment_fee_usd drop not null,
+  alter column fx_rate_value drop not null,
+  alter column fx_rate_source drop not null,
+  alter column fx_rate_observed_at drop not null;
+
+create or replace function public.reevizit_calculate_consultation_pricing(
+  p_service_ids uuid[],
+  p_package_ids uuid[]
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_services uuid[] := coalesce(p_service_ids, '{}'::uuid[]);
+  v_packages uuid[] := coalesce(p_package_ids, '{}'::uuid[]);
+  v_service_total numeric(18,2) := 0;
+  v_package_total numeric(18,2) := 0;
+  v_total numeric(18,2) := 0;
+  v_fee numeric(18,2) := 0;
+  v_services_json jsonb := '[]'::jsonb;
+  v_packages_json jsonb := '[]'::jsonb;
+begin
+  if cardinality(v_services) > 20 or cardinality(v_packages) > 10
+    or cardinality(v_services) + cardinality(v_packages) = 0 then
+    raise exception 'Select at least one service or package within the selection limits' using errcode='22023';
+  end if;
+
+  if cardinality(v_services) <> (select count(distinct x) from unnest(v_services) x)
+    or cardinality(v_packages) <> (select count(distinct x) from unnest(v_packages) x) then
+    raise exception 'Duplicate catalogue selections are not allowed' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from unnest(v_services) selected(id)
+    left join public.reevizit_catalogue_services s on s.id=selected.id
+    where s.id is null or s.status<>'published' or s.published_at>now()
+  ) then
+    raise exception 'One or more selected services are unavailable' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from unnest(v_packages) selected(id)
+    left join public.reevizit_catalogue_packages p on p.id=selected.id
+    where p.id is null or p.division not in ('design','technology')
+      or p.status<>'published' or p.published_at>now()
+  ) then
+    raise exception 'One or more selected packages are unavailable' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1
+    from public.reevizit_catalogue_package_services ps
+    join public.reevizit_catalogue_services s on s.id=ps.service_id
+    where ps.package_id=any(v_packages)
+      and (s.status<>'published' or s.published_at>now())
+  ) then
+    raise exception 'A selected package contains an unavailable service' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from public.reevizit_catalogue_services s
+    where s.id=any(v_services)
+      and not exists (
+        select 1 from public.reevizit_catalogue_package_services ps
+        where ps.package_id=any(v_packages) and ps.service_id=s.id
+      )
+      and (s.indicative_price_min is null or s.indicative_price_max is null
+        or s.indicative_price_min<=0 or s.indicative_price_currency<>'NGN')
+  ) then
+    raise exception 'A selected standalone service needs an approved NGN starting price' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from public.reevizit_catalogue_packages p
+    where p.id=any(v_packages)
+      and (p.discount_percent is not null and (p.discount_percent<0 or p.discount_percent>100))
+  ) then
+    raise exception 'Package discount must be between 0 and 100 percent' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1
+    from public.reevizit_catalogue_packages p
+    where p.id=any(v_packages)
+      and not exists (
+        select 1 from public.reevizit_catalogue_package_services ps
+        where ps.package_id=p.id
+      )
+  ) then
+    raise exception 'A selected package has no included services' using errcode='22023';
+  end if;
+
+  if exists (
+    select 1
+    from public.reevizit_catalogue_packages p
+    where p.id=any(v_packages)
+      and (
+        (p.indicative_price_min is not null and
+          (p.indicative_price_max is null or p.indicative_price_min<=0
+            or p.indicative_price_currency<>'NGN'))
+        or
+        (p.indicative_price_min is null and not exists (
+          select 1
+          from public.reevizit_catalogue_package_services ps
+          join public.reevizit_catalogue_services s on s.id=ps.service_id
+          where ps.package_id=p.id
+          group by ps.package_id
+          having count(*)>0
+            and count(*)=count(s.indicative_price_min)
+            and count(*)=count(s.indicative_price_max)
+            and count(*)=count(*) filter (where s.indicative_price_currency='NGN')
+        ))
+      )
+  ) then
+    raise exception 'A selected package needs an explicit NGN price or consistently NGN-priced included services' using errcode='22023';
+  end if;
+
+  select coalesce(sum(s.indicative_price_min),0)
+    into v_service_total
+  from public.reevizit_catalogue_services s
+  where s.id=any(v_services)
+    and not exists (
+      select 1 from public.reevizit_catalogue_package_services ps
+      where ps.package_id=any(v_packages) and ps.service_id=s.id
+    );
+
+  select coalesce(sum(package_price.amount),0)
+    into v_package_total
+  from (
+    select p.id,
+      case when p.indicative_price_min is not null then p.indicative_price_min
+        else round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2)
+      end as amount
+    from public.reevizit_catalogue_packages p
+    join public.reevizit_catalogue_package_services ps on ps.package_id=p.id
+    join public.reevizit_catalogue_services s on s.id=ps.service_id
+    where p.id=any(v_packages)
+    group by p.id,p.indicative_price_min,p.discount_percent
+  ) package_price;
+
+  v_total := v_service_total + v_package_total;
+  if v_total<=0 then
+    raise exception 'The selected work has no payable NGN starting value' using errcode='22023';
+  end if;
+  v_fee := round(v_total*0.10,2);
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',s.id,'name',s.name,'currency','NGN','amount_ngn',s.indicative_price_min
+  ) order by s.name),'[]'::jsonb)
+  into v_services_json
+  from public.reevizit_catalogue_services s
+  where s.id=any(v_services)
+    and not exists (
+      select 1 from public.reevizit_catalogue_package_services ps
+      where ps.package_id=any(v_packages) and ps.service_id=s.id
+    );
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',p.id,'name',p.name,'currency','NGN',
+    'amount_ngn',case when p.indicative_price_min is not null then p.indicative_price_min
+      else component_total.amount_ngn end,
+    'pricing_source',case when p.indicative_price_min is not null then 'package' else 'components' end
+  ) order by p.name),'[]'::jsonb)
+  into v_packages_json
+  from public.reevizit_catalogue_packages p
+  left join lateral (
+    select round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2) as amount_ngn
+    from public.reevizit_catalogue_package_services ps
+    join public.reevizit_catalogue_services s on s.id=ps.service_id
+    where ps.package_id=p.id
+  ) component_total on true
+  where p.id=any(v_packages);
+
+  return jsonb_build_object(
+    'currency','NGN',
+    'starting_value_ngn',v_total,
+    'commitment_rate',0.10,
+    'commitment_fee_ngn',v_fee,
+    'services',v_services_json,
+    'packages',v_packages_json
+  );
+end;
+$function$;
+
+revoke all on function public.reevizit_calculate_consultation_pricing(uuid[],uuid[]) from public,anon,authenticated;
+grant execute on function public.reevizit_calculate_consultation_pricing(uuid[],uuid[]) to service_role;
+
+-- Patch the existing eight-argument checkout implementation in-place so the
+-- transaction uses the same pricing function as the preview endpoint. Assertions
+-- make the migration fail closed if the expected source implementation has drifted.
+do $migration$
+declare
+  v_definition text;
+  v_replacement text := $replacement$
+  v_pricing := public.reevizit_calculate_consultation_pricing(v_services,v_packages);
+  v_ngn_total := (v_pricing->>'starting_value_ngn')::numeric;
+  v_fee_ngn := (v_pricing->>'commitment_fee_ngn')::numeric;
+
+  select * into v_rate
+  from public.reevizit_exchange_rates
+  where base_currency='USD' and quote_currency='NGN'
+    and observed_at >= now()-interval '36 hours'
+  order by observed_at desc, recorded_at desc
+  limit 1;
+
+  if found and v_rate.rate is not null and v_rate.rate>0 then
+    v_usd_total := round(v_ngn_total/v_rate.rate,2);
+    v_fee_usd := round(v_fee_ngn/v_rate.rate,2);
+  else
+    v_usd_total := null;
+    v_fee_usd := null;
+  end if;
+
+  $replacement$;
+begin
+  v_definition := pg_get_functiondef(
+    'public.reevizit_public_create_consultation_checkout(text,text,text,uuid[],uuid[],text,boolean,text)'::regprocedure
+  );
+
+  if position('  v_fee_ngn numeric(18,2);' in v_definition)=0
+    or position('  starting_value_usd,commitment_fee_usd,commitment_fee_ngn,fx_rate_id,fx_rate_value,' in v_definition)=0
+    or position('  v_usd_total,v_fee_usd,v_fee_ngn,v_rate.id,v_rate.rate,v_rate.source,v_rate.observed_at,' in v_definition)=0 then
+    raise exception 'Consultation checkout source has drifted; pricing migration aborted';
+  end if;
+
+  v_definition := replace(v_definition,
+    '  v_fee_ngn numeric(18,2);',
+    '  v_fee_ngn numeric(18,2);'||chr(10)||'  v_ngn_total numeric(18,2);'||chr(10)||'  v_pricing jsonb;'
+  );
+
+  v_definition := regexp_replace(
+    v_definition,
+    E'  if exists \\(\\s*select 1 from public\\.reevizit_catalogue_services s\\s+where s\\.id=any\\(v_services\\).*?  select coalesce\\(jsonb_agg',
+    v_replacement||'  select coalesce(jsonb_agg',
+    's'
+  );
+
+  if position('reevizit_calculate_consultation_pricing(v_services,v_packages)' in v_definition)=0 then
+    raise exception 'Could not replace the legacy USD checkout calculation; migration aborted';
+  end if;
+
+  v_definition := replace(v_definition,
+    'starting_value_usd,commitment_fee_usd,commitment_fee_ngn,fx_rate_id,fx_rate_value,',
+    'starting_value_usd,starting_value_ngn,commitment_fee_usd,commitment_fee_ngn,fx_rate_id,fx_rate_value,'
+  );
+  v_definition := replace(v_definition,
+    'v_usd_total,v_fee_usd,v_fee_ngn,v_rate.id,v_rate.rate,v_rate.source,v_rate.observed_at,',
+    'v_usd_total,v_ngn_total,v_fee_usd,v_fee_ngn,v_rate.id,v_rate.rate,v_rate.source,v_rate.observed_at,'
+  );
+  v_definition := replace(v_definition,
+    '''usd_starting_value'',v_usd_total,''usd_fee'',v_fee_usd,''ngn_fee'',v_fee_ngn,',
+    '''usd_starting_value'',v_usd_total,''ngn_starting_value'',v_ngn_total,''usd_fee'',v_fee_usd,''ngn_fee'',v_fee_ngn,''price_breakdown'',v_pricing,'
+  );
+
+  if position('starting_value_ngn' in v_definition)=0
+    or position('ngn_starting_value' in v_definition)=0 then
+    raise exception 'Could not attach NGN price snapshots to consultation checkout; migration aborted';
+  end if;
+
+  execute v_definition;
+end
+$migration$;
+
+-- The nine-argument environment wrapper remains the public API entry point and
+-- delegates to the patched eight-argument function under its selected environment.
+
+notify pgrst, 'reload schema';
+commit;
