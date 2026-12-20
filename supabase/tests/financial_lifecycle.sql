@@ -102,7 +102,7 @@ begin
     or (select discount from public.reevizit_quote_versions where id=v_quote_version_id)<>0
     or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Discount removed after updated commercial approval'
     or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_changed'
-      and metadata->>'before_discount'='100' and metadata->>'after_discount'='0') then
+      and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
     raise exception 'Quote discount removal reason or before/after audit entry was not persisted';
   end if;
 
