@@ -194,7 +194,7 @@ begin
   v_fee := round(v_total*0.10,2);
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'id',s.id,'name',s.name,'currency','NGN','amount_ngn',s.indicative_price_min
+    'id',s.id,'name',s.name,'currency','NGN','amount_ngn',s.indicative_price_min,'amount_max_ngn',s.indicative_price_max
   ) order by s.name),'[]'::jsonb)
   into v_services_json
   from public.reevizit_catalogue_services s
@@ -209,6 +209,8 @@ begin
     'id',p.id,'name',p.name,'currency','NGN',
     'amount_ngn',case when p.indicative_price_min is not null then p.indicative_price_min
       else component_total.amount_ngn end,
+    'amount_max_ngn',case when p.indicative_price_max is not null then p.indicative_price_max
+      else component_total.amount_max_ngn end,
     'pricing_source',case when p.indicative_price_min is not null then 'package' else 'components' end
   ) order by p.name),'[]'::jsonb)
   into v_packages_json
