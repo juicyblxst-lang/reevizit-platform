@@ -16,7 +16,7 @@ type PriceChange = { previous: PriceSnapshotLine; current?: PriceSnapshotLine };
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialPriceSnapshot, retryReference, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialPriceSnapshot: PriceSnapshotLine[]; retryReference: string; backHref: string }) {
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialPriceSnapshot, retryReference }: { initialServiceIds: string[]; initialPackageIds: string[]; initialPriceSnapshot: PriceSnapshotLine[]; retryReference: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [pricingLoading, setPricingLoading] = useState(true);
