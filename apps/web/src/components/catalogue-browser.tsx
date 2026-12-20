@@ -568,7 +568,7 @@ export function CatalogueBrowser({
                     </div>
                   )}
                   {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
                   ) : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
@@ -615,7 +615,7 @@ export function CatalogueBrowser({
                       {service.exclusions?.length ? <><h4>Not included</h4><ul className="catalogue-exclusions">{service.exclusions.map((line) => <li key={line}>{line}</li>)}</ul></> : null}
                     </div>
                   )}
-                  {waitlist ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">Join the waitlist</button> : (
+                  {waitlist ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button> : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => toggleService(service.id)} />
                       <span>{isSelected ? "Added to brief" : "Add to brief"}</span>
