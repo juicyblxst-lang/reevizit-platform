@@ -4438,3 +4438,199 @@ h6 {
 .site-shell .technology-service-first .technology-service-detail {
   padding-top: 8px;
 }
+
+
+/* Reevizit shared typography standard — approved readability baseline. */
+:root {
+  --type-h1: 48px;
+  --type-h2: 36px;
+  --type-h3: 26px;
+  --type-h4: 21px;
+  --type-body: 16px;
+  --type-body-secondary: 15px;
+  --type-supporting: 14px;
+  --type-interface: 14px;
+  --type-metadata: 12px;
+  --type-micro: 10px;
+}
+@media (max-width: 640px) {
+  :root {
+    --type-h1: 36px;
+    --type-h2: 30px;
+    --type-h3: 23px;
+    --type-h4: 19px;
+  }
+}
+
+/* Shared page hierarchy */
+.site-shell h1,
+.content-page h1,
+.services-page-heading h1,
+.technology-catalogue-intro h1,
+.policies-heading h1,
+.policy-detail-top h1 {
+  font-size: var(--type-h1);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.site-shell h2,
+.content-page h2,
+.catalogue-section-heading h2,
+.technology-category-card h2,
+.contact-band h2 {
+  font-size: var(--type-h2);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+}
+.site-shell h3,
+.content-page h3,
+.catalogue-service-card h3,
+.catalogue-bundle-card h3,
+.technology-category-card h3 {
+  font-size: var(--type-h3);
+  line-height: 1.22;
+  letter-spacing: -.025em;
+}
+.site-shell h4,
+.content-page h4,
+.catalogue-service-card h4,
+.catalogue-bundle-card h4 {
+  font-size: var(--type-h4);
+  line-height: 1.3;
+}
+
+/* Primary and supporting copy */
+.hero-intro,
+.content-intro,
+.services-page-reassurance,
+.technology-catalogue-lede,
+.service-description,
+.catalogue-service-card .catalogue-best-for,
+.catalogue-bundle-card .catalogue-best-for,
+.catalogue-package-outcome p,
+.content-grid p,
+.contact-information p:not(.contact-note),
+.inquiry-steps p,
+.section-aside {
+  font-size: var(--type-body);
+  line-height: 1.7;
+}
+.division-card p,
+.contact-note,
+.technology-category-card p,
+.catalogue-section-heading p:not(.eyebrow),
+.catalogue-scope-content p,
+.catalogue-scope-content li,
+.catalogue-bundle-includes li,
+.service-detail-section li,
+.catalogue-card > p:not(.eyebrow) {
+  font-size: var(--type-body-secondary);
+  line-height: 1.7;
+}
+.catalogue-scope-bridge,
+.catalogue-delivery-note,
+.catalogue-service-price small,
+.catalogue-price-kicker,
+.catalogue-rate-note,
+.catalogue-rate-note *,
+.service-price-note,
+.inquiry-status,
+.form-help,
+.form-field small,
+.service-choice > small,
+.service-option small,
+.inquiry-form-notice,
+.inquiry-form-bottom p {
+  font-size: var(--type-supporting);
+  line-height: 1.6;
+}
+
+/* Interface text */
+.primary-nav,
+.mobile-menu summary,
+.mobile-menu nav a,
+.header-cta,
+.button,
+.text-link,
+.division-link,
+.catalogue-filters a,
+.catalogue-select,
+.catalogue-scope-toggle,
+.catalogue-service-action,
+.currency-switcher,
+.service-currency-switcher a,
+.form-field,
+.service-choice legend,
+.service-option strong,
+.catalogue-selection-bar button,
+.catalogue-selection-bar a {
+  font-size: var(--type-interface);
+}
+.form-field input,
+.form-field textarea,
+.form-field select {
+  font-size: 16px;
+}
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  font-size: var(--type-supporting);
+}
+.eyebrow,
+.card-topline,
+.catalogue-service-topline,
+.catalogue-category-count,
+.catalogue-status,
+.catalogue-package-includes > span,
+.catalogue-selection-bar p,
+.site-footer p,
+.site-footer > span {
+  font-size: var(--type-metadata);
+}
+.art-caption,
+.hero-meta,
+.card-services {
+  font-size: var(--type-micro);
+}
+
+/* Keep catalogue purchasing information comfortably readable. */
+.catalogue-service-price strong,
+.catalogue-price {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.catalogue-selection-bar strong {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.catalogue-selection-bar p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.catalogue-package-includes ul {
+  font-size: var(--type-supporting);
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .site-shell h1,
+  .content-page h1,
+  .services-page-heading h1,
+  .technology-catalogue-intro h1 {
+    font-size: var(--type-h1);
+    line-height: 1.12;
+  }
+  .hero-intro,
+  .content-intro,
+  .services-page-reassurance,
+  .technology-catalogue-lede,
+  .service-description {
+    font-size: 16px;
+  }
+  .button,
+  .header-cta,
+  .text-link,
+  .primary-nav,
+  .mobile-menu summary,
+  .mobile-menu nav a {
+    font-size: 14px;
+  }
+}
