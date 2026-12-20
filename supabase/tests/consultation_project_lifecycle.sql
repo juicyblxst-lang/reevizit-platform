@@ -4,6 +4,8 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_service uuid;
+  v_package uuid;
+  v_pricing jsonb;
   v_rate uuid;
   v_checkout jsonb;
   v_attempt jsonb;
@@ -30,11 +32,31 @@ begin
     indicative_price_currency,published_at
   ) values(
     'technology','Lifecycle test service','lifecycle-test-service','Lifecycle test service',
-    'published',10000,10000,'USD',now()
+    'published',10000,10000,'NGN',now()
   ) returning id into v_service;
 
   insert into public.reevizit_exchange_rates(base_currency,quote_currency,rate,source,observed_at)
   values('USD','NGN',1500,'lifecycle_test',now()) returning id into v_rate;
+
+  -- An explicit NGN package price must override its included component price,
+  -- and a component selected both directly and through a package is charged once.
+  insert into public.reevizit_catalogue_packages(
+    division,name,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values(
+    'design','NGN package precedence test','Package pricing precedence test',
+    'published',4500000,4500000,'NGN',now()
+  ) returning id into v_package;
+  insert into public.reevizit_catalogue_package_services(package_id,service_id)
+  values(v_package,v_service);
+
+  v_pricing:=public.reevizit_calculate_consultation_pricing(
+    array[v_service]::uuid[],array[v_package]::uuid[]
+  );
+  if (v_pricing->>'starting_value_ngn')::numeric<>4500000
+    or (v_pricing->>'commitment_fee_ngn')::numeric<>450000 then
+    raise exception 'Explicit NGN package pricing or component de-duplication failed: %',v_pricing;
+  end if;
 
   perform set_config('reevizit.paystack_environment','test',true);
   v_checkout:=public.reevizit_public_create_consultation_checkout(
@@ -48,6 +70,10 @@ begin
 
   if v_consultation is null or v_reference is null then
     raise exception 'Checkout did not return consultation and payment attempt identifiers';
+  end if;
+  if (select starting_value_ngn from public.reevizit_consultations where id=v_consultation)<>10000
+    or (select commitment_fee_ngn from public.reevizit_consultations where id=v_consultation)<>1000 then
+    raise exception 'Consultation did not snapshot the exact NGN starting value and 10% commitment';
   end if;
   if (select invoice_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid) is not null
     or (select consultation_id from public.reevizit_payment_attempts where id=(v_attempt->>'id')::uuid)<>v_consultation then
@@ -167,6 +193,9 @@ begin
   if (select count(*) from public.reevizit_projects where consultation_id=v_consultation)<>1
     or (select credit_status from public.reevizit_consultations where id=v_consultation)<>'applied' then
     raise exception 'Consultation credit application changed project identity or failed to persist';
+  end if;
+  if (select amount_credited_project_currency from public.reevizit_consultations where id=v_consultation)<>1000 then
+    raise exception 'NGN consultation credit did not preserve the exact NGN commitment amount';
   end if;
 
   raise notice 'FULL CONSULTATION LIFECYCLE PASSED: checkout -> Paystack confirmation -> receipt -> inquiry -> project -> accepted quote reuse -> credit';
