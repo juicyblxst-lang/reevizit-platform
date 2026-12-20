@@ -16,7 +16,7 @@ type PriceChange = { previous: PriceSnapshotLine; current?: PriceSnapshotLine };
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
-export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, initialPriceSnapshot, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; initialPriceSnapshot: PriceSnapshotLine[]; backHref: string }) {
+export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, initialPriceSnapshot, retryReference, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; initialPriceSnapshot: PriceSnapshotLine[]; retryReference: string; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [pricingLoading, setPricingLoading] = useState(true);
@@ -40,9 +40,29 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   }, []);
 
   useEffect(() => {
-    const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:idempotency:v1");
-    if (stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored)) setIdempotencyKey(stored);
-  }, []);
+    const storageKey = "reevizit:consultation-checkout:idempotency:v1";
+    const stored = window.sessionStorage.getItem(storageKey);
+    const nextKey = retryReference
+      ? crypto.randomUUID()
+      : stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored) ? stored : crypto.randomUUID();
+    window.sessionStorage.setItem(storageKey, nextKey);
+    setIdempotencyKey(nextKey);
+  }, [retryReference]);
+
+  useEffect(() => {
+    if (!retryReference) return;
+    const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:draft:" + retryReference);
+    if (!stored) return;
+    try {
+      const draft = JSON.parse(stored);
+      if (typeof draft.name === "string") setName(draft.name);
+      if (typeof draft.email === "string") setEmail(draft.email);
+      if (typeof draft.phone === "string") setPhone(draft.phone);
+      if (typeof draft.brief === "string") setBrief(draft.brief);
+    } catch {
+      window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + retryReference);
+    }
+  }, [retryReference]);
 
   useEffect(() => {
     if (catalogue && (!catalogue.exchangeRate || catalogue.exchangeRate.rate <= 0) && displayCurrency === "USD") {
@@ -144,6 +164,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim(), expectedPricingSnapshot: pricing, idempotencyKey: requestKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
+      if (typeof payload.reference === "string") {
+        window.sessionStorage.setItem(
+          "reevizit:consultation-checkout:draft:" + payload.reference,
+          JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim() })
+        );
+      }
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
         if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "CONSULTATION_CHECKOUT_INVALID") {
           setIdempotencyKey("");
