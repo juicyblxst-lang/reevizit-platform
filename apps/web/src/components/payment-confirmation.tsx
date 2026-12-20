@@ -51,6 +51,10 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           ? data.retryCheckoutUrl : null;
 
         if (active) setResult({ status, reference, receipt, retryCheckoutUrl });
+        if (status === "confirmed") {
+          window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
+          window.sessionStorage.removeItem("reevizit:consultation-checkout:draft:" + reference);
+        }
         const needsAnotherCheck = status === "processing" || status === "review_required" ||
           (status === "confirmed" && !receipt);
         if (active && needsAnotherCheck && attempts < 9) {
