@@ -56,7 +56,7 @@ function createHarness(processingStatus) {
   };
 }
 
-for (const processingStatus of ["duplicate_transaction_id_held", "exception_review", "review_required"]) {
+for (const processingStatus of ["duplicate_transaction_id_held", "event_id_collision_held", "exception_review", "review_required"]) {
   test(`payment verification exposes ${processingStatus} as review-required and suppresses retry checkout`, async () => {
     const h = createHarness(processingStatus);
     try {
