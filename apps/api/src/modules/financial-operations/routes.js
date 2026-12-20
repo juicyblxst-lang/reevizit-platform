@@ -18,6 +18,7 @@ export function createFinancialOperationsRoutes(deps) {
       "LINE ITEMS"];
     for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+invoice.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
     lines.push("","Subtotal: "+invoice.subtotal+" "+invoice.currency,"Discount: "+invoice.discount+" "+invoice.currency,
+      ...(Number(invoice.discount)>0?["Discount reason: "+(invoice.discount_reason??"Legacy reason not recorded")]:[]),
       "Total: "+invoice.total+" "+invoice.currency,"Amount recorded paid: "+invoice.amount_paid+" "+invoice.currency,
       "Balance: "+(Number(invoice.total)-Number(invoice.amount_paid)).toFixed(2)+" "+invoice.currency,"",
       "Payment is confirmed only after provider verification and ledger reconciliation.");
