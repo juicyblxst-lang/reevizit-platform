@@ -87,6 +87,7 @@ function separatePriceLabel(item: PublicPackage, exchangeRate: ExchangeRate, dis
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
   const sourceCurrency = prices[0]!.currency;
+  if (prices.some((price) => price!.currency !== sourceCurrency)) return null;
   const convertedMin = convertAmount(min, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(max, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null) return null;
@@ -100,6 +101,7 @@ function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCu
   const prices = item.includedServices.map((service) => service.indicativePrice);
   if (prices.some((price) => !price)) return null;
   const sourceCurrency = prices[0]!.currency;
+  if (prices.some((price) => price!.currency !== sourceCurrency) || item.indicativePrice.currency !== sourceCurrency) return null;
   const min = prices.reduce((sum, price) => sum + (price?.min ?? 0), 0);
   const max = prices.reduce((sum, price) => sum + (price?.max ?? 0), 0);
   const savedMin = Math.max(0, min - item.indicativePrice.min);
