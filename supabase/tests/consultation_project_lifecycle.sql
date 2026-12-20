@@ -118,7 +118,8 @@ begin
   );
   v_package_consultation:=(v_package_checkout->>'consultation_id')::uuid;
   if v_package_consultation is null
-    or (select not (v_service=any(service_ids)) from public.reevizit_consultations where id=v_package_consultation)
+    or (select cardinality(service_ids)<>0 from public.reevizit_consultations where id=v_package_consultation)
+    or (select jsonb_array_length(selected_packages)<>1 from public.reevizit_consultations where id=v_package_consultation)
     or (select starting_value_ngn from public.reevizit_consultations where id=v_package_consultation)<>4500000
     or (select commitment_fee_ngn from public.reevizit_consultations where id=v_package_consultation)<>450000 then
     raise exception 'Service-scoped package checkout did not preserve its parent component or authoritative package amount';
@@ -137,6 +138,9 @@ begin
   from public.reevizit_consultations where id=v_consultation;
   if v_inquiry is null or v_project is null then
     raise exception 'Successful payment did not create and link inquiry and project';
+  end if;
+  if not exists(select 1 from public.reevizit_inquiry_services where inquiry_id=v_inquiry and service_id=v_service) then
+    raise exception 'Package component service was not expanded into the linked inquiry';
   end if;
   if not exists(select 1 from public.reevizit_projects
     where id=v_project and consultation_id=v_consultation and inquiry_id=v_inquiry
