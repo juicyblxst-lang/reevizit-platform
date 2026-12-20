@@ -849,3 +849,30 @@
     animation: none;
   }
 }
+
+
+/* Editorial section numbering: numbers sit alongside headings, not inside boxes. */
+.checkout-refined .checkout-card-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+}
+.checkout-refined .checkout-step-number {
+  display: inline-block;
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: #FF912A !important;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .025em;
+}
+.checkout-refined .checkout-card-heading > div {
+  min-width: 0;
+}
