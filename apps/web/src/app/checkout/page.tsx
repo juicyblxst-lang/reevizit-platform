@@ -31,7 +31,6 @@ export default async function CheckoutPage({
   const { services, packages, currency, priceSnapshot, retryReference } = await searchParams;
   const initialServiceIds = Array.from(new Set((services ?? "").split(",").filter(Boolean)));
   const initialPackageIds = Array.from(new Set((packages ?? "").split(",").filter(Boolean)));
-  const initialCurrency = currency === "NGN" ? "NGN" : "USD";
   const initialPriceSnapshot = parsePriceSnapshot(priceSnapshot);
 
   return (
