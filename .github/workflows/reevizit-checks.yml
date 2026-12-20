@@ -102,6 +102,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
+      - name: Apply authoritative NGN consultation pricing migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261220120000_authoritative_ngn_consultation_pricing.sql
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
+
       - name: Run full consultation-to-project lifecycle integration test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/consultation_project_lifecycle.sql
         env:
