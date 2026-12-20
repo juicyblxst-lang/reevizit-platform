@@ -4722,3 +4722,107 @@ h6 {
     font-size: var(--type-supporting);
   }
 }
+
+
+/* Reevizit shared interaction and layout foundation — Mellow x Mezo direction. */
+:root {
+  --rv-color-ink: #121110;
+  --rv-color-paper: #F2EBDD;
+  --rv-color-accent: #FF912A;
+  --rv-color-muted: #777970;
+  --rv-color-border: rgba(23, 24, 21, .16);
+  --rv-content-max: 1320px;
+  --rv-gutter: clamp(20px, 5.5vw, 88px);
+  --rv-section-space: clamp(72px, 8vw, 120px);
+  --rv-card-gap: clamp(12px, 1.5vw, 20px);
+  --rv-card-padding: clamp(20px, 2.4vw, 30px);
+  --rv-radius-control: 3px;
+  --rv-radius-card: 4px;
+  --rv-focus-ring: 0 0 0 3px rgba(255, 145, 42, .24);
+  --rv-motion-fast: 140ms;
+  --rv-motion-standard: 200ms;
+}
+
+/* Consistent keyboard focus: high-visibility orange, independent of hover. */
+.site-shell :where(a, button, input, textarea, select, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--rv-color-accent);
+  outline-offset: 3px;
+  box-shadow: var(--rv-focus-ring);
+}
+.site-shell :where(button, input, textarea, select, summary, [role="button"]) {
+  font-family: var(--font-body);
+}
+.site-shell :where(button, [role="button"], .button, .header-cta, .catalogue-service-action, .catalogue-scope-toggle, .catalogue-select) {
+  transition:
+    color var(--rv-motion-fast) ease,
+    background-color var(--rv-motion-fast) ease,
+    border-color var(--rv-motion-fast) ease,
+    box-shadow var(--rv-motion-fast) ease,
+    transform var(--rv-motion-fast) ease,
+    opacity var(--rv-motion-fast) ease;
+}
+.site-shell :where(button, [role="button"], .button, .header-cta, .catalogue-service-action, .catalogue-scope-toggle, .catalogue-select):disabled,
+.site-shell :where(button, [role="button"], .button, .header-cta, .catalogue-service-action, .catalogue-scope-toggle, .catalogue-select)[aria-disabled="true"] {
+  opacity: .52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Shared field geometry and focus treatment; retain page-specific surfaces. */
+.site-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea, select) {
+  min-height: 48px;
+  border-radius: var(--rv-radius-control);
+  font-family: var(--font-body);
+  font-size: 16px;
+  transition: border-color var(--rv-motion-fast) ease, box-shadow var(--rv-motion-fast) ease;
+}
+.site-shell :where(input, textarea, select):focus-visible {
+  border-color: var(--rv-color-accent);
+  outline: 2px solid var(--rv-color-accent);
+  outline-offset: 1px;
+  box-shadow: var(--rv-focus-ring);
+}
+.site-shell :where(input, textarea, select):disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.site-shell :where(input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"]) {
+  border-color: #B94A42;
+}
+.site-shell :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--rv-color-accent);
+}
+
+/* Shared card interaction language without flattening distinct page layouts. */
+.site-shell :where(.catalogue-service-card, .catalogue-bundle-card, .division-card, .content-grid article, .technology-category-card, .checkout-card, .checkout-summary-card) {
+  border-radius: var(--rv-radius-card);
+}
+.site-shell :where(.catalogue-service-card, .catalogue-bundle-card, .technology-category-card)[tabindex]:focus-visible,
+.site-shell :where(.catalogue-service-card, .catalogue-bundle-card, .technology-category-card)[role="button"]:focus-visible {
+  outline-offset: 4px;
+}
+.site-shell :where(.catalogue-service-card, .catalogue-bundle-card).is-selected,
+.site-shell :where([aria-selected="true"], [aria-pressed="true"]) {
+  border-color: var(--rv-color-accent);
+  box-shadow: inset 0 0 0 1px var(--rv-color-accent);
+}
+
+/* Consistent responsive page gutters and section rhythm at narrow widths. */
+@media (max-width: 640px) {
+  :root { --page-gutter: var(--rv-gutter); }
+  .site-shell :where(.section-wrap, .approach, .contact-band) {
+    scroll-margin-top: 84px;
+  }
+  .site-shell :where(.hero, .section-wrap, .approach, .contact-band, .content-page, .policies-page, .policy-detail-page) {
+    min-width: 0;
+  }
+  .site-shell :where(.hero-actions, .inquiry-form-bottom, .content-cta, .contact-band-action) {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell :where(button, a, input, textarea, select, .catalogue-service-card, .catalogue-bundle-card) {
+    scroll-behavior: auto;
+    transition-duration: .01ms !important;
+  }
+}
