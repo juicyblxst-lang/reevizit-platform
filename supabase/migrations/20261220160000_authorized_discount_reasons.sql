@@ -100,7 +100,7 @@ begin
 end
 $function$;
 
-create or replace function public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(
+create or replace function public.reevizit_admin_create_quote_version_with_discount_reason(
   p_quote_id uuid,p_title text,p_scope text,p_assumptions text,p_exclusions text,
   p_estimated_duration text,p_terms text,p_items jsonb,p_actor_user_id uuid,
   p_discount numeric,p_discount_reason text
@@ -174,7 +174,7 @@ begin
 end
 $function$;
 
-create or replace function public.reevizit_admin_create_invoice_with_consultation_audited_with_discount_reason(
+create or replace function public.reevizit_admin_create_invoice_with_consultation_discount_reason(
   p_project_id uuid,p_quote_id uuid,p_currency text,p_items jsonb,p_actor_user_id uuid,
   p_due_date date,p_discount numeric,p_consultation_id uuid,p_environment text,p_discount_reason text
 )
@@ -362,15 +362,15 @@ grant execute on function public.reevizit_admin_create_catalogue_package_with_di
 grant execute on function public.reevizit_admin_update_catalogue_package_with_discount_reason(uuid,jsonb,uuid,jsonb,text) to service_role;
 
 revoke all on function public.reevizit_admin_create_quote_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,text,text,text,jsonb,uuid,date,numeric,text) from public,anon,authenticated;
-revoke all on function public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,jsonb,uuid,numeric,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_quote_version_with_discount_reason(uuid,text,text,text,text,text,text,jsonb,uuid,numeric,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_create_invoice_audited_with_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,text) from public,anon,authenticated;
-revoke all on function public.reevizit_admin_create_invoice_with_consultation_audited_with_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_invoice_with_consultation_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_update_draft_invoice_with_discount_reason(uuid,date,text,jsonb,numeric,uuid,text) from public,anon,authenticated;
 
 grant execute on function public.reevizit_admin_create_quote_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,text,text,text,jsonb,uuid,date,numeric,text) to service_role;
-grant execute on function public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,jsonb,uuid,numeric,text) to service_role;
+grant execute on function public.reevizit_admin_create_quote_version_with_discount_reason(uuid,text,text,text,text,text,text,jsonb,uuid,numeric,text) to service_role;
 grant execute on function public.reevizit_admin_create_invoice_audited_with_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,text) to service_role;
-grant execute on function public.reevizit_admin_create_invoice_with_consultation_audited_with_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text,text) to service_role;
+grant execute on function public.reevizit_admin_create_invoice_with_consultation_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,uuid,text,text) to service_role;
 grant execute on function public.reevizit_admin_update_draft_invoice_with_discount_reason(uuid,date,text,jsonb,numeric,uuid,text) to service_role;
 
 notify pgrst,'reload schema';
