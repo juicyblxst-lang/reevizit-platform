@@ -508,3 +508,52 @@
   .site-shell .policy-pagination>a:last-child { max-width:100%; align-self:stretch; text-align:left; }
   .site-shell .policy-detail-date { flex-wrap:wrap; row-gap:6px; }
 }
+
+
+/* Policy detail: remove the repeated directory and keep the document as the next content. */
+.site-shell .policy-detail-layout {
+  display: block;
+  padding-top: 58px;
+}
+.site-shell .policy-document {
+  max-width: 760px;
+}
+
+/* Policy pagination should clearly read as interactive Reevizit-orange navigation. */
+.site-shell .policy-pagination > a,
+.site-shell .policy-pagination > a strong {
+  color: #FF912A;
+}
+.site-shell .policy-pagination > a:hover,
+.site-shell .policy-pagination > a:focus-visible {
+  color: #FFB15F;
+}
+.site-shell .policy-pagination > a:focus-visible {
+  outline: 2px solid #FF912A;
+  outline-offset: 5px;
+}
+
+/* Touch scrolling: do not animate horizontal padding or translate list items on tap/scroll. */
+@media (hover: none), (pointer: coarse) {
+  .site-shell .policy-directory-item,
+  .site-shell .policy-directory-item .policy-arrow {
+    transition: none !important;
+  }
+  .site-shell .policy-directory-item:hover {
+    padding-left: 4px;
+    padding-right: 4px;
+    background: transparent;
+  }
+  .site-shell .policy-directory-item:hover .policy-arrow {
+    transform: none;
+  }
+}
+@media (max-width: 760px) and (hover: none), (max-width: 760px) and (pointer: coarse) {
+  .site-shell .policy-directory-item:hover {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .site-shell .policy-detail-layout {
+    padding-top: 28px;
+  }
+}
