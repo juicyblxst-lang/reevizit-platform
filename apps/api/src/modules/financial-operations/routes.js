@@ -761,19 +761,32 @@ export function createFinancialOperationsRoutes(deps) {
     const input = await readJson(request);
     const amount = Number(input.amount);
     const idempotencyKey = request.headers["idempotency-key"] ?? input.idempotency_key;
-    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 || typeof idempotencyKey !== "string") {
+    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) <= 0 ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
       sendJson(response, 422, { error: { code: "INVALID_PAYMENT_ATTEMPT", message: "Provide a valid payment amount and idempotency key." } }); return;
     }
-    const scopedIdempotencyKey=createHash("sha256").update(config.paystackMode+":"+idempotencyKey).digest("hex");
+    const scopedIdempotencyKey=createHash("sha256").update(JSON.stringify({
+      environment:config.paystackMode,invoiceId:paymentAttemptMatch[1],amount,idempotencyKey,
+    })).digest("hex");
     const created = await callAdminRpc("reevizit_admin_create_paystack_attempt", {
       p_invoice_id: paymentAttemptMatch[1], p_amount: amount, p_idempotency_key: scopedIdempotencyKey,
       p_actor_user_id: user.id, p_environment: config.paystackMode,
     });
+    if (created.conflict) {
+      sendJson(response,409,{error:{code:"ACTIVE_PAYMENT_ATTEMPT_CONFLICT",message:"An active payment attempt already exists for this invoice with a different amount. Complete or resolve it before creating another."}});return;
+    }
     if (created.reused && created.attempt.checkout_url) {
       sendJson(response, 200, { attempt: created.attempt, checkout_url: created.attempt.checkout_url, reused: true }); return;
     }
     if (created.reused && created.attempt.status !== "created") {
       sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Create a new attempt." } }); return;
+    }
+    const initializationClaim=await callAdminRpc("reevizit_admin_claim_paystack_attempt_initialization",{p_attempt_id:created.attempt.id});
+    if(!initializationClaim.claimed){
+      if(initializationClaim.state==="completed"&&initializationClaim.checkout_url){
+        sendJson(response,200,{attempt:created.attempt,checkout_url:initializationClaim.checkout_url,reused:true});return;
+      }
+      sendJson(response,409,{error:{code:"PAYMENT_INITIALIZATION_IN_PROGRESS",message:"This payment attempt is already being initialized or requires review. Please check its status before trying again."}});return;
     }
     try {
       const initialized = await fetch("https://api.paystack.co/transaction/initialize", {
