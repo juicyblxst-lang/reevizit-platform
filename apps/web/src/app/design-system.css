@@ -1,0 +1,204 @@
+/* Reevizit Design System v1 — Mellow spatial clarity × Mezo structure.
+   Shared foundations with deliberate component variants. Imported after legacy styles. */
+:root {
+  --rv-ink: #121110;
+  --rv-paper: #F2EBDD;
+  --rv-accent: #FF912A;
+  --rv-muted: #777970;
+  --rv-line: rgba(23,24,21,.16);
+  --rv-content-width: 1320px;
+  --rv-page-width: 1600px;
+  --rv-page-gutter: clamp(20px, 5.5vw, 88px);
+  --rv-section-y: clamp(64px, 8vw, 120px);
+  --rv-stack-xs: 8px;
+  --rv-stack-sm: 12px;
+  --rv-stack-md: 20px;
+  --rv-stack-lg: 32px;
+  --rv-stack-xl: 48px;
+  --rv-card-gap: clamp(14px, 1.6vw, 22px);
+  --rv-card-inset: clamp(20px, 2.4vw, 30px);
+  --rv-radius-control: 8px;
+  --rv-radius-action: 999px;
+  --rv-radius-card: 16px;
+  --rv-radius-panel: 20px;
+  --rv-control-height: 48px;
+  --rv-touch-target: 44px;
+  --rv-focus: 0 0 0 3px rgba(255,145,42,.24);
+  --rv-fast: 140ms;
+  --rv-normal: 200ms;
+}
+
+/* Page frame and spacing scale */
+.site-shell { min-width: 0; }
+.site-shell > main { width: 100%; min-width: 0; }
+.site-shell :where(.content-page,.services-page,.technology-catalogue-page,.policies-page,.policy-detail-page,.checkout-page-refined) {
+  width: 100%;
+  max-width: var(--rv-page-width);
+  margin-inline: auto;
+  min-width: 0;
+}
+.site-shell :where(.content-page,.technology-catalogue-page,.policies-page,.policy-detail-page) {
+  padding-inline: var(--rv-page-gutter);
+}
+.site-shell :where(.content-intro,.content-page > .content-grid,.technology-catalogue-intro,.technology-category-grid,.services-page-heading,.catalogue-browser) {
+  max-width: var(--rv-content-width);
+}
+.site-shell :where(.division-grid,.content-grid,.technology-category-grid,.catalogue-professional-grid,.catalogue-service-grid,.checkout-refined-grid) {
+  gap: var(--rv-card-gap);
+}
+.site-shell :where(.section-wrap,.approach,.contact-band) {
+  scroll-margin-top: 96px;
+}
+.site-shell :where(img,video,svg,canvas) { max-width: 100%; }
+.site-shell :where(*, *::before, *::after) { box-sizing: border-box; }
+
+/* Typography roles: keep display type expressive, keep supporting copy readable. */
+.site-shell :where(.hero-intro,.content-intro,.services-page-reassurance,.technology-catalogue-lede,.service-description,.catalogue-package-outcome p,.content-grid p) {
+  font-size: var(--type-body,16px);
+  line-height: 1.7;
+}
+.site-shell :where(.division-card p,.technology-category-card p,.catalogue-scope-content p,.catalogue-scope-content li,.catalogue-bundle-includes li) {
+  font-size: var(--type-body-secondary,15px);
+  line-height: 1.7;
+}
+.site-shell :where(.form-help,.form-field small,.catalogue-delivery-note,.catalogue-scope-bridge,.checkout-final-note,.checkout-payment-note) {
+  font-size: var(--type-supporting,14px);
+  line-height: 1.6;
+}
+
+/* Primary actions share one silhouette. Context controls retain their own role. */
+.site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.technology-service-heading,.checkout-pay-button,.inquiry-form button,.consent-actions button) {
+  min-height: var(--rv-touch-target);
+  border-radius: var(--rv-radius-action) !important;
+  font-family: var(--font-body, "DM Sans", sans-serif);
+  transition: color var(--rv-fast) ease, background-color var(--rv-fast) ease, border-color var(--rv-fast) ease, box-shadow var(--rv-fast) ease, transform var(--rv-fast) ease, opacity var(--rv-fast) ease;
+}
+.site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button,.inquiry-form button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button,.inquiry-form button):focus-visible,
+.site-shell :where(a,button,input,textarea,select,summary,[role="button"],[tabindex]):focus-visible {
+  outline: 2px solid var(--rv-accent) !important;
+  outline-offset: 3px;
+  box-shadow: var(--rv-focus);
+}
+.site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button,.inquiry-form button):active:not(:disabled) {
+  transform: translateY(1px);
+}
+.site-shell :where(button,a[role="button"],.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button):disabled,
+.site-shell :where([aria-disabled="true"]) {
+  opacity: .52;
+  cursor: not-allowed;
+  transform: none;
+}
+.site-shell :where(.button-dark,.checkout-pay-button) {
+  min-height: 50px;
+  padding-inline: 22px;
+}
+.site-shell .technology-package-tabs,
+.site-shell .technology-package-tabs[role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.site-shell .technology-package-tab {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.site-shell .catalogue-service-action {
+  min-height: 48px;
+  padding: 10px 18px;
+  text-align: center;
+}
+.site-shell .catalogue-service-action.is-selected,
+.site-shell .technology-package-tab.is-active,
+.site-shell :where([aria-pressed="true"],[aria-selected="true"]) {
+  border-color: var(--rv-accent);
+  box-shadow: inset 0 0 0 1px var(--rv-accent);
+}
+.site-shell .catalogue-scope-toggle {
+  min-height: 44px;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
+/* Cards: common geometry, while preserving page-specific colour and content. */
+.site-shell :where(.catalogue-service-card,.catalogue-bundle-card,.division-card,.technology-category-card,.checkout-card,.checkout-summary-card,.content-grid article) {
+  border-radius: var(--rv-radius-card) !important;
+  min-width: 0;
+}
+.site-shell :where(.catalogue-service-card,.catalogue-bundle-card,.division-card,.technology-category-card,.checkout-card,.checkout-summary-card) {
+  padding: var(--rv-card-inset);
+}
+.site-shell :where(.catalogue-service-card.is-selected,.catalogue-bundle-card.is-selected) {
+  border-color: var(--rv-accent);
+  box-shadow: inset 0 0 0 1px var(--rv-accent);
+}
+.site-shell .catalogue-selection-bar-pro {
+  border-radius: var(--rv-radius-panel);
+}
+
+/* Forms: consistent control sizing, typography, validation and disabled states. */
+.site-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),textarea,select) {
+  min-height: var(--rv-control-height);
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--rv-radius-control);
+  font-family: var(--font-body,"DM Sans",sans-serif);
+  font-size: 16px;
+  line-height: 1.5;
+  transition: border-color var(--rv-fast) ease, box-shadow var(--rv-fast) ease;
+}
+.site-shell :where(textarea) { min-height: 120px; }
+.site-shell :where(input,textarea,select):focus-visible {
+  border-color: var(--rv-accent) !important;
+  outline: 2px solid var(--rv-accent);
+  outline-offset: 1px;
+  box-shadow: var(--rv-focus);
+}
+.site-shell :where(input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"],.is-invalid) {
+  border-color: #C34E45 !important;
+}
+.site-shell :where(input,textarea,select):disabled { cursor: not-allowed; opacity: .58; }
+.site-shell :where(input[type="checkbox"],input[type="radio"]) { accent-color: var(--rv-accent); }
+
+/* Navigation, selection tray and footer */
+.site-shell .header-cta { min-height: 44px; padding: 0 18px; }
+.site-shell :where(.catalogue-selection-bar,.catalogue-selection-bar-pro) {
+  gap: var(--rv-stack-md);
+}
+.site-shell .site-footer { min-width: 0; }
+.site-shell .site-footer > * { min-width: 0; }
+
+/* Responsive composition: shared breakpoints, page-specific layouts remain intact. */
+@media (max-width: 900px) {
+  :root { --rv-page-gutter: clamp(20px,4vw,36px); --rv-section-y: clamp(56px,7vw,84px); }
+}
+@media (max-width: 700px) {
+  :root { --rv-page-gutter: 20px; --rv-card-inset: 18px; --rv-card-gap: 14px; }
+  .site-shell :where(.content-page,.technology-catalogue-page,.policies-page,.policy-detail-page) { padding-inline: var(--rv-page-gutter); }
+  .site-shell :where(.hero-actions,.content-cta,.inquiry-form-bottom,.catalogue-card-actions) { flex-wrap: wrap; }
+  .site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button) { min-height: 48px; }
+  .site-shell .checkout-refined-grid { grid-template-columns: minmax(0,1fr); }
+  .site-shell .checkout-refined .checkout-summary-refined { position: static; order: -1; }
+  .site-shell .checkout-fields-grid { grid-template-columns: minmax(0,1fr); }
+  .site-shell .checkout-field-wide { grid-column: auto; }
+  .site-shell .site-footer { flex-wrap: wrap; row-gap: 12px; }
+}
+@media (max-width: 420px) {
+  :root { --rv-page-gutter: 16px; --rv-card-inset: 16px; }
+  .site-shell :where(.button,.header-cta,.catalogue-service-action,.catalogue-select,.technology-package-tab,.checkout-pay-button) { max-width: 100%; }
+  .site-shell .technology-package-tabs { gap: 6px; }
+  .site-shell .technology-package-tab { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell :where(*,*::before,*::after) {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
