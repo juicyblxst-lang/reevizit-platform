@@ -67,7 +67,7 @@ function formatPrice(price: PublicPrice | undefined, exchangeRate: ExchangeRate,
   const min = convertAmount(price.min, price.currency, displayCurrency, exchangeRate);
   const max = convertAmount(price.max, price.currency, displayCurrency, exchangeRate);
   if (min === null || max === null) return currency(price.min, price.currency) + " (rate unavailable)";
-  if (isStartingFrom(price)) return currency(displayCurrency === "USD" ? Math.ceil(min / 50) * 50 : min, displayCurrency);
+  if (isStartingFrom(price)) return currency(roundDisplayPrice(min, displayCurrency), displayCurrency);
   const displayMin = roundDisplayPrice(min, displayCurrency);
   const displayMax = roundDisplayPrice(max, displayCurrency);
   return displayMin === displayMax ? currency(displayMin, displayCurrency) : currency(displayMin, displayCurrency) + " – " + currency(displayMax, displayCurrency);
@@ -104,8 +104,8 @@ function savingsLabel(item: PublicPackage, exchangeRate: ExchangeRate, displayCu
   const convertedMin = convertAmount(savedMin, sourceCurrency, displayCurrency, exchangeRate);
   const convertedMax = convertAmount(savedMax, sourceCurrency, displayCurrency, exchangeRate);
   if (convertedMin === null || convertedMax === null || convertedMin <= 0) return null;
-  const roundedMin = Math.ceil(convertedMin);
-  const roundedMax = Math.ceil(convertedMax);
+  const roundedMin = roundDisplayPrice(convertedMin, displayCurrency);
+  const roundedMax = roundDisplayPrice(convertedMax, displayCurrency);
   return roundedMin === roundedMax ? "Save " + currency(roundedMin, displayCurrency) : "Save " + currency(roundedMin, displayCurrency) + " – " + currency(roundedMax, displayCurrency);
 }
 
