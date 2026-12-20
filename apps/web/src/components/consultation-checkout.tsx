@@ -28,6 +28,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [brief, setBrief] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState("");
   const [priceAcknowledged, setPriceAcknowledged] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState<"USD" | "NGN">(initialCurrency);
   const [showConsent, setShowConsent] = useState(true);
@@ -36,6 +37,11 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
   useEffect(() => {
     setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    const stored = window.sessionStorage.getItem("reevizit:consultation-checkout:idempotency:v1");
+    if (stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored)) setIdempotencyKey(stored);
   }, []);
 
   useEffect(() => {
@@ -125,16 +131,24 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     setSubmitting(true);
     setError("");
     try {
-      const idempotencyKey = typeof crypto !== "undefined" && "randomUUID" in crypto
+      const requestKey = idempotencyKey || (typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
-        : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+        : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+      if (!idempotencyKey) {
+        setIdempotencyKey(requestKey);
+        window.sessionStorage.setItem("reevizit:consultation-checkout:idempotency:v1", requestKey);
+      }
       const response = await fetch("/api/v1/consultations/checkout", {
         method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim(), expectedPricingSnapshot: pricing, idempotencyKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
+        headers: { "content-type": "application/json", "idempotency-key": requestKey },
+        body: JSON.stringify({ serviceIds: selected.serviceIds, packageIds: initialPackageIds, name: name.trim(), email: email.trim(), phone: phone.trim(), brief: brief.trim(), expectedPricingSnapshot: pricing, idempotencyKey: requestKey, commitmentTermsAccepted: paymentTermsAccepted, commitmentTermsVersion: CONSULTATION_COMMITMENT_TERMS_VERSION }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.checkoutUrl !== "string") {
+        if (payload.error?.code === "PAYMENT_ATTEMPT_NOT_REUSABLE" || payload.error?.code === "CONSULTATION_CHECKOUT_INVALID") {
+          setIdempotencyKey("");
+          window.sessionStorage.removeItem("reevizit:consultation-checkout:idempotency:v1");
+        }
         throw new Error(payload.error?.message ?? "We couldn’t start your payment. Please try again.");
       }
       window.location.assign(payload.checkoutUrl);
