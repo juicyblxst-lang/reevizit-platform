@@ -22,8 +22,13 @@ function mapCatalogueService(row, packages = [], packageServices = []) {
     },
     packages: packages.filter((item) => (item.service_id === row.id || packageServices.some((link) => link.package_id === item.id && link.service_id === row.id)) && (item.division == null || item.division === row.division)).map((item) => ({
       id: item.id,
+      division: item.division ?? row.division,
       name: item.name,
       summary: item.summary,
+      componentServiceIds: Array.from(new Set([
+        ...(item.service_id ? [item.service_id] : []),
+        ...packageServices.filter((link) => link.package_id === item.id).map((link) => link.service_id),
+      ])),
       outcome: ({
         "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
         "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
@@ -44,8 +49,12 @@ function mapCatalogueService(row, packages = [], packageServices = []) {
 }
 
 function mapDivisionPackage(row, packageServices, services) {
-  const includedRows = packageServices
-    .filter((item) => item.package_id === row.id)
+  const componentServiceIds = Array.from(new Set([
+    ...(row.service_id ? [row.service_id] : []),
+    ...packageServices.filter((item) => item.package_id === row.id).map((item) => item.service_id),
+  ]));
+  const includedRows = componentServiceIds
+    .map((serviceId) => ({ package_id: row.id, service_id: serviceId }))
     .map((item) => {
       const service = services.find((candidate) => candidate.id === item.service_id);
       return service ? { id: service.id, name: service.name, slug: service.slug, service, indicativePrice: service.indicative_price_min == null || service.indicative_price_max == null ? undefined : { min: Number(service.indicative_price_min), max: Number(service.indicative_price_max), currency: service.indicative_price_currency } } : null;
@@ -70,18 +79,18 @@ function mapDivisionPackage(row, packageServices, services) {
   };
   return {
     id: row.id,
-    division: row.division,
+    division: row.division ?? services.find((item) => item.id === row.service_id)?.division ?? includedRows[0]?.service.division ?? null,
     name: row.name,
     summary: row.summary,
     outcome: ({
       "Foundation": "A complete brand identity system, ready to be applied consistently across your business.",
       "Launch": "A professional website and coordinated launch materials that help your business present itself confidently to the market.",
-      "Foundation + Launch": "A complete brand identity and professional market presence, developed as one connected engagement.",
+      "Both": "A complete brand identity and professional market presence, developed as one connected engagement.",
     })[row.name] ?? null,
     scope: Array.isArray(row.scope) ? row.scope : [],
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     includedServices,
-    componentServiceIds: packageServices.filter((item) => item.package_id === row.id).map((item) => item.service_id),
+    componentServiceIds,
     discountPercent,
     publishedAt: row.published_at,
     displayOrder: row.display_order,
