@@ -773,7 +773,11 @@ export function createFinancialOperationsRoutes(deps) {
       p_actor_user_id: user.id, p_environment: config.paystackMode,
     });
     if (created.conflict) {
-      sendJson(response,409,{error:{code:"ACTIVE_PAYMENT_ATTEMPT_CONFLICT",message:"An active payment attempt already exists for this invoice with a different amount. Complete or resolve it before creating another."}});return;
+      const reviewRequired=created.reason==="review_required";
+      sendJson(response,409,{error:{
+        code:reviewRequired?"PAYMENT_REVIEW_REQUIRED":"ACTIVE_PAYMENT_ATTEMPT_CONFLICT",
+        message:reviewRequired?"A previous payment attempt is under manual review. Resolve it before creating another payment.":"An active payment attempt already exists for this invoice with a different amount. Complete or resolve it before creating another."
+      }});return;
     }
     if (created.reused && created.attempt.checkout_url) {
       sendJson(response, 200, { attempt: created.attempt, checkout_url: created.attempt.checkout_url, reused: true }); return;
