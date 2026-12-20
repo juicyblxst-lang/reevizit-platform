@@ -260,6 +260,30 @@ begin
     raise exception 'Standalone service inquiry did not preserve its NGN item price snapshot';
   end if;
 
+  v_count:=0;
+  begin
+    update public.reevizit_inquiry_services
+    set service_price_min_snapshot=0
+    where inquiry_id=v_standalone_inquiry_id and service_id=v_service;
+  exception when sqlstate '23514' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Standalone inquiry price snapshot was mutable';
+  end if;
+
+  v_count:=0;
+  begin
+    update public.reevizit_inquiry_packages
+    set package_price_snapshot=0
+    where inquiry_id=v_package_inquiry_id and package_id=v_package;
+  exception when sqlstate '23514' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Package inquiry price snapshot was mutable';
+  end if;
+
   update public.reevizit_catalogue_packages set discount_percent=10 where id=v_package;
   v_pricing:=public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_package]::uuid[]);
   if (v_pricing->>'starting_value_ngn')::numeric<>4500000 then
