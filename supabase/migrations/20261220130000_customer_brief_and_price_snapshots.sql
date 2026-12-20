@@ -175,10 +175,10 @@ begin
     where id=v_consultation_id;
   end if;
 
-  return v_result || jsonb_build_object(
-    'client_brief_saved',true,
-    'pricing_snapshot',v_snapshot
-  );
+  v_result:=coalesce(v_result,'{}'::jsonb);
+  v_result:=jsonb_set(v_result,'{client_brief_saved}','true'::jsonb,true);
+  v_result:=jsonb_set(v_result,'{pricing_snapshot}',v_snapshot,true);
+  return v_result;
 end
 $function$;
 
