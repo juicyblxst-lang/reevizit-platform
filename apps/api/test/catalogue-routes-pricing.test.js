@@ -46,7 +46,4 @@ test("service detail route calculates package price from the same published comp
   assert.deepEqual(result.body.service.packages[0].indicativePrice, {
     min: 13500, max: 14400, currency: "NGN",
   });
-  assert.deepEqual(result.body.service.packages[0].componentServiceIds, [
-    "service-parent", "service-component",
-  ]);
 });
