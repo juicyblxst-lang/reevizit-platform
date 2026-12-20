@@ -111,8 +111,17 @@ test("public customer checkout accepts contact details and initializes Paystack 
     name: "Ada Customer",
     email: "ada@example.com",
     phone: "+2348012345678",
+    brief: "We need a customer-facing platform that explains our services and supports a clear project journey.",
     serviceIds: ["11111111-1111-4111-8111-111111111111"],
     packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN",
+      starting_value_ngn: 5000,
+      commitment_rate: 0.1,
+      commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
     commitmentTermsAccepted: true,
     commitmentTermsVersion: "consultation-commitment-v1",
   });
@@ -128,11 +137,31 @@ test("public customer checkout accepts contact details and initializes Paystack 
   assert.equal(payload.pricing.commitmentFeeNgn, 500);
 });
 
+test("public customer checkout rejects a missing project brief", async () => {
+  const response = await postCheckout({
+    name: "Ada Customer",
+    email: "ada@example.com",
+    phone: "+2348012345678",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  });
+
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, "INVALID_CONSULTATION_BRIEF");
+});
+
 test("public customer checkout rejects missing phone details without requiring admin login", async () => {
   const response = await postCheckout({
     name: "Ada Customer",
     email: "ada@example.com",
     phone: "",
+    brief: "We need a customer-facing platform that explains our services and supports a clear project journey.",
+    expectedPricingSnapshot: {
+      currency: "NGN", starting_value_ngn: 5000, commitment_rate: 0.1, commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }], packages: [],
+    },
     serviceIds: ["11111111-1111-4111-8111-111111111111"],
     packageIds: [],
     commitmentTermsAccepted: true,
