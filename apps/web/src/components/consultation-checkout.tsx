@@ -226,7 +226,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
         <div className="checkout-main-column">
           <section className="checkout-card checkout-contact-card" aria-labelledby="checkout-contact-heading">
             <div className="checkout-card-heading">
-              <span className="checkout-step-number">01</span>
+              <span className="checkout-step-number">01 /</span>
               <div><h2 id="checkout-contact-heading">Your details</h2><p>How should we reach you about your consultation?</p></div>
             </div>
             <div className="checkout-fields-grid">
@@ -238,7 +238,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
           <section className="checkout-card" aria-labelledby="checkout-brief-heading">
             <div className="checkout-card-heading">
-              <span className="checkout-step-number">02</span>
+              <span className="checkout-step-number">02 /</span>
               <div><h2 id="checkout-brief-heading">Tell us about your project</h2><p>A short brief helps our team prepare for a useful first conversation.</p></div>
             </div>
             <label className="checkout-email-field">Project brief
@@ -249,7 +249,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
 
           <section className="checkout-card checkout-payment-card" aria-labelledby="checkout-payment-heading">
             <div className="checkout-card-heading">
-              <span className="checkout-step-number">03</span>
+              <span className="checkout-step-number">03 /</span>
               <div><h2 id="checkout-payment-heading">Secure your consultation</h2></div>
             </div>
             <div className="checkout-provider-option is-selected">
