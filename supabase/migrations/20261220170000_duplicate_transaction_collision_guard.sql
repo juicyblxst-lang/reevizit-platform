@@ -165,6 +165,8 @@ $function$;
 -- Force server callers through the guarded event processor.
 revoke all on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text)
   from public,anon,authenticated,service_role;
+revoke all on function public.reevizit_process_paystack_event(text,text,text,text,text,numeric,text,timestamp with time zone,boolean)
+  from public,anon,authenticated,service_role;
 revoke all on function public.reevizit_process_paystack_event_guarded(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text)
   from public,anon,authenticated;
 grant execute on function public.reevizit_process_paystack_event_guarded(text,text,text,text,text,numeric,text,timestamp with time zone,boolean,text)
