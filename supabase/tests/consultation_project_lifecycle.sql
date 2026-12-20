@@ -238,9 +238,9 @@ begin
     or exists(select 1 from public.reevizit_inquiry_services
       where inquiry_id=v_package_inquiry_id and service_id=v_service)
     or (select package_price_snapshot from public.reevizit_inquiry_packages
-      where inquiry_id=v_package_inquiry_id and package_id=v_package)<>4500000
+      where inquiry_id=v_package_inquiry_id and package_id=v_package) is distinct from 4500000
     or (select package_currency_snapshot from public.reevizit_inquiry_packages
-      where inquiry_id=v_package_inquiry_id and package_id=v_package)<>'NGN' then
+      where inquiry_id=v_package_inquiry_id and package_id=v_package) is distinct from 'NGN' then
     raise exception 'Package components were duplicated as standalone services or package price snapshot was incorrect';
   end if;
 
