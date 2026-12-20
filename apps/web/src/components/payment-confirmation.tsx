@@ -166,8 +166,12 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">…</span>
       <p className="eyebrow">PAYMENT STATUS</p>
-      <h2>{result.status === "failed" ? "Payment wasn’t completed." : "We’re still confirming your payment."}</h2>
-      <p>{result.status === "failed" ? "No successful payment has been recorded for this reference. You can return to checkout and try again." : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
+      <h2>{result.status === "failed" ? "Payment wasn’t completed." : result.status === "review_required" ? "Your payment needs a manual review." : "We’re still confirming your payment."}</h2>
+      <p>{result.status === "failed"
+        ? "No successful payment has been recorded for this reference. You can return to checkout and try again."
+        : result.status === "review_required"
+          ? "We’ve held this payment for a reconciliation check. Please do not make another payment. Contact Reevizit and share the payment reference below."
+          : "Paystack has returned you to Reevizit, but we haven’t recorded a final confirmation yet. Please retry verification in a moment before making another payment."}</p>
       {reference && <small>Payment reference: {reference}</small>}
       <button className="button button-dark" type="button" onClick={() => window.location.reload()}>{pending ? "Check payment again" : "Refresh status"}</button>
       {result.status === "failed" && result.retryCheckoutUrl ? (
