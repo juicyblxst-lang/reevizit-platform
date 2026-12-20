@@ -407,7 +407,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
     }
     let lines;
     if (payment.consultation_id) {
-      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
+      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_ngn,starting_value_ngn,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
       const consultation = consultationResult.data[0];
       if (!consultation) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The consultation receipt details are not available." } });
