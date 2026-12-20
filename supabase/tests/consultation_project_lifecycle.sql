@@ -183,6 +183,20 @@ begin
     raise exception 'Multiple mutually exclusive packages for one service were accepted';
   end if;
 
+  v_count:=0;
+  begin
+    perform public.reevizit_submit_inquiry(
+      'Invalid Package Combination','invalid-package-combination@example.invalid','+2348000000007',
+      'This inquiry must reject two alternative packages for one service.',
+      '{}'::uuid[],array[v_service_package_one,v_service_package_two]::uuid[]
+    );
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Inquiry submission accepted multiple packages for one service';
+  end if;
+
   v_archived_pricing:=public.reevizit_calculate_consultation_pricing(
     '{}'::uuid[],array[v_archived_package]::uuid[]
   );
