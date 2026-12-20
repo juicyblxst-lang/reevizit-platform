@@ -135,7 +135,7 @@ begin
 
   if v_attempt.consultation_id is not null then
     update public.reevizit_consultations
-    set payment_status='review_required'
+    set payment_status='exception_review'
     where id=v_attempt.consultation_id;
   end if;
 
@@ -335,6 +335,9 @@ begin
   where consultation_id=p_consultation_id and provider='paystack'
     and currency='NGN' and environment=p_environment
     and status in ('confirmed','exception_review');
+  if v_consultation.commitment_fee_ngn is null or v_consultation.commitment_fee_ngn<=0 then
+    raise exception 'Consultation has no authoritative NGN commitment balance' using errcode='23514';
+  end if;
   v_remaining:=v_consultation.commitment_fee_ngn-v_received;
 
   select * into v_existing
