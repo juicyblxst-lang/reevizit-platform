@@ -77,6 +77,9 @@ globalThis.fetch = async (input, init = {}) => {
     };
     return json({ reused: mode !== "created", email: "client@reevizit.test", attempt });
   }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization") {
+    return json({ claimed: true, completed: false, state: "in_progress" });
+  }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt") {
     return json({ id: body.p_attempt_id, status: "pending", checkout_url: body.p_checkout_url });
   }
