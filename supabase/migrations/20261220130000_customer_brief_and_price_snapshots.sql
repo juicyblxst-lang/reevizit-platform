@@ -8,6 +8,11 @@ alter table public.reevizit_consultations
   add column if not exists client_brief text,
   add column if not exists pricing_snapshot jsonb not null default '{}'::jsonb;
 
+alter table public.reevizit_inquiry_services
+  add column if not exists service_price_min_snapshot numeric(18,2),
+  add column if not exists service_price_max_snapshot numeric(18,2),
+  add column if not exists service_currency_snapshot text;
+
 do $constraints$
 begin
   if not exists (
@@ -283,8 +288,12 @@ begin
   values(v_reference,trim(p_name),lower(trim(p_email)),nullif(trim(coalesce(p_phone,'')),''),trim(p_brief))
   returning id into v_inquiry_id;
 
-  insert into public.reevizit_inquiry_services(inquiry_id,service_id,service_name_snapshot,service_slug_snapshot)
-  select v_inquiry_id,s.id,s.name,s.slug
+  insert into public.reevizit_inquiry_services(
+    inquiry_id,service_id,service_name_snapshot,service_slug_snapshot,
+    service_price_min_snapshot,service_price_max_snapshot,service_currency_snapshot
+  )
+  select v_inquiry_id,s.id,s.name,s.slug,
+    s.indicative_price_min,s.indicative_price_max,s.indicative_price_currency
   from public.reevizit_catalogue_services s
   where s.id=any(v_all_service_ids);
 
