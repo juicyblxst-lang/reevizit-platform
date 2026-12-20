@@ -5,6 +5,8 @@ declare
   v_actor uuid:=gen_random_uuid();
   v_service uuid;
   v_package uuid;
+  v_admin_package jsonb;
+  v_admin_package_id uuid;
   v_fallback_package uuid;
   v_pricing jsonb;
   v_service_pricing jsonb;
@@ -46,6 +48,36 @@ begin
     'technology','Lifecycle test service','lifecycle-test-service','Lifecycle test service',
     'published',10000,10000,'NGN',now()
   ) returning id into v_service;
+
+  v_count:=0;
+  begin
+    perform public.reevizit_admin_create_catalogue_package_with_discount_reason(
+      v_service,
+      jsonb_build_object('name','Reasonless discount package','summary','Test package','status','draft','discount_percent',15),
+      v_actor,'{}'::jsonb,null
+    );
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Catalogue package discount without authorization reason was accepted';
+  end if;
+
+  v_admin_package:=public.reevizit_admin_create_catalogue_package_with_discount_reason(
+    v_service,
+    jsonb_build_object('name','Authorized discount package','summary','Test package','status','draft',
+      'scope','[]'::jsonb,'deliverables','[]'::jsonb,'discount_percent',15),
+    v_actor,'{}'::jsonb,'Approved 15 percent introductory commercial discount'
+  );
+  v_admin_package_id:=(v_admin_package->>'id')::uuid;
+  if v_admin_package_id is null
+    or (select discount_percent from public.reevizit_catalogue_packages where id=v_admin_package_id)<>15
+    or not exists(select 1 from public.reevizit_audit_log
+      where entity_type='catalogue_package' and entity_id=v_admin_package_id::text
+        and metadata->>'discount_reason'='Approved 15 percent introductory commercial discount'
+        and (metadata->>'discount_percent_after')::numeric=15) then
+    raise exception 'Catalogue package discount reason or audit metadata was not persisted';
+  end if;
 
   insert into public.reevizit_exchange_rates(base_currency,quote_currency,rate,source,observed_at)
   values('USD','NGN',1500,'lifecycle_test',now()) returning id into v_rate;
