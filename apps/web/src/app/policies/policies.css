@@ -557,3 +557,85 @@
     padding-top: 28px;
   }
 }
+
+
+/* Policy typography aligned to the approved Reevizit readability scale. */
+.policies-heading h1,
+.policy-detail-top h1 {
+  font-size: 48px;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.policies-intro,
+.policy-detail-intro,
+.policy-document-opening {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.policy-document-section p,
+.policy-document-section li {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.policy-document-section h2 {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.policy-directory-copy strong {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.policy-directory-copy small,
+.policies-contact p {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.policy-detail-nav > a,
+.policy-pagination strong,
+.policy-back,
+.policies-contact > a,
+.policy-document-end > a {
+  font-size: 14px;
+}
+.policy-number,
+.policy-detail-index,
+.policy-detail-date,
+.policy-detail-nav > span,
+.policy-section-number,
+.policy-pagination small,
+.policy-document-end > span,
+.policies-contact > span {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .policies-heading h1,
+  .policy-detail-top h1 {
+    font-size: 36px;
+    line-height: 1.15;
+  }
+  .policies-intro,
+  .policy-detail-intro,
+  .policy-document-opening,
+  .policy-document-section p,
+  .policy-document-section li {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .policy-document-section h2 {
+    font-size: 23px;
+  }
+  .policy-directory-copy strong {
+    font-size: 19px;
+  }
+  .policy-directory-copy small,
+  .policies-contact p {
+    font-size: 15px;
+  }
+  .policy-detail-nav > a,
+  .policy-pagination strong,
+  .policy-back,
+  .policies-contact > a,
+  .policy-document-end > a {
+    font-size: 14px;
+  }
+}
