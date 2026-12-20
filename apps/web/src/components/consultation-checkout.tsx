@@ -42,9 +42,12 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
   useEffect(() => {
     const storageKey = "reevizit:consultation-checkout:idempotency:v1";
     const stored = window.sessionStorage.getItem(storageKey);
-    const nextKey = retryReference
+    const makeKey = () => typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
-      : stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored) ? stored : crypto.randomUUID();
+      : "rvz-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    const nextKey = retryReference
+      ? makeKey()
+      : stored && /^[A-Za-z0-9._:-]{16,128}$/.test(stored) ? stored : makeKey();
     window.sessionStorage.setItem(storageKey, nextKey);
     setIdempotencyKey(nextKey);
   }, [retryReference]);
