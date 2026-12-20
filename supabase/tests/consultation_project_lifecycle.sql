@@ -622,6 +622,23 @@ begin
     raise exception 'Duplicate webhook created duplicate project or receipt';
   end if;
 
+  -- Reusing a provider event ID with a different payload is a collision,
+  -- not an ordinary retry; it must be held without applying money twice.
+  v_collision_event:=public.reevizit_process_paystack_event_guarded(
+    'lifecycle-event-1','charge.success',repeat('e',64),v_reference,
+    'lifecycle-transaction-1',(v_attempt->>'amount')::numeric,'NGN',now(),true,'test'
+  );
+  if v_collision_event->>'status'<>'event_id_collision_held'
+    or v_collision_event->>'payment_created'<>'false'
+    or (select count(*) from public.reevizit_payments
+      where provider='paystack' and provider_reference=v_reference and environment='test')<>1
+    or (select count(*) from public.reevizit_receipts where payment_id=v_payment)<>1
+    or not exists(select 1 from public.reevizit_payment_exceptions
+      where environment='test' and exception_type='duplicate' and status='open'
+        and note like '%test:lifecycle-event-1%') then
+    raise exception 'Changed Paystack event payload was not held as an event-ID collision: %',v_collision_event;
+  end if;
+
   -- Failed and underpaid transactions never create inquiries or projects.
   v_checkout_exception:=public.reevizit_public_create_consultation_checkout(
     'Failed Lifecycle Client','failed-lifecycle@example.invalid','+2348000000001',
