@@ -4405,3 +4405,10 @@ h6 {
     padding: 18px;
   }
 }
+
+/* Keep the deliverables action icon visually separate from its label. */
+.site-shell .catalogue-browser .catalogue-scope-toggle span {
+  flex: 0 0 auto;
+  margin-left: 10px;
+  line-height: 1;
+}
