@@ -2,8 +2,8 @@ import { ContentPage } from "../../components/content-page";
 import { ConsultationCheckout } from "../../components/consultation-checkout";
 
 export const metadata = {
-  title: "Define your solution with Reevizit",
-  description: "Share your starting point and prepare for a private consultation to clarify the right solution.",
+  title: "Secure your consultation",
+  description: "Confirm your selection, tell us about your project and secure your private consultation with Reevizit.",
 };
 
 type PriceSnapshotLine = { id: string; min: number; max: number; currency: "NGN" | "USD" };
@@ -37,13 +37,19 @@ export default async function CheckoutPage({
     <ContentPage
       eyebrow="REEVIZIT / PRIVATE ENGAGEMENT"
       title={<>Let’s define the<br /><em>right solution.</em></>}
-      intro="You’ve identified a promising direction. Share a few details about your goals so our team can prepare for a private consultation and help clarify the scope and next steps."
+      intro="Confirm your selection, tell us what you’re building, and secure your private consultation."
       backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
       backLabel="Back to selection"
       backIconOnly
-      className="checkout-page"
+      className="checkout-page checkout-page-refined"
     >
-      <ConsultationCheckout initialServiceIds={initialServiceIds} initialPackageIds={initialPackageIds} initialCurrency={initialCurrency} initialPriceSnapshot={initialPriceSnapshot} retryReference={retryReference ?? ""} backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency} />
+      <ConsultationCheckout
+        initialServiceIds={initialServiceIds}
+        initialPackageIds={initialPackageIds}
+        initialPriceSnapshot={initialPriceSnapshot}
+        retryReference={retryReference ?? ""}
+        backHref={"/services?division=" + (division === "design" || division === "technology" ? division : "all") + "&currency=" + initialCurrency}
+      />
     </ContentPage>
   );
 }
