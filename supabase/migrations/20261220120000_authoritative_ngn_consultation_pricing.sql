@@ -216,7 +216,9 @@ begin
   into v_packages_json
   from public.reevizit_catalogue_packages p
   left join lateral (
-    select round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2) as amount_ngn
+    select
+      round(sum(s.indicative_price_min)*(1-coalesce(p.discount_percent,0)/100),2) as amount_ngn,
+      round(sum(s.indicative_price_max)*(1-coalesce(p.discount_percent,0)/100),2) as amount_max_ngn
     from unnest(public.reevizit_package_component_service_ids(p.id)) component(service_id)
     join public.reevizit_catalogue_services s on s.id=component.service_id
   ) component_total on true
