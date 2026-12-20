@@ -81,7 +81,7 @@ begin
         where ps.package_id=any(v_packages) and ps.service_id=s.id
       )
       and (s.indicative_price_min is null or s.indicative_price_max is null
-        or s.indicative_price_min<=0 or s.indicative_price_currency<>'NGN')
+        or s.indicative_price_min<=0 or s.indicative_price_max<s.indicative_price_min or s.indicative_price_currency<>'NGN')
   ) then
     raise exception 'A selected standalone service needs an approved NGN starting price' using errcode='22023';
   end if;
@@ -113,9 +113,11 @@ begin
       and (
         (p.indicative_price_min is not null and
           (p.indicative_price_max is null or p.indicative_price_min<=0
+            or p.indicative_price_max<p.indicative_price_min
             or p.indicative_price_currency<>'NGN'))
         or
-        (p.indicative_price_min is null and not exists (
+        (p.indicative_price_min is null and
+          (p.indicative_price_max is not null or p.indicative_price_currency is not null or not exists (
           select 1
           from public.reevizit_catalogue_package_services ps
           join public.reevizit_catalogue_services s on s.id=ps.service_id
@@ -125,7 +127,7 @@ begin
             and count(*)=count(s.indicative_price_min)
             and count(*)=count(s.indicative_price_max)
             and count(*)=count(*) filter (where s.indicative_price_currency='NGN')
-        ))
+        )))
       )
   ) then
     raise exception 'A selected package needs an explicit NGN price or consistently NGN-priced included services' using errcode='22023';
