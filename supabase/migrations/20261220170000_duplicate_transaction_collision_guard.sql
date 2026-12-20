@@ -142,7 +142,7 @@ begin
 
   if v_attempt.consultation_id is not null then
     update public.reevizit_consultations
-    set payment_status='exception_review'
+    set payment_status='review_required'
     where id=v_attempt.consultation_id;
   end if;
 
