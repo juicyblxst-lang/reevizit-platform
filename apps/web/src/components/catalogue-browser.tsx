@@ -160,19 +160,27 @@ export function CatalogueBrowser({
     return Array.from(map.entries());
   }, [visibleServices]);
   const standaloneServices = visibleServices.filter(isStandaloneTechnologyService);
+  const selectionCount = selectedIds.length + selectedPackageIds.length;
+  const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
+  const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.componentServiceIds ?? item.includedServices.map((service) => service.id)));
+  const selectedItems = [
+    ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
+    ...selectedPackages,
+  ];
   const params = new URLSearchParams();
   if (selectedIds.length) params.set("services", selectedIds.join(","));
   if (selectedPackageIds.length) params.set("packages", selectedPackageIds.join(","));
   params.set("currency", displayCurrency);
   if (selectedDivision !== "all") params.set("division", selectedDivision);
+  if (selectedItems.length && selectedItems.every((item) => item.indicativePrice)) {
+    params.set("priceSnapshot", JSON.stringify(selectedItems.map((item) => ({
+      id: item.id,
+      min: item.indicativePrice!.min,
+      max: item.indicativePrice!.max,
+      currency: item.indicativePrice!.currency,
+    }))));
+  }
   const checkoutHref = params.size ? "/checkout?" + params.toString() : "/checkout";
-  const selectionCount = selectedIds.length + selectedPackageIds.length;
-  const selectedPackages = packages.filter((item) => selectedPackageIds.includes(item.id));
-  const includedBySelectedPackages = new Set(selectedPackages.flatMap((item) => item.includedServices.map((service) => service.id)));
-  const selectedItems = [
-    ...services.filter((service) => selectedIds.includes(service.id) && !includedBySelectedPackages.has(service.id)),
-    ...selectedPackages,
-  ];
   // The catalogue never calculates a payable commitment. The backend returns
   // the authoritative NGN amount during checkout.
   const selectionFeeLabel = "Amount confirmed in NGN at checkout";
