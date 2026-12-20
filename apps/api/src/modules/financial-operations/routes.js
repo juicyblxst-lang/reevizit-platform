@@ -103,7 +103,7 @@ export function createFinancialOperationsRoutes(deps) {
       }
       const rpcArgs={p_project_id:input.project_id,p_quote_id:input.quote_id??null,p_currency:input.currency,p_items:input.items,p_actor_user_id:user.id,p_due_date:input.due_date??null,p_discount:discount,p_discount_reason:discount>0?discountReason:null};
       const result=input.consultation_id
-        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_audited_with_discount_reason",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
+        ? await callAdminRpc("reevizit_admin_create_invoice_with_consultation_discount_reason",{...rpcArgs,p_consultation_id:input.consultation_id,p_environment:config.paystackMode})
         : await callAdminRpc("reevizit_admin_create_invoice_audited_with_discount_reason",rpcArgs);
       sendJson(response,201,result);return;
     }
