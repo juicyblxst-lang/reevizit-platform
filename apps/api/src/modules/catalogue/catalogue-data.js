@@ -63,7 +63,7 @@ function mapDivisionPackage(row, packageServices, services) {
   const includedServices = includedRows.map(({ id, name, slug, indicativePrice }) => ({ id, name, slug, indicativePrice }));
   const discountPercent = Number(row.discount_percent ?? 0);
   const oneCurrency = new Set(includedRows.map((item) => item.service.indicative_price_currency)).size === 1;
-  const canCalculate = includedRows.length > 0 && oneCurrency && includedRows.every((item) =>
+  const canCalculate = includedRows.length > 0 && includedRows.length === componentServiceIds.length && oneCurrency && includedRows.every((item) =>
     item.service.indicative_price_min != null && item.service.indicative_price_max != null
   );
   const multiplier = 1 - discountPercent / 100;
