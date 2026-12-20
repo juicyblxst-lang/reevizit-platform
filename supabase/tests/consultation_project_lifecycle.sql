@@ -36,6 +36,9 @@ declare
   v_initialization_claim jsonb;
   v_duplicate_claim jsonb;
   v_finalized_attempt jsonb;
+  v_lease_checkout jsonb;
+  v_lease_claim jsonb;
+  v_lease_attempt_id uuid;
   v_consultation uuid;
   v_reference text;
   v_event jsonb;
@@ -374,6 +377,29 @@ begin
   if v_finalized_attempt->>'provider_initialization_state'<>'completed'
     or v_finalized_attempt->>'status'<>'pending' then
     raise exception 'Claimed provider initialization did not finalize exactly once';
+  end if;
+
+  -- An expired initialization lease has an unknown provider outcome and must
+  -- be held for review, never reclaimed for a second Paystack session.
+  v_lease_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
+    'Lease Review Client','lease-review@example.invalid','+2348000000002',
+    'We need a second consultation checkout to test an expired provider initialization lease.',
+    array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-expired-lease-idempotency-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  v_lease_attempt_id:=(v_lease_checkout->'attempt'->>'id')::uuid;
+  v_lease_claim:=public.reevizit_admin_claim_paystack_attempt_initialization(v_lease_attempt_id);
+  if v_lease_claim->>'claimed'<>'true' then
+    raise exception 'A fresh payment attempt did not acquire its initialization lease';
+  end if;
+  update public.reevizit_payment_attempts
+  set provider_initialization_lease_until=now()-interval '1 second'
+  where id=v_lease_attempt_id;
+  v_lease_claim:=public.reevizit_admin_claim_paystack_attempt_initialization(v_lease_attempt_id);
+  if v_lease_claim->>'claimed'<>'false'
+    or v_lease_claim->>'state'<>'review_required'
+    or (select status from public.reevizit_payment_attempts where id=v_lease_attempt_id)<>'review_required' then
+    raise exception 'An expired provider initialization lease was reclaimed instead of held for manual review: %',v_lease_claim;
   end if;
 
   if v_consultation is null or v_reference is null then
