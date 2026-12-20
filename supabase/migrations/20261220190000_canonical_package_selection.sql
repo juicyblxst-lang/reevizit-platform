@@ -97,9 +97,13 @@ begin
   returning id into v_inquiry_id;
 
   insert into public.reevizit_inquiry_services(
-    inquiry_id,service_id,service_name_snapshot,service_slug_snapshot
+    inquiry_id,service_id,service_name_snapshot,service_slug_snapshot,
+    service_price_min_snapshot,service_price_max_snapshot,service_currency_snapshot
   )
-  select v_inquiry_id,s.id,s.name,s.slug
+  select v_inquiry_id,s.id,s.name,s.slug,
+    case when s.indicative_price_currency='NGN' then s.indicative_price_min else null end,
+    case when s.indicative_price_currency='NGN' then s.indicative_price_max else null end,
+    case when s.indicative_price_currency='NGN' then 'NGN' else null end
   from public.reevizit_catalogue_services s
   where s.id=any(v_standalone_services);
 
