@@ -29,6 +29,11 @@ function getSessionStorage() {
   }
 }
 
+/**
+ * @param {Record<string, unknown>} identity
+ * @param {string} [retryReference]
+ * @param {{ fingerprint: string; key: string } | null} [fallbackState]
+ */
 export async function getOrCreateCheckoutIdempotencyKey(identity, retryReference = "", fallbackState = null) {
   const fingerprint = await fingerprintIdentity({ ...identity, retryReference: retryReference || null });
   const storageKey = STORAGE_PREFIX + fingerprint;
