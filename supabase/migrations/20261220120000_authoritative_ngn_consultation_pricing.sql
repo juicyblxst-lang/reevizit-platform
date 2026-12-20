@@ -83,6 +83,14 @@ begin
           from public.reevizit_catalogue_package_services ps
           join public.reevizit_catalogue_services component_service on component_service.id=ps.service_id
           where ps.package_id=p.id order by component_service.id limit 1)
+      ) is null
+      or coalesce(
+        p.division,
+        (select parent_service.division from public.reevizit_catalogue_services parent_service where parent_service.id=p.service_id),
+        (select component_service.division
+          from public.reevizit_catalogue_package_services ps
+          join public.reevizit_catalogue_services component_service on component_service.id=ps.service_id
+          where ps.package_id=p.id order by component_service.id limit 1)
       ) not in ('design','technology')
       or p.status<>'published' or p.published_at is null or p.published_at>now()
   ) then
