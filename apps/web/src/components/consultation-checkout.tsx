@@ -193,7 +193,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     }
   }
 
-  if (loading) return <div className="checkout-shell"><p>Preparing your checkout…</p></div>;
+  if (loading) return <div className="checkout-shell checkout-loading" role="status" aria-live="polite"><span className="checkout-loading-mark" aria-hidden="true">R</span><div className="checkout-loading-copy"><strong>Preparing your checkout</strong><span>Loading your selected engagement and details.</span></div><div className="checkout-loading-track" aria-hidden="true"><i /></div></div>;
   if (!catalogue || !selected || (!selected.services.length && !selected.packages.length)) return (
     <div className="checkout-shell" role="status">
       <h2>We couldn’t load your selection.</h2>
@@ -201,7 +201,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
       <Link className="button button-dark" href="/services">Back to services</Link>
     </div>
   );
-  if (pricingLoading) return <div className="checkout-shell"><p>Confirming your NGN consultation amount…</p></div>;
+  if (pricingLoading) return <div className="checkout-shell checkout-loading" role="status" aria-live="polite"><span className="checkout-loading-mark" aria-hidden="true">R</span><div className="checkout-loading-copy"><strong>Confirming your consultation amount</strong><span>Checking the current approved NGN price for your selection.</span></div><div className="checkout-loading-track" aria-hidden="true"><i /></div></div>;
   if (!pricing) return (
     <div className="checkout-shell" role="status">
       <h2>Checkout is not ready for this selection.</h2>
