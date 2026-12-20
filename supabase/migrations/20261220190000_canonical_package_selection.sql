@@ -80,6 +80,14 @@ begin
     raise exception 'One or more selected packages are unavailable' using errcode='22023';
   end if;
 
+  if exists(
+    select 1 from public.reevizit_catalogue_packages p
+    where p.id=any(v_packages) and p.service_id is not null
+    group by p.service_id having count(*)>1
+  ) then
+    raise exception 'Choose only one package for each service' using errcode='22023';
+  end if;
+
   v_reference:='RVQ-'||to_char(current_date,'YYYY')||'-'||
     lpad(nextval('public.reevizit_inquiry_ref_seq')::text,6,'0');
 
