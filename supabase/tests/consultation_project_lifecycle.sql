@@ -10,6 +10,7 @@ declare
   v_service_pricing jsonb;
   v_rate uuid;
   v_checkout jsonb;
+  v_checkout_retry jsonb;
   v_package_checkout jsonb;
   v_package_consultation uuid;
   v_package_attempt jsonb;
@@ -134,6 +135,28 @@ begin
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Consultation brief or item-level NGN price snapshot was not preserved';
   end if;
+
+  v_checkout_retry:=public.reevizit_public_create_consultation_checkout_with_brief(
+    'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
+    'We need a customer portal that helps our clients manage their accounts and requests.',
+    array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-checkout-idempotency-0001',
+    true,'consultation-commitment-v1','test'
+  );
+  if v_checkout_retry->>'reused'<>'true'
+    or (v_checkout_retry->>'consultation_id')::uuid<>v_consultation then
+    raise exception 'An identical checkout retry did not reuse the original consultation identity';
+  end if;
+  begin
+    perform public.reevizit_public_create_consultation_checkout_with_brief(
+      'Different Client','different@example.invalid','+2348000000000',
+      'We need a customer portal that helps our clients manage their accounts and requests.',
+      array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-checkout-idempotency-0001',
+      true,'consultation-commitment-v1','test'
+    );
+    raise exception 'An idempotency key was reused for a different customer identity';
+  exception when check_violation then
+    null;
+  end;
   update public.reevizit_catalogue_services set indicative_price_min=12000,indicative_price_max=12000 where id=v_service;
   if (select (pricing_snapshot->>'starting_value_ngn')::numeric<>10000
       from public.reevizit_consultations where id=v_consultation) then
