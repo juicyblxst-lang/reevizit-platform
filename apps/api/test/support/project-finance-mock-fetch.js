@@ -1,5 +1,6 @@
 const calls = [];
 const checkoutAttempts = new Map();
+let checkoutAttemptSequence = 0;
 globalThis.__reevizitMockCalls = calls;
 
 globalThis.fetch = async (input, init = {}) => {
@@ -60,8 +61,9 @@ globalThis.fetch = async (input, init = {}) => {
     if (existing) {
       return json({ ...existing.payload, attempt: existing.attempt, reused: true });
     }
+    checkoutAttemptSequence += 1;
     const attempt = {
-      id: "88888888-8888-4888-8888-888888888888",
+      id: "88888888-8888-4888-8888-" + String(checkoutAttemptSequence).padStart(12, "0"),
       amount: "500.00",
       currency: "NGN",
       status: "created",
