@@ -366,7 +366,7 @@ begin
     or (select status from public.reevizit_payment_attempts
       where id=(v_collision_attempt->>'id')::uuid)<>'review_required'
     or (select processing_status from public.reevizit_payment_events
-      where provider_event_id='lifecycle-transaction-collision-event' and environment='test')<>'review_required' then
+      where provider_event_id='test:lifecycle-transaction-collision-event' and environment='test')<>'review_required' then
     raise exception 'Duplicate Paystack transaction ID was not held for review without a second payment: %',v_collision_event;
   end if;
 
