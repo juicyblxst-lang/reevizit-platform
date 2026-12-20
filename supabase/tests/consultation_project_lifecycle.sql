@@ -7,6 +7,8 @@ declare
   v_archived_service uuid;
   v_archived_package uuid;
   v_unpriced_archived_package uuid;
+  v_service_package_one uuid;
+  v_service_package_two uuid;
   v_archived_pricing jsonb;
   v_package uuid;
   v_admin_package jsonb;
@@ -154,6 +156,30 @@ begin
   ) returning id into v_archived_package;
   insert into public.reevizit_catalogue_package_services(package_id,service_id)
   values(v_archived_package,v_archived_service);
+
+  insert into public.reevizit_catalogue_packages(
+    service_id,name,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values
+    (v_service,'Service Option One','Mutually exclusive package test','published',10000,10000,'NGN',now()),
+    (v_service,'Service Option Two','Mutually exclusive package test','published',20000,20000,'NGN',now())
+  returning id into v_service_package_one;
+
+  select id into v_service_package_two
+  from public.reevizit_catalogue_packages
+  where service_id=v_service and name='Service Option Two';
+
+  v_count:=0;
+  begin
+    perform public.reevizit_calculate_consultation_pricing(
+      '{}'::uuid[],array[v_service_package_one,v_service_package_two]::uuid[]
+    );
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Multiple mutually exclusive packages for one service were accepted';
+  end if;
 
   v_archived_pricing:=public.reevizit_calculate_consultation_pricing(
     '{}'::uuid[],array[v_archived_package]::uuid[]
