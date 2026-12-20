@@ -4,6 +4,10 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_service uuid;
+  v_archived_service uuid;
+  v_archived_package uuid;
+  v_unpriced_archived_package uuid;
+  v_archived_pricing jsonb;
   v_package uuid;
   v_admin_package jsonb;
   v_admin_package_id uuid;
@@ -130,6 +134,54 @@ begin
   if (v_pricing->>'starting_value_ngn')::numeric<>4500000
     or (v_pricing->>'commitment_fee_ngn')::numeric<>450000 then
     raise exception 'Explicit NGN package pricing or component de-duplication failed: %',v_pricing;
+  end if;
+
+  insert into public.reevizit_catalogue_services(
+    division,service_category,display_order,name,slug,summary,status,
+    indicative_price_min,indicative_price_max,indicative_price_currency,published_at
+  ) values(
+    'design','Test',99,'Archived Package Component Test','archived-package-component-test',
+    'Archived component used to validate explicit package price precedence.',
+    'archived',null,null,null,null
+  ) returning id into v_archived_service;
+
+  insert into public.reevizit_catalogue_packages(
+    division,name,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values(
+    'design','Explicit NGN Package With Archived Component','Explicit price must remain sellable.',
+    'published',200000,200000,'NGN',now()
+  ) returning id into v_archived_package;
+  insert into public.reevizit_catalogue_package_services(package_id,service_id)
+  values(v_archived_package,v_archived_service);
+
+  v_archived_pricing:=public.reevizit_calculate_consultation_pricing(
+    '{}'::uuid[],array[v_archived_package]::uuid[]
+  );
+  if (v_archived_pricing->>'starting_value_ngn')::numeric<>200000
+    or (v_archived_pricing->>'commitment_fee_ngn')::numeric<>20000 then
+    raise exception 'An explicit NGN package was incorrectly blocked by an archived legacy component: %',v_archived_pricing;
+  end if;
+
+  insert into public.reevizit_catalogue_packages(
+    division,name,summary,status,indicative_price_min,indicative_price_max,
+    indicative_price_currency,published_at
+  ) values(
+    'design','Unpriced Package With Archived Component','Fallback pricing must require live NGN components.',
+    'published',null,null,null,now()
+  ) returning id into v_unpriced_archived_package;
+  insert into public.reevizit_catalogue_package_services(package_id,service_id)
+  values(v_unpriced_archived_package,v_archived_service);
+  v_count:=0;
+  begin
+    perform public.reevizit_calculate_consultation_pricing(
+      '{}'::uuid[],array[v_unpriced_archived_package]::uuid[]
+    );
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'An unpriced package with an archived component was incorrectly accepted';
   end if;
 
   v_inquiry:=public.reevizit_submit_inquiry(
