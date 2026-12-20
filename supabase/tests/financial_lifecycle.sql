@@ -103,8 +103,15 @@ begin
   v_quote_version_id:=(v_quote->'version'->>'id')::uuid;
   if v_quote_version_id is null
     or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Approved launch incentive for the initial engagement'
-    or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_authorized') then
-    raise exception 'Quote discount reason or audit entry was not persisted';
+    or not exists(select 1 from public.reevizit_audit_log
+      where entity_type='quote_version' and entity_id=v_quote_version_id::text
+        and action='quote.discount_authorized' and actor_user_id=v_actor
+        and (metadata->'before'->>'discount')::numeric=0
+        and (metadata->'after'->>'discount')::numeric=100
+        and (metadata->'before'->>'total')::numeric=0
+        and (metadata->'after'->>'total')::numeric=0
+        and metadata->>'discount_reason'='Approved launch incentive for the initial engagement') then
+    raise exception 'Quote discount reason, actor or before/after audit evidence was not persisted';
   end if;
 
   v_quote:=public.reevizit_admin_create_quote_version_with_discount_reason(
@@ -117,8 +124,13 @@ begin
     or (select discount from public.reevizit_quote_versions where id=v_quote_version_id)<>0
     or (select discount_reason from public.reevizit_quote_versions where id=v_quote_version_id)<>'Discount removed after updated commercial approval'
     or not exists(select 1 from public.reevizit_audit_log where entity_type='quote_version' and entity_id=v_quote_version_id::text and action='quote.discount_changed'
+      and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=100
+      and (metadata->'after'->>'discount')::numeric=0
+      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'after'->>'total')::numeric=1000
       and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
-    raise exception 'Quote discount removal reason or before/after audit entry was not persisted';
+    raise exception 'Quote discount removal reason, actor or before/after audit entry was not persisted';
   end if;
 
   v_discount_rejected:=false;
@@ -143,8 +155,14 @@ begin
   v_discount_invoice_id:=(v_discount_invoice->'invoice'->>'id')::uuid;
   if v_discount_invoice_id is null
     or (select discount_reason from public.reevizit_invoices where id=v_discount_invoice_id)<>'Approved commercial adjustment for the pilot'
-    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_authorized') then
-    raise exception 'Invoice discount reason or audit entry was not persisted';
+    or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text
+      and action='invoice.discount_authorized' and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=0
+      and (metadata->'after'->>'discount')::numeric=100
+      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'after'->>'total')::numeric=0
+      and metadata->>'discount_reason'='Approved commercial adjustment for the pilot') then
+    raise exception 'Invoice discount reason, actor or before/after audit evidence was not persisted';
   end if;
 
   v_discount_update:=public.reevizit_admin_update_draft_invoice_with_discount_reason(
@@ -155,6 +173,11 @@ begin
   if (v_discount_update->'invoice'->>'discount')::numeric<>0
     or (v_discount_update->'invoice'->>'discount_reason')<>'Discount removed after revised scope approval'
     or not exists(select 1 from public.reevizit_audit_log where entity_type='invoice' and entity_id=v_discount_invoice_id::text and action='invoice.discount_changed'
+      and actor_user_id=v_actor
+      and (metadata->'before'->>'discount')::numeric=100
+      and (metadata->'after'->>'discount')::numeric=0
+      and (metadata->'before'->>'total')::numeric=0
+      and (metadata->'after'->>'total')::numeric=1000
       and (metadata->>'before_discount')::numeric=100 and (metadata->>'after_discount')::numeric=0) then
     raise exception 'Invoice discount removal assertion failed: returned_discount=%, returned_reason=%, audit_before=%, audit_after=%',
       v_discount_update->'invoice'->>'discount',
