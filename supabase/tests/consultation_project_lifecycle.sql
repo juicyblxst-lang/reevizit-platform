@@ -4,6 +4,7 @@ do $$
 declare
   v_actor uuid:=gen_random_uuid();
   v_service uuid;
+  v_empty_priced_package uuid;
   v_archived_service uuid;
   v_archived_package uuid;
   v_unpriced_archived_package uuid;
@@ -64,6 +65,24 @@ begin
     'technology','Lifecycle test service','lifecycle-test-service','Lifecycle test service',
     'published',10000,10000,'NGN',now()
   ) returning id into v_service;
+
+  insert into public.reevizit_catalogue_packages(
+    division,name,summary,scope,deliverables,status,published_at,
+    indicative_price_min,indicative_price_max,indicative_price_currency,discount_percent
+  ) values(
+    'technology','Empty priced package','A deliberately invalid package','[]'::jsonb,'[]'::jsonb,
+    'published',now(),1000,1000,'NGN',0
+  ) returning id into v_empty_priced_package;
+  v_count:=0;
+  begin
+    perform public.reevizit_calculate_consultation_pricing('{}'::uuid[],array[v_empty_priced_package]::uuid[]);
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'An explicitly priced package without included services passed consultation pricing';
+  end if;
+  delete from public.reevizit_catalogue_packages where id=v_empty_priced_package;
 
   v_count:=0;
   begin
