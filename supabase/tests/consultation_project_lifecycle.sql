@@ -111,7 +111,35 @@ begin
       from public.reevizit_consultations where id=v_consultation) then
     raise exception 'Catalogue price change rewrote the confirmed consultation price snapshot';
   end if;
+  v_count:=0;
+  begin
+    perform public.reevizit_public_create_consultation_checkout_with_brief(
+      'Stale Price Client','stale-price@example.invalid','+2348000000004',
+      'This request attempts to use an older catalogue price snapshot.',
+      array[v_service]::uuid[],'{}'::uuid[],v_pricing,'stale-price-checkout-0001',
+      true,'consultation-commitment-v1','test'
+    );
+  exception when raise_exception then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Checkout accepted a stale price snapshot after the catalogue price changed';
+  end if;
   update public.reevizit_catalogue_services set indicative_price_min=10000,indicative_price_max=10000 where id=v_service;
+  v_count:=0;
+  begin
+    perform public.reevizit_public_create_consultation_checkout_with_brief(
+      'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
+      'A different brief must not reuse the original checkout identity.',
+      array[v_service]::uuid[],'{}'::uuid[],v_pricing,'lifecycle-checkout-idempotency-0001',
+      true,'consultation-commitment-v1','test'
+    );
+  exception when check_violation then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Checkout idempotency identity accepted a different customer brief';
+  end if;
   begin
     update public.reevizit_consultations
     set client_brief='An altered brief that must never replace the original customer submission.'
