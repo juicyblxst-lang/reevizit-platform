@@ -1,6 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -8,9 +9,9 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const apiRoot = path.resolve(here, "..");
-const port = 43000 + (process.pid % 20000);
+let port;
+let baseUrl;
 const origin = "http://localhost:3000";
-const baseUrl = `http://127.0.0.1:${port}`;
 let child;
 let cookie;
 
@@ -47,6 +48,15 @@ async function post(pathname, body, { auth = true, idempotencyKey } = {}) {
 }
 
 before(async () => {
+  const reservation = createServer();
+  await new Promise((resolve, reject) => {
+    reservation.once("error", reject);
+    reservation.listen(0, "127.0.0.1", resolve);
+  });
+  port = reservation.address().port;
+  await new Promise((resolve, reject) => reservation.close((error) => error ? reject(error) : resolve()));
+  baseUrl = `http://127.0.0.1:${port}`;
+
   child = spawn(process.execPath, [
     "--import", path.join(here, "support", "project-finance-mock-fetch.js"),
     "src/server.js",
