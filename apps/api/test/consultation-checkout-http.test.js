@@ -124,6 +124,8 @@ test("public customer checkout accepts contact details and initializes Paystack 
   assert.equal(payload.reused, false);
   assert.equal(payload.amount, 500);
   assert.equal(payload.currency, "NGN");
+  assert.equal(payload.pricing.startingValueNgn, 5000);
+  assert.equal(payload.pricing.commitmentFeeNgn, 500);
 });
 
 test("public customer checkout rejects missing phone details without requiring admin login", async () => {
