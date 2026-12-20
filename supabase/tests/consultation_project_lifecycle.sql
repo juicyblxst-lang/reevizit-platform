@@ -6,6 +6,7 @@ declare
   v_service uuid;
   v_package uuid;
   v_pricing jsonb;
+  v_service_pricing jsonb;
   v_rate uuid;
   v_checkout jsonb;
   v_package_checkout jsonb;
@@ -77,10 +78,11 @@ begin
 
   perform set_config('reevizit.paystack_environment','test',true);
   v_pricing:=public.reevizit_calculate_consultation_pricing(array[v_service]::uuid[],'{}'::uuid[]);
+  v_service_pricing:=v_pricing;
   v_checkout:=public.reevizit_public_create_consultation_checkout_with_brief(
     'Lifecycle Test Client','lifecycle-client@example.invalid','+2348000000000',
     'We need a customer portal that helps our clients manage their accounts and requests.',
-    array[v_service]::uuid[],'{}'::uuid[],v_pricing,'lifecycle-checkout-idempotency-0001',
+    array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'lifecycle-checkout-idempotency-0001',
     true,'consultation-commitment-v1','test'
   );
   v_attempt:=v_checkout->'attempt';
@@ -116,7 +118,7 @@ begin
     perform public.reevizit_public_create_consultation_checkout_with_brief(
       'Stale Price Client','stale-price@example.invalid','+2348000000004',
       'This request attempts to use an older catalogue price snapshot.',
-      array[v_service]::uuid[],'{}'::uuid[],v_pricing,'stale-price-checkout-0001',
+      array[v_service]::uuid[],'{}'::uuid[],v_service_pricing,'stale-price-checkout-0001',
       true,'consultation-commitment-v1','test'
     );
   exception when raise_exception then
