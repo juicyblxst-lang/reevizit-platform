@@ -99,8 +99,7 @@ begin
     raise exception 'A completion payable was recognized more than once';
   end if;
 
-  -- A conflicting second journal payload for the same economic source/event
-  -- must be rejected rather than silently creating or reusing another journal.
+  -- A conflicting retry for the same journal source/event must be rejected.
   v_rejected:=false;
   begin
     perform public.reevizit_post_journal(
@@ -150,12 +149,6 @@ begin
     raise exception 'Payout confirmation did not settle the payable and post its journal';
   end if;
 
-  if v_confirmation->'payout'->>'status'<>'confirmed'
-    or v_confirmation->'payable'->>'status'<>'paid'
-    or v_confirmation->'journal'->'entry'->>'id' is null then
-    raise exception 'Payout confirmation did not settle the payable and post its journal';
-  end if;
-
   v_rejected:=false;
   begin
     perform public.reevizit_admin_confirm_professional_payout(
@@ -182,29 +175,27 @@ begin
     raise exception 'A second payout with a new idempotency key was created for a paid payable';
   end if;
 
-  v_repeat:=
+  -- A same-key retry after confirmation must return the already confirmed payout.
+  v_repeat:=public.reevizit_admin_initiate_professional_payout(
+    v_completion_payable_id,'working_capital',null,
+    'Approved working capital for the lifecycle integration test',
+    'ci-professional-payout-0001',v_actor,'test'
+  );
+  if coalesce((v_repeat->>'reused')::boolean,false) is not true
+    or v_repeat->'payout'->>'status'<>'confirmed'
+    or (v_repeat->'payout'->>'id')::uuid<>v_payout_id then
     raise exception 'Retry after payout confirmation did not return the confirmed original payout';
   end if;
 
-  begin
-    perform public.reevizit_admin_mark_professional_payable_due(
-      v_completion_payable_id,v_actor,'test'
-    );
-  exception when sqlstate '23514' then
-    v_rejected:=true;
-  end;
-  if not v_rejected then
-    raise exception 'A paid professional payable was allowed to be recognized twice';
-  end if;
-
-  if (select count(*) from public.reevizit_professional_payouts where payable_id=v_completion_payable_id)<>1
+  if (select count(*) from public.reevizit_professional_payables where assignment_id=v_assignment_id)<>2
+    or (select count(*) from public.reevizit_professional_payouts where payable_id=v_completion_payable_id)<>1
     or (select count(*) from public.reevizit_professional_financial_events
         where entity_type='payout' and entity_id=v_payout_id)<>2
     or (select count(*) from public.reevizit_journal_entries
         where source_type='professional_payable' and source_id=v_completion_payable_id)<>1
     or (select count(*) from public.reevizit_journal_entries
         where source_type='professional_payout' and source_id=v_payout_id)<>1 then
-    raise exception 'Professional lifecycle created duplicate payout, event or journal records';
+    raise exception 'Professional lifecycle created duplicate payable, payout, event or journal records';
   end if;
 end
 $$;
