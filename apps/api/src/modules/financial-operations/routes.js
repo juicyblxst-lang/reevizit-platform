@@ -116,10 +116,11 @@ export function createFinancialOperationsRoutes(deps) {
     }
     if(request.method==="PATCH"&&id&&!action){
       const input=await readJson(request);
+      const currentInvoice=await databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=id,discount,discount_reason&limit=1`);
       const discount=Number(input.discount??0);
       const discountReason=typeof input.discount_reason==="string"?input.discount_reason.trim():"";
       const subtotal=Array.isArray(input.items)?input.items.reduce((sum,item)=>sum+Number(item?.quantity)*Number(item?.unit_price),0):NaN;
-      const beforeDiscount=Number(scopedInvoice.data[0].discount??0);
+      const beforeDiscount=Number(currentInvoice.data?.[0]?.discount??0);
       const discountChanged=beforeDiscount!==discount;
       if(!Number.isFinite(discount)||discount<0||!Number.isFinite(subtotal)||discount>subtotal||
         ((discount>0||discountChanged)&&(discountReason.length<10||discountReason.length>500))){
