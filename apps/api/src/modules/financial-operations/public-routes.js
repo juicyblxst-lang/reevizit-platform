@@ -270,7 +270,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       }), cache: "no-store",
     });
     const processedPayload = await processed.json().catch(() => ({}));
-    const processingRequiresReview = ["duplicate_transaction_id_held", "exception_review", "review_required"].includes(processedPayload.status);
+    const processingRequiresReview = ["duplicate_transaction_id_held", "event_id_collision_held", "exception_review", "review_required"].includes(processedPayload.status);
     if (!processed.ok) {
       sendJson(response, 503, { error: { code: "PAYMENT_CONFIRMATION_PENDING", message: "Payment was checked, but confirmation is still processing. Please refresh shortly." } });
       return true;
