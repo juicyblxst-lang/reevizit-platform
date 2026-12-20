@@ -126,8 +126,10 @@ function packagePayload(input, creating = false) {
   if (input.deliverables !== undefined && !validStringArray(input.deliverables)) return null;
   if (input.status !== undefined && !allowedStatuses.includes(input.status)) return null;
   if (input.display_order !== undefined && (!Number.isInteger(input.display_order) || input.display_order < 0 || input.display_order > 10000)) return null;
+  if (input.discount_percent !== undefined && input.discount_percent !== null &&
+      (!Number.isFinite(Number(input.discount_percent)) || Number(input.discount_percent) < 0 || Number(input.discount_percent) > 100)) return null;
   if (!validPrice(input)) return null;
-  const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order"];
+  const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order", "discount_percent"];
   const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
   if (result.status === "published") result.published_at = new Date().toISOString();
   return result;
