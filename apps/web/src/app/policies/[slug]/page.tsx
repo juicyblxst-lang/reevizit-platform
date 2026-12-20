@@ -32,7 +32,6 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ s
         </div>
         <div className="policy-detail-layout">
           <article className="policy-document">
-            <p className="policy-document-opening">Our aim is to make the expectations around every engagement clear, from the first conversation to final delivery.</p>
             {policy.sections.map((section, index) => (
               <section className="policy-document-section" key={section.heading}>
                 <div className="policy-section-number">{String(index + 1).padStart(2, "0")}</div>
