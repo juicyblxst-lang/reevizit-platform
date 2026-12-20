@@ -193,7 +193,7 @@ export function ConsultationCheckout({ initialServiceIds, initialPackageIds, ini
     }
   }
 
-  if (loading || (catalogue && selected && pricingLoading)) return <div className="checkout-shell checkout-loading" role="status" aria-live="polite"><span className="checkout-loading-mark" aria-hidden="true"><img src="/favicon.svg" alt="" /></span><div className="checkout-loading-copy"><strong>Let’s take the next step.</strong></div></div>;
+  if (loading || (catalogue && selected && pricingLoading)) return <div className="checkout-shell checkout-loading" role="status" aria-live="polite"><span className="checkout-loading-mark" aria-hidden="true"><img src="/favicon.svg" alt="" /></span><div className="checkout-loading-copy"><strong>Let’s take the next step</strong></div></div>;
   if (!catalogue || !selected || (!selected.services.length && !selected.packages.length)) return (
     <div className="checkout-shell" role="status">
       <h2>We couldn’t load your selection.</h2>
