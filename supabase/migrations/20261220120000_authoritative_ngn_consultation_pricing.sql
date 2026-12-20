@@ -275,10 +275,10 @@ begin
   -- This keeps the existing consultation record contract intact.
   v_definition := replace(
     v_definition,
-    '  v_reference :=',
+    '  v_reference := ''CON-''',
     '  select coalesce(jsonb_agg(jsonb_build_object(''id'',s.id,''name'',s.name) order by s.name),''[]''::jsonb) into v_selection_services from public.reevizit_catalogue_services s where s.id=any(v_all_services);'||chr(10)||
     '  select coalesce(jsonb_agg(jsonb_build_object(''id'',p.id,''name'',p.name) order by p.name),''[]''::jsonb) into v_selection_packages from public.reevizit_catalogue_packages p where p.id=any(v_packages);'||chr(10)||
-    '  v_reference :='
+    '  v_reference := ''CON-'''
   );
 
   execute v_definition;
