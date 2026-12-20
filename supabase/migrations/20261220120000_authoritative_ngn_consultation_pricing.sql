@@ -9,13 +9,9 @@ begin;
 alter table public.reevizit_consultations
   add column if not exists starting_value_ngn numeric(18,2);
 
--- USD and FX fields are retained as optional display-only historical context.
-alter table public.reevizit_consultations
-  alter column starting_value_usd drop not null,
-  alter column commitment_fee_usd drop not null,
-  alter column fx_rate_value drop not null,
-  alter column fx_rate_source drop not null,
-  alter column fx_rate_observed_at drop not null;
+-- Existing USD and FX columns remain populated as derived compatibility snapshots.
+-- They support the current project-credit conversion path but never determine
+-- the NGN starting value, commitment fee, or Paystack amount.
 
 create or replace function public.reevizit_calculate_consultation_pricing(
   p_service_ids uuid[],
@@ -221,13 +217,13 @@ declare
   order by observed_at desc, recorded_at desc
   limit 1;
 
-  if found and v_rate.rate is not null and v_rate.rate>0 then
-    v_usd_total := round(v_ngn_total/v_rate.rate,2);
-    v_fee_usd := round(v_fee_ngn/v_rate.rate,2);
-  else
-    v_usd_total := null;
-    v_fee_usd := null;
+  if not found or v_rate.rate is null or v_rate.rate<=0 then
+    raise exception 'A current USD to NGN reference rate is required for the legacy project-credit snapshot' using errcode='22023';
   end if;
+  -- These USD equivalents are compatibility snapshots only. The authoritative
+  -- NGN values above are the sole inputs to the fee and payment amount.
+  v_usd_total := round(v_ngn_total/v_rate.rate,2);
+  v_fee_usd := round(v_fee_ngn/v_rate.rate,2);
 
   $replacement$;
 begin
