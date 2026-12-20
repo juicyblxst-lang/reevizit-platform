@@ -17,6 +17,13 @@ declare
   v_discount_rejected boolean:=false;
   v_invoice uuid;
   v_invoice_two uuid;
+  v_invoice_attempt jsonb;
+  v_invoice_attempt_repeat jsonb;
+  v_invoice_attempt_conflict jsonb;
+  v_invoice_attempt_id uuid;
+  v_invoice_claim jsonb;
+  v_invoice_claim_repeat jsonb;
+  v_invoice_finalized jsonb;
   v_manual jsonb;
   v_manual_repeat jsonb;
   v_payment uuid;
@@ -166,6 +173,44 @@ begin
   update public.reevizit_invoices
   set status='issued',issued_at=now()
   where id=v_invoice;
+
+  v_invoice_attempt:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,100,'ci-invoice-attempt-key-0001',v_actor,'test'
+  );
+  v_invoice_attempt_id:=(v_invoice_attempt->'attempt'->>'id')::uuid;
+  if v_invoice_attempt_id is null or coalesce((v_invoice_attempt->>'reused')::boolean,true) then
+    raise exception 'First invoice Paystack attempt was not created';
+  end if;
+  v_invoice_attempt_repeat:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,100,'ci-invoice-attempt-key-0002',v_actor,'test'
+  );
+  if coalesce((v_invoice_attempt_repeat->>'reused')::boolean,false) is not true
+    or (v_invoice_attempt_repeat->'attempt'->>'id')::uuid<>v_invoice_attempt_id then
+    raise exception 'A second idempotency key created another active invoice attempt';
+  end if;
+  v_invoice_attempt_conflict:=public.reevizit_admin_create_paystack_attempt(
+    v_invoice,50,'ci-invoice-attempt-key-0003',v_actor,'test'
+  );
+  if coalesce((v_invoice_attempt_conflict->>'conflict')::boolean,false) is not true
+    or (v_invoice_attempt_conflict->'attempt'->>'id')::uuid<>v_invoice_attempt_id
+    or (select count(*) from public.reevizit_payment_attempts where invoice_id=v_invoice and status in ('created','pending'))<>1 then
+    raise exception 'A different concurrent invoice amount was not blocked';
+  end if;
+  v_invoice_claim:=public.reevizit_admin_claim_paystack_attempt_initialization(v_invoice_attempt_id);
+  v_invoice_claim_repeat:=public.reevizit_admin_claim_paystack_attempt_initialization(v_invoice_attempt_id);
+  if v_invoice_claim->>'claimed'<>'true'
+    or v_invoice_claim_repeat->>'claimed'<>'false'
+    or v_invoice_claim_repeat->>'state'<>'in_progress' then
+    raise exception 'Invoice provider initialization was not atomically claimed';
+  end if;
+  v_invoice_finalized:=public.reevizit_admin_finalize_paystack_attempt(
+    v_invoice_attempt_id,'https://checkout.paystack.com/ci-invoice-attempt'
+  );
+  if v_invoice_finalized->>'provider_initialization_state'<>'completed'
+    or v_invoice_finalized->>'status'<>'pending' then
+    raise exception 'Invoice provider initialization did not finalize exactly once';
+  end if;
+  perform public.reevizit_admin_fail_paystack_attempt(v_invoice_attempt_id,'Lifecycle test cleanup');
 
   v_manual:=public.reevizit_admin_record_manual_payment(
     v_invoice,500,'NGN','bank_transfer','CI-MANUAL-PAY-1',now(),
