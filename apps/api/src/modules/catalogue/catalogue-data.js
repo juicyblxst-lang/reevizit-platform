@@ -131,6 +131,7 @@ function packagePayload(input, creating = false) {
   if (!validPrice(input)) return null;
   const fields = ["name", "summary", "scope", "deliverables", "status", "indicative_price_min", "indicative_price_max", "indicative_price_currency", "display_order", "discount_percent"];
   const result = Object.fromEntries(fields.filter((key) => Object.hasOwn(input, key)).map((key) => [key, input[key]]));
+  if (Object.hasOwn(result, "discount_percent") && result.discount_percent == null) result.discount_percent = 0;
   if (result.status === "published") result.published_at = new Date().toISOString();
   return result;
 }
