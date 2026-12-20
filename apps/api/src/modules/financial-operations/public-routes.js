@@ -321,7 +321,8 @@ export function createFinancialOperationsPublicRoutes(deps) {
         "Payment reference: " + payment.provider_reference,
         "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
         "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
-        "Commitment amount received: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
+        "Consultation commitment amount: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
+        "Amount applied to this receipt: NGN " + Number(payment.amount_applied).toFixed(2),
         ...(consultation.starting_value_ngn != null
           ? ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]
           : consultation.starting_value_usd != null
