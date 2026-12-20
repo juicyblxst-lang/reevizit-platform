@@ -170,6 +170,7 @@ export default function AdminCataloguePage() {
           indicative_price_min: hasPrice ? editingPackage.indicative_price_min : null,
           indicative_price_max: hasPrice ? editingPackage.indicative_price_max : null,
           indicative_price_currency: hasPrice ? editingPackage.indicative_price_currency : null,
+          discount_percent: editingPackage.discount_percent ?? 0,
         }),
       });
       setNotice("Package changes saved.");
@@ -235,6 +236,7 @@ export default function AdminCataloguePage() {
                 <label className={styles.authField}>Maximum<input type="number" min="0" step="0.01" value={editingPackage.indicative_price_max ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_max: event.target.value === "" ? null : Number(event.target.value) })} /></label>
               </div>
               <label className={styles.authField}>Currency<select value={editingPackage.indicative_price_currency ?? ""} onChange={(event) => setEditingPackage({ ...editingPackage, indicative_price_currency: event.target.value ? event.target.value as "NGN" | "USD" : null })}><option value="">No price range</option><option value="NGN">NGN</option><option value="USD">USD</option></select></label>
+              <label className={styles.authField}>Package discount (%)<input type="number" min="0" max="100" step="0.01" value={editingPackage.discount_percent ?? 0} onChange={(event) => setEditingPackage({ ...editingPackage, discount_percent: Number(event.target.value) })} /><span>Applied only when package pricing is derived from component services. Explicit package prices remain authoritative.</span></label>
               <label className={styles.authField}>Display order<input type="number" min="0" max="10000" value={editingPackage.display_order} onChange={(event) => setEditingPackage({ ...editingPackage, display_order: Number(event.target.value) })} /></label>
               <label className={styles.authField}>Status<select value={editingPackage.status} onChange={(event) => setEditingPackage({ ...editingPackage, status: event.target.value as Package["status"] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option><option value="disabled">Disabled</option></select></label>
               <div><button className={styles.primaryButton} type="submit" disabled={busy}>Save package</button><button className={styles.inlineLinkButton} type="button" onClick={() => setEditingPackage(null)}>Cancel</button></div>
