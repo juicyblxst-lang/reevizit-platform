@@ -207,6 +207,29 @@ begin
 end
 $function$;
 
+-- Pass the discount reason into the base draft-invoice UPDATE so the
+-- immutable commercial reason and revised discount are written atomically.
+do $invoice_discount_update$
+declare
+  v_definition text;
+begin
+  v_definition:=pg_get_functiondef(
+    'public.reevizit_admin_update_draft_invoice(uuid,date,text,jsonb,numeric,uuid)'::regprocedure
+  );
+  if position('current_setting(''reevizit.discount_reason''' in v_definition)=0 then
+    v_definition:=replace(
+      v_definition,
+      'discount=p_discount,due_date=p_due_date,notes=p_notes,updated_at=now()',
+      'discount=p_discount,discount_reason=nullif(btrim(coalesce(current_setting(''reevizit.discount_reason'',true),'''')),''''),due_date=p_due_date,notes=p_notes,updated_at=now()'
+    );
+  end if;
+  if position('current_setting(''reevizit.discount_reason''' in v_definition)=0 then
+    raise exception 'Could not safely inject authorized discount reason into draft invoice update';
+  end if;
+  execute v_definition;
+end
+$invoice_discount_update$;
+
 create or replace function public.reevizit_admin_update_draft_invoice_with_discount_reason(
   p_invoice_id uuid,p_due_date date,p_notes text,p_items jsonb,p_discount numeric,
   p_actor_user_id uuid,p_discount_reason text
@@ -229,14 +252,14 @@ begin
     and length(btrim(coalesce(p_discount_reason,''))) not between 10 and 500 then
     raise exception 'A discount change reason between 10 and 500 characters is required' using errcode='22023';
   end if;
+  perform set_config('reevizit.discount_reason',coalesce(p_discount_reason,''),true);
   v_result:=public.reevizit_admin_update_draft_invoice(
     p_invoice_id,p_due_date,p_notes,p_items,p_discount,p_actor_user_id
   );
-  update public.reevizit_invoices
-    set discount_reason=nullif(btrim(coalesce(p_discount_reason,'')),'')
-    where id=p_invoice_id
-    returning * into v_after;
-  if coalesce(v_before.discount,0)<>coalesce(v_after.discount,0) or v_after.discount>0 then
+  perform set_config('reevizit.discount_reason','',true);
+  select * into v_after from public.reevizit_invoices where id=p_invoice_id;
+  if coalesce(v_before.discount,0)<>coalesce(v_after.discount,0) or v_after.discount>0
+    or length(btrim(coalesce(p_discount_reason,'')))>=10 then
     insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
     values(p_actor_user_id,'invoice.discount_changed','invoice',p_invoice_id::text,
       jsonb_build_object('before_discount',v_before.discount,'after_discount',v_after.discount,
