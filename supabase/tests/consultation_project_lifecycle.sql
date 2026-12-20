@@ -630,6 +630,12 @@ begin
   if (select count(*) from public.reevizit_receipts where payment_id=v_payment and consultation_id=v_consultation)<>1 then
     raise exception 'Successful consultation payment must create exactly one receipt';
   end if;
+  if (select amount_received<>1000 or amount_applied<>1000 or currency<>'NGN' or environment<>'test'
+      from public.reevizit_payments where id=v_payment)
+    or (select amount<>1000 or currency<>'NGN' or environment<>'test'
+      from public.reevizit_receipts where payment_id=v_payment) then
+    raise exception 'Confirmed consultation payment and receipt do not match the exact NGN commitment amount';
+  end if;
   if (select credit_status from public.reevizit_consultations where id=v_consultation)<>'available' then
     raise exception 'Verified commitment credit did not become available';
   end if;
