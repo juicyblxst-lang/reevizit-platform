@@ -4634,3 +4634,85 @@ h6 {
     font-size: 14px;
   }
 }
+
+
+/* Final specificity pass: legacy page-scoped rules must not override shared tokens. */
+.site-shell .services-page-heading h1,
+.site-shell .technology-catalogue-intro h1,
+.site-shell .content-page h1 {
+  font-size: var(--type-h1);
+  line-height: 1.12;
+}
+.site-shell .catalogue-section-heading h2 {
+  font-size: var(--type-h2);
+  line-height: 1.2;
+}
+.site-shell .technology-category-card h2 {
+  font-size: var(--type-h3);
+  line-height: 1.22;
+}
+.site-shell .catalogue-service-card h3,
+.site-shell .catalogue-bundle-card h3 {
+  font-size: var(--type-h4);
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+.site-shell .catalogue-service-card .catalogue-best-for,
+.site-shell .catalogue-bundle-card .catalogue-best-for {
+  font-size: var(--type-body-secondary);
+  line-height: 1.7;
+}
+.site-shell .catalogue-section-heading p:not(.eyebrow),
+.site-shell .catalogue-scope-content,
+.site-shell .catalogue-scope-content ul,
+.site-shell .catalogue-bundle-includes ul,
+.site-shell .catalogue-scope-content p,
+.site-shell .catalogue-scope-content li,
+.site-shell .catalogue-bundle-includes li {
+  font-size: var(--type-supporting);
+  line-height: 1.7;
+}
+.site-shell .catalogue-service-action,
+.site-shell .catalogue-scope-toggle,
+.site-shell .catalogue-select,
+.site-shell .catalogue-toolbar .catalogue-filters a,
+.site-shell .catalogue-toolbar .currency-switcher select {
+  font-size: var(--type-interface);
+}
+.site-shell .form-field,
+.site-shell .service-choice legend {
+  font-size: var(--type-interface);
+}
+.site-shell .form-help,
+.site-shell .form-field small,
+.site-shell .service-choice > small,
+.site-shell .service-option small,
+.site-shell .inquiry-form-notice,
+.site-shell .inquiry-form-bottom p {
+  font-size: var(--type-supporting);
+}
+.site-shell .service-option strong {
+  font-size: var(--type-interface);
+}
+@media (max-width: 640px) {
+  .site-shell .services-page-heading h1,
+  .site-shell .technology-catalogue-intro h1,
+  .site-shell .content-page h1 {
+    font-size: var(--type-h1);
+  }
+  .site-shell .catalogue-section-heading h2 {
+    font-size: var(--type-h2);
+  }
+  .site-shell .technology-category-card h2 {
+    font-size: var(--type-h3);
+  }
+  .site-shell .catalogue-service-card h3,
+  .site-shell .catalogue-bundle-card h3 {
+    font-size: var(--type-h4);
+  }
+  .site-shell .catalogue-scope-content,
+  .site-shell .catalogue-scope-content ul,
+  .site-shell .catalogue-bundle-includes ul {
+    font-size: var(--type-supporting);
+  }
+}
