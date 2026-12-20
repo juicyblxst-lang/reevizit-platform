@@ -279,7 +279,7 @@ export function CatalogueBrowser({
                 <div className="catalogue-service-price">
                   {activePackage.indicativePrice ? <><small className="catalogue-price-kicker">STARTING FROM</small><strong>{formatPrice(activePackage.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(activePackage.indicativePrice, exchangeRate, displayCurrency)}</small><small className="catalogue-delivery-note">Delivery timeline confirmed during consultation</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                 </div>
-                {!activePackage.indicativePrice ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(item.indicativePrice)}</button> : (
+                {(!activePackage.indicativePrice || activePackage.indicativePrice.currency !== "NGN") ? <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled>{waitlistLabel(activePackage.indicativePrice)}</button> : (
                   <label className={"catalogue-service-action catalogue-brief-action" + (selectedPackageIds.includes(activePackage.id) ? " is-selected" : "")}>
                     <input className="catalogue-brief-checkbox" type="checkbox" checked={selectedPackageIds.includes(activePackage.id)} onChange={() => {
                       setSelectedPackageIds((current) => current.includes(activePackage.id)
@@ -478,7 +478,7 @@ export function CatalogueBrowser({
                     {item.indicativePrice ? <>{isStartingFrom(item.indicativePrice) && <small className="catalogue-price-kicker">STARTING AT</small>}<strong>{formatPrice(item.indicativePrice, exchangeRate, displayCurrency)}</strong><small>{formatCommitment(item.indicativePrice, exchangeRate, displayCurrency)}</small></> : <><strong>In development</strong><small>Pricing announced at launch</small></>}
                   </div>
                   {waitlist ? (
-                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
+                    <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(item.indicativePrice)}</button>
                   ) : (
                     <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                       <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
@@ -531,7 +531,7 @@ export function CatalogueBrowser({
                             </button>
                             {isExpanded && <div className="catalogue-scope-content catalogue-bundle-includes"><ul>{item.scope.map((line) => <li key={line}>{line}</li>)}</ul></div>}
                             {waitlist ? (
-                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(service.indicativePrice)}</button>
+                              <button type="button" className="catalogue-service-action catalogue-waitlist-action" disabled aria-disabled="true">{waitlistLabel(item.indicativePrice)}</button>
                             ) : (
                               <label className={"catalogue-service-action catalogue-brief-action" + (isSelected ? " is-selected" : "")}>
                                 <input className="catalogue-brief-checkbox" type="checkbox" checked={isSelected} onChange={() => togglePackage(item.id)} />
