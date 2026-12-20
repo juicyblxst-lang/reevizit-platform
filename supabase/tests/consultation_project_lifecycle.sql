@@ -41,14 +41,17 @@ begin
   -- An explicit NGN package price must override its included component price,
   -- and a component selected both directly and through a package is charged once.
   insert into public.reevizit_catalogue_packages(
-    division,name,summary,status,indicative_price_min,indicative_price_max,
+    division,service_id,name,summary,status,indicative_price_min,indicative_price_max,
     indicative_price_currency,published_at
   ) values(
-    'design','NGN package precedence test','Package pricing precedence test',
+    'design',v_service,'NGN package precedence test','Package pricing precedence test',
     'published',4500000,4500000,'NGN',now()
   ) returning id into v_package;
   insert into public.reevizit_catalogue_package_services(package_id,service_id)
   values(v_package,v_service);
+  if cardinality(public.reevizit_package_component_service_ids(v_package))<>1 then
+    raise exception 'Canonical package component resolver did not de-duplicate parent and linked service';
+  end if;
 
   v_pricing:=public.reevizit_calculate_consultation_pricing(
     array[v_service]::uuid[],array[v_package]::uuid[]
@@ -57,6 +60,14 @@ begin
     or (v_pricing->>'commitment_fee_ngn')::numeric<>450000 then
     raise exception 'Explicit NGN package pricing or component de-duplication failed: %',v_pricing;
   end if;
+  update public.reevizit_catalogue_services set status='archived' where id=v_service;
+  v_pricing:=public.reevizit_calculate_consultation_pricing(
+    '{}'::uuid[],array[v_package]::uuid[]
+  );
+  if (v_pricing->>'starting_value_ngn')::numeric<>4500000 then
+    raise exception 'Explicitly priced package incorrectly rejected an archived included service';
+  end if;
+  update public.reevizit_catalogue_services set status='published' where id=v_service;
 
   perform set_config('reevizit.paystack_environment','test',true);
   v_checkout:=public.reevizit_public_create_consultation_checkout(
