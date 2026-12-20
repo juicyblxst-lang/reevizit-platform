@@ -1,5 +1,5 @@
 const calls = [];
-const checkoutIdentities = new Map();
+const checkoutAttempts = new Map();
 globalThis.__reevizitMockCalls = calls;
 
 globalThis.fetch = async (input, init = {}) => {
@@ -45,27 +45,32 @@ globalThis.fetch = async (input, init = {}) => {
       brief: body.p_brief, services: body.p_service_ids, packages: body.p_package_ids,
       pricing: body.p_expected_pricing_snapshot,
     });
-    const existingIdentity = checkoutIdentities.get(body.p_idempotency_key);
-    if (existingIdentity && existingIdentity !== identity) {
+    const existing = checkoutAttempts.get(body.p_idempotency_key);
+    if (existing && existing.identity !== identity) {
       return json({ message: "This checkout identity is already bound to different customer details or selections." }, 400);
     }
-    checkoutIdentities.set(body.p_idempotency_key, identity);
-    return json({
+    if (existing) {
+      return json({ ...existing.payload, attempt: existing.attempt, reused: true });
+    }
+    const attempt = {
+      id: "88888888-8888-4888-8888-888888888888",
+      amount: "500.00",
+      currency: "NGN",
+      status: "created",
+      provider_reference: "RV-CHECKOUT-MOCK-0001",
+    };
+    const payload = {
       ngn_starting_value: 5000,
       ngn_fee: 500,
       price_breakdown: { currency: "NGN", starting_value_ngn: 5000, commitment_fee_ngn: 500 },
       consultation_id: "99999999-9999-4999-8999-999999999999",
       consultation_reference: "RV-CONSULT-MOCK-0001",
       email: body.p_email,
-      attempt: {
-        id: "88888888-8888-4888-8888-888888888888",
-        amount: "500.00",
-        currency: "NGN",
-        status: "created",
-        provider_reference: "RV-CHECKOUT-MOCK-0001",
-      },
+      attempt,
       reused: false,
-    });
+    };
+    checkoutAttempts.set(body.p_idempotency_key, { identity, payload, attempt });
+    return json(payload);
   }
   if (url.pathname === "/rest/v1/reevizit_project_payment_instalments") {
     return json(url.searchParams.get("invoice_id")?.includes("4444") ? [{ id: "fixed-schedule" }] : []);
@@ -92,6 +97,11 @@ globalThis.fetch = async (input, init = {}) => {
     return json({ claimed: true, completed: false, state: "in_progress" });
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_finalize_paystack_attempt") {
+    for (const entry of checkoutAttempts.values()) {
+      if (entry.attempt.id === body.p_attempt_id) {
+        entry.attempt = { ...entry.attempt, status: "pending", checkout_url: body.p_checkout_url };
+      }
+    }
     return json({ id: body.p_attempt_id, status: "pending", checkout_url: body.p_checkout_url });
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_fail_paystack_attempt") {
