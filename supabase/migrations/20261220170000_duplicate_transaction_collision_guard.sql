@@ -133,6 +133,12 @@ begin
   set status='review_required',updated_at=now()
   where id=v_attempt.id;
 
+  if v_attempt.consultation_id is not null then
+    update public.reevizit_consultations
+    set payment_status='review_required'
+    where id=v_attempt.consultation_id;
+  end if;
+
   update public.reevizit_payment_links
   set status='expired',
       failure_reason='Duplicate Paystack transaction ID held for manual review'
