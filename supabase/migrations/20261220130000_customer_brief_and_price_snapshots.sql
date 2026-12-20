@@ -94,6 +94,21 @@ begin
   end if;
 
   perform set_config('reevizit.paystack_environment',p_environment,true);
+
+  -- Hold the catalogue records stable between preview comparison and the
+  -- underlying checkout RPC's authoritative calculation.
+  perform 1 from public.reevizit_catalogue_packages p
+    where p.id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+  perform 1 from public.reevizit_catalogue_services s
+    where s.id=any(coalesce(p_service_ids,'{}'::uuid[]))
+      or exists (
+        select 1 from unnest(coalesce(p_package_ids,'{}'::uuid[])) selected(package_id)
+        where s.id=any(public.reevizit_package_component_service_ids(selected.package_id))
+      )
+    for share;
+  perform 1 from public.reevizit_catalogue_package_services ps
+    where ps.package_id=any(coalesce(p_package_ids,'{}'::uuid[])) for share;
+
   v_current_pricing:=public.reevizit_calculate_consultation_pricing(p_service_ids,p_package_ids);
   if p_expected_pricing_snapshot is distinct from v_current_pricing then
     raise exception 'Catalogue pricing changed. Review the updated selection and confirm it before payment.' using errcode='P0001';
