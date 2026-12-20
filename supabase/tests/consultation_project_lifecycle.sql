@@ -200,6 +200,12 @@ begin
     or (select brief from public.reevizit_inquiries where id=v_package_inquiry)<>'We need the combined package to establish the identity and launch presence for our business.' then
     raise exception 'Package component and exact customer brief were not linked to the paid inquiry';
   end if;
+  if (select package_price_snapshot from public.reevizit_inquiry_packages
+      where inquiry_id=v_package_inquiry and package_id=v_package)<>4500000
+    or (select package_currency_snapshot from public.reevizit_inquiry_packages
+      where inquiry_id=v_package_inquiry and package_id=v_package)<>'NGN' then
+    raise exception 'Linked inquiry did not preserve the explicit NGN package price snapshot';
+  end if;
 
   v_event:=public.reevizit_process_paystack_event(
     'lifecycle-event-1','charge.success',repeat('a',64),v_reference,
