@@ -87,11 +87,6 @@ begin
     raise exception 'Completion payable was not recognized and journaled';
   end if;
 
-  if v_due->'payable'->>'status'<>'due'
-    or v_due->'payable'->>'journal_entry_id' is null then
-    raise exception 'Completion payable was not recognized and journaled';
-  end if;
-
   v_rejected:=false;
   begin
     perform public.reevizit_admin_mark_professional_payable_due(
@@ -125,7 +120,7 @@ begin
     raise exception 'A conflicting duplicate professional payable journal was accepted';
   end if;
 
-  v_payout:=
+  v_payout:=public.reevizit_admin_initiate_professional_payout(
     v_completion_payable_id,'working_capital',null,
     'Approved working capital for the lifecycle integration test',
     'ci-professional-payout-0001',v_actor,'test'
