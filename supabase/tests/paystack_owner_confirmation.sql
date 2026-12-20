@@ -109,6 +109,22 @@ begin
     raise exception 'Exact webhook retry was not idempotent: %',v_duplicate;
   end if;
 
+  -- Reusing an event ID with a different payload is a collision, not an exact retry.
+  v_duplicate:=public.reevizit_process_paystack_event_guarded(
+    'CI-AUTO-SETTLE-EVENT-1','charge.success',repeat('c',64),
+    'CI-AUTO-SETTLE-REF-1','CI-AUTO-SETTLE-TXN-1',
+    1000,'NGN',now(),true,'test'
+  );
+  if v_duplicate->>'status'<>'event_id_collision_held'
+    or v_duplicate->>'payment_created'<>'false'
+    or v_duplicate->>'existing_payment_id'<>v_payment::text
+    or (select status from public.reevizit_payment_attempts where id=v_attempt)<>'succeeded'
+    or not exists(select 1 from public.reevizit_payment_exceptions
+      where payment_id=v_payment and exception_type='duplicate' and status='open'
+        and note like '%event ID test:CI-AUTO-SETTLE-EVENT-1%') then
+    raise exception 'Changed payload under an existing Paystack event ID was not held for review: %',v_duplicate;
+  end if;
+
   -- A second notification for the same successful provider transaction must not
   -- create another payment, receipt, or journal.
   v_duplicate:=public.reevizit_process_paystack_event_guarded(
