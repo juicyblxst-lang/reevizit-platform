@@ -14,12 +14,6 @@ type Pricing = { currency: "NGN"; starting_value_ngn: number; commitment_rate: n
 
 const money = (amount: number, currency: "USD" | "NGN", price = false) => formatDisplayMoney(amount, currency, { price });
 
-function convertAmount(amount: number, from: "USD" | "NGN", to: "USD" | "NGN", rate: number) {
-  if (from === to) return amount;
-  const converted = from === "USD" ? amount * rate : amount / rate;
-  return to === "NGN" ? Math.round(converted / 100) * 100 : Math.round(converted * 100) / 100;
-}
-
 export function ConsultationCheckout({ initialServiceIds, initialPackageIds, initialCurrency, backHref }: { initialServiceIds: string[]; initialPackageIds: string[]; initialCurrency: "USD" | "NGN"; backHref: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
