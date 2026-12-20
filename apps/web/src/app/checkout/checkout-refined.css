@@ -1073,3 +1073,84 @@
     padding: 18px;
   }
 }
+
+
+/* Checkout typography aligned to the approved Reevizit readability scale. */
+.site-shell .checkout-page-refined > h1 {
+  font-size: 48px;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.site-shell .checkout-page-refined > .content-intro {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.site-shell .checkout-refined .checkout-card-heading h2,
+.site-shell .checkout-refined .checkout-summary-title h2 {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.site-shell .checkout-refined .checkout-card-heading p,
+.site-shell .checkout-refined .checkout-summary-caption,
+.site-shell .checkout-refined .checkout-price-change p,
+.site-shell .checkout-refined .checkout-payment-note,
+.site-shell .checkout-refined .checkout-brief-meta,
+.site-shell .checkout-refined .checkout-final-note,
+.site-shell .checkout-refined .checkout-summary-explainer,
+.site-shell .checkout-refined .checkout-summary-item-refined > div small,
+.site-shell .checkout-refined .checkout-provider-copy small,
+.site-shell .checkout-refined .checkout-provider-due small {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.site-shell .checkout-refined .checkout-summary-item-refined > div strong,
+.site-shell .checkout-refined .checkout-summary-item-refined > strong,
+.site-shell .checkout-refined .checkout-summary-math strong,
+.site-shell .checkout-refined .checkout-summary-math span {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.site-shell .checkout-refined .checkout-summary-due > span,
+.site-shell .checkout-refined .checkout-summary-due small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.site-shell .checkout-refined .checkout-summary-due > strong {
+  font-size: 36px;
+  line-height: 1.15;
+}
+.site-shell .checkout-refined .checkout-steps > span,
+.site-shell .checkout-refined .checkout-provider-copy strong,
+.site-shell .checkout-refined .checkout-provider-wordmark {
+  font-size: 14px;
+}
+.site-shell .checkout-refined .checkout-refined-submit,
+.site-shell .checkout-refined button,
+.site-shell .checkout-refined a {
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .site-shell .checkout-page-refined > h1 {
+    font-size: 36px;
+    line-height: 1.15;
+  }
+  .site-shell .checkout-page-refined > .content-intro {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .site-shell .checkout-refined .checkout-card-heading h2,
+  .site-shell .checkout-refined .checkout-summary-title h2 {
+    font-size: 23px;
+  }
+  .site-shell .checkout-refined .checkout-summary-due > strong {
+    font-size: 32px;
+  }
+}
+@media (max-width: 420px) {
+  .site-shell .checkout-page-refined > h1 {
+    font-size: 36px;
+  }
+  .site-shell .checkout-refined .checkout-steps > span {
+    font-size: 12px;
+  }
+}
