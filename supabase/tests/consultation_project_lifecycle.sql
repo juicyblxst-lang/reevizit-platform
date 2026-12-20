@@ -79,6 +79,30 @@ begin
     raise exception 'Catalogue package discount reason or audit metadata was not persisted';
   end if;
 
+  v_count:=0;
+  begin
+    perform public.reevizit_admin_update_catalogue_package_with_discount_reason(
+      v_admin_package_id,jsonb_build_object('discount_percent',20),v_actor,'{}'::jsonb,null
+    );
+  exception when sqlstate '22023' then
+    v_count:=1;
+  end;
+  if v_count<>1 then
+    raise exception 'Catalogue package discount update without a reason was accepted';
+  end if;
+  perform public.reevizit_admin_update_catalogue_package_with_discount_reason(
+    v_admin_package_id,jsonb_build_object('discount_percent',20),v_actor,'{}'::jsonb,
+    'Approved revised discount after commercial review'
+  );
+  if (select discount_percent from public.reevizit_catalogue_packages where id=v_admin_package_id)<>20
+    or not exists(select 1 from public.reevizit_audit_log
+      where entity_type='catalogue_package' and entity_id=v_admin_package_id::text
+        and metadata->>'discount_reason'='Approved revised discount after commercial review'
+        and (metadata->>'discount_percent_before')::numeric=15
+        and (metadata->>'discount_percent_after')::numeric=20) then
+    raise exception 'Catalogue package discount update did not preserve before/after authorization audit';
+  end if;
+
   insert into public.reevizit_exchange_rates(base_currency,quote_currency,rate,source,observed_at)
   values('USD','NGN',1500,'lifecycle_test',now()) returning id into v_rate;
 
