@@ -206,6 +206,92 @@ begin
 end
 $function$;
 
+create or replace function public.reevizit_admin_create_catalogue_package_with_discount_reason(
+  p_service_id uuid,p_payload jsonb,p_actor_user_id uuid,p_metadata jsonb,p_discount_reason text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_result jsonb;
+  v_package public.reevizit_catalogue_packages;
+  v_discount numeric(5,2):=coalesce(nullif(p_payload->>'discount_percent','')::numeric,0);
+  v_reason text:=btrim(coalesce(p_discount_reason,''));
+begin
+  if v_discount<0 or v_discount>100 then
+    raise exception 'Package discount must be between 0 and 100 percent' using errcode='22023';
+  end if;
+  if v_discount>0 and length(v_reason) not between 10 and 500 then
+    raise exception 'A package discount reason between 10 and 500 characters is required' using errcode='22023';
+  end if;
+  v_result:=public.reevizit_admin_create_catalogue_package_audited(
+    p_service_id,p_payload,p_actor_user_id,
+    coalesce(p_metadata,'{}'::jsonb)||jsonb_build_object(
+      'discount_percent_before',0,'discount_percent_after',v_discount,
+      'discount_reason',case when v_discount>0 then v_reason else null end
+    )
+  );
+  update public.reevizit_catalogue_packages
+    set discount_percent=v_discount
+    where id=(v_result->>'id')::uuid
+    returning * into v_package;
+  return to_jsonb(v_package);
+end
+$function$;
+
+create or replace function public.reevizit_admin_update_catalogue_package_with_discount_reason(
+  p_package_id uuid,p_payload jsonb,p_actor_user_id uuid,p_metadata jsonb,p_discount_reason text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_existing public.reevizit_catalogue_packages;
+  v_result jsonb;
+  v_discount numeric(5,2);
+  v_reason text:=btrim(coalesce(p_discount_reason,''));
+  v_changed boolean;
+begin
+  select * into v_existing from public.reevizit_catalogue_packages
+  where id=p_package_id for update;
+  if not found then
+    raise exception 'Catalogue package not found' using errcode='P0002';
+  end if;
+  v_discount:=case when p_payload ? 'discount_percent'
+    then coalesce(nullif(p_payload->>'discount_percent','')::numeric,0)
+    else coalesce(v_existing.discount_percent,0) end;
+  if v_discount<0 or v_discount>100 then
+    raise exception 'Package discount must be between 0 and 100 percent' using errcode='22023';
+  end if;
+  v_changed:=v_discount is distinct from coalesce(v_existing.discount_percent,0);
+  if v_changed and length(v_reason) not between 10 and 500 then
+    raise exception 'A package discount change reason between 10 and 500 characters is required' using errcode='22023';
+  end if;
+  v_result:=public.reevizit_admin_update_catalogue_package_audited(
+    p_package_id,p_payload,p_actor_user_id,
+    coalesce(p_metadata,'{}'::jsonb)||jsonb_build_object(
+      'discount_percent_before',coalesce(v_existing.discount_percent,0),
+      'discount_percent_after',v_discount,
+      'discount_reason',case when v_changed then v_reason else null end
+    )
+  );
+  return v_result;
+end
+$function$;
+
+revoke all on function public.reevizit_admin_create_catalogue_package_audited(uuid,jsonb,uuid,jsonb) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_update_catalogue_package_audited(uuid,jsonb,uuid,jsonb) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_create_catalogue_package_audited(uuid,jsonb,uuid,jsonb) from service_role;
+revoke all on function public.reevizit_admin_update_catalogue_package_audited(uuid,jsonb,uuid,jsonb) from service_role;
+revoke all on function public.reevizit_admin_create_catalogue_package_with_discount_reason(uuid,jsonb,uuid,jsonb,text) from public,anon,authenticated;
+revoke all on function public.reevizit_admin_update_catalogue_package_with_discount_reason(uuid,jsonb,uuid,jsonb,text) from public,anon,authenticated;
+grant execute on function public.reevizit_admin_create_catalogue_package_with_discount_reason(uuid,jsonb,uuid,jsonb,text) to service_role;
+grant execute on function public.reevizit_admin_update_catalogue_package_with_discount_reason(uuid,jsonb,uuid,jsonb,text) to service_role;
+
 revoke all on function public.reevizit_admin_create_quote_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,text,text,text,jsonb,uuid,date,numeric,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_create_quote_version_full_audited_with_discount_reason(uuid,text,text,text,text,text,text,jsonb,uuid,numeric,text) from public,anon,authenticated;
 revoke all on function public.reevizit_admin_create_invoice_audited_with_discount_reason(uuid,uuid,text,jsonb,uuid,date,numeric,text) from public,anon,authenticated;
