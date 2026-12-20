@@ -10,8 +10,12 @@ function createKey() {
 async function fingerprintIdentity(identity) {
   const serialized = JSON.stringify(identity);
   if (globalThis.crypto?.subtle && typeof TextEncoder !== "undefined") {
-    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
-    return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+    try {
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+      return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+    } catch {
+      // Fall through to a deterministic non-cryptographic storage fingerprint.
+    }
   }
   let hash = 14695981039346656037n;
   for (const byte of new TextEncoder().encode(serialized)) {
@@ -38,6 +42,16 @@ export async function getOrCreateCheckoutIdempotencyKey(identity, retryReference
   const fingerprint = await fingerprintIdentity({ ...identity, retryReference: retryReference || null });
   const storageKey = STORAGE_PREFIX + fingerprint;
   const storage = getSessionStorage();
+  if (storage && retryReference) {
+    try {
+      const previousReferenceKey = REFERENCE_PREFIX + retryReference;
+      const previousStorageKey = storage.getItem(previousReferenceKey);
+      if (previousStorageKey) storage.removeItem(previousStorageKey);
+      storage.removeItem(previousReferenceKey);
+    } catch {
+      // Retrying remains safe even when cleanup is blocked by browser storage.
+    }
+  }
   if (storage) {
     try {
       const existing = storage.getItem(storageKey);
