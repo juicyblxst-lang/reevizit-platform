@@ -28,6 +28,7 @@ export default function AdminOperationsPage(){
  const [invoices,setInvoices]=useState<Invoice[]>([]);
  const [invoiceItemsDraft,setInvoiceItemsDraft]=useState<Line[]>([]);
  const [invoiceDiscountDraft,setInvoiceDiscountDraft]=useState("0");
+ const [invoiceDiscountDraftReason,setInvoiceDiscountDraftReason]=useState("");
  const [invoiceNotesDraft,setInvoiceNotesDraft]=useState("");
  const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
  const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
@@ -53,6 +54,8 @@ export default function AdminOperationsPage(){
  const [quoteCurrency,setQuoteCurrency]=useState<"NGN"|"USD">("NGN");
  const [quoteExpiry,setQuoteExpiry]=useState("");
  const [quoteDiscount,setQuoteDiscount]=useState("0");
+ const [quoteOriginalDiscount,setQuoteOriginalDiscount]=useState(0);
+ const [quoteDiscountReason,setQuoteDiscountReason]=useState("");
  const [quoteLines,setQuoteLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
  const [decisionNote,setDecisionNote]=useState("");
  const [versionTitle,setVersionTitle]=useState("");
@@ -68,6 +71,7 @@ export default function AdminOperationsPage(){
  const [invoiceDue,setInvoiceDue]=useState("");
  const [invoiceCurrency,setInvoiceCurrency]=useState<"NGN"|"USD">("NGN");
  const [invoiceDiscount,setInvoiceDiscount]=useState("0");
+ const [invoiceDiscountReason,setInvoiceDiscountReason]=useState("");
  const [invoiceLines,setInvoiceLines]=useState<Line[]>([{description:"",quantity:1,unit_price:0}]);
 
  const load=useCallback(async()=>{
