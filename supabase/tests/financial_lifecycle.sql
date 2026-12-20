@@ -66,7 +66,7 @@ begin
   values('CI-INQ-'||replace(gen_random_uuid()::text,'-',''),
     'Discount Test Client','discount-client@example.invalid',
     'A controlled commercial discount test inquiry with a sufficiently detailed project brief.',
-    'pending_review')
+    'approved')
   returning id into v_discount_inquiry;
 
   -- A quote discount requires an explicit reason and persists that reason on
