@@ -60,6 +60,18 @@ begin
   end if;
   v_completion_payable_id:=(v_acceptance->'payables'->1->>'id')::uuid;
 
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_accept_professional_assignment(
+      v_assignment_id,now(),v_actor,'test'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'An already accepted assignment created a second pair of payables';
+  end if;
+
   v_completed:=public.reevizit_admin_complete_professional_assignment(
     v_assignment_id,'Deliverables completed and submitted for review',v_actor,'test'
   );
@@ -75,7 +87,45 @@ begin
     raise exception 'Completion payable was not recognized and journaled';
   end if;
 
-  v_payout:=public.reevizit_admin_initiate_professional_payout(
+  if v_due->'payable'->>'status'<>'due'
+    or v_due->'payable'->>'journal_entry_id' is null then
+    raise exception 'Completion payable was not recognized and journaled';
+  end if;
+
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_mark_professional_payable_due(
+      v_completion_payable_id,v_actor,'test'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'A completion payable was recognized more than once';
+  end if;
+
+  -- A conflicting second journal payload for the same economic source/event
+  -- must be rejected rather than silently creating or reusing another journal.
+  v_rejected:=false;
+  begin
+    perform public.reevizit_post_journal(
+      'professional_payable',v_completion_payable_id,'payable_recognized',
+      'Conflicting duplicate professional payable journal','NGN',
+      jsonb_build_array(
+        jsonb_build_object('account_code','5030','debit',v_due->'payable'->>'amount','credit',0,'memo','Professional service cost'),
+        jsonb_build_object('account_code','2020','debit',0,'credit',v_due->'payable'->>'amount','memo','Professional payable')
+      ),now(),v_actor,
+      jsonb_build_object('project_id',v_project,'assignment_id',v_assignment_id,
+        'professional_id',v_professional_id,'milestone','completion')
+    );
+  exception when unique_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'A conflicting duplicate professional payable journal was accepted';
+  end if;
+
+  v_payout:=
     v_completion_payable_id,'working_capital',null,
     'Approved working capital for the lifecycle integration test',
     'ci-professional-payout-0001',v_actor,'test'
@@ -105,13 +155,39 @@ begin
     raise exception 'Payout confirmation did not settle the payable and post its journal';
   end if;
 
-  v_repeat:=public.reevizit_admin_initiate_professional_payout(
-    v_completion_payable_id,'working_capital',null,
-    'Approved working capital for the lifecycle integration test',
-    'ci-professional-payout-0001',v_actor,'test'
-  );
-  if coalesce((v_repeat->>'reused')::boolean,false) is not true
-    or v_repeat->'payout'->>'status'<>'confirmed' then
+  if v_confirmation->'payout'->>'status'<>'confirmed'
+    or v_confirmation->'payable'->>'status'<>'paid'
+    or v_confirmation->'journal'->'entry'->>'id' is null then
+    raise exception 'Payout confirmation did not settle the payable and post its journal';
+  end if;
+
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_confirm_professional_payout(
+      v_payout_id,'CI-BANK-REF-0001','Duplicate confirmation attempt',v_actor,'test'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'A confirmed professional payout was confirmed a second time';
+  end if;
+
+  v_rejected:=false;
+  begin
+    perform public.reevizit_admin_initiate_professional_payout(
+      v_completion_payable_id,'working_capital',null,
+      'Approved working capital for the lifecycle integration test',
+      'ci-professional-payout-0002',v_actor,'test'
+    );
+  exception when check_violation then
+    v_rejected:=true;
+  end;
+  if not v_rejected then
+    raise exception 'A second payout with a new idempotency key was created for a paid payable';
+  end if;
+
+  v_repeat:=
     raise exception 'Retry after payout confirmation did not return the confirmed original payout';
   end if;
 
