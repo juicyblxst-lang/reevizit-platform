@@ -18,34 +18,70 @@ test("parses and formats NGN in exact kobo without floating-point arithmetic", (
   assert.throws(() => parseNgnKobo("-1"), /non-negative/);
 });
 
-test("applies the approved 10/40/50 customer schedule and credits the commitment once", () => {
+test("splits the accepted project value into a 50/50 plan after crediting the exact verified amount", () => {
   const schedule = calculateProjectPaymentSchedule({
-    projectTotalKobo: 1000000000,
-    commitmentPaidKobo: 100000000,
+    projectTotalKobo: 400000000,
+    commitmentPaidKobo: 45000000,
   });
   assert.deepEqual(schedule, {
     currency: "NGN",
-    projectTotalKobo: 1000000000,
-    commitmentPaidKobo: 100000000,
-    additionalUpfrontDueKobo: 400000000,
-    completionDueKobo: 500000000,
-    outstandingAfterCommitmentKobo: 900000000,
+    projectTotalKobo: 400000000,
+    commitmentPaidKobo: 45000000,
+    initialHalfKobo: 200000000,
+    additionalUpfrontDueKobo: 155000000,
+    completionDueKobo: 200000000,
+    outstandingAfterCommitmentKobo: 355000000,
   });
+  assert.equal(
+    schedule.commitmentPaidKobo + schedule.additionalUpfrontDueKobo + schedule.completionDueKobo,
+    schedule.projectTotalKobo,
+  );
   assert.deepEqual(calculateClientInstalments({
-    projectTotalKobo: 1000000000,
-    commitmentPaidKobo: 100000000,
+    projectTotalKobo: 400000000,
+    commitmentPaidKobo: 45000000,
   }), schedule);
 });
 
-test("allocates odd-kobo customer and professional totals deterministically without losing value", () => {
+test("applies the same authoritative rule across varied totals and historical credits", () => {
+  const scenarios = [
+    { total: 1000000000, credit: 100000000 },
+    { total: 725500123, credit: 45000000 },
+    { total: 99999999, credit: 12500000 },
+    { total: 1001, credit: 100 },
+    { total: 800000000, credit: 200000000 },
+  ];
+  for (const { total, credit } of scenarios) {
+    const schedule = calculateProjectPaymentSchedule({
+      projectTotalKobo: total,
+      commitmentPaidKobo: credit,
+    });
+    assert.equal(schedule.initialHalfKobo + (total - schedule.initialHalfKobo), total);
+    assert.equal(credit + schedule.additionalUpfrontDueKobo + schedule.completionDueKobo, total);
+    assert.equal(schedule.additionalUpfrontDueKobo + credit, schedule.initialHalfKobo);
+    assert.equal(schedule.completionDueKobo, total - schedule.initialHalfKobo);
+  }
+});
+
+test("requires administrative review when the verified credit already satisfies the initial half", () => {
+  assert.throws(() => calculateProjectPaymentSchedule({
+    projectTotalKobo: 100000,
+    commitmentPaidKobo: 50000,
+  }), /administrative schedule review/);
+  assert.throws(() => calculateProjectPaymentSchedule({
+    projectTotalKobo: 100000,
+    commitmentPaidKobo: 100000,
+  }), /less than the accepted project value/);
+});
+
+test("allocates odd-kobo project totals deterministically without losing value", () => {
   const customer = calculateProjectPaymentSchedule({
     projectTotalKobo: 1001,
     commitmentPaidKobo: 100,
   });
   assert.equal(customer.commitmentPaidKobo + customer.additionalUpfrontDueKobo + customer.completionDueKobo, 1001);
   assert.deepEqual(
-    [customer.commitmentPaidKobo, customer.additionalUpfrontDueKobo, customer.completionDueKobo],
-    [100, 400, 501],
+    [customer.initialHalfKobo, customer.additionalUpfrontDueKobo, customer.completionDueKobo],
+    [501, 401, 500],
   );
   const professional = calculateProfessionalInstalments(100001);
   assert.equal(professional.commencementPayableKobo + professional.completionPayableKobo, 100001);
@@ -53,13 +89,6 @@ test("allocates odd-kobo customer and professional totals deterministically with
     [professional.commencementPayableKobo, professional.completionPayableKobo],
     [50000, 50001],
   );
-});
-
-test("rejects a commitment that does not match the 10% project commitment", () => {
-  assert.throws(() => calculateProjectPaymentSchedule({
-    projectTotalKobo: 100000,
-    commitmentPaidKobo: 9000,
-  }), /must equal the 10%/);
 });
 
 test("calculates professional compensation as two equal 50% obligations", () => {
