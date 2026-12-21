@@ -1,3 +1,4 @@
+import { createQuotationPdf, sendCommercialPdf } from "../../commercial-document-pdf.js";
 export function createProjectFinanceRoutes(deps) {
   return async function handleProjectFinanceRequest(request, response, url, user) {
     const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, parseCount } = deps;
@@ -37,16 +38,8 @@ export function createProjectFinanceRoutes(deps) {
     if (!quotes.data.length || !versions.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
     const quote=quotes.data[0],version=versions.data.find(v=>v.version_number===quote.current_version)??versions.data[0];
     const items=await databaseGet("reevizit_quote_version_items?quote_version_id=eq."+version.id+"&select=*&order=display_order.asc");
-    const lines=["REEVIZIT","QUOTATION","",quote.quote_number+" · Version "+version.version_number,
-      "Client: "+quote.client_name,"Email: "+quote.client_email,"Currency: "+quote.currency,
-      "Status: "+quote.status,"Valid until: "+(quote.valid_until??"Not specified"),"",
-      "Title: "+version.title,"Scope:",version.scope,"","Assumptions:",version.assumptions??"None specified",
-      "Exclusions:",version.exclusions??"None specified","Estimated duration:",version.estimated_duration??"Not specified",
-      "Terms:",version.terms??"Not specified","","LINE ITEMS"];
-    for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+version.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
-    lines.push("","Subtotal: "+version.subtotal+" "+version.currency,"Discount: "+version.discount+" "+version.currency,...(Number(version.discount)>0?["Discount reason: "+(version.discount_reason??"Legacy reason not recorded")]:[]),"Total: "+version.total+" "+version.currency,"",
-      "This document reflects the current stored quote version. Acceptance is recorded separately by Reevizit administration.");
-    sendPdf(response,quote.quote_number+".pdf",lines);return;
+    const pdf=createQuotationPdf({quote,version,items:items.data});
+    sendCommercialPdf(response,quote.quote_number+".pdf",pdf);return;
   }
 
   const quoteMatch = url.pathname.match(/^\/api\/v1\/admin\/quotes(?:\/([^/]+)(?:\/(versions|issue|decision))?)?$/);
