@@ -401,10 +401,16 @@ export function createFinancialOperationsPublicRoutes(deps) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "A confirmed receipt could not be found for this payment." } });
         return true;
       }
-      const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq." + config.paystackMode + "&select=receipt_number,currency,amount,issued_at&limit=1");
+      const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq." + config.paystackMode + "&select=receipt_number,currency,amount,issued_at,invoice_id,consultation_id&limit=1");
       const receipt = receiptResult.data[0];
       if (!receipt) {
         sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available yet." } });
+        return true;
+      }
+      if ((receipt.consultation_id ?? null) !== (payment.consultation_id ?? null) ||
+          (receipt.invoice_id ?? null) !== (payment.invoice_id ?? null) ||
+          Boolean(receipt.consultation_id) === Boolean(receipt.invoice_id)) {
+        sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified. Please contact Reevizit." } });
         return true;
       }
 
