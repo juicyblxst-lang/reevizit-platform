@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildReceiptLines } from "../src/receipt-document.js";
+
+const base = {
+  receipt: { receipt_number: "RCT-2026-000001", currency: "NGN", amount: 500, issued_at: "2026-12-21T10:00:00Z" },
+  payment: { status: "confirmed", provider: "paystack", provider_reference: "ref_123", amount_applied: 500, currency: "NGN", confirmed_at: "2026-12-21T09:59:00Z" },
+};
+
+test("builds a branded consultation receipt with the approved fee description", () => {
+  const lines = buildReceiptLines({ ...base, customer: { name: "Ada", email: "ada@example.test" }, consultation: { reference: "CONS-1", credit_status: "pending" } });
+  assert.ok(lines.includes("10% Non-Refundable Consultation Commitment Fee"));
+  assert.ok(lines.includes("NGN 500.00"));
+  assert.ok(lines.includes("RCT-2026-000001"));
+  assert.ok(lines.includes("REEVIZIT.CO"));
+  assert.ok(!lines.some((line) => line.includes("USD")));
+});
+
+test("includes project totals only when an agreed invoice total exists", () => {
+  const lines = buildReceiptLines({ ...base, project: { number: "PRJ-1", title: "Portal" }, invoice: { number: "INV-1", currency: "NGN", total: 5000, amount_paid: 500 } });
+  assert.ok(lines.some((line) => line.includes("Agreed project total: NGN 5,000.00")));
+  assert.ok(lines.some((line) => line.includes("Outstanding balance: NGN 4,500.00")));
+});
+
+test("omits project financial summary when no agreed project price exists", () => {
+  const lines = buildReceiptLines({ ...base, project: { title: "Portal" } });
+  assert.ok(!lines.includes("PROJECT FINANCIAL SUMMARY"));
+  assert.ok(!lines.some((line) => line.includes("Outstanding balance")));
+});
+
+test("blocks receipt generation for unconfirmed or inconsistent payment records", () => {
+  assert.throws(() => buildReceiptLines({ ...base, payment: { ...base.payment, status: "pending" } }), /confirmed payment/);
+  assert.throws(() => buildReceiptLines({ ...base, receipt: { ...base.receipt, amount: 400 } }), /do not agree/);
+});
