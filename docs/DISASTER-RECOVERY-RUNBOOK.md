@@ -89,14 +89,18 @@ Do not call a backup verified if only its existence or dashboard status has been
 ## 7. Current verification state
 
 As of this document's review:
-- Supabase project health was previously observed as active and healthy.
+- The connected Supabase organization is confirmed on the **Free** plan.
+- Supabase documents automatic daily database backups for Pro, Team and Enterprise projects; Free projects should regularly export data using the Supabase CLI `db dump` command and maintain off-site backups.
+- Supabase states that downloadable database backups are not available for Free Plan projects.
+- Database backups do not include Supabase Storage objects. Storage recovery therefore needs a separate export/backup process.
 - Backup/PITR configuration could not be verified through the available database inspection.
 - No isolated restore exercise has been evidenced.
-- Storage backup coverage has not been verified.
 - Render API production service is suspended due to billing; restore of the API is a separate infrastructure dependency.
 - No production database migration from the current pending mainline migrations has been applied.
 
-Therefore backup retention, RPO, RTO and restore readiness remain **unverified**.
+Therefore there is currently no verified provider-managed backup schedule or tested restore path for this Free-plan project. The proposed daily 30-day/monthly 12-month retention targets cannot be claimed as met. A secure off-site backup destination, credential arrangement, retention policy and restore exercise must be approved and configured before A13 can be marked complete.
+
+Reference: [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
 
 ## 8. Open operational actions
 
