@@ -57,12 +57,10 @@ export function buildReceiptLines({ receipt, payment, customer = {}, project = {
     lines.push("", "CONSULTATION CREDIT");
     if (hasValue(consultation.credit_status)) lines.push("Credit status: " + consultation.credit_status);
     lines.push("The consultation commitment is non-refundable and is credited toward the agreed project price if the project proceeds.");
-  } else if (hasValue(invoice.total) && hasValue(invoice.amount_paid)) {
+  } else if (hasValue(invoice.total)) {
     const total = Number(invoice.total);
-    const paid = Number(invoice.amount_paid);
-    if (Number.isFinite(total) && Number.isFinite(paid) && total >= 0 && paid >= 0 && paid <= total) {
-      lines.push("", "PROJECT FINANCIAL SUMMARY", "Agreed project total: " + money(total, invoice.currency || currency),
-        "Outstanding balance: " + money(total - paid, invoice.currency || currency));
+    if (Number.isFinite(total) && total >= 0 && String(invoice.currency || currency).toUpperCase() === currency) {
+      lines.push("", "PROJECT FINANCIAL SUMMARY", "Agreed project total: " + money(total, currency));
     }
   }
 
