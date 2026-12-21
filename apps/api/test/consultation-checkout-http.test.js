@@ -336,3 +336,14 @@ test("public customer checkout rejects missing phone details without requiring a
   assert.equal(response.status, 422);
   assert.equal((await response.json()).error.code, "INVALID_CHECKOUT_CONTACT");
 });
+
+
+test("standalone public inquiry endpoint is no longer exposed", async () => {
+  const response = await fetch(baseUrl + "/api/v1/inquiries", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Test Client", email: "test@example.com", brief: "This endpoint must no longer accept standalone inquiries." }),
+  });
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error.code, "ROUTE_NOT_FOUND");
+});

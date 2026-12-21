@@ -5,9 +5,9 @@ import { createProfessionalManagementRoutes } from "./modules/professional-manag
 import { createProjectFinanceRoutes } from "./modules/project-finance/routes.js";
 import { createFinancialOperationsRoutes } from "./modules/financial-operations/routes.js";
 import { createFinancialOperationsPublicRoutes } from "./modules/financial-operations/public-routes.js";
-import { createPublicInquiryRoute, createAdminInquiryRoutes } from "./modules/catalogue/inquiry-routes.js";
+import { createAdminInquiryRoutes } from "./modules/catalogue/inquiry-routes.js";
 import { createPaystackWebhookRoute } from "./modules/financial-operations/webhook-routes.js";
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import { hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
 import { createSupabaseGateway } from "./infrastructure/supabase.js";
@@ -25,32 +25,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const { supabaseHeaders, databaseGet, databaseWrite, databaseUpsert, writeAudit } = createSupabaseGateway(config);
 const handleCataloguePublicRequest = createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRate, sendJson });
 const handleFinancialOperationsPublicRequest = createFinancialOperationsPublicRoutes({ config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms });
-const handlePublicInquiry = createPublicInquiryRoute({ config, readJson, sendJson, UUID_PATTERN, supabaseHeaders, allowInquirySubmission });
 const handleAdminInquiryRoutes = createAdminInquiryRoutes({ config, databaseGet, sendJson, readJson, supabaseHeaders, UUID_PATTERN, parseCount });
 const handlePaystackWebhook = createPaystackWebhookRoute({ config, readRawBody, sendJson, isSupabaseConfigured, supabaseHeaders, createHash });
-const INQUIRY_RATE_MAX = 5;
 let cbnFxRefreshPromise = null;
 let cbnFxRefreshLastAttemptAt = 0;
 const CBN_FX_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CBN_FX_MAX_AGE_MS = 36 * 60 * 60 * 1000;
-
-
-async function allowInquirySubmission(email) {
-  // Store only a keyed digest, never the customer's email, in the shared database limiter.
-  const emailHash = createHmac("sha256", config.supabaseServiceRoleKey).update(email).digest("hex");
-  const result = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_consume_inquiry_rate_limit`, {
-    method: "POST",
-    headers: supabaseHeaders(),
-    body: JSON.stringify({ p_email_hash: emailHash }),
-    cache: "no-store",
-  });
-  if (!result.ok) throw new Error("Inquiry rate-limit check failed.");
-  const allowed = await result.json();
-  if (typeof allowed !== "boolean") throw new Error("Inquiry rate-limit response was invalid.");
-  return allowed;
-}
-
-
 
 
 function pdfEscape(value) {
@@ -252,7 +232,6 @@ async function handlePublicRequest(request, response, url) {
   if (await handleCataloguePublicRequest(request, response, url)) return true;
   if (await handleFinancialOperationsPublicRequest(request, response, url)) return true;
 
-  if (await handlePublicInquiry(request, response, url)) return true;
   return false;
 }
 
