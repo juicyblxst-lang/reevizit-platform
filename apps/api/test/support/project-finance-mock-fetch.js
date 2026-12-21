@@ -149,6 +149,15 @@ globalThis.fetch = async (input, init = {}) => {
     return json(entry ? [{ consultation_id: "99999999-9999-4999-8999-999999999999", status: entry.attempt.status }] : []);
   }
 
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_update_milestone_audited") {
+    return json({
+      id: body.p_milestone_id,
+      project_id: body.p_project_id,
+      status: body.p_status,
+      target_date: body.p_target_date,
+      environment: body.p_environment,
+    });
+  }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_assign_professional_to_project") {
     return json({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "offered", agreed_fee: body.p_agreed_fee, currency: "NGN" });
   }
