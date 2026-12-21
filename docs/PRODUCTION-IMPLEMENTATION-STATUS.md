@@ -162,3 +162,48 @@ This is repository/isolated-environment verification only. It does not apply pen
 
 - **A11:** Supabase organization plan is confirmed `free`. Supabase's current documentation says leaked-password protection is available on Pro Plan and above. A11 cannot be enabled on the current plan; no upgrade or billing action was taken.
 - **A13:** Supabase organization plan is confirmed `free`. Supabase documentation says Free projects do not receive automatic daily database backups or downloadable provider backups; it recommends regular CLI logical exports and off-site retention. Storage objects are not included in database backups. The runbook is now updated to reflect this. A13 cannot be marked complete until a secure off-site destination, backup automation, retention and isolated restore are configured and verified.
+
+## Current operational blockers and verification — 21 December 2026
+
+### A01 — Published packages with archived components
+
+This is implemented and has direct regression coverage:
+- `supabase/migrations/20261220120000_authoritative_ngn_consultation_pricing.sql` validates explicit package pricing independently from archived internal components.
+- `supabase/tests/consultation_project_lifecycle.sql` creates an archived component and a published fixed-price package, verifies the package remains priceable, and separately verifies an unpriced package with an archived component is rejected.
+- `apps/api/test/catalogue-package-identity.test.js` verifies explicitly priced packages retain archived component identity without republishing the component.
+- The same tests verify the archived service cannot be sold independently via the package/service projection.
+A01 is implemented; latest full workflow result must still be checked against the final head before claiming final CI verification.
+
+### A11 — Leaked-password protection
+
+Fresh Supabase organization inspection shows the organization is on the **Free plan**. Supabase's leaked-password protection is a Pro-plan-and-above feature. The current Auth issue report still reports `auth_leaked_password_protection` as disabled. No plan upgrade was made and no paid change is authorized. A11 is therefore **blocked by plan capability**, not implemented or enabled. Revisit only if the organization moves to an eligible plan; then enable the Auth setting and test signup, password change and reset.
+
+### A10 — Live database remains unchanged
+
+Fresh Supabase security issue inspection still reports all three trigger functions as executable by anon/authenticated:
+- `reevizit_capture_project_instalment_payment()`
+- `reevizit_on_project_invoice_issued()`
+- `reevizit_sync_project_instalment_attempt_status()`
+
+This is consistent with the A10 migration being committed but not applied to the shared live database. The isolated SQL regression test passed; live permissions remain unchanged until the safe migration-history path is resolved and migration is authorized.
+
+### A13 — Backup and restore
+
+Supabase project is currently ACTIVE_HEALTHY, but that is not backup evidence. The organization is Free; no provider-level backup/PITR retention configuration or isolated restore evidence was obtained. The DR runbook's 24-hour RPO/RTO and daily/monthly retention figures remain proposals only. A13 is **documented, not operationally verified**. Do not claim a verified backup or restore.
+
+### A14 — Render
+
+Fresh Render inspection confirms:
+- `reevizit-api` remains suspended by billing.
+- Service tracks `main`, and `autoDeploy=yes`.
+- The required environment-variable names are present; values were not read.
+- Because auto-deploy is enabled, restoring the service could automatically deploy the latest mainline code. The pending database migrations must be safely reconciled/applied before API code requiring them is allowed to start.
+- Render's resume action cannot override a billing suspension. The workspace billing must be addressed by the account owner. No billing change was made.
+
+### Migration history
+
+Fresh Supabase migration inventory still shows the live ledger only through `20261220104403` for the latest Reevizit workstream. The new A10/A16 migration `20261221000100` and A02/A03/A05 migration `20261221000200` are not applied live. The historical source/provenance mismatch remains unresolved. Do not run these migrations against production until the non-destructive history reconciliation and backup gates are satisfied.
+
+### A07 — Abandoned payment outcome
+
+No behaviour change has been made. The payment expiry worker deliberately sends any provider result other than an explicit final success/failure into manual review. The exact product-state mapping for Paystack's `abandoned` outcome remains awaiting owner decision. This does not block the worker from safely reconciling other definitive outcomes.
