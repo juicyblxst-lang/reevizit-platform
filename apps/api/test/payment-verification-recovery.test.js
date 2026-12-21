@@ -40,6 +40,7 @@ function createHarness(processingStatus) {
     createHash,
     classifyPaystackTransactionStatus,
     hasAcceptedConsultationCommitmentTerms: () => true,
+    writeAudit: async () => {},
   });
   return {
     reference,
@@ -75,6 +76,7 @@ for (const processingStatus of ["duplicate_transaction_id_held", "event_id_colli
 test("downloadable consultation receipt includes authoritative NGN commitment and starting value", async () => {
   const reference = "RVZPAY-test-receipt-0001";
   let pdf;
+  const auditEvents = [];
   const route = createFinancialOperationsPublicRoutes({
     config: { paystackMode: "test", supabaseUrl: "https://mock.supabase.test" },
     databaseGet: async (query) => {
@@ -103,6 +105,7 @@ test("downloadable consultation receipt includes authoritative NGN commitment an
     },
     sendJson: (_response, status, body) => { throw new Error("Unexpected JSON response " + status + ": " + JSON.stringify(body)); },
     sendPdf: (_response, filename, lines) => { pdf = { filename, lines }; },
+    writeAudit: async (...args) => { auditEvents.push(args); },
     readJson: async () => ({}),
     UUID_PATTERN: /^[0-9a-f-]{36}$/i,
     supabaseHeaders: () => ({}),
@@ -121,6 +124,8 @@ test("downloadable consultation receipt includes authoritative NGN commitment an
   assert.ok(pdf.lines.includes("Selected work starting value: NGN 5000.00"));
   assert.ok(pdf.lines.includes("Package: Foundation"));
   assert.ok(pdf.lines.includes("Service: Brand Identity"));
+  assert.equal(auditEvents.length, 1);
+  assert.deepEqual(auditEvents[0].slice(1, 4), ["receipt_download_requested", "payment_handoff", "payment-1"]);
 });
 
 
