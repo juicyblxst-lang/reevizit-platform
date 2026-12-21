@@ -31,12 +31,12 @@ export function createProjectFinanceRoutes(deps) {
   if (request.method === "GET" && quotePdfMatch) {
     if (!UUID_PATTERN.test(quotePdfMatch[1])) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
     const [quotes,versions] = await Promise.all([
-      databaseGet("reevizit_quotes?id=eq."+quotePdfMatch[1]+"&select=*&limit=1"),
-      databaseGet("reevizit_quote_versions?quote_id=eq."+quotePdfMatch[1]+"&select=*&order=version_number.desc"),
+      databaseGet("reevizit_quotes?id=eq."+quotePdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&limit=1"),
+      databaseGet("reevizit_quote_versions?quote_id=eq."+quotePdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&order=version_number.desc"),
     ]);
     if (!quotes.data.length || !versions.data.length) { sendJson(response,404,{error:{code:"QUOTE_NOT_FOUND",message:"Quote not found."}});return; }
     const quote=quotes.data[0],version=versions.data.find(v=>v.version_number===quote.current_version)??versions.data[0];
-    const items=await databaseGet("reevizit_quote_version_items?quote_version_id=eq."+version.id+"&select=*&order=display_order.asc");
+    const items=await databaseGet("reevizit_quote_version_items?quote_version_id=eq."+version.id+"&environment=eq."+config.paystackMode+"&select=*&order=display_order.asc");
     const lines=["REEVIZIT","QUOTATION","",quote.quote_number+" · Version "+version.version_number,
       "Client: "+quote.client_name,"Email: "+quote.client_email,"Currency: "+quote.currency,
       "Status: "+quote.status,"Valid until: "+(quote.valid_until??"Not specified"),"",
