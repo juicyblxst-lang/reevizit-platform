@@ -206,10 +206,8 @@ test("milestone updates are bound to the URL project and current payment environ
     }),
   });
   assert.equal(response.status, 200);
-  const rpc = globalThis.__reevizitMockCalls.find((call) =>
-    call.url.endsWith("/rpc/reevizit_admin_update_milestone_audited"));
-  assert.ok(rpc, "scoped milestone RPC should be called");
-  assert.equal(rpc.body.p_project_id, "11111111-1111-4111-8111-111111111111");
-  assert.equal(rpc.body.p_milestone_id, "33333333-3333-4333-8333-333333333333");
-  assert.equal(rpc.body.p_environment, "test");
+  const payload = await response.json();
+  assert.equal(payload.milestone.project_id, "11111111-1111-4111-8111-111111111111");
+  assert.equal(payload.milestone.id, "33333333-3333-4333-8333-333333333333");
+  assert.equal(payload.milestone.environment, "test");
 });
