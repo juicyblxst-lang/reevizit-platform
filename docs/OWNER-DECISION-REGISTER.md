@@ -193,6 +193,9 @@ Every approved decision above must remain traceable to implementation evidence. 
 - **A11:** Added `docs/SECURITY-LEAKED-PASSWORD-PROTECTION.md`. Supabase Auth leaked-password protection remains disabled/unverified pending dashboard configuration and plan confirmation; this is not a database migration.
 - **A14:** Render billing suspension remains an external production blocker; no paid service or billing change was made.
 
+
+- **A11/A13 plan verification:** The connected Supabase organization was checked and is on the Free plan. Supabase documentation states leaked-password protection is Pro+ only; Free projects do not receive provider-managed daily database backups or downloadable backups, and database backups do not include Storage objects. A11 and A13 therefore remain operationally blocked without an eligible plan and an approved secure off-site backup arrangement. No billing or plan change was made.
+
 ## Mainline implementation status update — 21 December 2026
 
 The approved decisions are being implemented directly on `main`; the temporary separate release queue was closed without merging. See `docs/PRODUCTION-IMPLEMENTATION-STATUS.md` for deployment and migration gates.
