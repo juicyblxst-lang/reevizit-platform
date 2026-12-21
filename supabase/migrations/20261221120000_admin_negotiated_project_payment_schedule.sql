@@ -72,21 +72,6 @@ begin
     (v_invoice.id, v_project.id, 'commencement', p_commencement_amount, 'NGN'),
     (v_invoice.id, v_project.id, 'completion', p_completion_amount, 'NGN');
 
-  insert into public.reevizit_project_activity(project_id,event_type,note,metadata,actor_user_id)
-  values(
-    v_project.id,
-    'payment_schedule_configured',
-    'Administrator recorded the negotiated commencement and completion amounts.',
-    jsonb_build_object(
-      'invoice_id',v_invoice.id,
-      'commencement_amount',p_commencement_amount,
-      'completion_amount',p_completion_amount,
-      'currency','NGN',
-      'environment',p_environment
-    ),
-    p_actor_user_id
-  );
-
   return jsonb_build_object(
     'invoice_id',v_invoice.id,
     'commencement_amount',p_commencement_amount,
