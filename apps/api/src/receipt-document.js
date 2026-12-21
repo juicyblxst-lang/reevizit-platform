@@ -2,7 +2,7 @@ const hasValue = (value) => value !== null && value !== undefined && value !== "
 
 const money = (amount, currency) => {
   if (!hasValue(amount) || !currency || !Number.isFinite(Number(amount))) return null;
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
+  return currency + " " + new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
 };
 
 export function buildReceiptLines({ receipt, payment, customer = {}, project = {}, invoice = {}, consultation = null }) {
