@@ -16,10 +16,10 @@ test("builds a branded consultation receipt with the approved fee description", 
   assert.ok(!lines.some((line) => line.includes("USD")));
 });
 
-test("includes project totals only when an agreed invoice total exists", () => {
+test("includes an agreed invoice total but does not infer outstanding balance from invoice snapshot", () => {
   const lines = buildReceiptLines({ ...base, project: { number: "PRJ-1", title: "Portal" }, invoice: { number: "INV-1", currency: "NGN", total: 5000, amount_paid: 500 } });
   assert.ok(lines.some((line) => line.includes("Agreed project total: NGN 5,000.00")));
-  assert.ok(lines.some((line) => line.includes("Outstanding balance: NGN 4,500.00")));
+  assert.ok(!lines.some((line) => line.includes("Outstanding balance")));
 });
 
 test("omits project financial summary when no agreed project price exists", () => {
