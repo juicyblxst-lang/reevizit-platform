@@ -31,8 +31,8 @@ test("invoice PDF includes the authoritative instalment schedule without derivin
  assert.match(source,/\/Count 1/);
  assert.match(source,/INVOICE AMOUNT PAYABLE/);
  assert.match(source,/NGN 4,500,000\.00/);
- assert.match(source,/Commencement instalment/);
- assert.match(source,/Completion instalment/);
+ assert.match(source,/AMOUNT DUE NOW — commencement/);
+ assert.match(source,/Completion instalment — due at project completion/);
  assert.match(source,/not proof of payment/i);
  assert.match(source,/Ada Client/);
  assert.match(source,/ada@example.test/);
