@@ -25,6 +25,7 @@ export function buildReceiptLines({ receipt, payment, customer = {}, project = {
     "",
     "RECEIPT NUMBER",
     receipt.receipt_number,
+    "Date issued: " + (receipt.issued_at ?? ""),
     "",
     "PAYMENT CONFIRMED",
     money(receipt.amount, currency),
