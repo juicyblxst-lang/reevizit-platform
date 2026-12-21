@@ -212,3 +212,19 @@ The approved decisions are being implemented directly on `main`; the temporary s
 - **A14:** Render billing suspension; infrastructure blocker, not application-code work.
 
 The A10/A16 regression SQL is `supabase/tests/audit_decision_security_and_milestone_scope.sql`; CI applies the migration and runs this test. CI result must be checked before marking these items CI verified.
+
+
+## Authoritative negotiated-price and payment-allocation decision — 21 December 2026
+
+The accepted quotation, not the original catalogue starting price, is authoritative for the final project value. The consultation checkout snapshot remains the immutable record of the original starting value and terms. The verified consultation payment remains the exact historical amount received.
+
+When a consultation becomes a project:
+1. Apply the exact verified consultation payment as a credit once; never recompute it as 10% of the negotiated final price.
+2. Count that credit toward the first 50% of the accepted project value.
+3. Calculate the additional commencement payment as 50% of the accepted value less the verified credit.
+4. Calculate the completion payment as the remaining 50%.
+5. Require the credit plus both outstanding instalments to reconcile exactly to the accepted project value in NGN kobo.
+
+The original 10% consultation calculation governs checkout only. It is not a validation rule requiring the historical payment to equal 10% of a later negotiated quote. Any case where the credit already satisfies or exceeds the first 50% tranche, or exceeds the accepted project value, is held for explicit administrative schedule review rather than generating a zero/negative instalment or silently reallocating funds.
+
+All ledger postings, invoice balances, receipts, payment requests and reconciliation must preserve the original receipt and its exact credit application. Examples in automated tests are regression fixtures only; the rule is amount-independent and applies across projects.
