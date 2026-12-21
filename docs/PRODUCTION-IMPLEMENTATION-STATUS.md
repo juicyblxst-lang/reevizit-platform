@@ -151,3 +151,9 @@ This checkpoint includes:
 - API syntax checks, unit/integration tests and web validation.
 
 This is repository/isolated-environment verification only. It does not apply pending migrations to the live Supabase project, start the suspended Render API, verify live Paystack transactions, or establish production readiness.
+
+## Hosting state checked — 21 December 2026
+
+- Render service `reevizit-api` (`srv-dc9sbk7lk1mc738almdg`) is confirmed `suspended` with suspender `billing`. It is on the Free plan, tracks `main`, and has **autoDeploy enabled** (`autoDeploy: yes`). Do not restore billing without first coordinating the migration/deployment order: when the service resumes, automatic deployment may deploy the latest `main` before pending Supabase migrations have been applied. Before reactivation, disable automatic deployment or otherwise prevent the service from starting until the reviewed database migrations are applied.
+- The latest Vercel production deployment returned by the Reevizit project is commit `c5925c9f05340d1fb05484277082d3e64121730a` (READY). It predates the current backend/audit implementation commits. No Vercel deployment of the current `main` commit was present in the recent deployment list.
+- No production Supabase migration has been applied by this work.
