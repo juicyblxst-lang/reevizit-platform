@@ -18,6 +18,11 @@ async function resolve(config,attempt,resolution,reason){
   p_attempt_id:attempt.id,p_environment:config.paystackMode,p_resolution:resolution,p_reason:reason,
  });
 }
+export function classifyPaystackExpiryOutcome(status){
+ const normalized=String(status??"").toLowerCase();
+ if(normalized==="abandoned"||normalized==="failed")return "expired";
+ return "review_required";
+}
 async function reconcile(config,attempt){
  const url="https://api.paystack.co/transaction/verify/"+encodeURIComponent(attempt.provider_reference);
  const response=await fetch(url,{headers:{authorization:"Bearer "+config.paystackSecretKey},cache:"no-store"});
@@ -54,8 +59,9 @@ async function reconcile(config,attempt){
   await resolve(config,attempt,"review_required","A successful provider payment could not be conclusively reconciled into the ledger.");
   return;
  }
- if(String(data.status).toLowerCase()==="failed"){
-  await resolve(config,attempt,"expired","Paystack confirmed the transaction was "+String(data.status).toLowerCase()+".");
+ const outcome=classifyPaystackExpiryOutcome(data.status);
+ if(outcome==="expired"){
+  await resolve(config,attempt,"expired","Paystack verification confirmed the transaction status was "+String(data.status).toLowerCase()+"; no successful payment was found.");
   return;
  }
  await resolve(config,attempt,"review_required","Paystack returned a non-final transaction status: "+String(data.status).slice(0,80));
