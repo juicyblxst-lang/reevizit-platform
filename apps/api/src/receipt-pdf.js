@@ -49,9 +49,17 @@ export function createReceiptPdf(lines) {
   const receiptNumber = lines[lines.indexOf("RECEIPT NUMBER") + 1] ?? "";
   const issuedDate = values.get(":Date issued") ?? "";
   const amount = lines[lines.indexOf("PAYMENT CONFIRMED") + 1] ?? "";
-  const customer = ["Name","Email","Phone"].map((k) => values.get("CUSTOMER:" + k)).filter(Boolean);
+  const customer = [
+    ["RECEIVED FROM", values.get("CUSTOMER:Name")],
+    ["EMAIL", values.get("CUSTOMER:Email")],
+    ["PHONE", values.get("CUSTOMER:Phone")],
+  ].filter((entry) => entry[1]);
   const consultation = values.get("CONSULTATION:Reference");
-  const project = ["Project reference","Project","Invoice"].map((k) => values.get("PROJECT:" + k)).filter(Boolean);
+  const project = [
+    ["PROJECT REFERENCE", values.get("PROJECT:Project reference")],
+    ["PROJECT", values.get("PROJECT:Project")],
+    ["INVOICE", values.get("PROJECT:Invoice")],
+  ].filter((entry) => entry[1]);
   const payment = ["Description","Payment method","Payment reference","Date paid"].map((k) => [k, values.get("PAYMENT DETAILS:" + k)]).filter((x) => x[1]);
   const credit = values.get("CONSULTATION CREDIT:Credit status");
   const financial = ["Agreed project total"].map((k) => values.get("PROJECT FINANCIAL SUMMARY:" + k)).filter(Boolean);
@@ -87,9 +95,9 @@ export function createReceiptPdf(lines) {
     y -= 25;
     commands.push("q 0.22 0.22 0.22 RG 42 "+(y+12)+" m 553 "+(y+12)+" l S Q");
   };
-  customer.forEach((v,i)=>row(["RECEIVED FROM","EMAIL","PHONE"][i],v));
+  customer.forEach(([label,value])=>row(label,value));
   if (consultation) row("CONSULTATION REFERENCE",consultation);
-  project.forEach((v,i)=>row(["PROJECT REFERENCE","PROJECT","INVOICE"][i],v));
+  project.forEach(([label,value])=>row(label,value));
   y -= 3;
   commands.push(text(44,y,"PAYMENT DETAILS",9,"F2","1 0.45 0.14")); y -= 22;
   for (const [label,value] of payment) row(label,value);
