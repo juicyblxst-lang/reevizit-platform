@@ -88,9 +88,9 @@ The following work is now integrated into `main` and must be treated as part of 
 | A01 — Published package availability | Already implemented by `20261220120000_authoritative_ngn_consultation_pricing.sql`: fixed-price published packages can retain archived delivery components; archived components remain unavailable as standalone selections. | Existing migration is in repository; live schema previously inspected. CI verification is being expanded. |
 | A06 — Standalone inquiry retirement | Implemented in `4448d7b135a21263ba70d068ff0413317bc0f548`; public page redirects and public API route removed; internal inquiry records and admin routes retained. | Production deployment not verified. |
 | A10 — Trigger function least privilege | New migration `20261221000100_harden_project_instalment_triggers_and_scope_milestones.sql` revokes direct PUBLIC/anon/authenticated execution from the three named trigger functions and retains service_role. | Migration committed, not applied to live Supabase. Live inspection confirmed the previous grants were too broad. |
-| A16 — Milestone project/environment ownership | API now sends project ID and payment environment to the audited RPC. Migration replaces unscoped RPC overloads with project- and environment-scoped functions, validates milestone ownership and writes audit activity. | API and migration committed; isolated CI verification pending; live migration and runtime verification not performed. |
+| A16 — Milestone project/environment ownership | API now sends project ID and payment environment to the audited RPC. Migration replaces unscoped RPC overloads with project- and environment-scoped functions, validates milestone ownership and writes audit activity. | API and migration committed; API CI and isolated database workflow passed on 21 December 2026; live migration and runtime verification not performed. |
 
-| A15 — Finance export environment separation | Legacy direct CSV export now includes the server-selected `config.paystackMode` filter and an Environment column; asynchronous export path already filters and labels environment. | Code committed in `4e8d27dad190021b54b2cb8a1e28379b164effb4`; CI pending. |
+| A15 — Finance export environment separation | Legacy direct CSV export now includes the server-selected `config.paystackMode` filter and an Environment column; asynchronous export path already filters and labels environment. | Code committed in `4e8d27dad190021b54b2cb8a1e28379b164effb4`; finance export regression test and CI passed on 21 December 2026. |
 
 Latest implementation commits:
 - `39a3629cbac7a6606d5c90070e65004bce61cd37` — API milestone RPC now passes project/environment scope.
@@ -100,7 +100,7 @@ Latest implementation commits:
 - `804a363a5e1708f630cf4ac3c97673c654aac4e0` — SQL security/scope regression test.
 - `f4c41b5fc8e2ffff8c71edd642afba1f5d37c2b5` — CI applies and runs the new A10/A16 SQL regression test.
 
-GitHub Actions run for `f4c41b5fc8e2ffff8c71edd642afba1f5d37c2b5` is running. Do not mark A10/A16 CI verified until the database and API jobs complete successfully.
+GitHub Actions run for `f4c41b5fc8e2ffff8c71edd642afba1f5d37c2b5` is running. A10/A16 API and database jobs completed successfully in CI run `50720243555`.
 
 ### Important deployment ordering for A16
 
@@ -118,7 +118,7 @@ The A02/A03/A05 implementation is now committed to `main`:
 |---|---|---|
 | A02 — Payment expiry | Added `payment-expiry.js` worker. It polls expired Paystack attempts in the configured environment, verifies each reference with Paystack, processes confirmed successes through the guarded payment event RPC, expires only definitive failed/not-found attempts, and moves ambiguous outcomes to manual review. | Migration and SQL contract tests passed in Reevizit checks run `50719849082` at commit `a0bc41fd67773461237ff1311b16540c4b6b88cd`. Worker runs only when the API process is running and credentials are configured. Render production runtime remains suspended/unverified. |
 | A03 — Expired Paystack URL reuse | Hardened the database initialization-claim RPC so it returns a checkout URL only while the attempt is pending and unexpired. Existing API logic already avoids returning an expired URL. | Included in the same passing isolated database workflow. Production migration pending. |
-| A05 — Retry after expiry | Added a restricted RPC that creates a fresh Paystack attempt for the same consultation only after definitive failure/expiry, preserves NGN amount, customer identity, brief, selection, terms and environment, rejects successful/ambiguous payments, and writes an audit event. API checkout now uses the new attempt and provider reference. | SQL migration contract test passed in run `50719849082`; API syntax/validation also passed. End-to-end provider retry runtime test awaits a running API and Paystack test environment. |
+| A05 — Retry after expiry | Added a restricted RPC that creates a fresh Paystack attempt for the same consultation only after definitive failure/expiry, preserves NGN amount, customer identity, brief, selection, terms and environment, rejects successful/ambiguous payments, and writes an audit event. API checkout now uses the new attempt and provider reference. | SQL migration contract test passed in run `50719849082`; API syntax/validation and HTTP retry regression test passed in CI run `50720192197`; end-to-end provider retry runtime test awaits a running API and Paystack test environment. |
 
 Migration: `supabase/migrations/20261221000200_expired_paystack_reconciliation_and_consultation_retries.sql`
 
@@ -138,3 +138,16 @@ Worker: `apps/api/src/modules/financial-operations/payment-expiry.js`
 ### Release safety
 
 The new migration is committed but has not been applied to the live Supabase project. The new API route and worker must not be deployed against a database missing the migration. Once Render is restored, apply the reviewed migrations in order through the approved migration process, verify the migration history first, deploy the API, and then run controlled Paystack test-environment reconciliation/retry tests before considering live operation.
+
+## Latest verification checkpoint — 21 December 2026
+
+<badge color="success">CI passed</badge> Mainline commit `1469b214e31472a3efa9b65f7d9f2cc97312e42f` passed the GitHub CI workflow and the Reevizit checks workflow. The Reevizit workflow's `validate` and `database` jobs both completed successfully.
+
+This checkpoint includes:
+- A10/A16 migration and regression test.
+- A02/A03/A05 expiry/retry migration and SQL contract test.
+- HTTP integration test for creating a fresh attempt after an expired Paystack URL.
+- A15 legacy finance CSV environment-isolation regression test.
+- API syntax checks, unit/integration tests and web validation.
+
+This is repository/isolated-environment verification only. It does not apply pending migrations to the live Supabase project, start the suspended Render API, verify live Paystack transactions, or establish production readiness.
