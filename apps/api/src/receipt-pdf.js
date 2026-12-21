@@ -9,7 +9,7 @@ const symbolSvg = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 
 const symbolPath = symbolSvg.match(/<path\s+fill="([^"]+)"[^>]*d="([^"]+)"/);
 
 const escapePdf = (value) => String(value ?? "").normalize("NFKD")
-  .replace(/[^\x20-\x7E]/g, "?").replace(/\\\\/g, "\\\\").replace(/\(/g, "\(").replace(/\)/g, "\)");
+  .replace(/[^\x20-\x7E]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 
 function svgPathToPdf(d, x, y, scale, viewBoxHeight = 157) {
   const tokens = d.match(/[MLZ]|-?\d+(?:\.\d+)?/g) ?? [];
