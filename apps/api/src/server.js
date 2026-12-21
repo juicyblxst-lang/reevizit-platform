@@ -60,15 +60,15 @@ function createSimplePdf(lines) {
     const contentNumber = pageNumber + 1;
     pageRefs.push(pageNumber + " 0 R");
     const commands = [
-      "q", "1 1 1 rg", "0 0 595 842 re f", "Q",
+      "q", "0.96 0.94 0.90 rg", "0 0 595 842 re f", "Q",
       "q", "0.10 0.08 0.09 rg", "0 710 595 132 re f", "Q",
       "q", "1 0.57 0.16 rg", "0 704 595 6 re f", "Q",
-      "BT", "/F2 23 Tf", "1 1 1 rg", "48 786 Td", "(reevizit) Tj", "ET",
+      "BT", "/F2 23 Tf", "1 1 1 rg", "48 786 Td", "(REEVIZIT) Tj", "ET",
       "q", "1 0.57 0.16 rg", "145 790 9 9 re f", "Q",
       "BT", "/F1 8 Tf", "0.82 0.78 0.77 rg", "48 765 Td", "(CREATIVE  /  TECHNOLOGY  /  STUDIO) Tj", "ET",
-      "BT", "/F2 14 Tf", "1 0.57 0.16 rg", "48 735 Td", "(OFFICIAL PAYMENT RECEIPT) Tj", "ET",
+      "BT", "/F2 14 Tf", "1 0.57 0.16 rg", "48 735 Td", "(RECEIPT) Tj", "ET",
       "q", "0.91 0.89 0.88 RG", "48 690 499 0 m", "547 690 l", "S", "Q",
-      "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "48 38 Td", "(REEVIZIT  |  Thank you for choosing us.) Tj", "ET",
+      "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "48 38 Td", "(REEVIZIT.CO  |  Thank you for choosing us.) Tj", "ET",
       "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "500 38 Td", "(" + (pageIndex + 1) + " / " + pages.length + ") Tj", "ET",
     ];
     let y = 666;
@@ -76,7 +76,7 @@ function createSimplePdf(lines) {
       if (!line) { y -= 8; continue; }
       const isHeading = /^[A-Z][A-Z ()&/-]{3,}$/.test(line);
       commands.push("BT", isHeading ? "/F2 9 Tf" : "/F1 9 Tf",
-        isHeading ? "0.10 0.08 0.09 rg" : "0.22 0.20 0.21 rg",
+        isHeading ? "0.10 0.08 0.09 rg" : "0.10 0.08 0.09 rg",
         "48 " + y + " Td", "(" + pdfEscape(line) + ") Tj", "ET");
       y -= isHeading ? 19 : 15;
     }
