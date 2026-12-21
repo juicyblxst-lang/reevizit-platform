@@ -784,7 +784,7 @@ export function createFinancialOperationsRoutes(deps) {
     }
   }
 
-  const invoiceScheduleMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/invoices\\/([^/]+)\\/payment-schedule$/);
+  const invoiceScheduleMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-schedule$/);
   if (request.method === "POST" && invoiceScheduleMatch) {
     if (!UUID_PATTERN.test(invoiceScheduleMatch[1])) {
       sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});
