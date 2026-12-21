@@ -13,8 +13,8 @@ test("quotation PDF has three A4 pages and includes current quote content",()=>{
  assert.match(source,/\/Count 3/);
  assert.match(source,/QUOTATION/);
  assert.match(source,/Customer portal UX/);
- assert.match(source,/Assumptions/);
- assert.match(source,/Exclusions/);
+ assert.match(source,/ASSUMPTIONS/);
+ assert.match(source,/EXCLUSIONS/);
  assert.match(source,/REEVIZIT.CO/);
 });
 
