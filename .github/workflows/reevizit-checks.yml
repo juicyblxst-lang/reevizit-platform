@@ -158,7 +158,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Apply A10 and A16 audit decision migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_harden_project_instalment_triggers_and_scope_milestones.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221040318_harden_project_instalment_triggers_and_scope_milestones.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
@@ -168,7 +168,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Apply A02 A03 and A05 payment expiry and retry migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_expired_paystack_reconciliation_and_consultation_retries.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221040329_expired_paystack_reconciliation_and_consultation_retries.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
@@ -178,7 +178,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
       - name: Apply authoritative negotiated-price payment schedule migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000300_authoritative_negotiated_price_payment_schedule.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221040335_authoritative_negotiated_price_payment_schedule.sql
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/postgres
 
