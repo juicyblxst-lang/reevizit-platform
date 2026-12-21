@@ -32,6 +32,13 @@ begin
     raise exception 'Customer instalment schedule must account for the prior consultation commitment credit';
   end if;
 
+  if position('consultation_credit_applied' in v_definition)=0
+    or position('v_gross_kobo' in v_definition)=0
+    or position('0.50' in v_definition)=0
+    or position('v_upfront_kobo' in v_definition)=0 then
+    raise exception 'Database instalment function does not implement the authoritative negotiated-price rule';
+  end if;
+
   select pg_get_functiondef('public.reevizit_admin_initiate_professional_payout(uuid,text,uuid,text,text,uuid,text)'::regprocedure)
     into v_definition;
   if position('settled_at' in v_definition)=0
@@ -78,13 +85,6 @@ begin
   if v_upfront<>40.04 or v_completion<>50.04
     or v_commitment+v_upfront+v_completion<>v_total then
     raise exception 'Odd-kobo negotiated-price payment allocation invariant failed';
-  end if;
-
-  if position('consultation_credit_applied' in v_definition)=0
-    or position('v_gross_kobo' in v_definition)=0
-    or position('0.50' in v_definition)=0
-    or position('v_upfront_kobo' in v_definition)=0 then
-    raise exception 'Database instalment function does not implement the authoritative negotiated-price rule';
   end if;
 
   -- Odd-kobo professional fees split without losing a kobo.
