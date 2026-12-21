@@ -109,3 +109,32 @@ The API route now calls the six-argument scoped RPC. The new migration creates t
 ### Remaining decisions
 
 A02, A03, A05, A07, A08, A09, A11, A13 and A15 still require implementation and/or external configuration/recovery work. A04 and A12 are settled policy constraints, not new feature builds. A14 is an infrastructure billing suspension, not an application-code task. Do not label these remaining decisions implemented.
+
+## Further mainline implementation progress — 21 December 2026
+
+The A02/A03/A05 implementation is now committed to `main`:
+
+| Decision | Mainline implementation | Verification / production state |
+|---|---|---|
+| A02 — Payment expiry | Added `payment-expiry.js` worker. It polls expired Paystack attempts in the configured environment, verifies each reference with Paystack, processes confirmed successes through the guarded payment event RPC, expires only definitive failed/not-found attempts, and moves ambiguous outcomes to manual review. | Migration and SQL contract tests passed in Reevizit checks run `50719849082` at commit `a0bc41fd67773461237ff1311b16540c4b6b88cd`. Worker runs only when the API process is running and credentials are configured. Render production runtime remains suspended/unverified. |
+| A03 — Expired Paystack URL reuse | Hardened the database initialization-claim RPC so it returns a checkout URL only while the attempt is pending and unexpired. Existing API logic already avoids returning an expired URL. | Included in the same passing isolated database workflow. Production migration pending. |
+| A05 — Retry after expiry | Added a restricted RPC that creates a fresh Paystack attempt for the same consultation only after definitive failure/expiry, preserves NGN amount, customer identity, brief, selection, terms and environment, rejects successful/ambiguous payments, and writes an audit event. API checkout now uses the new attempt and provider reference. | SQL migration contract test passed in run `50719849082`; API syntax/validation also passed. End-to-end provider retry runtime test awaits a running API and Paystack test environment. |
+
+Migration: `supabase/migrations/20261221000200_expired_paystack_reconciliation_and_consultation_retries.sql`
+
+Regression test: `supabase/tests/audit_decision_payment_expiry_and_retry.sql`
+
+Worker: `apps/api/src/modules/financial-operations/payment-expiry.js`
+
+### Other decision states
+
+- **A08 — Currency and FX:** The authoritative database pricing function returns NGN only; checkout requires NGN and does not depend on FX. USD catalogue display is separate, uses the live public FX feed and the shared upward $50 display-price rounding helper. Display-only amounts are not used for payment or ledger mutation. This is already implemented; continue release verification.
+- **A04, A09 and A12:** Policy constraints are codified in `docs/FINANCIAL-AND-IDENTITY-CONTROLS.md`. No identity-edit or refund workflow is being introduced. Invoice status does not authorize project/deliverable release; administrators remain responsible for verification and authorization.
+- **A13 — Backup and DR:** Added `docs/DISASTER-RECOVERY-RUNBOOK.md`. RPO/RTO and retention values are proposed only; provider backup configuration and isolated restore remain unverified.
+- **A11 — Leaked-password protection:** Added `docs/SECURITY-LEAKED-PASSWORD-PROTECTION.md`. This is a Supabase Auth dashboard setting, not a SQL migration. Previous audit found it disabled; current state remains not enabled/verified. Supabase documentation says the control requires Pro Plan or above.
+- **A07 — Abandoned payment state:** Still unresolved. No behaviour change has been made pending explicit owner decision.
+- **A14 — Render billing suspension:** Still an external infrastructure blocker. Code can be committed and CI-tested, but no production API worker or route can run until the service is restored.
+
+### Release safety
+
+The new migration is committed but has not been applied to the live Supabase project. The new API route and worker must not be deployed against a database missing the migration. Once Render is restored, apply the reviewed migrations in order through the approved migration process, verify the migration history first, deploy the API, and then run controlled Paystack test-environment reconciliation/retry tests before considering live operation.
