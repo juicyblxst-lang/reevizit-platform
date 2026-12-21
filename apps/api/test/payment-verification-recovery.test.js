@@ -87,7 +87,7 @@ test("downloadable consultation receipt uses confirmed NGN payment and approved 
       }] };
       if (query.includes("reevizit_receipts?")) return { data: [{
         receipt_number: "RCT-2026-000001", currency: "NGN", amount: "500",
-        issued_at: "2026-12-20T10:00:00.000Z",
+        issued_at: "2026-12-20T10:00:00.000Z", invoice_id: null, consultation_id: "consultation-1",
       }] };
       if (query.includes("reevizit_consultations?")) {
         assert.match(query, /client_name/);
