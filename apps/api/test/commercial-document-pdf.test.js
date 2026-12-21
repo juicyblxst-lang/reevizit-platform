@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createInvoicePdf, createQuotationPdf } from "../src/commercial-document-pdf.js";
 
-const quote={quote_number:"RVQ-2026-0001",client_name:"Ada Client",client_email:"ada@example.test",currency:"NGN",status:"issued",valid_until:"2026-12-31"};
+const quote={quote_number:"RVQ-2026-0001",client_name:"Ada Client",client_email:"ada@example.test",created_at:"2026-12-21T10:00:00Z",currency:"NGN",status:"issued",valid_until:"2026-12-31"};
 const version={version_number:2,title:"Customer Portal",scope:"A secure customer portal for account access and service management.",assumptions:"Client supplies approved content.",exclusions:"Third-party fees excluded.",estimated_duration:"8–10 weeks",terms:"10% commitment credit; 40% commencement and 50% completion.",subtotal:5000000,discount:0,total:5000000,currency:"NGN"};
 const quoteItems=[{description:"Customer portal UX and development",quantity:1,unit_price:5000000,line_total:5000000}];
 
@@ -16,6 +16,8 @@ test("quotation PDF has three A4 pages and includes current quote content",()=>{
  assert.match(source,/ASSUMPTIONS/);
  assert.match(source,/EXCLUSIONS/);
  assert.match(source,/REEVIZIT.CO/);
+ assert.match(source,/Ada Client/);
+ assert.doesNotMatch(source,/[?]/);
 });
 
 test("invoice PDF includes the authoritative instalment schedule without deriving a balance",()=>{
@@ -32,5 +34,8 @@ test("invoice PDF includes the authoritative instalment schedule without derivin
  assert.match(source,/Commencement instalment/);
  assert.match(source,/Completion instalment/);
  assert.match(source,/not proof of payment/i);
+ assert.match(source,/Ada Client/);
+ assert.match(source,/ada@example.test/);
+ assert.doesNotMatch(source,/[?]/);
  assert.doesNotMatch(source,/Outstanding balance/);
 });
