@@ -5,7 +5,7 @@ const output = new URL("./artifacts/", import.meta.url);
 await mkdir(output, { recursive: true });
 const quote = {
   quote_number: "RVQ-2026-0001", client_name: "Ada Client",
-  client_email: "ada@example.test", currency: "NGN", status: "issued",
+  client_email: "ada@example.test", created_at: "2026-12-21T10:00:00Z", currency: "NGN", status: "issued",
   valid_until: "2026-12-31",
 };
 const version = {
