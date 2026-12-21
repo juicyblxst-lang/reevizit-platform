@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 export function createFinancialOperationsPublicRoutes(deps) {
-  const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
+  const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit } = deps;
   return async function handleFinancialOperationsPublicRequest(request, response, url) {
   if (request.method === "POST" && url.pathname === "/api/v1/consultations/pricing") {
     const input = await readJson(request);
@@ -405,6 +405,51 @@ export function createFinancialOperationsPublicRoutes(deps) {
     return true;
   }
 
+  if (request.method === "GET" && url.pathname === "/api/v1/payments/handoff-status") {
+    const reference = url.searchParams.get("reference") ?? "";
+    if (!/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
+      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
+      return true;
+    }
+    const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq." + config.paystackMode + "&status=eq.confirmed&select=id&limit=1");
+    const payment = paymentResult.data[0];
+    if (!payment) {
+      sendJson(response, 404, { error: { code: "CONFIRMED_PAYMENT_NOT_FOUND", message: "A confirmed payment could not be found for this reference." } });
+      return true;
+    }
+    const eventsResult = await databaseGet("reevizit_audit_log?entity_type=eq.payment_handoff&entity_id=eq." + encodeURIComponent(payment.id) + "&select=action,created_at&order=created_at.asc&limit=100");
+    const actions = new Set((eventsResult.data ?? []).map((event) => event.action));
+    sendJson(response, 200, {
+      receiptDownloadRequested: actions.has("receipt_download_requested"),
+      whatsappHandoffStarted: actions.has("whatsapp_handoff_started"),
+    });
+    return true;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/v1/payments/whatsapp-handoff") {
+    const reference = url.searchParams.get("reference") ?? "";
+    const message = url.searchParams.get("message") ?? "";
+    if (!/^[A-Za-z0-9._=-]{1,200}$/.test(reference) || message.length > 4000) {
+      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_HANDOFF", message: "The WhatsApp handoff details are invalid." } });
+      return true;
+    }
+    const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq." + config.paystackMode + "&status=eq.confirmed&select=id&limit=1");
+    const payment = paymentResult.data[0];
+    if (!payment) {
+      sendJson(response, 404, { error: { code: "CONFIRMED_PAYMENT_NOT_FOUND", message: "A confirmed payment could not be found for this reference." } });
+      return true;
+    }
+    await writeAudit(null, "whatsapp_handoff_started", "payment_handoff", payment.id, {
+      environment: config.paystackMode,
+      reference,
+    });
+    const destination = new URL("https://wa.me/2349133072627");
+    if (message) destination.searchParams.set("text", message);
+    response.writeHead(302, { location: destination.toString(), "cache-control": "no-store" });
+    response.end();
+    return true;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/v1/payments/receipt") {
     const reference = url.searchParams.get("reference") ?? "";
     if (!/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
@@ -483,6 +528,11 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available." } });
       return true;
     }
+    await writeAudit(null, "receipt_download_requested", "payment_handoff", payment.id, {
+      environment: config.paystackMode,
+      reference,
+      receipt_number: receipt.receipt_number,
+    });
     sendPdf(response, receipt.receipt_number + ".pdf", lines);
     return true;
   }
