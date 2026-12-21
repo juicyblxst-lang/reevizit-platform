@@ -125,12 +125,13 @@ export function createFinancialOperationsRoutes(deps) {
       sendJson(response,201,result);return;
     }
     if(request.method==="GET"&&id&&!action){
-      const [invoices,items]=await Promise.all([
+      const [invoices,items,instalments]=await Promise.all([
         databaseGet(`reevizit_invoices?id=eq.${id}&environment=eq.${config.paystackMode}&select=*&limit=1`),
         databaseGet(`reevizit_invoice_items?invoice_id=eq.${id}&select=*&order=display_order.asc`),
+        databaseGet(`reevizit_project_payment_instalments?invoice_id=eq.${id}&select=*&order=created_at.asc`),
       ]);
       if(!invoices.data.length){sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return;}
-      sendJson(response,200,{invoice:invoices.data[0],items:items.data});return;
+      sendJson(response,200,{invoice:invoices.data[0],items:items.data,instalments:instalments.data});return;
     }
     if(request.method==="PATCH"&&id&&!action){
       const input=await readJson(request);
