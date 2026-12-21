@@ -221,3 +221,18 @@ Implementation commits:
 - `4c0e4994749c0e513ee5ff46be8a9cd8e16b0d52` — owner decision register updated.
 
 **State:** implemented on `main`; CI result for the latest commits must be checked. Production migration/deployment/runtime verification remains pending under the existing Supabase migration-history and Render billing gates.
+
+
+## Owner decision update — manual invoice issuance
+
+**Decision:** The administrator prepares and issues all invoices manually. The platform must not automatically generate or email invoices, including after successful verification of the 10% consultation commitment. This supersedes the earlier automatic invoice-generation proposal.
+
+**Unaffected system responsibilities:**
+- 10% consultation commitment calculation, checkout and payment verification.
+- Automatic payment receipt generation after confirmed payment.
+- Double-entry ledger posting, payment tracking, outstanding-balance tracking and reconciliation.
+- Existing project billing/instalment accounting controls.
+
+**Important implementation boundary:** This is a reduction in automated document generation, not authorization to delete the `reevizit_invoices` table, project invoice records, instalment relationships, invoice-related triggers or payment-accounting functions. Those structures may still be needed to record manually issued project invoices and reconcile instalment payments. Their dependencies must be inspected before any code/schema change. Invoice status is never proof of payment or project/deliverable release authorization.
+
+**Documentation state:** The owner decision is recorded in `docs/OWNER-DECISION-REGISTER.md` and `docs/FINANCIAL-AND-IDENTITY-CONTROLS.md`. This documentation update does not claim that a separate invoice-generation feature has been removed from application code; no such code/schema removal is authorized or required until the existing invoice lifecycle is inspected. No live database migration or production deployment was performed for this policy update.
