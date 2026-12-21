@@ -1,7 +1,7 @@
 import { buildReceiptLines } from "../../receipt-document.js";
 import { randomUUID } from "node:crypto";
 export function createFinancialOperationsPublicRoutes(deps) {
-  const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit } = deps;
+  const { config, databaseGet, sendJson, sendPdf, sendReceiptPdf = sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit } = deps;
   return async function handleFinancialOperationsPublicRequest(request, response, url) {
   if (request.method === "POST" && url.pathname === "/api/v1/consultations/pricing") {
     const input = await readJson(request);
@@ -452,7 +452,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       await writeAudit(null, "receipt_download_requested", "payment_handoff", payment.id, {
         environment: config.paystackMode, reference, receipt_number: receipt.receipt_number,
       }).catch((error) => console.error("Receipt download audit failed.", error));
-      sendPdf(response, receipt.receipt_number + ".pdf", lines);
+      sendReceiptPdf(response, receipt.receipt_number + ".pdf", lines);
       return true;
     } catch (error) {
       console.error("Receipt download failed.", error);
