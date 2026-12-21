@@ -27,26 +27,33 @@ function assertPositiveKobo(value, label) {
   }
 }
 
-// Integer arithmetic keeps every instalment payable at kobo precision.
-// Rounding is deterministic: commitment and additional-upfront are rounded
-// to the nearest kobo; the completion balance receives the exact remainder.
+// The accepted project value and the verified amount already received are
+// separate financial facts. The original commitment is credited exactly as
+// paid; the remaining balance is split so that total upfront funding (credit
+// plus additional commencement payment) reaches 50% of the accepted value.
+// Integer arithmetic preserves exact kobo and assigns rounding remainder to
+// the completion instalment.
 export function calculateProjectPaymentSchedule({ projectTotalKobo, commitmentPaidKobo }) {
   assertPositiveKobo(projectTotalKobo, "Project total");
   assertPositiveKobo(commitmentPaidKobo, "Commitment paid");
-  const total = BigInt(projectTotalKobo);
-  const commitmentDueKobo = Number((total + 5n) / 10n);
-  const additionalUpfrontDueKobo = Number((total * 4n + 5n) / 10n);
-  const completionDueKobo = projectTotalKobo - commitmentDueKobo - additionalUpfrontDueKobo;
-  if (commitmentPaidKobo !== commitmentDueKobo) {
-    throw new RangeError("Verified commitment payment must equal the 10% project commitment.");
+  if (commitmentPaidKobo >= projectTotalKobo) {
+    throw new RangeError("Verified credit must be less than the accepted project value.");
   }
-  if (additionalUpfrontDueKobo <= 0 || completionDueKobo <= 0) {
-    throw new RangeError("Project total is too small to produce three positive instalments.");
+  const total = BigInt(projectTotalKobo);
+  const initialHalfKobo = Number((total + 1n) / 2n);
+  const additionalUpfrontDueKobo = initialHalfKobo - commitmentPaidKobo;
+  const completionDueKobo = projectTotalKobo - commitmentPaidKobo - additionalUpfrontDueKobo;
+  if (additionalUpfrontDueKobo <= 0) {
+    throw new RangeError("Verified credit already satisfies the initial 50% tranche; administrative schedule review is required.");
+  }
+  if (completionDueKobo <= 0) {
+    throw new RangeError("Project total is too small to produce a positive completion instalment.");
   }
   return Object.freeze({
     currency: "NGN",
     projectTotalKobo,
     commitmentPaidKobo,
+    initialHalfKobo,
     additionalUpfrontDueKobo,
     completionDueKobo,
     outstandingAfterCommitmentKobo: additionalUpfrontDueKobo + completionDueKobo,
