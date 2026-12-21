@@ -202,3 +202,51 @@ test("verification recovers a webhook-confirmed consultation and returns its off
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("payment handoff status and WhatsApp redirect require a confirmed payment and record the handoff", async () => {
+  const reference = "RVZPAY-test-handoff-0001";
+  const auditEvents = [];
+  let statusBody;
+  let redirect;
+  const route = createFinancialOperationsPublicRoutes({
+    config: { paystackMode: "test", supabaseUrl: "https://mock.supabase.test" },
+    databaseGet: async (query) => {
+      if (query.includes("reevizit_payments?")) return { data: [{ id: "payment-handoff-1" }] };
+      if (query.includes("reevizit_audit_log?")) return { data: [{ action: "receipt_download_requested" }] };
+      throw new Error("Unexpected handoff lookup: " + query);
+    },
+    sendJson: (_response, status, body) => { statusBody = { status, body }; },
+    sendPdf: () => {},
+    readJson: async () => ({}),
+    UUID_PATTERN: /^[0-9a-f-]{36}$/i,
+    supabaseHeaders: () => ({}),
+    createHash,
+    classifyPaystackTransactionStatus,
+    hasAcceptedConsultationCommitmentTerms: () => true,
+    writeAudit: async (...args) => { auditEvents.push(args); },
+  });
+
+  await route(
+    { method: "GET", headers: {} },
+    {},
+    new URL("https://reevizit.test/api/v1/payments/handoff-status?reference=" + encodeURIComponent(reference)),
+  );
+  assert.equal(statusBody.status, 200);
+  assert.equal(statusBody.body.receiptDownloadRequested, true);
+  assert.equal(statusBody.body.whatsappHandoffStarted, false);
+
+  const response = {
+    writeHead: (status, headers) => { redirect = { status, headers }; },
+    end: () => {},
+  };
+  await route(
+    { method: "GET", headers: {} },
+    response,
+    new URL("https://reevizit.test/api/v1/payments/whatsapp-handoff?reference=" + encodeURIComponent(reference) + "&message=" + encodeURIComponent("Hello Reevizit")),
+  );
+  assert.equal(redirect.status, 302);
+  assert.match(redirect.headers.location, /^https:\/\/wa\.me\/2349133072627\?/);
+  assert.equal(new URL(redirect.headers.location).searchParams.get("text"), "Hello Reevizit");
+  assert.deepEqual(auditEvents[0].slice(1, 4), ["whatsapp_handoff_started", "payment_handoff", "payment-handoff-1"]);
+});
