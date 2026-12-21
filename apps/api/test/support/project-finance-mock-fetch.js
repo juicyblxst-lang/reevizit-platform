@@ -149,6 +149,12 @@ globalThis.fetch = async (input, init = {}) => {
     return json(entry ? [{ consultation_id: "99999999-9999-4999-8999-999999999999", status: entry.attempt.status }] : []);
   }
 
+  if (url.pathname === "/rest/v1/reevizit_projects") {
+    return json([{
+      id: url.searchParams.get("id")?.replace(/^eq\\./, ""),
+      environment: "test",
+    }]);
+  }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_update_milestone_audited") {
     return json({
       id: body.p_milestone_id,
