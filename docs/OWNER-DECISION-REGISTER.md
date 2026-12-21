@@ -109,3 +109,77 @@ The following decisions are specifically retrievable from the later owner questi
 - The owner has approved the current Reevizit service catalogue as a provisional working baseline.
 - This approval is not a freeze: service records, descriptions, packages, pricing, deliverables and other catalogue fields must remain editable through the existing authorized admin catalogue workflow.
 - The owner expects to make further changes. Do not treat today's approval as final commercial content approval or as authorization to publish fabricated services/prices.
+
+---
+
+## December 2026 — Consultation, payment, project and production-readiness decisions
+
+**Authority:** These are later, explicit owner decisions made during the A01–A16 system audit. Where they conflict with older questionnaire defaults or earlier README wording, this dated section controls the named workflow. Do not silently apply an older conflicting rule.
+
+### Commercial and checkout policy
+
+- **Currency authority:** NGN is authoritative for the Version One catalogue, pricing, checkout, payment and financial records. USD is display/marketing only and is never payable in Version One.
+- **USD display:** Use a live FX rate for display conversion, round upward to the next USD $50, and show no cents. FX outages or stale rates must not block NGN checkout. FX changes never change NGN catalogue prices.
+- **Consultation and invoice instalments:** The 10% non-refundable consultation commitment is credited toward the 50% initial project payment, not charged on top. The customer then pays another 40% to complete the initial 50%; the final 50% is the remaining balance. For a ₦4,500,000 project: ₦450,000 commitment, ₦1,800,000 additional initial payment, ₦2,250,000 final balance.
+- **Invoice sequence:** After the 10% commitment is successfully verified, the system is intended to generate the invoice automatically. An administrator downloads and manually sends it; no automatic customer email is required. Verified subsequent payments update the invoice balance. Invoice creation is not proof of payment, project approval or release authorization. Only verified payments reduce balances.
+- **Commitment fee:** Non-refundable.
+- **Payment processing fees:** Absorbed by Reevizit.
+- **Partial payment rule:** Follow the approved 50/50 project payment structure; do not invent alternative customer-facing partial-payment arrangements.
+- **Discounts and price changes:** Existing backend-authoritative pricing and snapshot controls remain mandatory; never let frontend totals override the server's commercial calculation.
+
+### A01–A16 audit decisions
+
+| ID | Owner decision / required behaviour | Current disposition |
+|---|---|---|
+| A01 | A published, valid fixed-price package remains purchasable even if a component service is archived. An individual service purchase still depends on that service's publication status. | **Approved; implementation pending** |
+| A02 | Payment expiry must be handled by a scheduled process. Reconcile provider and internal records before expiry; confirmed payments never expire; ambiguous outcomes go to manual reconciliation; all transitions auditable. | **Approved; implementation pending** |
+| A03 | Enforce payment-session expiry atomically at database level. Never return an expired URL as valid. Check provider outcome before replacement; confirmed payments cannot receive another checkout; ambiguous outcomes are held for reconciliation. | **Approved; implementation pending** |
+| A04 | Preserve identity immutability. Do not introduce a customer-facing identity correction workflow now. Any future correction must preserve the original payment/consultation history. | **Policy settled; no new correction workflow** |
+| A05 | After a definitively expired/failed attempt, resume the original consultation with a fresh payment attempt. Preserve identity, brief, selection and commercial terms. Never reuse an expired Paystack URL or retry while payment outcome is successful/ambiguous. | **Approved; implementation pending** |
+| A06 | Standalone public inquiry form is not part of the intended customer journey. Checkout collects customer details and project brief; internal inquiry records remain for operations and project lifecycle. | **Implemented** in commit 4448d7b135a21263ba70d068ff0413317bc0f548; CI passed. Public inquiry page redirects to services; public API route removed; internal inquiry records/admin routes retained. |
+| A07 | Existing abandoned/abandoned-payment status mapping was identified as a concern. No explicit owner resolution was recorded in the retrievable decision set. | **Open; do not infer a policy** |
+| A08 | Separate NGN commercial pricing from USD display conversion. USD display may use live FX, but stale/unavailable FX must not block NGN checkout; round USD upward to the next $50; FX must not alter NGN prices. | **Approved; implementation pending** |
+| A09 | Invoices are formal payment requests and customer/project financial records. The system must not autonomously approve business decisions or release projects/deliverables. An authorized administrator manually verifies payments and decides release; system records decisions and audit history. | **Policy settled; implementation/verification pending** |
+| A10 | Apply least-privilege execution grants to reevizit_capture_project_instalment_payment(), reevizit_on_project_invoice_issued() and reevizit_sync_project_instalment_attempt_status(). Revoke unnecessary PUBLIC/anon/authenticated execution while preserving legitimate trigger execution and required roles. | **Approved; implementation pending** |
+| A11 | Enable Supabase compromised-password protection for password creation/change/reset. Do not automatically lock out existing accounts. | **Approved; implementation pending** |
+| A12 | No customer refund workflow in Reevizit. Refund requests, decisions and execution are handled manually outside the platform. Do not imply a refund occurred from an admin discussion or accounting reversal alone. | **Policy settled; ensure no misleading workflow** |
+| A13 | Establish disaster recovery: automated backups, verify retention/availability, define RPO/RTO, perform isolated restore tests, validate customer/project/payment/invoice/accounting data and migration compatibility, document responsibilities and exercise recovery. Never test by overwriting production. | **Approved; implementation and restore evidence pending** |
+| A14 | Production API and preview APIs are suspended due to billing. Owner intends to restore when financially able; do not pressure or make billing changes. Supabase/Vercel/GitHub are separate services. | **Operational blocker; production runtime verification pending** |
+| A15 | Finance exports must be strictly environment-separated. Production exports contain production only; test exports contain test only; no combined export. Enforce on backend and label file/metadata. | **Approved; implementation pending** |
+| A16 | Every milestone update must validate that the milestone belongs to the specified project and environment, and that the authenticated administrator is authorized. Reject mismatches and audit successful changes. | **Approved; implementation pending** |
+
+### Additional payment and project lifecycle rules
+
+- A retry after expiry uses the same consultation but a new payment attempt and unique provider reference/idempotency identity.
+- A successful provider payment must never be expired or replaced by a second checkout.
+- An ambiguous provider result must be reconciled before retry.
+- Invoice generation and invoice status do not constitute proof of payment or authorization to release a project/deliverable.
+- The owner/admin makes project and deliverable release decisions manually; the system enforces authorization and records the decision.
+- Refunds remain outside the platform; accounting must accurately record any actual manually executed financial effect without creating a customer refund workflow.
+- Preserve internal inquiry records and the consultation/project relationship even though the standalone public inquiry entry point has been retired.
+
+### Implementation and production-verification status model
+
+Use these labels consistently in documentation, issues and pull requests:
+
+1. **Decision approved** — owner policy is settled; no implementation claim.
+2. **Implemented — not production-verified** — code/schema change exists, but production behaviour has not been verified.
+3. **CI verified** — relevant automated checks passed in isolated CI. This is not production verification.
+4. **Pending production verification** — requires the live API/database/provider or a controlled production-like verification that is currently unavailable.
+5. **Production verified** — evidence from the intended production environment is recorded, including date, commit/migration, exact checks and outcome.
+6. **Blocked** — an external dependency prevents the next verification step; state the dependency.
+
+Never mark an item Production verified solely because a build, unit test, isolated PostgreSQL suite or static inspection passed.
+
+### Known current production constraints and safety boundaries
+
+- The production Render API reevizit-api is suspended due to billing. Runtime checkout, webhook, admin and export verification cannot be completed until the owner restores service.
+- No production Paystack transaction, production deployment or live Supabase migration is authorized merely by these decisions.
+- The recent inquiry-flow retirement commit 4448d7b135a21263ba70d068ff0413317bc0f548 passed the main CI workflow and the isolated database job. This does not prove the Vercel production deployment or live API runtime has been updated.
+- Current live database inspection confirmed the checkout-with-brief RPC, idempotency unique index and advisory transaction lock, plus field-level retry consistency checks. This was read-only inspection; no live concurrent checkout or provider transaction was performed.
+- Preserve existing migration-history safeguards. Do not fake migration records, reset the shared database, replay historical migrations under new names or run a blind production migration.
+- Production release, live schema changes and payment activation remain explicit owner approval gates.
+
+### Tracking rule
+
+Every approved decision above must remain traceable to implementation evidence. When code is changed, update this register with the commit/PR, relevant tests and status. When a test cannot run because production infrastructure is unavailable, leave the item **Pending production verification** or **Blocked**; do not mark it complete. The linked GitHub tracking issue is the execution checklist for remaining work.
