@@ -73,7 +73,7 @@ for (const processingStatus of ["duplicate_transaction_id_held", "event_id_colli
 }
 
 
-test("downloadable consultation receipt includes authoritative NGN commitment and starting value", async () => {
+test("downloadable consultation receipt uses confirmed NGN payment and approved generic fee description", async () => {
   const reference = "RVZPAY-test-receipt-0001";
   let pdf;
   const auditEvents = [];
@@ -82,23 +82,21 @@ test("downloadable consultation receipt includes authoritative NGN commitment an
     databaseGet: async (query) => {
       if (query.includes("reevizit_payments?")) return { data: [{
         id: "payment-1", invoice_id: null, consultation_id: "consultation-1",
-        provider: "paystack", provider_reference: reference, amount_applied: "500",
-        currency: "NGN", confirmed_at: "2026-12-20T10:00:00.000Z",
+        status: "confirmed", provider: "paystack", provider_reference: reference,
+        amount_applied: "500", currency: "NGN", confirmed_at: "2026-12-20T10:00:00.000Z",
       }] };
       if (query.includes("reevizit_receipts?")) return { data: [{
         receipt_number: "RCT-2026-000001", currency: "NGN", amount: "500",
         issued_at: "2026-12-20T10:00:00.000Z",
       }] };
       if (query.includes("reevizit_consultations?")) {
-        assert.match(query, /commitment_fee_ngn/);
-        assert.match(query, /starting_value_ngn/);
+        assert.match(query, /client_name/);
+        assert.match(query, /client_email/);
+        assert.match(query, /client_phone/);
         return { data: [{
-          reference: "RV-CONSULT-0001",
-          selected_services: [{ name: "Brand Identity" }],
-          selected_packages: [{ name: "Foundation" }],
-          commitment_fee_ngn: "500",
-          starting_value_ngn: "5000",
-          credit_status: "available",
+          reference: "RV-CONSULT-0001", client_name: "Ada Client",
+          client_email: "ada@example.test", client_phone: "+2348000000000",
+          credit_status: "available", agreed_project_id: null,
         }] };
       }
       throw new Error("Unexpected receipt lookup: " + query);
@@ -120,14 +118,14 @@ test("downloadable consultation receipt includes authoritative NGN commitment an
   );
   assert.equal(handled, true);
   assert.equal(pdf.filename, "RCT-2026-000001.pdf");
-  assert.ok(pdf.lines.includes("Consultation commitment amount: NGN 500.00"));
-  assert.ok(pdf.lines.includes("Selected work starting value: NGN 5000.00"));
-  assert.ok(pdf.lines.includes("Package: Foundation"));
-  assert.ok(pdf.lines.includes("Service: Brand Identity"));
+  assert.ok(pdf.lines.includes("Description: 10% Non-Refundable Consultation Commitment Fee"));
+  assert.ok(pdf.lines.includes("NGN 500.00"));
+  assert.ok(pdf.lines.includes("Name: Ada Client"));
+  assert.ok(pdf.lines.includes("Email: ada@example.test"));
+  assert.ok(!pdf.lines.some((line) => line.includes("starting value") || line.startsWith("Package:") || line.startsWith("Service:")));
   assert.equal(auditEvents.length, 1);
   assert.deepEqual(auditEvents[0].slice(1, 4), ["receipt_download_requested", "payment_handoff", "payment-1"]);
 });
-
 
 test("verification confirms a webhook-confirmed payment without waiting for optional receipt enrichment", async () => {
   const originalFetch = globalThis.fetch;
