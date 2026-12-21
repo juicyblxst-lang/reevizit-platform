@@ -17,4 +17,13 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check:api
       - run: npm run test:api
+      - name: Render sample commercial PDFs for visual QA
+        run: node apps/api/test/render-commercial-document-fixtures.js
+      - name: Upload sample commercial PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: commercial-document-pdf-samples
+          path: apps/api/test/artifacts/*.pdf
+          if-no-files-found: error
+          retention-days: 7
       - run: npm run build:web
