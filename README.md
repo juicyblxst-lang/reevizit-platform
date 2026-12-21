@@ -94,6 +94,7 @@ GitHub Actions validates API syntax and tests, builds the web application, scans
 
 - `docs/ARCHITECTURE.md` — current architecture, target module boundaries and implementation status.
 - `docs/OWNER-DECISION-REGISTER.md` — settled owner decisions and genuine approval gates.
+- `docs/PRODUCTION-IMPLEMENTATION-STATUS.md` — mainline implementation policy and separate production deployment/migration verification status.
 - `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md` — migration-history mismatch and safe handling rules.
 
 A passing build, green CI run or live API service is not by itself production acceptance.
