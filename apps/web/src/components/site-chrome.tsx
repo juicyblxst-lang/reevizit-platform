@@ -5,7 +5,7 @@ export function SiteHeader() {
         <img className="brand-wordmark" src="/brand/reevizit-wordmark.svg" alt="Reevizit" />
         <span
           aria-hidden="true"
-          style={{ position: "absolute", top: "-37%", left: "83.5%", zIndex: 2, width: "14%", height: "auto", aspectRatio: "52 / 42", transform: "rotate(4deg)", transformOrigin: "70% 85%", pointerEvents: "none" }}
+          style={{ position: "absolute", top: "-29%", left: "83.5%", zIndex: 2, width: "14%", height: "auto", aspectRatio: "52 / 42", transform: "rotate(4deg)", transformOrigin: "70% 85%", pointerEvents: "none" }}
         >
           <svg viewBox="0 0 52 42" role="presentation" style={{ display: "block", width: "100%", height: "100%", overflow: "visible" }}>
             <path d="M7 28C11 15 23 5 39 5c3 0 6 1 8 3-5 7-8 14-8 22L7 28Z" fill="#D93635" />
