@@ -47,6 +47,7 @@ export function createReceiptPdf(lines) {
     if (split > 0) values.set(section + ":" + line.slice(0, split), line.slice(split + 2));
   }
   const receiptNumber = lines[lines.indexOf("RECEIPT NUMBER") + 1] ?? "";
+  const issuedDate = values.get(":Date issued") ?? "";
   const amount = lines[lines.indexOf("PAYMENT CONFIRMED") + 1] ?? "";
   const customer = ["Name","Email","Phone"].map((k) => values.get("CUSTOMER:" + k)).filter(Boolean);
   const consultation = values.get("CONSULTATION:Reference");
@@ -71,11 +72,11 @@ export function createReceiptPdf(lines) {
   const issued = values.get(":" + "issued_at") || "";
   commands.push(text(44,714,"RECEIPT NO.",7,"F2","0.67 0.64 0.60"));
   commands.push(text(44,694,receiptNumber,12,"F2","1 1 1"));
-  commands.push(text(255,714,"PAYMENT STATUS",7,"F2","0.67 0.64 0.60"));
-  commands.push(rect(255,682,84,23,"1 0.36 0.08",true));
-  commands.push(text(270,690,"✓ PAID",10,"F2","0.08 0.07 0.06"));
-  commands.push(text(390,714,"AMOUNT RECEIVED",7,"F2","0.67 0.64 0.60"));
-  commands.push(text(390,694,amount,11,"F2","1 1 1"));
+  commands.push(text(255,714,"DATE ISSUED",7,"F2","0.67 0.64 0.60"));
+  commands.push(text(255,694,issuedDate ? issuedDate.slice(0,10) : "—",10,"F2","1 1 1"));
+  commands.push(text(430,714,"PAYMENT STATUS",7,"F2","0.67 0.64 0.60"));
+  commands.push(rect(430,682,84,23,"1 0.36 0.08",true));
+  commands.push(text(445,690,"✓ PAID",10,"F2","0.08 0.07 0.06"));
   commands.push("q 0.30 0.30 0.30 RG 42 670 m 553 670 l S Q");
 
   let y = 642;
