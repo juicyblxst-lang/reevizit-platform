@@ -1,4 +1,5 @@
 import { buildReceiptLines } from "../../receipt-document.js";
+import { createInvoicePdf, sendCommercialPdf } from "../../commercial-document-pdf.js";
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
     const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement, sendReceiptPdf = sendPdf } = deps;
@@ -14,18 +15,9 @@ export function createFinancialOperationsRoutes(deps) {
     const projects=await databaseGet("reevizit_projects?id=eq."+invoice.project_id+"&environment=eq."+config.paystackMode+"&select=client_name,client_email,title,project_number&limit=1");
     const project=projects.data[0];
     if(!project){sendJson(response,409,{error:{code:"INVOICE_PROJECT_INCONSISTENT",message:"The invoice project could not be verified in this payment environment."}});return;}
-    const lines=["REEVIZIT","INVOICE","",invoice.invoice_number,"Client: "+project.client_name,"Email: "+project.client_email,
-      "Project: "+project.project_number+" · "+project.title,"Currency: "+invoice.currency,"Status: "+invoice.status,
-      "Issued: "+(invoice.issued_at??"Draft — not issued"),"Due date: "+(invoice.due_date??"Not specified"),"",
-      "LINE ITEMS"];
-    for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+invoice.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
-    lines.push("","Subtotal: "+invoice.subtotal+" "+invoice.currency,"Discount: "+invoice.discount+" "+invoice.currency,
-      ...(Number(invoice.discount)>0?["Discount reason: "+(invoice.discount_reason??"Legacy reason not recorded")]:[]),
-      "Total project fee: "+invoice.total+" "+invoice.currency,"",
-      "Payment instructions must be confirmed by Reevizit before sending.",
-      "Processing fees are absorbed by Reevizit and are not added to the client's amount due.",
-      "This invoice is a request for payment. It is not proof of payment. A receipt is issued after payment has been confirmed.");
-    sendPdf(response,invoice.invoice_number+".pdf",lines);return;
+    const instalments=await databaseGet("reevizit_project_payment_instalments?invoice_id=eq."+invoice.id+"&select=*&order=created_at.asc");
+    const pdf=createInvoicePdf({invoice,items:items.data,project,instalments:instalments.data});
+    sendCommercialPdf(response,invoice.invoice_number+".pdf",pdf);return;
   }
 
   const receiptPdfMatch = url.pathname.match(new RegExp("^/api/v1/admin/receipts/([^/]+)/pdf$"));
