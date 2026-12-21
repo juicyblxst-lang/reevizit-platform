@@ -9,7 +9,7 @@ const base = {
 
 test("builds a branded consultation receipt with the approved fee description", () => {
   const lines = buildReceiptLines({ ...base, customer: { name: "Ada", email: "ada@example.test" }, consultation: { reference: "CONS-1", credit_status: "pending" } });
-  assert.ok(lines.includes("10% Non-Refundable Consultation Commitment Fee"));
+  assert.ok(lines.includes("Description: 10% Non-Refundable Consultation Commitment Fee"));
   assert.ok(lines.includes("NGN 500.00"));
   assert.ok(lines.includes("RCT-2026-000001"));
   assert.ok(lines.includes("REEVIZIT.CO"));
