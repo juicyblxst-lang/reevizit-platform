@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 export function createFinancialOperationsPublicRoutes(deps) {
   const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms } = deps;
   return async function handleFinancialOperationsPublicRequest(request, response, url) {
@@ -102,7 +103,7 @@ export function createFinancialOperationsPublicRoutes(deps) {
       });
       return true;
     }
-    const attempt = checkoutData.attempt;
+    let attempt = checkoutData.attempt;
     if (!attempt?.id || !attempt.provider_reference || attempt.currency !== "NGN" || !Number.isFinite(Number(attempt.amount)) || Number(attempt.amount) <= 0) {
       sendJson(response, 503, { error: { code: "CONSULTATION_CHECKOUT_INVALID", message: "We could not prepare your payment. Please try again." } });
       return true;
@@ -127,6 +128,23 @@ export function createFinancialOperationsPublicRoutes(deps) {
     if (attempt.status === "review_required") {
       sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." }, reference: attempt.provider_reference });
       return true;
+    }
+    if (checkoutData.reused && ["expired","failed"].includes(attempt.status) &&
+      attempt.expires_at && Date.parse(attempt.expires_at) <= Date.now()) {
+      const retry = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_create_consultation_retry_attempt`, {
+        method: "POST", headers: supabaseHeaders(),
+        body: JSON.stringify({
+          p_previous_attempt_id: attempt.id,
+          p_environment: config.paystackMode,
+          p_idempotency_key: "consultation-retry:" + randomUUID(),
+        }), cache: "no-store",
+      });
+      const retryPayload = await retry.json().catch(() => ({}));
+      if (!retry.ok || !retryPayload.attempt?.id) {
+        sendJson(response, 409, { error: { code: "CONSULTATION_RETRY_REQUIRES_RECONCILIATION", message: "We could not safely restart this payment. Its previous outcome must be reconciled first." }, reference: attempt.provider_reference });
+        return true;
+      }
+      attempt = retryPayload.attempt;
     }
     if (attempt.status !== "created") {
       sendJson(response, 409, { error: { code: "PAYMENT_ATTEMPT_NOT_REUSABLE", message: "This payment attempt has already been processed. Review the payment status before starting another checkout." } });
