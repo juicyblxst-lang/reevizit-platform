@@ -51,3 +51,15 @@ The platform must not infer project approval or deliverable release solely from 
 - Historical migrations explicitly removed refund workflows and refund policy metadata.
 - This is not a complete proof that no frontend text, route alias or external operational process mentions refunds; repository-wide route/UI review remains part of release verification.
 - Existing database commercial-snapshot immutability protects the customer brief and pricing snapshot. Identity fields must remain unchanged by any new retry or correction implementation.
+
+
+## Authoritative negotiated-price and payment-allocation rule
+
+- The accepted quotation is the sole authority for the final agreed project value.
+- The original consultation price snapshot and the actual verified consultation payment remain immutable historical facts.
+- When the client proceeds, credit the exact amount actually received and verified. Never recalculate that historical payment as a percentage of the negotiated final price, overwrite its amount, or create a fictitious adjustment.
+- The consultation credit counts toward the initial 50% project payment. The additional commencement amount is the difference between 50% of the accepted project value and the verified credit already received. The completion amount is the remaining 50%.
+- In all cases, the verified credit plus the additional commencement amount plus the completion amount must equal the accepted project value exactly, to kobo precision.
+- If the verified credit already equals or exceeds the initial 50% tranche, or exceeds the accepted project value, do not fabricate a zero/negative instalment or silently reallocate it. Hold schedule creation for an explicit administrative review.
+- Invoice balances, payment requests, receipts, double-entry postings and reconciliation must all agree with these same amounts. Only verified payments reduce outstanding balances. A posted financial record is never rewritten to make a negotiated price appear to have been the original price.
+- This rule applies to every accepted quotation and verified consultation credit; examples in tests are regression fixtures, not fixed prices or special-case business logic.
