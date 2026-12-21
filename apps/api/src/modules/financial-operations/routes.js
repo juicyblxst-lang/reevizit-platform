@@ -26,7 +26,7 @@ export function createFinancialOperationsRoutes(deps) {
     sendPdf(response,invoice.invoice_number+".pdf",lines);return;
   }
 
-  const receiptPdfMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/receipts\\/([^/]+)\\/pdf$/);
+  const receiptPdfMatch = url.pathname.match(new RegExp("^/api/v1/admin/receipts/([^/]+)/pdf$"));
   if (request.method === "GET" && receiptPdfMatch) {
     try {
       if (!UUID_PATTERN.test(receiptPdfMatch[1])) {
