@@ -45,6 +45,12 @@ export function createFinancialOperationsRoutes(deps) {
         sendJson(response, 409, { error: { code: "RECEIPT_PAYMENT_UNCONFIRMED", message: "A receipt can only be issued for a confirmed payment." } });
         return;
       }
+      if ((receipt.consultation_id ?? null) !== (payment.consultation_id ?? null) ||
+          (receipt.invoice_id ?? null) !== (payment.invoice_id ?? null) ||
+          Boolean(receipt.consultation_id) === Boolean(receipt.invoice_id)) {
+        sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified." } });
+        return;
+      }
       let customer = {}, project = {}, invoice = {}, consultation = null;
       if (receipt.consultation_id) {
         const result = await databaseGet("reevizit_consultations?id=eq." + receipt.consultation_id + "&environment=eq." + config.paystackMode + "&select=reference,client_name,client_email,client_phone,credit_status,agreed_project_id&limit=1");
