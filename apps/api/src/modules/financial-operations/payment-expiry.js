@@ -33,7 +33,7 @@ async function reconcile(config,attempt){
  }
  const data=payload.data;
  if(data.reference!==attempt.provider_reference||data.domain!==config.paystackMode||
-    data.currency!=="NGN"||!Number.isSafeInteger(Number(data.id))||
+    data.currency!=="NGN"||!/^[0-9]+$/.test(String(data.id??""))||
     !Number.isSafeInteger(Number(data.amount))||Number(data.amount)<=0){
   await resolve(config,attempt,"review_required","Paystack verification identity, environment, currency or amount was inconsistent.");
   return;
