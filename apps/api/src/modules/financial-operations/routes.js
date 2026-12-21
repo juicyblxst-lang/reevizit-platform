@@ -12,7 +12,8 @@ export function createFinancialOperationsRoutes(deps) {
     if (!invoices.data.length) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
     const invoice=invoices.data[0];
     const projects=await databaseGet("reevizit_projects?id=eq."+invoice.project_id+"&environment=eq."+config.paystackMode+"&select=client_name,client_email,title,project_number&limit=1");
-    const project=projects.data[0]??{};
+    const project=projects.data[0];
+    if(!project){sendJson(response,409,{error:{code:"INVOICE_PROJECT_INCONSISTENT",message:"The invoice project could not be verified in this payment environment."}});return;}
     const lines=["REEVIZIT","INVOICE","",invoice.invoice_number,"Client: "+project.client_name,"Email: "+project.client_email,
       "Project: "+project.project_number+" · "+project.title,"Currency: "+invoice.currency,"Status: "+invoice.status,
       "Issued: "+(invoice.issued_at??"Draft — not issued"),"Due date: "+(invoice.due_date??"Not specified"),"",
@@ -20,9 +21,10 @@ export function createFinancialOperationsRoutes(deps) {
     for(const item of items.data) lines.push(item.description+" | "+item.quantity+" x "+item.unit_price+" "+invoice.currency+" = "+(Number(item.quantity)*Number(item.unit_price)).toFixed(2));
     lines.push("","Subtotal: "+invoice.subtotal+" "+invoice.currency,"Discount: "+invoice.discount+" "+invoice.currency,
       ...(Number(invoice.discount)>0?["Discount reason: "+(invoice.discount_reason??"Legacy reason not recorded")]:[]),
-      "Total: "+invoice.total+" "+invoice.currency,"Amount recorded paid: "+invoice.amount_paid+" "+invoice.currency,
-      "Balance: "+(Number(invoice.total)-Number(invoice.amount_paid)).toFixed(2)+" "+invoice.currency,"",
-      "Payment is confirmed only after provider verification and ledger reconciliation.");
+      "Total project fee: "+invoice.total+" "+invoice.currency,"",
+      "Payment instructions must be confirmed by Reevizit before sending.",
+      "Processing fees are absorbed by Reevizit and are not added to the client's amount due.",
+      "This invoice is a request for payment. It is not proof of payment. A receipt is issued after payment has been confirmed.");
     sendPdf(response,invoice.invoice_number+".pdf",lines);return;
   }
 
