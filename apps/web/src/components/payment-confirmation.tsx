@@ -148,7 +148,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     "&message=" + encodeURIComponent(whatsappMessage || fallbackWhatsAppMessage);
 
   const downloadReceipt = async () => {
-    if (!result.receipt || receiptDownloading) return;
+    if (result.status !== "confirmed" || receiptDownloading) return;
     setReceiptDownloading(true);
     setReceiptDownloadError("");
     try {
@@ -160,7 +160,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = result.receipt.receiptNumber + ".pdf";
+      anchor.download = "Reevizit-Receipt.pdf";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -180,28 +180,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       <p className="eyebrow">CONSULTATION SECURED</p>
       <h2>Consultation secured.</h2>
       <p>Your consultation commitment is secured. Complete the next steps below to share your payment details with our team.</p>
-      {result.receipt ? (
-        <section className="checkout-card" aria-label="Payment receipt">
-          <div className="checkout-card-heading">
-            <div><h2>Receipt for your consultation</h2></div>
-          </div>
-          <div className="checkout-summary-math">
-            <div><span>Official receipt number</span><strong>{result.receipt.receiptNumber}</strong></div>
-            {result.receipt.isConsultationPayment && result.receipt.startingValueAmount != null && <div><span>Selected work starting value</span><strong>{formatMoney(result.receipt.startingValueAmount, result.receipt.startingValueCurrency ?? result.receipt.currency)}</strong></div>}
-            <div><span>{result.receipt.isConsultationPayment ? "Commitment fee paid" : "Amount received"}</span><strong>{formatMoney(result.receipt.amount, result.receipt.currency)}</strong></div>
-            {result.receipt.paidAt && <div><span>Date paid</span><strong>{new Date(result.receipt.paidAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</strong></div>}
-            <div><span>Payment reference</span><strong>{result.reference}</strong></div>
-          </div>
-          {(result.receipt.packages.length > 0 || result.receipt.services.length > 0) && (
-            <div className="checkout-summary-items">
-              {result.receipt.packages.map((name) => <div className="checkout-summary-item" key={"package-" + name}><strong>{name}</strong><small>Selected package</small></div>)}
-              {result.receipt.services.map((name) => <div className="checkout-summary-item" key={"service-" + name}><strong>{name}</strong><small>Selected service</small></div>)}
-            </div>
-          )}
-        </section>
-      ) : (
-        <p>Your payment is verified. Your receipt details are still being prepared; you can continue to WhatsApp using your payment reference.</p>
-      )}
+      <p>Your payment is verified. Your receipt is optional and can be downloaded below. You can continue to WhatsApp even if the receipt is unavailable.</p>
       <div className="payment-confirmation-steps" aria-label="Next steps">
         <section className={"payment-confirmation-step" + (handoff.receiptDownloadRequested ? " is-complete" : "")}>
           <div className="payment-confirmation-step-heading">
@@ -214,11 +193,9 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           <p>{handoff.receiptDownloadRequested
             ? "The receipt PDF was prepared and the download was requested. You can continue to the next step."
             : "Your receipt is optional. You can continue to WhatsApp whether or not the download works."}</p>
-          {result.receipt && (
-            <button className="button button-light" type="button" onClick={downloadReceipt} disabled={receiptDownloading}>
+          <button className="button button-light" type="button" onClick={downloadReceipt} disabled={receiptDownloading}>
               {receiptDownloading ? "Preparing receipt…" : handoff.receiptDownloadRequested ? "Download receipt again" : "Download receipt"}
-            </button>
-          )}
+          </button>
           {receiptDownloadError && <p className="payment-confirmation-step-error" role="alert">{receiptDownloadError}</p>}
         </section>
         <section className={"payment-confirmation-step" + (handoff.receiptDownloadRequested ? " is-next" : "") + (handoff.whatsappHandoffStarted ? " is-complete" : "")}>
