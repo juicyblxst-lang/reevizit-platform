@@ -30,6 +30,8 @@ export default function AdminOperationsPage(){
  const [invoiceDiscountDraft,setInvoiceDiscountDraft]=useState("0");
  const [invoiceDiscountDraftReason,setInvoiceDiscountDraftReason]=useState("");
  const [invoiceNotesDraft,setInvoiceNotesDraft]=useState("");
+ const [commencementAmount,setCommencementAmount]=useState("");
+ const [completionAmount,setCompletionAmount]=useState("");
  const [milestoneStatus,setMilestoneStatus]=useState<Record<string,string>>({});
  const [milestoneDates,setMilestoneDates]=useState<Record<string,string>>({});
  const [inquiries,setInquiries]=useState<Inquiry[]>([]);
@@ -112,6 +114,15 @@ export default function AdminOperationsPage(){
  async function projectAction(path:string,body:unknown={}){if(!selectedProject?.project?.id)return;await run(async()=>{await api(`/projects/${selectedProject.project.id}/${path}`,{method:path==="deliverables"?"PUT":"POST",body:JSON.stringify(body)});setSelectedProject(await api(`/projects/${selectedProject.project.id}`));setNotice("Project updated.");});}
  async function createInvoice(e:FormEvent){
   e.preventDefault();await run(async()=>{const r=await api("/invoices",{method:"POST",body:JSON.stringify({project_id:invoiceProject,quote_id:projects.find(p=>p.id===invoiceProject)?.quote_id??null,currency:invoiceCurrency,due_date:invoiceDue||null,discount:Number(invoiceDiscount),discount_reason:invoiceDiscountReason,items:invoiceLines,consultation_id:invoiceConsultation||null})});setSelectedInvoice(await api(`/invoices/${r.invoice.id}`));setInvoiceConsultation("");setInvoiceDiscount("0");setInvoiceDiscountReason("");setTab("invoices");setNotice(r.invoice.consultation_credit_applied>0?"Draft invoice created with consultation credit applied.":"Draft invoice created.");});
+ }
+ async function savePaymentSchedule(){
+  if(!selectedInvoice?.invoice?.id)return;
+  await run(async()=>{
+   await api(`/invoices/${selectedInvoice.invoice.id}/payment-schedule`,{method:"POST",body:JSON.stringify({commencement_amount:Number(commencementAmount),completion_amount:Number(completionAmount)})});
+   const data=await api(`/invoices/${selectedInvoice.invoice.id}`);
+   setSelectedInvoice(data);
+   setNotice("Negotiated payment schedule recorded and locked.");
+  });
  }
  async function saveInvoice(){if(!selectedInvoice?.invoice?.id)return;await run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}`,{method:"PATCH",body:JSON.stringify({due_date:selectedInvoice.invoice.due_date,notes:invoiceNotesDraft,discount:Number(invoiceDiscountDraft),discount_reason:invoiceDiscountDraftReason,items:invoiceItemsDraft})});const data=await api(`/invoices/${selectedInvoice.invoice.id}`);setSelectedInvoice(data);setInvoiceItemsDraft(data.items.map((item:any)=>({description:item.description,quantity:Number(item.quantity),unit_price:Number(item.unit_price)})));setNotice("Invoice draft saved.");});}
 
@@ -207,7 +218,19 @@ export default function AdminOperationsPage(){
    </form></section>
    <section className={styles.catalogueListCard}><p className={styles.eyebrow}>INVOICE REGISTER</p>{invoices.map(i=><button className={styles.packageRow} type="button" key={i.id} onClick={()=>void openInvoice(i.id)}>{i.invoice_number} · {i.status} · {money(Number(i.total),i.currency)}</button>)}
    {selectedInvoice&&<div className={styles.detailSection}><h2>{selectedInvoice.invoice.invoice_number}</h2><p>{selectedInvoice.invoice.status} · {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>{Number(selectedInvoice.invoice.discount)>0&&<p>Discount reason: {selectedInvoice.invoice.discount_reason??"Legacy discount reason not recorded"}</p>}{Number(selectedInvoice.invoice.consultation_credit_applied)>0&&<p>Consultation commitment credit applied: {money(Number(selectedInvoice.invoice.consultation_credit_applied),selectedInvoice.invoice.currency)}</p>}{selectedInvoice.invoice.status==="draft"?<>{linesEditor(invoiceItemsDraft,setInvoiceItemsDraft)}<label className={styles.authField}>Discount amount<input type="number" min="0" step="0.01" value={invoiceDiscountDraft} onChange={e=>{setInvoiceDiscountDraft(e.target.value);if(Number(e.target.value)!==Number(selectedInvoice.invoice.discount??0))setInvoiceDiscountDraftReason("");}}/></label>{(Number(invoiceDiscountDraft)>0||Number(selectedInvoice.invoice.discount??0)!==Number(invoiceDiscountDraft))&&<label className={styles.authField}>Reason for discount change<textarea required minLength={10} maxLength={500} value={invoiceDiscountDraftReason} onChange={e=>setInvoiceDiscountDraftReason(e.target.value)} placeholder="Record the commercial reason and authorization for this change."/></label>}<label className={styles.authField}>Notes<textarea maxLength={3000} value={invoiceNotesDraft} onChange={e=>setInvoiceNotesDraft(e.target.value)}/></label></>:selectedInvoice.items.map((it:any)=><p key={it.id}>{it.description} · {it.quantity} × {money(Number(it.unit_price),selectedInvoice.invoice.currency)}</p>)}
-    <p><a href={"/api/v1/admin/invoices/"+selectedInvoice.invoice.id+"/pdf"} target="_blank" rel="noreferrer">Download invoice PDF ↗</a></p>{selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button type="button" disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
+    <p><a href={"/api/v1/admin/invoices/"+selectedInvoice.invoice.id+"/pdf"} target="_blank" rel="noreferrer">Download invoice PDF ↗</a></p>
+    {selectedInvoice.invoice.status==="issued"&&(!selectedInvoice.instalments||selectedInvoice.instalments.length===0)&&<section className={styles.detailSection}>
+     <h3>Negotiated payment schedule</h3>
+     <p>Enter the amounts agreed with the client. The two amounts must equal the invoice amount payable. No percentage split is assumed.</p>
+     <label className={styles.authField}>Commencement amount (NGN)<input required type="number" min="0.01" step="0.01" value={commencementAmount} onChange={e=>setCommencementAmount(e.target.value)}/></label>
+     <label className={styles.authField}>Completion amount (NGN)<input required type="number" min="0.01" step="0.01" value={completionAmount} onChange={e=>setCompletionAmount(e.target.value)}/></label>
+     <p>Invoice amount payable: {money(Number(selectedInvoice.invoice.total),selectedInvoice.invoice.currency)}</p>
+     <button type="button" disabled={busy||!commencementAmount||!completionAmount||Number(commencementAmount)<=0||Number(completionAmount)<=0||Math.round((Number(commencementAmount)+Number(completionAmount))*100)!==Math.round(Number(selectedInvoice.invoice.total)*100)} onClick={()=>void savePaymentSchedule()}>Save negotiated schedule</button>
+    </section>}
+    {selectedInvoice.instalments?.length>0&&<section className={styles.detailSection}>
+     <h3>Recorded payment schedule</h3>
+     {selectedInvoice.instalments.map((item:any)=><p key={item.id}>{item.instalment_type==="commencement"?"Commencement — due now":"Completion — due at project completion"} · {money(Number(item.amount),item.currency)} · {item.status}</p>)}
+    </section>}{selectedInvoice.invoice.status==="draft"&&<><label className={styles.authField}>Due date<input type="date" value={selectedInvoice.invoice.due_date??""} onChange={e=>setSelectedInvoice({...selectedInvoice,invoice:{...selectedInvoice.invoice,due_date:e.target.value}})}/></label><button type="button" disabled={busy} onClick={()=>void saveInvoice()}>Save draft changes</button><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api(`/invoices/${selectedInvoice.invoice.id}/issue`,{method:"POST"});setSelectedInvoice(await api(`/invoices/${selectedInvoice.invoice.id}`));setNotice("Invoice issued.");})}>Issue invoice</button></>}
    </div>}</section>
   </div>}
   </>}
