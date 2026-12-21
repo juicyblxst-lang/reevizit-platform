@@ -209,7 +209,14 @@ async function getCurrentPublicFxRate() {
       const existingDate = String(current?.source ?? "").match(/published (\d{4}-\d{2}-\d{2})/i)?.[1] ?? null;
       if (existingDate && published.rateDate < existingDate) return currentFresh ? toPublicRate(current) : null;
 
-      const observedAt = new Date().toISOString();
+      // Preserve the provider's publication date rather than stamping a stale
+      // feed response as newly observed. FX is display-only and may be absent;
+      // NGN pricing and checkout must continue independently.
+      const observedAt = new Date(published.rateDate + "T00:00:00.000Z").toISOString();
+      const publicationAge = Date.now() - Date.parse(observedAt);
+      if (!Number.isFinite(publicationAge) || publicationAge < 0 || publicationAge > CBN_FX_MAX_AGE_MS) {
+        return currentFresh ? toPublicRate(current) : null;
+      }
       const source = "Central Bank of Nigeria official USD/NGN central reference rate (published " + published.rateDate + ")";
       await databaseWrite("reevizit_exchange_rates", "POST", {
         base_currency: "USD", quote_currency: "NGN", rate: published.rate,
