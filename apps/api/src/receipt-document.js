@@ -62,8 +62,7 @@ export function buildReceiptLines({ receipt, payment, customer = {}, project = {
     const paid = Number(invoice.amount_paid);
     if (Number.isFinite(total) && Number.isFinite(paid) && total >= 0 && paid >= 0 && paid <= total) {
       lines.push("", "PROJECT FINANCIAL SUMMARY", "Agreed project total: " + money(total, invoice.currency || currency),
-        "Previously paid before this transaction: " + money(Math.max(0, paid - Number(receipt.amount)), invoice.currency || currency),
-        "Outstanding after this payment: " + money(total - paid, invoice.currency || currency));
+        "Outstanding balance: " + money(total - paid, invoice.currency || currency));
     }
   }
 
