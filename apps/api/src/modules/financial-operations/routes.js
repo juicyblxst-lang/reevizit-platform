@@ -783,6 +783,30 @@ export function createFinancialOperationsRoutes(deps) {
     }
   }
 
+  const invoiceScheduleMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/invoices\\/([^/]+)\\/payment-schedule$/);
+  if (request.method === "POST" && invoiceScheduleMatch) {
+    if (!UUID_PATTERN.test(invoiceScheduleMatch[1])) {
+      sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});
+      return;
+    }
+    const input=await readJson(request);
+    const commencement=Number(input.commencement_amount);
+    const completion=Number(input.completion_amount);
+    if (!Number.isFinite(commencement) || !Number.isFinite(completion) || commencement<=0 || completion<=0) {
+      sendJson(response,422,{error:{code:"INVALID_PAYMENT_SCHEDULE",message:"Enter positive commencement and completion amounts."}});
+      return;
+    }
+    const result=await callAdminRpc("reevizit_admin_set_project_payment_schedule",{
+      p_invoice_id:invoiceScheduleMatch[1],
+      p_commencement_amount:commencement,
+      p_completion_amount:completion,
+      p_actor_user_id:user.id,
+      p_environment:config.paystackMode,
+    });
+    sendJson(response,201,{schedule:result});
+    return;
+  }
+
   const paymentAttemptMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/payment-attempts$/);
   if (request.method === "POST" && paymentAttemptMatch) {
     if (!UUID_PATTERN.test(paymentAttemptMatch[1])) { sendJson(response, 404, { error: { code: "INVOICE_NOT_FOUND", message: "Invoice not found." } }); return; }
