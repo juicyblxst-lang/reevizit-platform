@@ -129,7 +129,7 @@ test("downloadable consultation receipt includes authoritative NGN commitment an
 });
 
 
-test("verification recovers a webhook-confirmed consultation and returns its official receipt", async () => {
+test("verification confirms a webhook-confirmed payment without waiting for optional receipt enrichment", async () => {
   const originalFetch = globalThis.fetch;
   const reference = "RVZPAY-test-confirmed-0001";
   globalThis.fetch = async (input) => {
@@ -193,11 +193,7 @@ test("verification recovers a webhook-confirmed consultation and returns its off
     assert.equal(handled, true);
     assert.equal(result.status, 200);
     assert.equal(result.body.status, "confirmed");
-    assert.equal(result.body.receipt.receiptNumber, "RCT-2026-000001");
-    assert.equal(result.body.receipt.amount, 500);
-    assert.equal(result.body.receipt.startingValueAmount, 5000);
-    assert.deepEqual(result.body.receipt.services, ["Brand Identity"]);
-    assert.deepEqual(result.body.receipt.packages, ["Foundation"]);
+    assert.equal(result.body.receipt, null);
   } finally {
     globalThis.fetch = originalFetch;
   }
