@@ -27,6 +27,6 @@ Supabase documentation states that leaked-password protection is available on th
 
 ## Current evidence
 
-The previous Reevizit security audit found this control disabled. The available Supabase database tools do not expose the Auth password-security setting, and no dashboard configuration change has been made in this task. Therefore A11 remains **not enabled / not verified** until the steps above are completed.
+The connected Supabase organization was checked on 21 December 2026 and is on the **Free** plan. Supabase documents leaked-password protection as available on Pro Plan and above. Therefore A11 cannot currently be enabled on this project without a paid-plan change. No upgrade or billing action has been taken.
 
-Reference: [Supabase Password Security](https://supabase.com/docs/guides/auth/password-security).
+The previous Reevizit security audit found this control disabled. The available Supabase database tools do not expose the Auth password-security setting, and no dashboard configuration change has been made in this task. Therefore A11 remains **not enabled / not verified** until the project is on an eligible plan and the steps above are completed.
