@@ -81,9 +81,9 @@ begin
   end if;
 
   if position('consultation_credit_applied' in v_definition)=0
+    or position('v_gross_kobo' in v_definition)=0
     or position('0.50' in v_definition)=0
-    or position('v_upfront_kobo' in v_definition)=0
-    or position('must equal the verified 10 percent' in v_definition)>0 then
+    or position('v_upfront_kobo' in v_definition)=0 then
     raise exception 'Database instalment function does not implement the authoritative negotiated-price rule';
   end if;
 
