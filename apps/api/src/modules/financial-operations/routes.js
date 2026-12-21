@@ -1,8 +1,21 @@
 import { buildReceiptLines } from "../../receipt-document.js";
-import { createInvoicePdf, sendCommercialPdf } from "../../commercial-document-pdf.js";
+import { createInvoicePdf, createConsultationInvoicePdf, sendCommercialPdf } from "../../commercial-document-pdf.js";
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
     const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement, sendReceiptPdf = sendPdf } = deps;
+  const consultationInvoicePdfMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/consultations\\/([^/]+)\\/invoice\\/pdf$/);
+  if (request.method === "GET" && consultationInvoicePdfMatch) {
+    const id=consultationInvoicePdfMatch[1];
+    if (!UUID_PATTERN.test(id)) { sendJson(response,404,{error:{code:"CONSULTATION_INVOICE_NOT_FOUND",message:"Consultation invoice not found."}}); return; }
+    const [invoices,consultations]=await Promise.all([
+      databaseGet("reevizit_consultation_invoices?consultation_id=eq."+id+"&environment=eq."+config.paystackMode+"&select=*&limit=1"),
+      databaseGet("reevizit_consultations?id=eq."+id+"&environment=eq."+config.paystackMode+"&select=*&limit=1")
+    ]);
+    const invoice=invoices.data[0], consultation=consultations.data[0];
+    if (!invoice || !consultation) { sendJson(response,404,{error:{code:"CONSULTATION_INVOICE_NOT_FOUND",message:"A verified consultation invoice is not available."}}); return; }
+    sendCommercialPdf(response,invoice.invoice_number+".pdf",createConsultationInvoicePdf({invoice,consultation})); return;
+  }
+
   const invoicePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/pdf$/);
   if (request.method === "GET" && invoicePdfMatch) {
     if (!UUID_PATTERN.test(invoicePdfMatch[1])) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
