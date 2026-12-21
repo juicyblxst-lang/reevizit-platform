@@ -192,6 +192,8 @@ The approved decisions are being implemented directly on `main`; the temporary s
 - **A01:** Already implemented in `20261220120000_authoritative_ngn_consultation_pricing.sql`. Fixed-price published packages can retain archived components; archived services are not independently purchasable. Avoid duplicating this rule.
 - **A06:** Implemented in commit `4448d7b135a21263ba70d068ff0413317bc0f548`. Public inquiry page/API removed; internal inquiry records and admin management preserved. Production deployment not verified.
 - **A10:** Implemented as a committed pending migration `20261221000100_harden_project_instalment_triggers_and_scope_milestones.sql`. It revokes PUBLIC/anon/authenticated direct execution on the three named trigger functions and retains service_role. Live database still has old grants until the migration is applied.
+
+- **A15:** Legacy direct finance CSV export now filters rows by the server-selected payment environment and includes the environment in exported columns. The asynchronous export path already filtered and labelled environments. Code committed in `4e8d27dad190021b54b2cb8a1e28379b164effb4`; CI pending.
 - **A16:** API route and database migration are committed on `main`. Milestone update now passes project ID and environment; database RPC checks the project's environment and that the milestone belongs to the specified project, then writes activity and audit records. Migration must be applied before deploying the new API route. CI verification is pending.
 - **A02, A03, A05, A08, A09, A11, A13 and A15:** Still require implementation and/or configuration/recovery work. Do not describe them as implemented.
 - **A07:** Owner policy unresolved; do not change behaviour without confirming the decision.
