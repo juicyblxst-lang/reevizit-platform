@@ -90,6 +90,8 @@ The following work is now integrated into `main` and must be treated as part of 
 | A10 — Trigger function least privilege | New migration `20261221000100_harden_project_instalment_triggers_and_scope_milestones.sql` revokes direct PUBLIC/anon/authenticated execution from the three named trigger functions and retains service_role. | Migration committed, not applied to live Supabase. Live inspection confirmed the previous grants were too broad. |
 | A16 — Milestone project/environment ownership | API now sends project ID and payment environment to the audited RPC. Migration replaces unscoped RPC overloads with project- and environment-scoped functions, validates milestone ownership and writes audit activity. | API and migration committed; isolated CI verification pending; live migration and runtime verification not performed. |
 
+| A15 — Finance export environment separation | Legacy direct CSV export now includes the server-selected `config.paystackMode` filter and an Environment column; asynchronous export path already filters and labels environment. | Code committed in `4e8d27dad190021b54b2cb8a1e28379b164effb4`; CI pending. |
+
 Latest implementation commits:
 - `39a3629cbac7a6606d5c90070e65004bce61cd37` — API milestone RPC now passes project/environment scope.
 - `89eef02cc42e8319d9970ec7e8046f3895e328fa` — A10/A16 database migration.
