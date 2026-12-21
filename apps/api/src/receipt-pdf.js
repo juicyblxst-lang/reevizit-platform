@@ -5,11 +5,13 @@ import { dirname, resolve } from "node:path";
 const logoPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../web/public/brand/reevizit-wordmark.svg");
 const logoSvg = readFileSync(logoPath, "utf8");
 const logoPaths = [...logoSvg.matchAll(/<path\s+fill="([^"]+)"[^>]*d="([^"]+)"/g)].map((match) => ({ fill: match[1], d: match[2] }));
+const symbolSvg = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../web/public/favicon.svg"), "utf8");
+const symbolPath = symbolSvg.match(/<path\s+fill="([^"]+)"[^>]*d="([^"]+)"/);
 
 const escapePdf = (value) => String(value ?? "").normalize("NFKD")
   .replace(/[^\x20-\x7E]/g, "?").replace(/\\\\/g, "\\\\").replace(/\(/g, "\(").replace(/\)/g, "\)");
 
-function svgPathToPdf(d, x, y, scale) {
+function svgPathToPdf(d, x, y, scale, viewBoxHeight = 157) {
   const tokens = d.match(/[MLZ]|-?\d+(?:\.\d+)?/g) ?? [];
   let i = 0, command = null, output = [];
   while (i < tokens.length) {
@@ -68,7 +70,8 @@ export function createReceiptPdf(lines) {
     rect(0,0,595,842,"0.055 0.055 0.055"),
     rect(0,0,595,7,"1 0.36 0.08"),
   ];
-  const logoScale = 0.40, logoX = 42, logoY = 756;
+  if (symbolPath) commands.push("q 1 0.36 0.08 rg " + svgPathToPdf(symbolPath[2],42,764,0.16,256) + " f Q");
+  const logoScale = 0.36, logoX = 94, logoY = 756;
   for (const p of logoPaths) {
     const color = p.fill.toLowerCase() === "#ff912a" ? "1 0.36 0.08" : "1 1 1";
     commands.push("q " + color + " rg " + svgPathToPdf(p.d,logoX,logoY,logoScale) + " f Q");
