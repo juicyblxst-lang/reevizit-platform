@@ -14,6 +14,7 @@ declare
   v_audit_count integer;
   v_project jsonb;
   v_project_id uuid;
+  v_project_environment text;
   v_milestone jsonb;
   v_invoice jsonb;
   v_invoice_id uuid;
@@ -106,6 +107,7 @@ begin
     v_quote_id,'Audit wrapper project',current_date+14,v_actor
   );
   v_project_id:=(v_project->>'id')::uuid;
+  select environment into v_project_environment from public.reevizit_projects where id=v_project_id;
 
   perform public.reevizit_admin_update_project_status(
     v_project_id,'in_progress','Owner started the project',v_actor
@@ -118,7 +120,7 @@ begin
     v_project_id,'First milestone','Audit wrapper test',current_date+7,1,v_actor
   );
   perform public.reevizit_admin_update_milestone_audited(
-    (v_milestone->>'id')::uuid,'in_progress',current_date+8,v_actor
+    v_project_id,(v_milestone->>'id')::uuid,'in_progress',current_date+8,v_actor,v_project_environment
   );
 
   v_invoice:=public.reevizit_admin_create_invoice_audited(
