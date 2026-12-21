@@ -4,13 +4,13 @@ import { dirname, resolve } from "node:path";
 
 const logoPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../web/public/brand/reevizit-wordmark.svg");
 const logoSvg = readFileSync(logoPath, "utf8");
-const logoPaths = [...logoSvg.matchAll(/<path\\s+fill="([^"]+)"[^>]*d="([^"]+)"/g)].map((match) => ({ fill: match[1], d: match[2] }));
+const logoPaths = [...logoSvg.matchAll(/<path\s+fill="([^"]+)"[^>]*d="([^"]+)"/g)].map((match) => ({ fill: match[1], d: match[2] }));
 
 const escapePdf = (value) => String(value ?? "").normalize("NFKD")
-  .replace(/[^\\x20-\\x7E]/g, "?").replace(/\\\\/g, "\\\\").replace(/\\(/g, "\\(").replace(/\\)/g, "\\)");
+  .replace(/[^\x20-\x7E]/g, "?").replace(/\\\\/g, "\\\\").replace(/\(/g, "\(").replace(/\)/g, "\)");
 
 function svgPathToPdf(d, x, y, scale) {
-  const tokens = d.match(/[MLZ]|-?\\d+(?:\\.\\d+)?/g) ?? [];
+  const tokens = d.match(/[MLZ]|-?\d+(?:\.\d+)?/g) ?? [];
   let i = 0, command = null, output = [];
   while (i < tokens.length) {
     if (/^[MLZ]$/.test(tokens[i])) command = tokens[i++];
@@ -105,7 +105,7 @@ export function createReceiptPdf(lines) {
   if (financial.length) commands.push(text(44,amountY-22,"AGREED PROJECT TOTAL: "+financial[0],9,"F2","0.96 0.94 0.90"));
   const noteY = Math.max(92,amountY-56);
   commands.push(text(44,noteY,"IMPORTANT",7,"F2","1 0.45 0.14"));
-  const words = disclaimer.split(/\\s+/); let line="", yy=noteY-17;
+  const words = disclaimer.split(/\s+/); let line="", yy=noteY-17;
   for (const word of words) {
     const next = line ? line+" "+word : word;
     if (next.length > 92) { commands.push(text(44,yy,line,8,"F1","0.72 0.70 0.67")); yy -= 13; line=word; }
