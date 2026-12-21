@@ -3,7 +3,7 @@ import { createInvoicePdf, createConsultationInvoicePdf, sendCommercialPdf } fro
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
     const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement, sendReceiptPdf = sendPdf } = deps;
-  const consultationInvoicePdfMatch = url.pathname.match(/^\\/api\\/v1\\/admin\\/consultations\\/([^/]+)\\/invoice\\/pdf$/);
+  const consultationInvoicePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/consultations\/([^/]+)\/invoice\/pdf$/);
   if (request.method === "GET" && consultationInvoicePdfMatch) {
     const id=consultationInvoicePdfMatch[1];
     if (!UUID_PATTERN.test(id)) { sendJson(response,404,{error:{code:"CONSULTATION_INVOICE_NOT_FOUND",message:"Consultation invoice not found."}}); return; }
