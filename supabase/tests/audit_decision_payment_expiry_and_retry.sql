@@ -7,6 +7,8 @@ declare
   v_retry regprocedure;
   v_resolve_definition text;
   v_retry_definition text;
+  v_claim regprocedure;
+  v_claim_definition text;
 begin
   v_resolve:=to_regprocedure('public.reevizit_admin_resolve_expired_paystack_attempt(uuid,text,text,text)');
   v_retry:=to_regprocedure('public.reevizit_admin_create_consultation_retry_attempt(uuid,text,text)');
@@ -23,6 +25,13 @@ begin
     or has_function_privilege('authenticated',v_retry,'EXECUTE')
     or not has_function_privilege('service_role',v_retry,'EXECUTE') then
     raise exception 'A05 retry RPC does not have least-privilege grants';
+  end if;
+
+  v_claim:=to_regprocedure('public.reevizit_admin_claim_paystack_attempt_initialization(uuid)');
+  if v_claim is null then raise exception 'A03 initialization claim RPC is missing'; end if;
+  v_claim_definition:=pg_get_functiondef(v_claim);
+  if position('v_attempt.expires_at>now()' in v_claim_definition)=0 then
+    raise exception 'A03 must prevent the database from returning an expired checkout URL';
   end if;
 
   v_resolve_definition:=pg_get_functiondef(v_resolve);
