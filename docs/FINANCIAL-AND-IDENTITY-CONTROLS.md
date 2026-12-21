@@ -13,18 +13,27 @@ Last reviewed: 21 December 2026.
 
 ## A09 — Invoice, payment verification and project authorization
 
-An invoice is a formal payment request and a customer/project financial record. It is not:
+**Owner decision: invoices are prepared and issued manually by the administrator. The platform does not generate or send invoices automatically.** This supersedes the earlier proposed automatic invoice generation after the 10% consultation commitment.
+
+An invoice remains a formal payment request and a customer/project financial document. It is not:
 - proof that a payment was received;
 - approval of a project or a business decision;
 - automatic authorization to release project work or deliverables.
 
-Only verified payments reduce an invoice balance. Payment-provider notifications or customer screenshots alone do not constitute internal verification.
+The manual invoice decision does not change the automated payment and accounting lifecycle:
+- consultation commitment calculation, checkout and payment verification remain automated;
+- payment receipts remain automatically generated after successful payment confirmation;
+- double-entry ledger posting, payment tracking and reconciliation remain in scope;
+- only verified payments reduce recorded balances.
+
+Invoice preparation and delivery are operational tasks performed by the administrator outside automated invoice-generation functionality. Do not introduce an automatic invoice-generation or invoice-email step after consultation payment. Do not remove or casually alter existing project invoice records, instalment relationships, payment triggers or accounting controls: inspect their dependencies before any future schema or code change. Existing project-billing records may still be required to track manually issued project invoices and verified instalment payments.
 
 An authorized administrator remains responsible for:
-1. reviewing payment-provider and internal payment evidence;
-2. resolving exceptions and confirming the payment record;
-3. making and recording project, milestone and deliverable release decisions;
-4. preserving the decision, actor, timestamp and supporting evidence in the audit history.
+1. preparing and issuing the invoice manually;
+2. reviewing payment-provider and internal payment evidence;
+3. resolving exceptions and confirming the payment record;
+4. making and recording project, milestone and deliverable release decisions;
+5. preserving the decision, actor, timestamp and supporting evidence in the audit history.
 
 The platform must not infer project approval or deliverable release solely from invoice status or payment completion. This does not establish a two-admin approval requirement; dual control remains a separate policy decision.
 
