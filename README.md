@@ -75,8 +75,9 @@ GitHub Actions validates API syntax and tests, builds the web application, scans
 
 ## Financial and payment rules
 
-- NGN, USD and USDT are separate accounting currencies. Never silently convert or combine them.
-- USD is the commercial base currency unless an approved product-specific rule says otherwise.
+- Version One catalogue prices, checkout, payment requests and financial records are NGN-authoritative. USD is display-only marketing currency; it is never payable.
+- USD display conversion uses the current public FX reference and rounds upward to the next $50. FX unavailability must not block NGN checkout. USD display values must never mutate NGN prices, invoices or ledger entries.
+- NGN, USD and USDT remain distinct accounting currencies where legacy or separately authorized records require them; never silently convert or combine them.
 - Consultation commitment is 10% and is credited to the project if the client proceeds. The approved commitment is non-refundable.
 - Client project instalment and professional compensation rules are enforced by the relevant finance policy and database controls; do not duplicate or override them in the frontend.
 - Posted accounting entries are immutable; corrections use traceable reversals or adjustments.
@@ -95,6 +96,9 @@ GitHub Actions validates API syntax and tests, builds the web application, scans
 - `docs/ARCHITECTURE.md` — current architecture, target module boundaries and implementation status.
 - `docs/OWNER-DECISION-REGISTER.md` — settled owner decisions and genuine approval gates.
 - `docs/PRODUCTION-IMPLEMENTATION-STATUS.md` — mainline implementation policy and separate production deployment/migration verification status.
+- `docs/FINANCIAL-AND-IDENTITY-CONTROLS.md` — A04, A09 and A12 operating constraints.
+- `docs/DISASTER-RECOVERY-RUNBOOK.md` — A13 backup and recovery procedure; targets remain provisional pending approval and provider verification.
+- `docs/SECURITY-LEAKED-PASSWORD-PROTECTION.md` — A11 Supabase Auth configuration procedure.
 - `supabase/tests/MIGRATION_HISTORY_RECONCILIATION.md` — migration-history mismatch and safe handling rules.
 
 A passing build, green CI run or live API service is not by itself production acceptance.
