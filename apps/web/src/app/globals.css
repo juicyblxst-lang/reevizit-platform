@@ -5058,3 +5058,92 @@ h6 {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Sequential post-payment handoff: receipt first, WhatsApp remains optional. */
+.site-shell .payment-confirmation-steps {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 28px;
+  text-align: left;
+}
+.site-shell .payment-confirmation-step {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid rgba(23, 24, 21, .16);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .34);
+}
+.site-shell .payment-confirmation-step.is-next {
+  border-color: var(--rv-color-accent);
+  box-shadow: inset 0 0 0 1px var(--rv-color-accent);
+}
+.site-shell .payment-confirmation-step.is-complete {
+  border-color: rgba(23, 24, 21, .28);
+}
+.site-shell .payment-confirmation-step-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.site-shell .payment-confirmation-step-number {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+}
+.site-shell .payment-confirmation-step-heading .eyebrow {
+  margin: 0 0 3px;
+}
+.site-shell .payment-confirmation-step-heading h3 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.site-shell .payment-confirmation-step > p {
+  margin: 14px 0 18px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.site-shell .payment-confirmation-step .button {
+  width: 100%;
+  justify-content: center;
+}
+.site-shell .payment-confirmation-step-error {
+  color: #a33d35;
+}
+.site-shell .payment-confirmation-note {
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--rv-color-muted);
+}
+@media (min-width: 760px) {
+  .site-shell .payment-confirmation-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .site-shell .payment-confirmation-step {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .site-shell .payment-confirmation-step .button {
+    margin-top: auto;
+  }
+}
+@media (max-width: 640px) {
+  .site-shell .payment-confirmation-steps {
+    margin-top: 22px;
+    gap: 10px;
+  }
+  .site-shell .payment-confirmation-step {
+    padding: 17px;
+  }
+}
