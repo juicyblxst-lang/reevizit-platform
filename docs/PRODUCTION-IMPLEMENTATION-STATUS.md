@@ -78,3 +78,32 @@ The controlling owner decisions are recorded in `docs/OWNER-DECISION-REGISTER.md
 ## Superseded staging approach
 
 The temporary Draft PR #25 and its separate release-queue branch were closed without merging after the owner clarified that approved decisions must be integrated directly into `main`. Do not resume that segregated branch as the implementation source of truth.
+
+## Implementation progress — 21 December 2026
+
+The following work is now integrated into `main` and must be treated as part of the actual system codebase, not a detached release queue:
+
+| Decision | Mainline implementation state | Production state |
+|---|---|---|
+| A01 — Published package availability | Already implemented by `20261220120000_authoritative_ngn_consultation_pricing.sql`: fixed-price published packages can retain archived delivery components; archived components remain unavailable as standalone selections. | Existing migration is in repository; live schema previously inspected. CI verification is being expanded. |
+| A06 — Standalone inquiry retirement | Implemented in `4448d7b135a21263ba70d068ff0413317bc0f548`; public page redirects and public API route removed; internal inquiry records and admin routes retained. | Production deployment not verified. |
+| A10 — Trigger function least privilege | New migration `20261221000100_harden_project_instalment_triggers_and_scope_milestones.sql` revokes direct PUBLIC/anon/authenticated execution from the three named trigger functions and retains service_role. | Migration committed, not applied to live Supabase. Live inspection confirmed the previous grants were too broad. |
+| A16 — Milestone project/environment ownership | API now sends project ID and payment environment to the audited RPC. Migration replaces unscoped RPC overloads with project- and environment-scoped functions, validates milestone ownership and writes audit activity. | API and migration committed; isolated CI verification pending; live migration and runtime verification not performed. |
+
+Latest implementation commits:
+- `39a3629cbac7a6606d5c90070e65004bce61cd37` — API milestone RPC now passes project/environment scope.
+- `89eef02cc42e8319d9970ec7e8046f3895e328fa` — A10/A16 database migration.
+- `3446959bd3f26efeed50a7029b29e5e15b34bf8b` — mock for scoped milestone RPC.
+- `8bead755e8467acecb0f5f85763620826d3739eec` — milestone HTTP test.
+- `804a363a5e1708f630cf4ac3c97673c654aac4e0` — SQL security/scope regression test.
+- `f4c41b5fc8e2ffff8c71edd642afba1f5d37c2b5` — CI applies and runs the new A10/A16 SQL regression test.
+
+GitHub Actions run for `f4c41b5fc8e2ffff8c71edd642afba1f5d37c2b5` is running. Do not mark A10/A16 CI verified until the database and API jobs complete successfully.
+
+### Important deployment ordering for A16
+
+The API route now calls the six-argument scoped RPC. The new migration creates that signature and removes the unscoped overloads. Production must not receive the new API code before the corresponding database migration is safely applied. Since the live migration is not applied, this change is **not production-deployable yet**.
+
+### Remaining decisions
+
+A02, A03, A05, A07, A08, A09, A11, A13 and A15 still require implementation and/or external configuration/recovery work. A04 and A12 are settled policy constraints, not new feature builds. A14 is an infrastructure billing suspension, not an application-code task. Do not label these remaining decisions implemented.
