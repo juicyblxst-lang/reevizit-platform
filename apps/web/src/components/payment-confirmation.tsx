@@ -153,9 +153,9 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     setReceiptDownloadError("");
     try {
       const response = await fetch("/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference), { cache: "no-store" });
-      if (!response.ok) throw new Error("The receipt could not be prepared. Please try again.");
+      if (!response.ok) throw new Error("Failed to download receipt.");
       const contentType = response.headers.get("content-type") ?? "";
-      if (!contentType.toLowerCase().includes("application/pdf")) throw new Error("The receipt could not be prepared. Please try again.");
+      if (!contentType.toLowerCase().includes("application/pdf")) throw new Error("Failed to download receipt.");
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -167,7 +167,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
       setHandoff((current) => ({ ...current, receiptDownloadRequested: true }));
     } catch (error) {
-      setReceiptDownloadError(error instanceof Error ? error.message : "The receipt could not be prepared. Please try again.");
+      setReceiptDownloadError("Failed to download receipt.");
     } finally {
       setReceiptDownloading(false);
     }
@@ -213,7 +213,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           </div>
           <p>{handoff.receiptDownloadRequested
             ? "The receipt PDF was prepared and the download was requested. You can continue to the next step."
-            : "Get your official payment receipt before continuing to WhatsApp."}</p>
+            : "Your receipt is optional. You can continue to WhatsApp whether or not the download works."}</p>
           {result.receipt && (
             <button className="button button-light" type="button" onClick={downloadReceipt} disabled={receiptDownloading}>
               {receiptDownloading ? "Preparing receipt…" : handoff.receiptDownloadRequested ? "Download receipt again" : "Download receipt"}
