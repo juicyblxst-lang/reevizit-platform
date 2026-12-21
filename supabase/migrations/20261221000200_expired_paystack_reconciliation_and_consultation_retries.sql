@@ -87,6 +87,71 @@ begin
 end
 $function$;
 
+
+-- A03: the database must never hand out an expired Paystack URL, even if
+-- an internal caller reaches the initialization-claim RPC directly.
+create or replace function public.reevizit_admin_claim_paystack_attempt_initialization(p_attempt_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_attempt public.reevizit_payment_attempts;
+begin
+  select * into v_attempt
+  from public.reevizit_payment_attempts
+  where id=p_attempt_id
+  for update;
+  if not found or v_attempt.provider<>'paystack' then
+    raise exception 'Paystack payment attempt not found' using errcode='P0002';
+  end if;
+
+  if v_attempt.checkout_url is not null and v_attempt.status='pending'
+    and v_attempt.expires_at>now() then
+    return jsonb_build_object('claimed',false,'completed',true,'checkout_url',v_attempt.checkout_url,'attempt',to_jsonb(v_attempt));
+  end if;
+
+  if v_attempt.status<>'created' or v_attempt.expires_at<=now() then
+    return jsonb_build_object('claimed',false,'completed',false,'status',v_attempt.status,'state',v_attempt.provider_initialization_state);
+  end if;
+
+  if v_attempt.provider_initialization_state='in_progress'
+    and v_attempt.provider_initialization_lease_until>now() then
+    return jsonb_build_object('claimed',false,'completed',false,'state','in_progress');
+  end if;
+
+  if v_attempt.provider_initialization_state='in_progress'
+    and coalesce(v_attempt.provider_initialization_lease_until,'-infinity'::timestamptz)<=now() then
+    update public.reevizit_payment_attempts
+    set provider_initialization_state='review_required',
+        status='review_required',
+        provider_initialization_lease_until=null,
+        provider_payload=coalesce(provider_payload,'{}'::jsonb)||jsonb_build_object(
+          'initialization_review_required_at',now(),
+          'initialization_review_reason','Provider initialization lease expired; provider outcome is unknown.'
+        ),
+        updated_at=now()
+    where id=p_attempt_id;
+    return jsonb_build_object('claimed',false,'completed',false,'state','review_required');
+  end if;
+
+  if v_attempt.provider_initialization_state in ('failed','review_required') then
+    return jsonb_build_object('claimed',false,'completed',false,'state',v_attempt.provider_initialization_state);
+  end if;
+
+  update public.reevizit_payment_attempts
+  set provider_initialization_state='in_progress',
+      provider_initialization_started_at=now(),
+      provider_initialization_lease_until=now()+interval '2 minutes',
+      updated_at=now()
+  where id=p_attempt_id
+  returning * into v_attempt;
+
+  return jsonb_build_object('claimed',true,'completed',false,'attempt',to_jsonb(v_attempt));
+end
+$function$;
+
 create or replace function public.reevizit_admin_create_consultation_retry_attempt(
   p_previous_attempt_id uuid,
   p_environment text,
