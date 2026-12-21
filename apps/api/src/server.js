@@ -19,13 +19,14 @@ import {
 } from "./modules/financial-operations/index.js";
 import { parseCbnUsdNgnCentralRate } from "./cbn-rates.js";
 import { parseNgnKobo } from "./modules/project-finance/index.js";
+import { sendReceiptPdf } from "./receipt-pdf.js";
 
 const config = readConfig();
 const MAX_BODY_BYTES = 32 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const { supabaseHeaders, databaseGet, databaseWrite, databaseUpsert, writeAudit } = createSupabaseGateway(config);
 const handleCataloguePublicRequest = createCataloguePublicRoutes({ databaseGet, getCurrentPublicFxRate, sendJson });
-const handleFinancialOperationsPublicRequest = createFinancialOperationsPublicRoutes({ config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit });
+const handleFinancialOperationsPublicRequest = createFinancialOperationsPublicRoutes({ config, databaseGet, sendJson, sendPdf, sendReceiptPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit });
 const handleAdminInquiryRoutes = createAdminInquiryRoutes({ config, databaseGet, sendJson, readJson, supabaseHeaders, UUID_PATTERN, parseCount });
 const handlePaystackWebhook = createPaystackWebhookRoute({ config, readRawBody, sendJson, isSupabaseConfigured, supabaseHeaders, createHash });
 let cbnFxRefreshPromise = null;
@@ -321,7 +322,7 @@ async function handleAdminRequest(request, response, url) {
   await projectFinanceRoutes(request, response, url, user);
   if (response.headersSent) return;
 
-  const financialOperationsRoutes = createFinancialOperationsRoutes({ config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, sendPdf, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement });
+  const financialOperationsRoutes = createFinancialOperationsRoutes({ config, databaseGet, sendJson, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, sendPdf, sendReceiptPdf, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement });
   await financialOperationsRoutes(request, response, url, user);
   if (response.headersSent) return;
 
