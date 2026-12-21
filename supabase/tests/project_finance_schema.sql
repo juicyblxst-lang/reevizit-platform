@@ -45,25 +45,45 @@ begin
     raise exception 'Professional completion payable must not depend on client acceptance';
   end if;
 
-  -- A ₦10m project: the commitment is paid once; remaining invoice is split 40/50.
-  v_commitment := round(v_total * 0.10, 2);
-  v_remaining := v_total - v_commitment;
-  v_upfront := floor((v_remaining * 40 / 90) * 100) / 100;
-  v_completion := v_remaining - v_upfront;
-  if v_commitment<>1000000 or v_upfront<>4000000 or v_completion<>5000000
+  -- The accepted quote controls the project value. The verified commitment
+  -- is credited exactly as received and counts toward the first 50%.
+  v_total := 10000000.00;
+  v_commitment := 1000000.00;
+  v_remaining := v_total-v_commitment;
+  v_upfront := round(v_total*0.50,2)-v_commitment;
+  v_completion := v_remaining-v_upfront;
+  if v_upfront<>4000000.00 or v_completion<>5000000.00
     or v_commitment+v_upfront+v_completion<>v_total then
-    raise exception '10/40/50 project payment allocation invariant failed';
+    raise exception 'Negotiated-price 50/50 payment allocation invariant failed for baseline case';
   end if;
 
-  -- Odd-kobo gross project total preserves the exact approved rounded 10/40/50 allocation.
-  v_total := 100.09;
-  v_commitment := round(v_total * 0.10, 2);
-  v_remaining := v_total - v_commitment;
-  v_upfront := floor(round(v_total * 100) * 0.40 + 0.5) / 100;
-  v_completion := v_remaining - v_upfront;
-  if v_commitment<>10.01 or v_upfront<>40.04 or v_completion<>50.04
+  -- A different final price and a commitment that is no longer 10% of it
+  -- must still reconcile without changing the amount actually received.
+  v_total := 4000000.00;
+  v_commitment := 450000.00;
+  v_remaining := v_total-v_commitment;
+  v_upfront := round(v_total*0.50,2)-v_commitment;
+  v_completion := v_remaining-v_upfront;
+  if v_upfront<>1550000.00 or v_completion<>2000000.00
     or v_commitment+v_upfront+v_completion<>v_total then
-    raise exception 'Odd-kobo gross project payment allocation invariant failed';
+    raise exception 'Negotiated-price payment allocation failed for a historical credit differing from 10 percent';
+  end if;
+
+  -- The formula is kobo-safe and deterministic for odd-kobo totals.
+  v_total := 100.09;
+  v_commitment := 10.01;
+  v_remaining := v_total-v_commitment;
+  v_upfront := round(v_total*0.50,2)-v_commitment;
+  v_completion := v_remaining-v_upfront;
+  if v_upfront<>40.04 or v_completion<>50.04
+    or v_commitment+v_upfront+v_completion<>v_total then
+    raise exception 'Odd-kobo negotiated-price payment allocation invariant failed';
+  end if;
+
+  if position('consultation_credit_applied' in v_definition)=0
+    or position('0.50' in v_definition)=0
+    or position('must equal the verified 10 percent' in v_definition)>0 then
+    raise exception 'Database instalment function does not implement the authoritative negotiated-price rule';
   end if;
 
   -- Odd-kobo professional fees split without losing a kobo.
