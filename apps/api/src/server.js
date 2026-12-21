@@ -72,14 +72,27 @@ function createSimplePdf(lines) {
       "BT", "/F1 8 Tf", "0.40 0.37 0.38 rg", "500 38 Td", "(" + (pageIndex + 1) + " / " + pages.length + ") Tj", "ET",
     ];
     let y = 666;
-    for (const line of page) {
-      if (!line) { y -= 8; continue; }
+    for (let lineIndex = 0; lineIndex < page.length; lineIndex += 1) {
+      const line = page[lineIndex];
+      if (!line) { y -= 9; continue; }
+      if (line === "PAYMENT CONFIRMED" && page[lineIndex + 1]) {
+        commands.push("q", "0.91 0.89 0.85 rg", "48 " + (y - 48) + " 499 60 re f", "Q");
+        commands.push("BT", "/F2 8 Tf", "0.54 0.30 0.12 rg", "64 " + (y - 10) + " Td", "(PAYMENT CONFIRMED) Tj", "ET");
+        commands.push("BT", "/F2 22 Tf", "0.10 0.08 0.09 rg", "64 " + (y - 38) + " Td", "(" + pdfEscape(page[lineIndex + 1]) + ") Tj", "ET");
+        lineIndex += 1;
+        y -= 76;
+        continue;
+      }
       const isHeading = /^[A-Z][A-Z ()&/-]{3,}$/.test(line);
-      commands.push("BT", isHeading ? "/F2 9 Tf" : "/F1 9 Tf",
-        isHeading ? "0.10 0.08 0.09 rg" : "0.10 0.08 0.09 rg",
-        "48 " + y + " Td", "(" + pdfEscape(line) + ") Tj", "ET");
-      y -= isHeading ? 19 : 15;
+      if (isHeading) {
+        commands.push("q", "0.90 0.87 0.82 rg", "48 " + (y - 5) + " 499 1 re f", "Q");
+        commands.push("BT", "/F2 9 Tf", "0.54 0.30 0.12 rg", "48 " + y + " Td", "(" + pdfEscape(line) + ") Tj", "ET");
+      } else {
+        commands.push("BT", "/F1 9 Tf", "0.10 0.08 0.09 rg", "48 " + y + " Td", "(" + pdfEscape(line) + ") Tj", "ET");
+      }
+      y -= isHeading ? 22 : 15;
     }
+
     const stream = commands.join("\n");
     objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + contentNumber + " 0 R >>");
     objects.push("<< /Length " + Buffer.byteLength(stream, "ascii") + " >>\nstream\n" + stream + "\nendstream");
