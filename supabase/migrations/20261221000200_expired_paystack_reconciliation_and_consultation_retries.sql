@@ -17,6 +17,7 @@ declare
   v_attempt public.reevizit_payment_attempts;
   v_payment_count integer;
   v_next_status text;
+  v_previous_status text;
 begin
   if p_environment not in ('test','live')
     or p_resolution not in ('expired','review_required') then
@@ -52,6 +53,7 @@ begin
     raise exception 'Payment attempt cannot be resolved by expiry worker' using errcode='23514';
   end if;
 
+  v_previous_status:=v_attempt.status;
   v_next_status:=case when p_resolution='expired' then 'expired' else 'review_required' end;
   update public.reevizit_payment_attempts
   set status=v_next_status,
@@ -79,7 +81,7 @@ begin
   insert into public.reevizit_audit_log(actor_user_id,action,entity_type,entity_id,metadata)
   values(null,'payment.expiry_reconciled','payment_attempt',v_attempt.id::text,
     jsonb_build_object('environment',p_environment,'resolution',p_resolution,
-      'reason',left(coalesce(p_reason,''),300),'previous_status',v_attempt.status));
+      'reason',left(coalesce(p_reason,''),300),'previous_status',v_previous_status));
 
   return jsonb_build_object('status',v_next_status,'attempt_id',v_attempt.id);
 end
@@ -116,7 +118,8 @@ begin
     raise exception 'Original consultation payment attempt not found' using errcode='P0002';
   end if;
 
-  if v_previous.status not in ('expired','failed') or v_previous.expires_at is null or v_previous.expires_at>now() then
+  if v_previous.status not in ('expired','failed') or
+    (v_previous.status='expired' and (v_previous.expires_at is null or v_previous.expires_at>now())) then
     raise exception 'A retry is allowed only after a definitively expired or failed attempt' using errcode='23514';
   end if;
 
