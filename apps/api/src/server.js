@@ -8,6 +8,7 @@ import { createFinancialOperationsPublicRoutes } from "./modules/financial-opera
 import { createAdminInquiryRoutes } from "./modules/catalogue/inquiry-routes.js";
 import { createPaystackWebhookRoute } from "./modules/financial-operations/webhook-routes.js";
 import { createHash } from "node:crypto";
+import { startPaystackExpiryWorker } from "./modules/financial-operations/payment-expiry.js";
 import { hasAcceptedConsultationCommitmentTerms } from "./modules/catalogue/index.js";
 import { readConfig, isSupabaseConfigured, createAdminSession, endAdminSession, requireAdmin } from "./infrastructure/index.js";
 import { createSupabaseGateway } from "./infrastructure/supabase.js";
@@ -365,6 +366,7 @@ const server = createServer(async (request, response) => {
 });
 
 const stopFinanceExportWorker=startFinanceExportWorker(config);
+const stopPaystackExpiryWorker=startPaystackExpiryWorker(config);
 
 server.listen(config.port, "0.0.0.0", () => {
   console.log(`${config.appName} listening on port ${config.port}`);
@@ -372,6 +374,7 @@ server.listen(config.port, "0.0.0.0", () => {
 
 function shutdown(signal) {
   stopFinanceExportWorker();
+  stopPaystackExpiryWorker();
   console.log(`${signal} received; closing API server.`);
   server.close((error) => {
     if (error) {
