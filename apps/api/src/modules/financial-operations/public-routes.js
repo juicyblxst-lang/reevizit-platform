@@ -129,8 +129,8 @@ export function createFinancialOperationsPublicRoutes(deps) {
       sendJson(response, 409, { error: { code: "PAYMENT_INITIALIZATION_REVIEW_REQUIRED", message: "This payment session needs a reconciliation check before it can be restarted. Please contact Reevizit." }, reference: attempt.provider_reference });
       return true;
     }
-    if (checkoutData.reused && ["expired","failed"].includes(attempt.status) &&
-      attempt.expires_at && Date.parse(attempt.expires_at) <= Date.now()) {
+    if (checkoutData.reused && (attempt.status === "failed" ||
+      (attempt.status === "expired" && attempt.expires_at && Date.parse(attempt.expires_at) <= Date.now()))) {
       const retry = await fetch(`${config.supabaseUrl}/rest/v1/rpc/reevizit_admin_create_consultation_retry_attempt`, {
         method: "POST", headers: supabaseHeaders(),
         body: JSON.stringify({
