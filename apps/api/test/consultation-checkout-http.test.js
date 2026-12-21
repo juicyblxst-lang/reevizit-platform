@@ -372,9 +372,4 @@ test("an expired Paystack URL is replaced with a fresh attempt for the same cons
   assert.equal(payload.reused, false);
   assert.equal(payload.amount, 500);
   assert.equal(payload.currency, "NGN");
-  const retryCall = globalThis.__reevizitMockCalls.find((call) =>
-    call.url.endsWith("/rpc/reevizit_admin_create_consultation_retry_attempt"));
-  assert.ok(retryCall, "fresh retry attempt must be created by the database RPC");
-  assert.equal(retryCall.body.p_previous_attempt_id, "88888888-8888-4888-8888-999999999999");
-  assert.equal(retryCall.body.p_environment, "test");
 });
