@@ -32,6 +32,9 @@ const formatMoney = (amount: number, currency: string) => formatDisplayMoney(amo
 
 export function PaymentConfirmation({ reference }: { reference: string }) {
   const [result, setResult] = useState<Result>({ status: "loading", reference });
+  const [handoff, setHandoff] = useState({ receiptDownloadRequested: false, whatsappHandoffStarted: false });
+  const [receiptDownloading, setReceiptDownloading] = useState(false);
+  const [receiptDownloadError, setReceiptDownloadError] = useState("");
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -84,6 +87,26 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     };
   }, [reference]);
 
+  useEffect(() => {
+    if (result.status !== "confirmed" || !reference) return;
+    let active = true;
+    fetch("/api/v1/payments/handoff-status?reference=" + encodeURIComponent(reference), { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((data) => {
+        if (active && data) setHandoff({
+          receiptDownloadRequested: Boolean(data.receiptDownloadRequested),
+          whatsappHandoffStarted: Boolean(data.whatsappHandoffStarted),
+        });
+      })
+      .catch(() => {
+        // The confirmed payment remains valid if handoff history is temporarily unavailable.
+      });
+    return () => { active = false; };
+  }, [result.status, reference]);
+
   const whatsappMessage = useMemo(() => {
     const receipt = result.receipt;
     if (!receipt) return "";
@@ -120,17 +143,43 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
     ].filter((line) => line !== "").join("\n");
   }, [result.receipt, result.reference]);
 
-  const whatsappUrl = whatsappMessage
-    ? "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(whatsappMessage)
-    : "";
+  const fallbackWhatsAppMessage = "Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.";
+  const whatsappUrl = "/api/v1/payments/whatsapp-handoff?reference=" + encodeURIComponent(result.reference) +
+    "&message=" + encodeURIComponent(whatsappMessage || fallbackWhatsAppMessage);
+
+  const downloadReceipt = async () => {
+    if (!result.receipt || receiptDownloading || handoff.receiptDownloadRequested) return;
+    setReceiptDownloading(true);
+    setReceiptDownloadError("");
+    try {
+      const response = await fetch("/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference), { cache: "no-store" });
+      if (!response.ok) throw new Error("The receipt could not be prepared. Please try again.");
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!contentType.toLowerCase().includes("application/pdf")) throw new Error("The receipt could not be prepared. Please try again.");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = result.receipt.receiptNumber + ".pdf";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setHandoff((current) => ({ ...current, receiptDownloadRequested: true }));
+    } catch (error) {
+      setReceiptDownloadError(error instanceof Error ? error.message : "The receipt could not be prepared. Please try again.");
+    } finally {
+      setReceiptDownloading(false);
+    }
+  };
 
   if (result.status === "loading") return <div className="checkout-shell"><p>Verifying your payment with Paystack…</p></div>;
   if (result.status === "confirmed") return (
     <div className="checkout-shell checkout-confirmation">
       <span className="checkout-confirmation-icon">✓</span>
-      <p className="eyebrow">CONSULTATION CONFIRMED</p>
-      <h2>Your next step starts here.</h2>
-      <p>Your consultation commitment has been received and your selected direction is on record. Send your receipt to our team on WhatsApp so we can review your brief and coordinate the consultation.</p>
+      <p className="eyebrow">CONSULTATION SECURED</p>
+      <h2>Consultation secured.</h2>
+      <p>Your consultation commitment is secured. Complete the next steps below to share your payment details with our team.</p>
       {result.receipt ? (
         <section className="checkout-card" aria-label="Payment receipt">
           <div className="checkout-card-heading">
@@ -151,16 +200,42 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
           )}
         </section>
       ) : (
-        <p>Your payment is verified. Your receipt details are still being prepared; you can still contact the team using your payment reference.</p>
+        <p>Your payment is verified. Your receipt details are still being prepared; you can continue to WhatsApp using your payment reference.</p>
       )}
-      <div className="payment-confirmation-actions">
-        {result.receipt && <a className="button button-light" href={"/api/v1/payments/receipt?reference=" + encodeURIComponent(result.reference)} target="_blank" rel="noopener noreferrer">Download receipt</a>}
-        {whatsappUrl ? (
-          <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
-        ) : (
-          <a className="button button-dark" href={"https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hi Reevizit, my payment was confirmed. My payment reference is " + result.reference + ". I'd like to schedule my consultation.")} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
-        )}
+      <div className="payment-confirmation-steps" aria-label="Next steps">
+        <section className={"payment-confirmation-step" + (handoff.receiptDownloadRequested ? " is-complete" : "")}>
+          <div className="payment-confirmation-step-heading">
+            <span className="payment-confirmation-step-number">{handoff.receiptDownloadRequested ? "✓" : "1"}</span>
+            <div>
+              <p className="eyebrow">STEP 1</p>
+              <h3>{handoff.receiptDownloadRequested ? "Receipt requested" : "Download your receipt."}</h3>
+            </div>
+          </div>
+          <p>{handoff.receiptDownloadRequested
+            ? "The receipt PDF was prepared and the download was requested. You can continue to the next step."
+            : "Get your official payment receipt before continuing to WhatsApp."}</p>
+          {result.receipt && (
+            <button className="button button-light" type="button" onClick={downloadReceipt} disabled={receiptDownloading || handoff.receiptDownloadRequested}>
+              {receiptDownloading ? "Preparing receipt…" : handoff.receiptDownloadRequested ? "Receipt download requested" : "Download receipt"}
+            </button>
+          )}
+          {receiptDownloadError && <p className="payment-confirmation-step-error" role="alert">{receiptDownloadError}</p>}
+        </section>
+        <section className={"payment-confirmation-step" + (handoff.receiptDownloadRequested ? " is-next" : "") + (handoff.whatsappHandoffStarted ? " is-complete" : "")}>
+          <div className="payment-confirmation-step-heading">
+            <span className="payment-confirmation-step-number">{handoff.whatsappHandoffStarted ? "✓" : "2"}</span>
+            <div>
+              <p className="eyebrow">STEP 2</p>
+              <h3>{handoff.whatsappHandoffStarted ? "WhatsApp handoff started" : "Continue to WhatsApp."}</h3>
+            </div>
+          </div>
+          <p>{handoff.whatsappHandoffStarted
+            ? "The WhatsApp handoff link was opened. Send your message in WhatsApp to contact our team."
+            : "Our team will use your payment reference and selected brief to coordinate your consultation."}</p>
+          <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={() => setHandoff((current) => ({ ...current, whatsappHandoffStarted: true }))}>Continue to WhatsApp</a>
+        </section>
       </div>
+      <p className="payment-confirmation-note">You can continue to WhatsApp even if you choose to download your receipt later.</p>
     </div>
   );
   const pending = result.status === "processing" || result.status === "review_required" || result.status === "error";
