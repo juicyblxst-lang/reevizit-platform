@@ -54,7 +54,7 @@ async function reconcile(config,attempt){
   await resolve(config,attempt,"review_required","A successful provider payment could not be conclusively reconciled into the ledger.");
   return;
  }
- if(["failed","abandoned"].includes(String(data.status).toLowerCase())){
+ if(String(data.status).toLowerCase()==="failed"){
   await resolve(config,attempt,"expired","Paystack confirmed the transaction was "+String(data.status).toLowerCase()+".");
   return;
  }
