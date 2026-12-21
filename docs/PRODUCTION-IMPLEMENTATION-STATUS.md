@@ -207,3 +207,17 @@ Fresh Supabase migration inventory still shows the live ledger only through `202
 ### A07 — Abandoned payment outcome
 
 No behaviour change has been made. The payment expiry worker deliberately sends any provider result other than an explicit final success/failure into manual review. The exact product-state mapping for Paystack's `abandoned` outcome remains awaiting owner decision. This does not block the worker from safely reconciling other definitive outcomes.
+
+
+### A07 — Verified Paystack abandoned outcome (owner approved)
+
+Owner decision: a Paystack `abandoned` result is retryable only after the server independently verifies the original transaction reference with Paystack and validates the exact reference, configured test/live environment, NGN currency and expected amount. The existing expiry resolver then checks internal confirmed-payment records, expires the old attempt and its active payment link, and records the reconciliation audit event. The existing A05 retry path may then create a new reference for the same consultation.
+
+The worker does not trust a browser status or unverified webhook label for this decision. A provider verification failure, mismatch, non-final status, or internal successful/ambiguous payment keeps the attempt in manual review. Added `classifyPaystackExpiryOutcome` and regression tests for abandoned, failed and non-final outcomes.
+
+Implementation commits:
+- `56c4cdca23bc4481fc87f4e809ecbe35fa19a42a` — verified abandoned status maps to definitive expiry.
+- `eaebdad42038c9dd474fc8f6f488af6616277563` — regression tests.
+- `4c0e4994749c0e513ee5ff46be8a9cd8e16b0d52` — owner decision register updated.
+
+**State:** implemented on `main`; CI result for the latest commits must be checked. Production migration/deployment/runtime verification remains pending under the existing Supabase migration-history and Render billing gates.
