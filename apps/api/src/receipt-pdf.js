@@ -87,7 +87,7 @@ export function createReceiptPdf(lines) {
   commands.push(text(255,694,issuedDate ? issuedDate.slice(0,10) : "—",10,"F2","1 1 1"));
   commands.push(text(430,714,"PAYMENT STATUS",7,"F2","0.67 0.64 0.60"));
   commands.push(rect(430,682,84,23,"1 0.36 0.08",true));
-  commands.push(text(445,690,"✓ PAID",10,"F2","0.08 0.07 0.06"));
+  commands.push(text(445,690,"PAID",10,"F2","0.08 0.07 0.06"));
   commands.push("q 0.30 0.30 0.30 RG 42 670 m 553 670 l S Q");
 
   let y = 642;
