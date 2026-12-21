@@ -29,7 +29,9 @@ test("invoice PDF includes the authoritative instalment schedule without derivin
  const source=pdf.toString("ascii");
  assert.ok(source.startsWith("%PDF-1.4"));
  assert.match(source,/\/Count 1/);
- assert.match(source,/INVOICE AMOUNT PAYABLE/);
+ assert.match(source,/REMAINING PROJECT FEES/);
+ assert.match(source,/AMOUNT DUE NOW/);
+ assert.match(source,/NGN 2,000,000.00/);
  assert.match(source,/NGN 4,500,000\.00/);
  assert.match(source,/AMOUNT DUE NOW — commencement/);
  assert.match(source,/Completion instalment — due at project completion/);
