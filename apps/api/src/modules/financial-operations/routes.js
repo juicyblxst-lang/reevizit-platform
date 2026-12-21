@@ -1,7 +1,7 @@
 import { buildReceiptLines } from "../../receipt-document.js";
 export function createFinancialOperationsRoutes(deps) {
   return async function handleFinancialOperationsRequest(request, response, url, user) {
-    const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement } = deps;
+    const { config, databaseGet, sendJson, sendPdf, readJson, callAdminRpc, UUID_PATTERN, createHash, parseCount, sendCsv, auditDocument, writeAudit, supabaseHeaders, createFinanceExportJob, getFinanceExportJob, buildSettlementIndexes, reconcilePaystackSettlement, sendReceiptPdf = sendPdf } = deps;
   const invoicePdfMatch = url.pathname.match(/^\/api\/v1\/admin\/invoices\/([^/]+)\/pdf$/);
   if (request.method === "GET" && invoicePdfMatch) {
     if (!UUID_PATTERN.test(invoicePdfMatch[1])) { sendJson(response,404,{error:{code:"INVOICE_NOT_FOUND",message:"Invoice not found."}});return; }
@@ -86,7 +86,7 @@ export function createFinancialOperationsRoutes(deps) {
         return;
       }
       const lines = buildReceiptLines({ receipt, payment, customer, project, invoice, consultation });
-      sendPdf(response, receipt.receipt_number + ".pdf", lines);
+      sendReceiptPdf(response, receipt.receipt_number + ".pdf", lines);
       return;
     } catch (error) {
       console.error("Admin receipt download failed.", error);
