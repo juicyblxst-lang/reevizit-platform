@@ -66,8 +66,7 @@ export function PaymentConfirmation({ reference }: { reference: string }) {
             // Receipt confirmation must remain successful if browser storage is unavailable.
           }
         }
-        const needsAnotherCheck = status === "processing" || status === "review_required" ||
-          (status === "confirmed" && !receipt);
+        const needsAnotherCheck = status === "processing" || status === "review_required";
         if (active && needsAnotherCheck && attempts < 9) {
           timer = setTimeout(verify, 3000);
         }
