@@ -27,16 +27,17 @@ export function createFinancialOperationsRoutes(deps) {
 
   const receiptPdfMatch = url.pathname.match(/^\/api\/v1\/admin\/receipts\/([^/]+)\/pdf$/);
   if (request.method === "GET" && receiptPdfMatch) {
-    if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
+    try {
+    if (!UUID_PATTERN.test(receiptPdfMatch[1])) { sendJson(response, 500, { error: { code: "RECEIPT_DOWNLOAD_FAILED", message: "Failed to download receipt." } });return; }
     const receipts=await databaseGet("reevizit_receipts?id=eq."+receiptPdfMatch[1]+"&environment=eq."+config.paystackMode+"&select=*&limit=1");
-    if (!receipts.data.length) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Receipt not found."}});return; }
+    if (!receipts.data.length) { sendJson(response, 500, { error: { code: "RECEIPT_DOWNLOAD_FAILED", message: "Failed to download receipt." } });return; }
     const receipt=receipts.data[0];
     const payments=await databaseGet("reevizit_payments?id=eq."+receipt.payment_id+"&environment=eq."+config.paystackMode+"&select=*&limit=1");
     const payment=payments.data[0]??{};
     if (receipt.consultation_id) {
       const consultations=await databaseGet("reevizit_consultations?id=eq."+receipt.consultation_id+"&environment=eq."+config.paystackMode+"&select=reference,client_email,selected_services,selected_packages,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
       const consultation=consultations.data[0];
-      if (!consultation) { sendJson(response,404,{error:{code:"RECEIPT_NOT_FOUND",message:"Consultation receipt details not found."}});return; }
+      if (!consultation) { sendJson(response, 500, { error: { code: "RECEIPT_DOWNLOAD_FAILED", message: "Failed to download receipt." } });return; }
       const packages=(consultation.selected_packages??[]).map((item)=>item.name).filter(Boolean);
       const services=(consultation.selected_services??[]).map((item)=>item.name).filter(Boolean);
       sendPdf(response,receipt.receipt_number+".pdf",[
@@ -70,6 +71,11 @@ export function createFinancialOperationsRoutes(deps) {
       "Currency: "+receipt.currency,"Amount applied: "+receipt.amount+" "+receipt.currency,
       "","This receipt records a verified payment received by Reevizit."]);
     return;
+    } catch (error) {
+      console.error("Admin receipt download failed.", error);
+      if (!response.headersSent) sendJson(response, 500, { error: { code: "RECEIPT_DOWNLOAD_FAILED", message: "Failed to download receipt." } });
+      return;
+    }
   }
 
   const invoiceMatch=url.pathname.match(/^\/api\/v1\/admin\/invoices(?:\/([^/]+)(?:\/(issue))?)?$/);
