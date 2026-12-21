@@ -347,3 +347,34 @@ test("standalone public inquiry endpoint is no longer exposed", async () => {
   assert.equal(response.status, 404);
   assert.equal((await response.json()).error.code, "ROUTE_NOT_FOUND");
 });
+
+
+test("an expired Paystack URL is replaced with a fresh attempt for the same consultation", async () => {
+  const response = await postCheckout({
+    name: "Retry Customer",
+    email: "retry@example.com",
+    phone: "+2348012345678",
+    brief: "We need a customer-facing platform and want to arrange a consultation about the scope.",
+    serviceIds: ["11111111-1111-4111-8111-111111111111"],
+    packageIds: [],
+    expectedPricingSnapshot: {
+      currency: "NGN", starting_value_ngn: 5000, commitment_rate: 0.1, commitment_fee_ngn: 500,
+      services: [{ id: "11111111-1111-4111-8111-111111111111", name: "Mock Service", currency: "NGN", amount_ngn: 5000 }],
+      packages: [],
+    },
+    commitmentTermsAccepted: true,
+    commitmentTermsVersion: "consultation-commitment-v1",
+  }, "public-checkout-retry-expired-0001");
+  assert.equal(response.status, 201, await response.clone().text());
+  const payload = await response.json();
+  assert.equal(payload.reference, "RV-CHECKOUT-MOCK-RETRY-0001");
+  assert.equal(payload.checkoutUrl, "https://checkout.paystack.test/mock-reference");
+  assert.equal(payload.reused, false);
+  assert.equal(payload.amount, 500);
+  assert.equal(payload.currency, "NGN");
+  const retryCall = globalThis.__reevizitMockCalls.find((call) =>
+    call.url.endsWith("/rpc/reevizit_admin_create_consultation_retry_attempt"));
+  assert.ok(retryCall, "fresh retry attempt must be created by the database RPC");
+  assert.equal(retryCall.body.p_previous_attempt_id, "88888888-8888-4888-8888-999999999999");
+  assert.equal(retryCall.body.p_environment, "test");
+});
