@@ -185,6 +185,14 @@ Never mark an item Production verified solely because a build, unit test, isolat
 Every approved decision above must remain traceable to implementation evidence. When code is changed, update this register with the commit/PR, relevant tests and status. When a test cannot run because production infrastructure is unavailable, leave the item **Pending production verification** or **Blocked**; do not mark it complete. The linked GitHub tracking issue is the execution checklist for remaining work.
 
 
+
+- **A02/A03/A05:** Added the scheduled API-side Paystack expiry reconciliation worker, DB expiry-resolution RPC, database-level expired-URL guard and fresh-attempt retry RPC for the same consultation. Worker reconciles provider status before expiry, successful payments go through the guarded processor, definitive failed/not-found attempts expire, and ambiguous outcomes go to manual review. Retry rejects confirmed/ambiguous payment records and preserves the consultation identity and commercial snapshot. Migration/test files are in `supabase/migrations/20261221000200_expired_paystack_reconciliation_and_consultation_retries.sql` and `supabase/tests/audit_decision_payment_expiry_and_retry.sql`. A separate HTTP test covers retry after expiry. A07 remains unresolved, so provider status `abandoned` is held for review rather than automatically mapped to failed/expired.
+- **A08:** Confirmed NGN-only authoritative DB pricing and checkout, USD-only display conversion, upward $50 USD display rounding, no cents/kobo display, and no FX dependency for NGN checkout. FX freshness now uses the CBN publication date rather than resetting freshness on each successful fetch of an old publication.
+- **A09/A04/A12:** Codified existing policy constraints in `docs/FINANCIAL-AND-IDENTITY-CONTROLS.md`; no customer-facing identity correction or refund workflow is being added. Admins remain responsible for payment verification and project/deliverable authorization.
+- **A13:** Added `docs/DISASTER-RECOVERY-RUNBOOK.md`. RPO/RTO and retention are draft proposals; backup/PITR and Storage coverage plus isolated restore remain unverified.
+- **A11:** Added `docs/SECURITY-LEAKED-PASSWORD-PROTECTION.md`. Supabase Auth leaked-password protection remains disabled/unverified pending dashboard configuration and plan confirmation; this is not a database migration.
+- **A14:** Render billing suspension remains an external production blocker; no paid service or billing change was made.
+
 ## Mainline implementation status update — 21 December 2026
 
 The approved decisions are being implemented directly on `main`; the temporary separate release queue was closed without merging. See `docs/PRODUCTION-IMPLEMENTATION-STATUS.md` for deployment and migration gates.
