@@ -804,6 +804,9 @@ export function createFinancialOperationsRoutes(deps) {
       p_actor_user_id:user.id,
       p_environment:config.paystackMode,
     });
+    await writeAudit(user.id,"invoice.payment_schedule_configured","invoice",invoiceScheduleMatch[1],{
+      commencement_amount:commencement,completion_amount:completion,currency:"NGN",environment:config.paystackMode,
+    });
     sendJson(response,201,{schedule:result});
     return;
   }
