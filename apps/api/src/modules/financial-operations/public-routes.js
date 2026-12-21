@@ -1,3 +1,4 @@
+import { buildReceiptLines } from "../../receipt-document.js";
 import { randomUUID } from "node:crypto";
 export function createFinancialOperationsPublicRoutes(deps) {
   const { config, databaseGet, sendJson, sendPdf, readJson, UUID_PATTERN, supabaseHeaders, createHash, classifyPaystackTransactionStatus, hasAcceptedConsultationCommitmentTerms, writeAudit } = deps;
@@ -389,97 +390,70 @@ export function createFinancialOperationsPublicRoutes(deps) {
 
   if (request.method === "GET" && url.pathname === "/api/v1/payments/receipt") {
     try {
-    const reference = url.searchParams.get("reference") ?? "";
-    if (!/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
-      sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
-      return true;
-    }
-    const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq."+config.paystackMode+"&status=eq.confirmed&select=id,invoice_id,consultation_id,provider,provider_reference,amount_applied,currency,confirmed_at&limit=1");
-    const payment = paymentResult.data[0];
-    if (!payment) {
-      sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "A confirmed receipt could not be found for this payment." } });
-      return true;
-    }
-    const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq."+config.paystackMode+"&select=receipt_number,currency,amount,issued_at&limit=1");
-    const receipt = receiptResult.data[0];
-    if (!receipt) {
-      sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available yet." } });
-      return true;
-    }
-    let lines;
-    if (payment.consultation_id) {
-      const consultationResult = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq."+config.paystackMode+"&select=reference,selected_services,selected_packages,commitment_fee_ngn,starting_value_ngn,commitment_fee_usd,starting_value_usd,credit_status&limit=1");
-      const consultation = consultationResult.data[0];
-      if (!consultation) {
-        sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The consultation receipt details are not available." } });
+      const reference = url.searchParams.get("reference") ?? "";
+      if (!/^[A-Za-z0-9._=-]{1,200}$/.test(reference)) {
+        sendJson(response, 422, { error: { code: "INVALID_PAYMENT_REFERENCE", message: "A valid payment reference is required." } });
         return true;
       }
-      const services = (consultation.selected_services ?? []).map((item) => item.name).filter(Boolean);
-      const packages = (consultation.selected_packages ?? []).map((item) => item.name).filter(Boolean);
-      lines = [
-        "REEVIZIT", "OFFICIAL PAYMENT RECEIPT", "",
-        "Receipt number: " + receipt.receipt_number,
-        "Consultation reference: " + consultation.reference,
-        "Description: Consultation commitment payment",
-        "", "PAYMENT DETAILS", "Payment status: PAID",
-        "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
-        "Payment reference: " + payment.provider_reference,
-        "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
-        "Amount received: " + Number(payment.amount_applied).toFixed(2) + " " + receipt.currency,
-        "Consultation commitment amount: NGN " + Number(consultation.commitment_fee_ngn ?? payment.amount_applied).toFixed(2),
-        "Amount applied to this receipt: NGN " + Number(payment.amount_applied).toFixed(2),
-        ...(consultation.starting_value_ngn != null
-          ? ["Selected work starting value: NGN " + Number(consultation.starting_value_ngn).toFixed(2)]
-          : consultation.starting_value_usd != null
-            ? ["Legacy indicative selection starting value: USD " + Number(consultation.starting_value_usd).toFixed(2)]
-            : []),
-        "Project credit status: " + consultation.credit_status,
-        "", "SELECTED SERVICES AND PACKAGES",
-        ...(packages.length ? packages.map((name) => "Package: " + name) : []),
-        ...(services.length ? services.map((name) => "Service: " + name) : []),
-        "", "The confirmed consultation commitment is recorded as a project credit in Reevizit’s financial records.",
-        "Thank you for choosing Reevizit.",
-      ];
-    } else if (payment.invoice_id) {
-      const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&environment=eq."+config.paystackMode+"&select=invoice_number,project_id&limit=1");
-      const invoice = invoiceResult.data[0];
-      if (!invoice) {
-        sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The invoice receipt details are not available." } });
+      const paymentResult = await databaseGet("reevizit_payments?provider=eq.paystack&provider_reference=eq." + encodeURIComponent(reference) + "&environment=eq." + config.paystackMode + "&status=eq.confirmed&select=id,status,invoice_id,consultation_id,provider,provider_reference,amount_applied,currency,confirmed_at,received_at&limit=1");
+      const payment = paymentResult.data[0];
+      if (!payment) {
+        sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "A confirmed receipt could not be found for this payment." } });
         return true;
       }
-      const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoice.project_id) + "&environment=eq."+config.paystackMode+"&select=project_number,title&limit=1");
-      const project = projectResult.data[0] ?? {};
-      lines = [
-        "REEVIZIT", "OFFICIAL PAYMENT RECEIPT", "",
-        "Receipt number: " + receipt.receipt_number,
-        "Invoice number: " + invoice.invoice_number,
-        "Project reference: " + (project.project_number ?? "—"),
-        "Description: " + (project.title ?? "Project payment"), "",
-        "PAYMENT DETAILS", "Payment status: PAID",
-        "Payment method: " + String(payment.provider ?? "paystack").toUpperCase(),
-        "Payment reference: " + payment.provider_reference,
-        "Date paid: " + (receipt.issued_at ?? payment.confirmed_at ?? "—"),
-        "Amount received: " + Number(project.title?.startsWith("Consultation -") ? payment.amount_applied : receipt.amount).toFixed(2) + " " + receipt.currency,
-        "", "This receipt confirms payment received by Reevizit.", "Thank you for choosing Reevizit.",
-      ];
-    } else {
-      sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available." } });
+      const receiptResult = await databaseGet("reevizit_receipts?payment_id=eq." + encodeURIComponent(payment.id) + "&environment=eq." + config.paystackMode + "&select=receipt_number,currency,amount,issued_at&limit=1");
+      const receipt = receiptResult.data[0];
+      if (!receipt) {
+        sendJson(response, 404, { error: { code: "PAYMENT_RECEIPT_NOT_FOUND", message: "The official receipt is not available yet." } });
+        return true;
+      }
+
+      let customer = {}, project = {}, invoice = {}, consultation = null;
+      if (payment.consultation_id) {
+        const result = await databaseGet("reevizit_consultations?id=eq." + encodeURIComponent(payment.consultation_id) + "&environment=eq." + config.paystackMode + "&select=reference,client_name,client_email,client_phone,credit_status,agreed_project_id&limit=1");
+        consultation = result.data[0];
+        if (!consultation) {
+          sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified. Please contact Reevizit." } });
+          return true;
+        }
+        customer = { name: consultation.client_name, email: consultation.client_email, phone: consultation.client_phone };
+        if (consultation.agreed_project_id) {
+          const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(consultation.agreed_project_id) + "&environment=eq." + config.paystackMode + "&select=project_number,title&limit=1");
+          project = projectResult.data[0] ?? {};
+        }
+      } else if (payment.invoice_id) {
+        const invoiceResult = await databaseGet("reevizit_invoices?id=eq." + encodeURIComponent(payment.invoice_id) + "&environment=eq." + config.paystackMode + "&select=invoice_number,project_id,currency,total,amount_paid&limit=1");
+        const invoiceRecord = invoiceResult.data[0];
+        if (!invoiceRecord) {
+          sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified. Please contact Reevizit." } });
+          return true;
+        }
+        invoice = { number: invoiceRecord.invoice_number, currency: invoiceRecord.currency, total: invoiceRecord.total, amount_paid: invoiceRecord.amount_paid };
+        const projectResult = await databaseGet("reevizit_projects?id=eq." + encodeURIComponent(invoiceRecord.project_id) + "&environment=eq." + config.paystackMode + "&select=project_number,title,client_name,client_email&limit=1");
+        const projectRecord = projectResult.data[0];
+        if (!projectRecord) {
+          sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified. Please contact Reevizit." } });
+          return true;
+        }
+        project = { number: projectRecord.project_number, title: projectRecord.title };
+        customer = { name: projectRecord.client_name, email: projectRecord.client_email };
+      } else {
+        sendJson(response, 409, { error: { code: "RECEIPT_DATA_INCONSISTENT", message: "Receipt details could not be verified. Please contact Reevizit." } });
+        return true;
+      }
+
+      const lines = buildReceiptLines({ receipt, payment, customer, project, invoice, consultation });
+      await writeAudit(null, "receipt_download_requested", "payment_handoff", payment.id, {
+        environment: config.paystackMode, reference, receipt_number: receipt.receipt_number,
+      }).catch((error) => console.error("Receipt download audit failed.", error));
+      sendPdf(response, receipt.receipt_number + ".pdf", lines);
       return true;
-    }
-    await writeAudit(null, "receipt_download_requested", "payment_handoff", payment.id, {
-      environment: config.paystackMode,
-      reference,
-      receipt_number: receipt.receipt_number,
-    }).catch((error) => console.error("Receipt download audit failed.", error));
-    sendPdf(response, receipt.receipt_number + ".pdf", lines);
-    return true;
     } catch (error) {
       console.error("Receipt download failed.", error);
       if (!response.headersSent) sendJson(response, 500, { error: { code: "RECEIPT_DOWNLOAD_FAILED", message: "Failed to download receipt." } });
       return true;
     }
   }
-
 
     return false;
   };
