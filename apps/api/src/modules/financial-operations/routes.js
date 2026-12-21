@@ -201,15 +201,15 @@ export function createFinancialOperationsRoutes(deps) {
       sendJson(response,422,{error:{code:"INVALID_EXPORT_REQUEST",message:"Choose a supported financial export and a valid date range."}});return;
     }
     const cfg={
-      payments:{table:"reevizit_payments",date:"received_at",columns:["provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Reference","Provider","Currency","Received","Applied","Status","Received at"]},
-      expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["expense_reference","description","category","currency","amount","incurred_at"],headers:["Expense reference","Description","Category","Currency","Amount","Incurred at"]},
-      invoices:{table:"reevizit_invoices",date:"issued_at",columns:["invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
-      receipts:{table:"reevizit_receipts",date:"issued_at",columns:["receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
+      payments:{table:"reevizit_payments",date:"received_at",columns:["environment","provider_reference","provider","currency","amount_received","amount_applied","status","received_at"],headers:["Environment","Reference","Provider","Currency","Received","Applied","Status","Received at"]},
+      expenses:{table:"reevizit_expenses",date:"incurred_at",columns:["environment","expense_reference","description","category","currency","amount","incurred_at"],headers:["Environment","Expense reference","Description","Category","Currency","Amount","Incurred at"]},
+      invoices:{table:"reevizit_invoices",date:"issued_at",columns:["environment","invoice_number","project_id","currency","subtotal","discount","total","amount_paid","status","issued_at","due_date"],headers:["Environment","Invoice number","Project ID","Currency","Subtotal","Discount","Total","Amount paid","Status","Issued at","Due date"]},
+      receipts:{table:"reevizit_receipts",date:"issued_at",columns:["environment","receipt_number","payment_id","invoice_id","consultation_id","currency","amount","issued_at"],headers:["Environment","Receipt number","Payment ID","Invoice ID","Consultation ID","Currency","Amount","Issued at"]},
     }[type];
     const rows=[];
     for(let offset=0;offset<10000;offset+=1000){
       const a=type==="expenses"?fromDate.toISOString().slice(0,10):fromDate.toISOString(),b=type==="expenses"?toDate.toISOString().slice(0,10):toDate.toISOString();
-      const q=new URLSearchParams({select:cfg.columns.join(","),and:"("+cfg.date+".gte."+a+","+cfg.date+".lt."+b+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)});
+      const q=new URLSearchParams({select:cfg.columns.join(","),environment:"eq."+config.paystackMode,and:"("+cfg.date+".gte."+a+","+cfg.date+".lt."+b+")",order:cfg.date+".asc",limit:"1000",offset:String(offset)});
       const result=await databaseGet(cfg.table+"?"+q);rows.push(...result.data.map(item=>cfg.columns.map(column=>item[column]??"")));
       if(result.data.length<1000)break;
     }
