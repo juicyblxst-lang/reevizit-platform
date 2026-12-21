@@ -66,6 +66,8 @@ export function createReceiptPdf(lines) {
   const credit = values.get("CONSULTATION CREDIT:Credit status");
   const financial = ["Agreed project total"].map((k) => values.get("PROJECT FINANCIAL SUMMARY:" + k)).filter(Boolean);
   const disclaimer = lines[lines.indexOf("IMPORTANT") + 1] ?? "This receipt confirms only the payment shown above.";
+  const beige = "0.91 0.86 0.78"; // #E8DCC8
+  const panelBeige = "0.86 0.80 0.70"; // #DCCCB3
   const commands = [
     rect(0,0,595,842,"0.055 0.055 0.055"),
     rect(0,0,595,7,"1 0.36 0.08"),
@@ -76,11 +78,10 @@ export function createReceiptPdf(lines) {
     const color = p.fill.toLowerCase() === "#ff912a" ? "1 0.36 0.08" : "1 1 1";
     commands.push("q " + color + " rg " + svgPathToPdf(p.d,logoX,logoY,logoScale) + " f Q");
   }
-  commands.push(text(430,790,"RECEIPT",27,"F2","0.96 0.94 0.90"));
+  commands.push(text(430,790,"RECEIPT",27,"F2",beige));
   commands.push(text(432,772,"PAYMENT CONFIRMATION",7,"F1","0.75 0.72 0.68"));
   commands.push("q 0.35 0.35 0.35 RG 42 738 m 553 738 l S Q");
 
-  const issued = values.get(":" + "issued_at") || "";
   commands.push(text(44,714,"RECEIPT NO.",7,"F2","0.67 0.64 0.60"));
   commands.push(text(44,694,receiptNumber,12,"F2","1 1 1"));
   commands.push(text(255,714,"DATE ISSUED",7,"F2","0.67 0.64 0.60"));
@@ -94,7 +95,7 @@ export function createReceiptPdf(lines) {
   const row = (label,value) => {
     if (!value) return;
     commands.push(text(44,y,label.toUpperCase(),7,"F2","0.62 0.59 0.55"));
-    commands.push(text(205,y,value,10,"F1","0.96 0.94 0.90"));
+    commands.push(text(205,y,value,10,"F1",beige));
     y -= 25;
     commands.push("q 0.22 0.22 0.22 RG 42 "+(y+12)+" m 553 "+(y+12)+" l S Q");
   };
@@ -106,14 +107,14 @@ export function createReceiptPdf(lines) {
   for (const [label,value] of payment) row(label,value);
   if (credit) row("CONSULTATION CREDIT STATUS",credit);
 
-  commands.push(rect(42,Math.max(188,y-75),511,70,"0.94 0.92 0.87",true));
+  commands.push(rect(42,Math.max(188,y-75),511,70,panelBeige,true));
   const amountY = Math.max(188,y-75);
   commands.push(text(60,amountY+49,"AMOUNT RECEIVED",7,"F2","0.28 0.25 0.22"));
   commands.push(text(60,amountY+20,amount,21,"F2","0.06 0.06 0.06"));
   commands.push("q 0.72 0.68 0.62 RG 332 "+(amountY+12)+" m 332 "+(amountY+58)+" l S Q");
   commands.push(text(350,amountY+39,"PROCESSING FEES",7,"F2","0.28 0.25 0.22"));
   commands.push(text(350,amountY+24,"Are absorbed by Reevizit.",8,"F1","0.20 0.18 0.16"));
-  if (financial.length) commands.push(text(44,amountY-22,"AGREED PROJECT TOTAL: "+financial[0],9,"F2","0.96 0.94 0.90"));
+  if (financial.length) commands.push(text(44,amountY-22,"AGREED PROJECT TOTAL: "+financial[0],9,"F2",beige));
   const noteY = Math.max(92,amountY-56);
   commands.push(text(44,noteY,"IMPORTANT",7,"F2","1 0.45 0.14"));
   const words = disclaimer.split(/\s+/); let line="", yy=noteY-17;
@@ -124,7 +125,7 @@ export function createReceiptPdf(lines) {
   }
   if (line) commands.push(text(44,yy,line,8,"F1","0.72 0.70 0.67"));
   commands.push("q 0.32 0.32 0.32 RG 42 66 m 553 66 l S Q");
-  commands.push(text(44,42,"REEVIZIT.CO",8,"F2","0.96 0.94 0.90"));
+  commands.push(text(44,42,"REEVIZIT.CO",8,"F2",beige));
   commands.push(text(430,42,"THANK YOU FOR CHOOSING REEVIZIT",7,"F1","0.72 0.70 0.67"));
 
   const stream=commands.join("\n");
