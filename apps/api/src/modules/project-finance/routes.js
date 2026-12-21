@@ -159,7 +159,7 @@ export function createProjectFinanceRoutes(deps) {
     }
     if(request.method==="PATCH"&&id&&action==="milestones"){
       const input=await readJson(request);
-      const milestone=await callAdminRpc("reevizit_admin_update_milestone_audited",{p_milestone_id:input.milestone_id,p_status:input.status,p_target_date:input.target_date??null,p_actor_user_id:user.id});
+      const milestone=await callAdminRpc("reevizit_admin_update_milestone_audited",{p_project_id:id,p_milestone_id:input.milestone_id,p_status:input.status,p_target_date:input.target_date??null,p_actor_user_id:user.id,p_environment:config.paystackMode});
       sendJson(response,200,{milestone});return;
     }
     if(request.method==="POST"&&id&&action==="acceptance"){
