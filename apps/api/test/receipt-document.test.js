@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildReceiptLines } from "../src/receipt-document.js";
+import { createReceiptPdf } from "../src/receipt-pdf.js";
 
 const base = {
   receipt: { receipt_number: "RCT-2026-000001", currency: "NGN", amount: 500, issued_at: "2026-12-21T10:00:00Z" },
@@ -31,4 +32,16 @@ test("omits project financial summary when no agreed project price exists", () =
 test("blocks receipt generation for unconfirmed or inconsistent payment records", () => {
   assert.throws(() => buildReceiptLines({ ...base, payment: { ...base.payment, status: "pending" } }), /confirmed payment/);
   assert.throws(() => buildReceiptLines({ ...base, receipt: { ...base.receipt, amount: 400 } }), /do not agree/);
+});
+
+test("renders the receipt with the official Reevizit SVG wordmark and branded PDF layout", () => {
+  const lines = buildReceiptLines({ ...base, receipt: { ...base.receipt, issued_at: "2026-12-21T10:00:00.000Z" }, customer: { name: "Ada Client", email: "ada@example.test" }, consultation: { reference: "CONS-1", credit_status: "available" } });
+  const pdf = createReceiptPdf(lines);
+  const source = pdf.toString("ascii");
+  assert.ok(source.startsWith("%PDF-1.4"));
+  assert.ok(source.includes("PAYMENT CONFIRMATION"));
+  assert.ok(source.includes("DATE ISSUED"));
+  assert.ok(source.includes("REEVIZIT.CO"));
+  assert.ok(source.includes("PAYMENT DETAILS"));
+  assert.ok(source.includes("10% Non-Refundable Consultation Commitment Fee"));
 });
