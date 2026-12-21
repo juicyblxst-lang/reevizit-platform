@@ -49,6 +49,25 @@ globalThis.fetch = async (input, init = {}) => {
     if (typeof body.p_brief !== "string" || body.p_brief.length < 20 || !body.p_expected_pricing_snapshot) {
       return json({ message: "A project brief and expected pricing snapshot are required." }, 422);
     }
+    if (body.p_email.startsWith("retry@")) {
+      const attempt = {
+        id: "88888888-8888-4888-8888-999999999999",
+        amount: "500.00", currency: "NGN", status: "expired",
+        provider_initialization_state: "completed",
+        provider_reference: "RV-CHECKOUT-MOCK-EXPIRED",
+        expires_at: new Date(Date.now() - 60000).toISOString(),
+        checkout_url: "https://checkout.paystack.test/expired",
+      };
+      const payload = {
+        ngn_starting_value: 5000, ngn_fee: 500,
+        price_breakdown: { currency: "NGN", starting_value_ngn: 5000, commitment_fee_ngn: 500 },
+        consultation_id: "99999999-9999-4999-8999-999999999999",
+        consultation_reference: "RV-CONSULT-MOCK-0001",
+        email: body.p_email, attempt, reused: true,
+      };
+      checkoutAttempts.set(body.p_idempotency_key, { identity: "retry-test", payload, attempt });
+      return json(payload);
+    }
     const identity = JSON.stringify({
       name: body.p_name, email: body.p_email, phone: body.p_phone,
       brief: body.p_brief, services: body.p_service_ids, packages: body.p_package_ids,
@@ -105,6 +124,17 @@ globalThis.fetch = async (input, init = {}) => {
         : mode === "expired" ? new Date(Date.now() - 60 * 1000).toISOString() : null,
     };
     return json({ reused: mode !== "created", email: "client@reevizit.test", attempt });
+  }
+  if (url.pathname === "/rest/v1/rpc/reevizit_admin_create_consultation_retry_attempt") {
+    const attempt = {
+      id: "88888888-8888-4888-8888-999999999998",
+      amount: "500.00", currency: "NGN", status: "created",
+      provider_initialization_state: "pending",
+      provider_reference: "RV-CHECKOUT-MOCK-RETRY-0001",
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    };
+    checkoutAttempts.set("retry-created", { identity: "retry-created", payload: {}, attempt });
+    return json({ attempt, reused: false });
   }
   if (url.pathname === "/rest/v1/rpc/reevizit_admin_claim_paystack_attempt_initialization") {
     const entry = [...checkoutAttempts.values()].find((item) => item.attempt.id === body.p_attempt_id);
