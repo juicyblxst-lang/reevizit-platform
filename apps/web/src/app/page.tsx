@@ -3,7 +3,7 @@ import { SiteFooter, SiteHeader } from "../components/site-chrome";
 
 export const metadata = {
   title: "reevizit — Creative & Technology",
-  description: "Creative work and useful technology for ambitious businesses.",
+  description: "Build today. For tomorrow. Design, branding and technology for ambitious businesses.",
 };
 
 export default function HomePage() {
@@ -14,8 +14,8 @@ export default function HomePage() {
       <main id="main-content">
         <section className="rv-hero rv-hero-minimal" aria-labelledby="rv-hero-title">
           <div className="rv-hero-copy">
-            <h1 id="rv-hero-title">Creative work.<br /><em>Engineered well.</em></h1>
-            <p className="rv-hero-intro">Big ideas deserve equally capable hands.</p>
+            <h1 id="rv-hero-title" className="rv-hero-headline"><span className="rv-headline-line rv-headline-line-one"><span>Build today.</span></span><span className="rv-headline-line rv-headline-line-two"><em><span>For Tomorrow.</span></em></span></h1>
+            <p className="rv-hero-intro">The decisions you make today shape what comes next. Get the design, branding and technology you need to bring your vision to the world. Get started in just a few taps.</p>
             <div className="hero-actions">
               <Link className="button button-dark" href="/services">Find your starting point <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></Link>
             </div>
