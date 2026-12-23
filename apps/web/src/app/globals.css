@@ -5148,3 +5148,11 @@ h6 {
   }
 }
 
+
+
+/* Homepage editorial hero image — original photograph, unretouched. */
+.rv-hero.rv-hero-minimal { display: grid; grid-template-columns: minmax(0, .92fr) minmax(320px, .78fr); align-items: center; gap: clamp(36px, 6vw, 96px); min-height: min(760px, calc(100svh - 88px)); padding: clamp(64px, 8vw, 112px) var(--page-gutter); }
+.rv-hero-minimal .rv-hero-copy { position: relative; z-index: 1; }
+.rv-hero-image-wrap { width: 100%; max-width: 560px; justify-self: end; overflow: hidden; background: #dedbd2; }
+.rv-hero-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; object-position: center; }
+@media (max-width: 760px) { .rv-hero.rv-hero-minimal { min-height: auto; grid-template-columns: 1fr; gap: 34px; padding-top: 56px; padding-bottom: 64px; } .rv-hero-image-wrap { width: min(100%, 520px); justify-self: center; } .rv-hero-image { aspect-ratio: 4 / 5; object-position: center 42%; } }
