@@ -5156,3 +5156,52 @@ h6 {
 .rv-hero-image-wrap { width: 100%; max-width: 560px; justify-self: end; overflow: hidden; background: #dedbd2; }
 .rv-hero-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; object-position: center; }
 @media (max-width: 760px) { .rv-hero.rv-hero-minimal { min-height: auto; grid-template-columns: 1fr; gap: 34px; padding-top: 56px; padding-bottom: 64px; } .rv-hero-image-wrap { width: min(100%, 520px); justify-self: center; } .rv-hero-image { aspect-ratio: 4 / 5; object-position: center 42%; } }
+
+
+/* Corrected homepage hero composition: full original image, no crop or glow. */
+.rv-hero.rv-hero-minimal {
+  background: #161316;
+  color: #F3F3F0;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, .85fr);
+}
+.rv-hero.rv-hero-minimal .rv-hero-copy h1 em { color: #FF912A; }
+.rv-hero.rv-hero-minimal .rv-hero-image-wrap {
+  width: 100%;
+  max-width: 560px;
+  overflow: visible;
+  background: transparent;
+}
+.rv-hero.rv-hero-minimal .rv-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+}
+@media (max-width: 760px) {
+  .rv-hero.rv-hero-minimal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 28px var(--page-gutter) 64px;
+    background: #161316;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-image-wrap {
+    order: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 30px;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-copy {
+    order: 1;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-copy h1 {
+    font-size: clamp(54px, 13vw, 86px);
+  }
+}
