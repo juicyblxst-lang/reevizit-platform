@@ -5205,3 +5205,93 @@ h6 {
     font-size: clamp(54px, 13vw, 86px);
   }
 }
+
+
+/* Full-viewport, full-bleed homepage hero. The photograph is the hero, not a card below it. */
+.rv-hero.rv-hero-minimal {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  min-height: calc(100svh - 76px);
+  padding: clamp(54px, 8vh, 100px) var(--page-gutter) 64px;
+  background: #171615;
+  color: #f5f3ef;
+}
+.rv-hero.rv-hero-minimal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(12,11,10,.82) 0%, rgba(12,11,10,.58) 42%, rgba(12,11,10,.10) 100%),
+              linear-gradient(0deg, rgba(12,11,10,.34) 0%, transparent 42%);
+}
+.rv-hero.rv-hero-minimal .rv-hero-image-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  background: #171615;
+}
+.rv-hero.rv-hero-minimal .rv-hero-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center 42%;
+}
+.rv-hero.rv-hero-minimal .rv-hero-copy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 760px);
+  max-width: 760px;
+  margin: 0;
+}
+.rv-hero.rv-hero-minimal .rv-hero-copy h1 {
+  max-width: 760px;
+  color: #f5f3ef;
+  font-size: clamp(64px, 8.6vw, 122px);
+  line-height: .91;
+  letter-spacing: -.085em;
+}
+.rv-hero.rv-hero-minimal .rv-hero-copy h1 em { color: #ff912a; }
+.rv-hero.rv-hero-minimal .rv-hero-intro {
+  max-width: 440px;
+  color: rgba(245,243,239,.82);
+  font-size: clamp(15px, 1.4vw, 19px);
+}
+.rv-hero.rv-hero-minimal .hero-actions { margin-top: 32px; }
+@media (max-width: 760px) {
+  .rv-hero.rv-hero-minimal {
+    min-height: calc(100svh - 76px);
+    padding: clamp(36px, 7vh, 64px) 22px 48px;
+    align-items: flex-start;
+  }
+  .rv-hero.rv-hero-minimal::before {
+    background: linear-gradient(180deg, rgba(10,10,10,.72) 0%, rgba(10,10,10,.43) 38%, rgba(10,10,10,.08) 72%, rgba(10,10,10,.38) 100%);
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-image {
+    object-position: center 42%;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-copy { width: 100%; max-width: 560px; }
+  .rv-hero.rv-hero-minimal .rv-hero-copy h1 {
+    max-width: 540px;
+    font-size: clamp(54px, 13vw, 82px);
+    line-height: .93;
+  }
+  .rv-hero.rv-hero-minimal .rv-hero-intro {
+    max-width: 330px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .rv-hero.rv-hero-minimal .hero-actions { margin-top: 24px; }
+}
