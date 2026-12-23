@@ -5147,3 +5147,11 @@ h6 {
     padding: 17px;
   }
 }
+
+
+/* Reevizit homepage hero photograph */
+.rv-hero-minimal { grid-template-columns: minmax(0, .9fr) minmax(360px, 1.1fr); align-items: center; gap: clamp(28px, 5vw, 76px); }
+.rv-hero-image-wrap { position: relative; width: 100%; max-width: 620px; height: clamp(520px, 58vw, 760px); justify-self: end; overflow: hidden; background: #d8d4ca; }
+.rv-hero-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; }
+@media (max-width: 850px) { .rv-hero-minimal { grid-template-columns: minmax(0, .9fr) minmax(300px, 1.1fr); } .rv-hero-image-wrap { height: clamp(440px, 66vw, 600px); } }
+@media (max-width: 640px) { .rv-hero-minimal { display: flex; flex-direction: column; align-items: stretch; gap: 30px; padding-top: 54px; padding-bottom: 42px; } .rv-hero-image-wrap { width: 100%; max-width: none; height: min(132vw, 650px); } .rv-hero-image { object-position: center 38%; } }
