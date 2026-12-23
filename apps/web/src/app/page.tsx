@@ -20,14 +20,7 @@ export default function HomePage() {
               <Link className="button button-dark" href="/services">Find your starting point <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></Link>
             </div>
           </div>
-          <div className="rv-hero-image-wrap">
-            <img
-              className="rv-hero-image"
-              src="/images/reevizit-hero.jpg"
-              alt="A man seated by an aircraft window, wearing headphones and holding a glass."
-              fetchPriority="high"
-            />
-          </div>
+          <div className="rv-hero-glow" aria-hidden="true"><span className="rv-hero-orb" /><span className="rv-hero-ring" /></div>
         </section>
 
         <section className="rv-disciplines rv-disciplines-minimal" id="what-we-do" aria-labelledby="rv-disciplines-title">
