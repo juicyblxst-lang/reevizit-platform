@@ -2,100 +2,65 @@
 
 import { useEffect, useState } from "react";
 
-const slides = [
-  { number: "01", name: "CARDS & PAYMENTS", title: "A better way to pay.", description: "A considered card experience, from the first touch to the final tap." },
-  { number: "02", name: "MOBILE BANKING", title: "Your money, in motion.", description: "Move money, make deposits and stay close to every transaction." },
+const projects = [
+  { name: "Morrow", category: "DIGITAL BANKING", title: "Money, in a new light.", visual: "morrow", label: "01" },
+  { name: "Aster", category: "PAYMENT CULTURE", title: "Made for movement.", visual: "aster", label: "02" },
+  { name: "Northstar", category: "FINANCIAL WELLNESS", title: "A clearer direction.", visual: "northstar", label: "03" },
+  { name: "Forma", category: "WEALTH & INVESTING", title: "A different perspective.", visual: "forma", label: "04" },
+  { name: "Morrow", category: "CARD EXPERIENCES", title: "Everyday, elevated.", visual: "card", label: "05" },
 ];
 
 export function HeroShowcase() {
   const [active, setActive] = useState(0);
-
   useEffect(() => {
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % slides.length), 7000);
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % projects.length), 5200);
     return () => window.clearInterval(timer);
   }, []);
 
-  const slide = slides[active];
+  const ordered = [-2, -1, 0, 1, 2].map((offset) => {
+    const index = (active + offset + projects.length) % projects.length;
+    return { ...projects[index], offset };
+  });
 
   return (
     <section className="rv-home-hero" aria-labelledby="rv-home-title">
-      <div className="rv-home-inner">
-        <div className="rv-home-intro">
-          <p className="rv-home-kicker"><span /> CREATIVE & TECHNOLOGY FOR GLOBAL CONSUMER FINANCE</p>
-          <h1 id="rv-home-title">Build today.<br /><em>For Tomorrow.</em></h1>
-          <div className="rv-home-intro-bottom">
-            <p>The decisions you make today shape what comes next. Get the design, branding and technology you need to bring your vision to the world.</p>
-            <a className="rv-home-cta" href="/services">GET STARTED <span aria-hidden="true">↗</span></a>
-          </div>
+      <div className="rv-home-intro">
+        <p className="rv-home-kicker">INDEPENDENT CREATIVE & TECHNOLOGY STUDIO</p>
+        <h1 id="rv-home-title">Build today. <em>For Tomorrow.</em></h1>
+        <p className="rv-home-subtitle">We shape the brands and digital experiences moving finance forward.</p>
+      </div>
+
+      <div className="rv-editorial-carousel" aria-label="Selected creative work">
+        <div className="rv-editorial-track">
+          {ordered.map((project) => (
+            <article
+              key={project.offset}
+              className={`rv-editorial-card rv-visual-${project.visual} rv-card-position-${project.offset}`}
+              aria-hidden={project.offset !== 0}
+            >
+              <div className="rv-editorial-art">
+                {project.visual === "morrow" && <><div className="rv-morrow-arch" /><div className="rv-morrow-object" /><span className="rv-art-wordmark">morrow</span></>}
+                {project.visual === "aster" && <><div className="rv-aster-disc" /><div className="rv-aster-line" /><span className="rv-aster-word">A / S</span></>}
+                {project.visual === "northstar" && <><div className="rv-north-orbit" /><div className="rv-north-star">✳</div><span className="rv-north-word">NORTHSTAR</span></>}
+                {project.visual === "forma" && <><div className="rv-forma-sculpture" /><div className="rv-forma-shadow" /><span className="rv-forma-word">FORMA.</span></>}
+                {project.visual === "card" && <><div className="rv-hero-card"><span>MORROW</span><i>◈</i><b>2048</b></div><span className="rv-card-caption">A MORE HUMAN KIND OF MONEY.</span></>}
+                <div className="rv-editorial-overlay">
+                  <span>{project.category}</span>
+                  <h2>{project.title}</h2>
+                  <small>{project.name}®</small>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
+      </div>
 
-        <div className="rv-showcase" aria-roledescription="carousel" aria-label="Consumer finance brand experiences">
-          <div className="rv-showcase-window">
-            <div className={`rv-showcase-track ${active === 1 ? "is-second" : ""}`}>
-              <article className="rv-showcase-slide rv-card-slide" aria-label="Cards and payments brand experience">
-                <div className="rv-slide-copy">
-                  <span className="rv-slide-index">01 / 02 — CONSUMER PAYMENTS</span>
-                  <div>
-                    <p className="rv-slide-brand">MORROW<span>®</span></p>
-                    <h2>A little more<br />life in every<br /><em>transaction.</em></h2>
-                    <p className="rv-slide-caption">A card made for wherever life takes you.</p>
-                  </div>
-                  <span className="rv-slide-foot">DESIGNED FOR THE EVERYDAY / 2026</span>
-                </div>
-                <div className="rv-card-stage" aria-hidden="true">
-                  <div className="rv-card-orbit rv-card-orbit-one" />
-                  <div className="rv-card-orbit rv-card-orbit-two" />
-                  <div className="rv-payment-note"><span className="rv-payment-dot" /> PAYMENT APPROVED <strong>₦24,500</strong><small>THE CORNER STORE · JUST NOW</small></div>
-                  <div className="rv-bank-card">
-                    <div className="rv-bank-card-top"><span>MORROW</span><span>DEBIT</span></div>
-                    <div className="rv-chip"><i /><i /><i /><i /></div>
-                    <div className="rv-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; 2048</div>
-                    <div className="rv-bank-card-bottom"><span>EVERYDAY ACCOUNT</span><b>VISA</b></div>
-                  </div>
-                  <div className="rv-card-shadow" />
-                  <span className="rv-stage-coordinate">06° 27′ 11.0″ N</span>
-                </div>
-              </article>
-
-              <article className="rv-showcase-slide rv-app-slide" aria-label="Mobile banking brand experience">
-                <div className="rv-slide-copy">
-                  <span className="rv-slide-index">02 / 02 — DIGITAL BANKING</span>
-                  <div>
-                    <p className="rv-slide-brand">MORROW<span>®</span></p>
-                    <h2>Your money.<br />Your move.<br /><em>Your moment.</em></h2>
-                    <p className="rv-slide-caption">Banking that keeps up with real life.</p>
-                  </div>
-                  <span className="rv-slide-foot">ONE APP. MORE POSSIBILITIES. / 2026</span>
-                </div>
-                <div className="rv-app-stage" aria-hidden="true">
-                  <div className="rv-app-glow" />
-                  <div className="rv-phone">
-                    <div className="rv-phone-island" />
-                    <div className="rv-app-top"><span>MORROW</span><span className="rv-app-avatar">A</span></div>
-                    <div className="rv-app-greeting">GOOD AFTERNOON, AMARA</div>
-                    <div className="rv-app-balance-label">TOTAL BALANCE</div>
-                    <div className="rv-app-balance">₦ 2,480,500<span>.00</span></div>
-                    <div className="rv-app-actions">
-                      <span><b>↗</b>Send</span><span><b>＋</b>Add</span><span><b>⇄</b>Exchange</span>
-                    </div>
-                    <div className="rv-app-activity-head"><strong>Recent activity</strong><small>SEE ALL</small></div>
-                    <div className="rv-transaction"><i className="rv-transaction-icon">↗</i><span><b>Transfer to Tobi</b><small>Today · 2:41 PM</small></span><strong>− ₦45,000</strong></div>
-                    <div className="rv-transaction"><i className="rv-transaction-icon is-orange">＋</i><span><b>Money added</b><small>Today · 11:08 AM</small></span><strong className="is-credit">+ ₦150,000</strong></div>
-                    <div className="rv-app-nav"><span>⌂</span><span>▤</span><span>◉</span><span>☻</span></div>
-                  </div>
-                  <div className="rv-transfer-toast"><span>✓</span><div><b>Transfer successful</b><small>Your money got there.</small></div></div>
-                </div>
-              </article>
-            </div>
-          </div>
-          <div className="rv-showcase-controls">
-            <div className="rv-showcase-label"><span>EXPERIENCE</span><strong>{slide.number} — {slide.name}</strong></div>
-            <div className="rv-showcase-nav">
-              <span className="rv-showcase-count">0{active + 1} <i>/</i> 02</span>
-              <button type="button" aria-label="Show cards and payments" aria-pressed={active === 0} onClick={() => setActive(0)}>←</button>
-              <button type="button" aria-label="Show mobile banking" aria-pressed={active === 1} onClick={() => setActive(1)}>→</button>
-            </div>
-          </div>
+      <div className="rv-editorial-bottom">
+        <span>SELECTED DIRECTIONS / 2026</span>
+        <div className="rv-editorial-pagination" aria-label="Carousel controls">
+          <span>0{active + 1} <i>/</i> 0{projects.length}</span>
+          <button type="button" aria-label="Previous project" onClick={() => setActive((active - 1 + projects.length) % projects.length)}>←</button>
+          <button type="button" aria-label="Next project" onClick={() => setActive((active + 1) % projects.length)}>→</button>
         </div>
       </div>
     </section>
