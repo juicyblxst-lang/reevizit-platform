@@ -5764,3 +5764,18 @@ h6 {
     padding-inline:22px;
   }
 }
+
+
+/* Homepage headline: open up the two-line statement so it feels calm and intentional. */
+.site-shell .rv-hero-bamboo .rv-hero-copy h1 {
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  margin-bottom: 30px;
+}
+@media (max-width: 680px) {
+  .site-shell .rv-hero-bamboo .rv-hero-copy h1 {
+    line-height: 1.14;
+    letter-spacing: -.035em;
+    margin-bottom: 26px;
+  }
+}
