@@ -5654,3 +5654,36 @@ h6 {
 .site-shell .site-header .mobile-menu-bars i { background:#FF912A; }
 .site-shell .site-header .mobile-menu summary { color:#FF912A; }
 .site-shell .site-header .mobile-menu nav { border:1px solid rgba(255,145,42,.28); }
+
+
+/* Compact header height — keep the Bamboo proportions without the bulk. */
+.site-shell .site-header {
+  height:66px;
+  min-height:66px;
+  padding-block:0;
+}
+.site-shell .site-header .brand { width:clamp(108px,12vw,136px); }
+.site-shell .site-header .brand-wordmark { max-height:29px; }
+.site-shell .site-header .mobile-menu summary { width:38px; height:38px; }
+.site-shell .site-header .mobile-menu-bars,
+.site-shell .site-header .mobile-menu-bars i { width:29px; }
+.site-shell .site-header .mobile-menu-bars { gap:5px; }
+.site-shell .site-header .mobile-menu-bars i { height:2px; }
+@media (max-width:850px) {
+  .site-shell .site-header { height:66px; min-height:66px; }
+}
+@media (max-width:640px) {
+  .site-shell .site-header {
+    height:64px;
+    min-height:64px;
+    padding-inline:20px;
+    gap:12px;
+  }
+  .site-shell .site-header .brand { width:108px; }
+  .site-shell .site-header .brand-wordmark { max-height:27px; }
+  .site-shell .site-header .mobile-menu summary { width:34px; height:36px; }
+  .site-shell .site-header .mobile-menu-bars,
+  .site-shell .site-header .mobile-menu-bars i { width:27px; }
+  .site-shell .site-header .mobile-menu-bars { gap:5px; }
+  .site-shell .site-header .mobile-menu-bars i { height:2px; }
+}
