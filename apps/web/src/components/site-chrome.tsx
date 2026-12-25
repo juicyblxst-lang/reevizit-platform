@@ -20,13 +20,13 @@ export function SiteHeader() {
         <a href="/services">Services</a>
       </nav>
       <details className="mobile-menu">
-        <summary aria-label="Open navigation menu">Menu <span aria-hidden="true">＋</span></summary>
+        <summary aria-label="Open navigation menu"><span className="mobile-menu-bars" aria-hidden="true"><i /><i /><i /></span></summary>
         <nav aria-label="Mobile navigation">
           <a href="/#what-we-do">What we do</a>
           <a href="/services">Services</a>
         </nav>
       </details>
-      <a className="header-cta" href="/services">Start a project</a>
+      <a className="header-cta" href="/services">Start a Project <span aria-hidden="true">→</span></a>
     </header>
   );
 }
