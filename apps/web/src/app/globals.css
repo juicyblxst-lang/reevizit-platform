@@ -6578,3 +6578,47 @@ h6 {
   }
   .site-shell.home-continuous .rv-story-panel-1 .rv-story-content { padding-top:0; }
 }
+
+
+/* Story panels two through four now follow the same clean, text-led treatment as panel one. */
+.site-shell.home-continuous .rv-story-panel-2,
+.site-shell.home-continuous .rv-story-panel-3,
+.site-shell.home-continuous .rv-story-panel-4 {
+  grid-template-columns:minmax(0,1fr);
+  min-height:460px;
+}
+.site-shell.home-continuous .rv-story-panel-2 .rv-story-content,
+.site-shell.home-continuous .rv-story-panel-3 .rv-story-content,
+.site-shell.home-continuous .rv-story-panel-4 .rv-story-content {
+  max-width:820px;
+  padding-top:12px;
+}
+.site-shell.home-continuous .rv-story-panel-2 .rv-story-content h2,
+.site-shell.home-continuous .rv-story-panel-3 .rv-story-content h2,
+.site-shell.home-continuous .rv-story-panel-4 .rv-story-content h2 {
+  max-width:12ch;
+}
+.site-shell.home-continuous .rv-story-panel-2 .rv-story-cta-compact,
+.site-shell.home-continuous .rv-story-panel-3 .rv-story-cta-compact,
+.site-shell.home-continuous .rv-story-panel-4 .rv-story-cta-compact {
+  min-height:42px;
+  margin-top:26px;
+  padding:0 18px;
+  gap:0;
+  border-radius:999px;
+  font-size:12px;
+}
+@media (max-width:760px) {
+  .site-shell.home-continuous .rv-story-panel-2,
+  .site-shell.home-continuous .rv-story-panel-3,
+  .site-shell.home-continuous .rv-story-panel-4 {
+    min-height:390px;
+    padding-top:72px;
+    padding-bottom:58px;
+  }
+  .site-shell.home-continuous .rv-story-panel-2 .rv-story-content,
+  .site-shell.home-continuous .rv-story-panel-3 .rv-story-content,
+  .site-shell.home-continuous .rv-story-panel-4 .rv-story-content {
+    padding-top:0;
+  }
+}
