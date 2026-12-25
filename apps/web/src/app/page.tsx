@@ -81,7 +81,7 @@ const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLI
 async function getBrandCatalogue(): Promise<BrandCatalogue> {
   if (!API_BASE_URL) return { packages: [], exchangeRate: null };
   try {
-    const response = await fetch(API_BASE_URL.replace(/\\/$/, "") + "/api/v1/catalogue", { cache: "no-store" });
+    const response = await fetch(API_BASE_URL + "/api/v1/catalogue", { cache: "no-store" });
     if (!response.ok) return { packages: [], exchangeRate: null };
     const payload = await response.json();
     const service = (payload.services ?? []).find((item: { division?: string; slug?: string }) => item.division === "design" && item.slug === "branding");
