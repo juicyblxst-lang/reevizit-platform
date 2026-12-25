@@ -20,7 +20,6 @@ export default function HomePage() {
               <Link className="button button-dark" href="/services">Start a Project <span aria-hidden="true">→</span></Link>
             </div>
           </div>
-          <div className="rv-hero-glow" aria-hidden="true"><span className="rv-hero-orb" /><span className="rv-hero-ring" /></div>
         </section>
 
         <section className="rv-disciplines rv-disciplines-minimal" id="what-we-do" aria-labelledby="rv-disciplines-title">
