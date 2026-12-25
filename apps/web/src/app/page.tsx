@@ -17,7 +17,7 @@ export default function HomePage() {
             <h1 id="rv-hero-title">The World,<br />Connected.</h1>
             <p className="rv-hero-intro">At Reevizit, we build the brands, products and technology shaping the future of global consumer finance.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="/services">Start a Project</Link>
+              <Link className="button button-dark" href="/services"><span className="cta-chevron" aria-hidden="true">»</span>Start a Project<span className="cta-chevron" aria-hidden="true">»</span></Link>
             </div>
           </div>
         </section>
