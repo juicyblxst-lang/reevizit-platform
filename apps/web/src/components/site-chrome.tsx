@@ -26,7 +26,6 @@ export function SiteHeader() {
           <a href="/services">Services</a>
         </nav>
       </details>
-      <a className="header-cta" href="/services">Start a Project <span aria-hidden="true">»</span></a>
     </header>
   );
 }
