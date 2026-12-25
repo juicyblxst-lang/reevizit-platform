@@ -5687,3 +5687,45 @@ h6 {
   .site-shell .site-header .mobile-menu-bars { gap:5px; }
   .site-shell .site-header .mobile-menu-bars i { height:2px; }
 }
+
+
+/* Hero CTA: Reevizit beige with burnt-orange double chevrons. */
+.site-shell .rv-hero-bamboo .button-dark {
+  min-width:244px;
+  min-height:58px;
+  justify-content:center;
+  gap:16px;
+  padding:0 28px;
+  border:1px solid #F3EBDD;
+  border-radius:999px;
+  background:#F3EBDD;
+  color:#171316;
+  font-size:14px;
+  font-weight:750;
+  letter-spacing:0;
+  box-shadow:none;
+}
+.site-shell .rv-hero-bamboo .button-dark .cta-chevron {
+  display:inline-block;
+  margin:0;
+  color:#C85A22;
+  font-size:25px;
+  font-weight:800;
+  line-height:.7;
+  letter-spacing:-.12em;
+}
+.site-shell .rv-hero-bamboo .button-dark:hover {
+  border-color:#E9DCC9;
+  background:#E9DCC9;
+  color:#171316;
+  box-shadow:none;
+  transform:translateY(-1px);
+}
+@media (max-width:640px) {
+  .site-shell .rv-hero-bamboo .button-dark {
+    min-width:230px;
+    min-height:54px;
+    gap:14px;
+    padding-inline:22px;
+  }
+}
