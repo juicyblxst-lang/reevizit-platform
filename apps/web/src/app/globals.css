@@ -5779,3 +5779,146 @@ h6 {
     margin-bottom: 26px;
   }
 }
+
+
+/* Continuous homepage: the catalogue now unfolds directly beneath the hero. */
+.site-shell.home-continuous .home-scroll-cue {
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  margin-top:44px;
+  color:#D8D0D2;
+  font-size:10px;
+  font-weight:650;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.site-shell.home-continuous .home-scroll-cue span {
+  display:grid;
+  width:30px;
+  height:30px;
+  place-items:center;
+  border:1px solid rgba(243,235,221,.55);
+  border-radius:50%;
+  color:#F3EBDD;
+  font-size:16px;
+}
+.site-shell.home-continuous .home-design-section {
+  padding:clamp(66px,8vw,112px) var(--page-gutter) clamp(76px,9vw,120px);
+  background:#F3EBDD;
+  color:#171316;
+  scroll-margin-top:66px;
+}
+.site-shell.home-continuous .home-design-intro {
+  display:grid;
+  grid-template-columns:minmax(0,.85fr) minmax(260px,.55fr);
+  column-gap:clamp(28px,7vw,100px);
+  align-items:end;
+  max-width:1240px;
+  margin:0 auto 38px;
+}
+.site-shell.home-continuous .home-design-intro .eyebrow {
+  grid-column:1/-1;
+  margin-bottom:22px;
+  color:#C85A22;
+  font-size:11px;
+}
+.site-shell.home-continuous .home-design-intro h2 {
+  margin:0;
+  font-size:clamp(54px,7vw,88px);
+  line-height:.98;
+  letter-spacing:-.065em;
+}
+.site-shell.home-continuous .home-design-intro > p:last-child {
+  max-width:42ch;
+  margin:0 0 6px;
+  color:#625B55;
+  font-size:clamp(14px,1.3vw,17px);
+  line-height:1.75;
+}
+.site-shell.home-continuous .home-design-section .catalogue-browser {
+  max-width:1240px;
+  margin:0 auto;
+}
+.site-shell.home-continuous .home-design-section .catalogue-back-text {
+  display:none;
+}
+.site-shell.home-continuous .home-design-section .catalogue-section-heading {
+  margin-top:0;
+}
+.site-shell.home-continuous .home-design-section .catalogue-package-heading h2 {
+  font-size:clamp(28px,3.5vw,42px);
+}
+.site-shell.home-continuous .home-technology-teaser {
+  padding:clamp(76px,9vw,120px) var(--page-gutter);
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:40px;
+  background:#E8DCCB;
+  color:#171316;
+}
+.site-shell.home-continuous .home-technology-teaser > div {
+  max-width:720px;
+}
+.site-shell.home-continuous .home-technology-teaser .eyebrow {
+  margin-bottom:22px;
+  color:#C85A22;
+  font-size:11px;
+}
+.site-shell.home-continuous .home-technology-teaser h2 {
+  max-width:12ch;
+  font-size:clamp(42px,6vw,76px);
+  line-height:1.02;
+  letter-spacing:-.06em;
+}
+.site-shell.home-continuous .home-technology-teaser p:not(.eyebrow) {
+  max-width:48ch;
+  margin:20px 0 0;
+  color:#625B55;
+  font-size:15px;
+  line-height:1.75;
+}
+.site-shell.home-continuous .home-technology-link {
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  gap:24px;
+  padding:17px 0;
+  border-bottom:1px solid rgba(23,19,22,.4);
+  font-size:13px;
+  font-weight:700;
+}
+.site-shell.home-continuous .home-technology-link span { color:#C85A22; font-size:20px; }
+.site-shell.home-continuous .home-catalogue-unavailable {
+  max-width:1240px;
+  margin:0 auto;
+  padding:28px;
+  background:rgba(23,19,22,.05);
+}
+.site-shell.home-continuous .home-catalogue-unavailable p { margin:0 0 12px; }
+.site-shell.home-continuous .home-catalogue-unavailable a { color:#A7441D; font-weight:700; }
+@media (max-width:680px) {
+  .site-shell.home-continuous .home-scroll-cue { margin-top:34px; }
+  .site-shell.home-continuous .home-design-section {
+    padding:64px 22px 76px;
+  }
+  .site-shell.home-continuous .home-design-intro {
+    display:block;
+    margin-bottom:28px;
+  }
+  .site-shell.home-continuous .home-design-intro .eyebrow { margin-bottom:18px; }
+  .site-shell.home-continuous .home-design-intro h2 { font-size:clamp(52px,14vw,72px); }
+  .site-shell.home-continuous .home-design-intro > p:last-child {
+    max-width:36ch;
+    margin-top:18px;
+    font-size:14px;
+  }
+  .site-shell.home-continuous .home-design-section .catalogue-package-heading h2 { font-size:30px; }
+  .site-shell.home-continuous .home-technology-teaser {
+    display:block;
+    padding:72px 22px 78px;
+  }
+  .site-shell.home-continuous .home-technology-teaser h2 { font-size:clamp(42px,12vw,60px); }
+  .site-shell.home-continuous .home-technology-link { margin-top:34px; }
+}
