@@ -74,7 +74,7 @@ const steps = [
   { number: "4.", title: "It’s yours.", copy: "We hand over the finished files and code." },
 ];
 
-type BrandPackage = { id: string; name: string; summary: string; outcome?: string | null; scope: string[]; indicativePrice?: { min: number; max: number; currency: "NGN" | "USD"; note?: string } };
+type BrandPackage = { id: string; division: "design" | "technology"; name: string; summary: string; outcome?: string | null; scope: string[]; indicativePrice?: { min: number; max: number; currency: "NGN" | "USD"; note?: string } };
 type BrandCatalogue = { packages: BrandPackage[]; exchangeRate: { rate: number } | null };
 const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -84,9 +84,8 @@ async function getBrandCatalogue(): Promise<BrandCatalogue> {
     const response = await fetch(API_BASE_URL + "/api/v1/catalogue", { cache: "no-store" });
     if (!response.ok) return { packages: [], exchangeRate: null };
     const payload = await response.json();
-    const service = (payload.services ?? []).find((item: { division?: string; slug?: string }) => item.division === "design" && item.slug === "branding");
     return {
-      packages: Array.isArray(service?.packages) ? service.packages : [],
+      packages: Array.isArray(payload.packages) ? payload.packages.filter((item: BrandPackage) => item.division === "design") : [],
       exchangeRate: payload.exchangeRate && Number.isFinite(payload.exchangeRate.rate) ? payload.exchangeRate : null,
     };
   } catch {
