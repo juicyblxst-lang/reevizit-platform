@@ -10,8 +10,8 @@ export const metadata = {
 const storySections = [
   {
     number: "01",
-    title: "First, they have to believe you.",
-    copy: "Before anyone reads your terms, they judge your name, your look and your voice. We make all three say: your money is in serious hands.",
+    title: "Give your brand the presence it deserves.",
+    copy: "Thoughtfully curated branding packages to help you establish your identity, earn customer confidence and enter the market with clarity.",
     action: "Brand my company",
     href: "/services?division=design",
     marker: "TRUST",
