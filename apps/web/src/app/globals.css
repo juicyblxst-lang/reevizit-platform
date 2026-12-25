@@ -5729,3 +5729,38 @@ h6 {
     padding-inline:22px;
   }
 }
+
+
+/* Final Reevizit CTA colors: orange button, white bold type, beige menu. */
+.site-shell .rv-hero-bamboo .button-dark {
+  min-width:220px;
+  min-height:56px;
+  justify-content:center;
+  gap:0;
+  padding:0 28px;
+  border:1px solid #FF912A;
+  border-radius:999px;
+  background:#FF912A;
+  color:#FFFFFF;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:0;
+  box-shadow:none;
+}
+.site-shell .rv-hero-bamboo .button-dark .cta-chevron { display:none !important; }
+.site-shell .rv-hero-bamboo .button-dark:hover {
+  border-color:#F5A04D;
+  background:#F5A04D;
+  color:#FFFFFF;
+  box-shadow:none;
+  transform:translateY(-1px);
+}
+.site-shell .site-header .mobile-menu-bars i { background:#F3EBDD; }
+.site-shell .site-header .mobile-menu summary { color:#F3EBDD; }
+@media (max-width:640px) {
+  .site-shell .rv-hero-bamboo .button-dark {
+    min-width:210px;
+    min-height:54px;
+    padding-inline:22px;
+  }
+}
