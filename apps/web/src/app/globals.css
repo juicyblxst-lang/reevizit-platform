@@ -5147,3 +5147,96 @@ h6 {
     padding: 17px;
   }
 }
+
+
+/* Bamboo-inspired hero hierarchy: preserve Reevizit's existing dark hero treatment. */
+.site-shell .site-header {
+  display:flex;
+  align-items:center;
+}
+.site-shell .site-header .header-cta {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:48px;
+  padding:0 22px;
+  border:1px solid rgba(255,145,42,.45);
+  border-radius:999px;
+  background:#161316;
+  color:#F3F3F0;
+  font-size:13px;
+  font-weight:600;
+}
+.site-shell .site-header .header-cta span { margin:0; color:#FF912A; font-size:19px; line-height:1; }
+.site-shell .mobile-menu summary { display:grid; width:42px; height:42px; place-items:center; }
+.site-shell .mobile-menu-bars { display:grid; width:25px; gap:6px; }
+.site-shell .mobile-menu-bars i { display:block; width:25px; height:2px; border-radius:2px; background:#F3F3F0; }
+.site-shell .rv-hero-bamboo {
+  position:relative;
+  display:grid;
+  min-height:calc(100svh - 68px);
+  place-items:center;
+  padding:64px var(--page-gutter);
+  overflow:hidden;
+  isolation:isolate;
+}
+.site-shell .rv-hero-bamboo .rv-hero-copy {
+  width:min(100%, 900px);
+  max-width:900px;
+  margin:0 auto;
+  text-align:center;
+}
+.site-shell .rv-hero-bamboo .rv-hero-copy h1 {
+  max-width:none;
+  margin:0 auto 24px;
+  color:#F3F3F0;
+  font-size:clamp(58px,8.4vw,112px);
+  line-height:.98;
+  letter-spacing:-.045em;
+}
+.site-shell .rv-hero-bamboo .rv-hero-intro {
+  max-width:760px;
+  margin:0 auto;
+  color:#D0C8CD;
+  font-size:clamp(14px,1.5vw,18px);
+  line-height:1.65;
+}
+.site-shell .rv-hero-bamboo .hero-actions {
+  justify-content:center;
+  margin-top:32px;
+}
+.site-shell .rv-hero-bamboo .button-dark {
+  min-height:58px;
+  padding:0 32px;
+  border-radius:999px;
+  background:#FF912A;
+  color:#161316;
+  font-size:14px;
+}
+.site-shell .rv-hero-bamboo .button-dark span { margin-left:16px; }
+.site-shell .rv-hero-bamboo .rv-hero-glow {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  display:grid;
+  min-height:0;
+  place-items:center;
+  margin:0;
+  transform:none;
+  pointer-events:none;
+}
+.site-shell .rv-hero-bamboo .rv-hero-orb { width:min(42vw,460px); }
+.site-shell .rv-hero-bamboo .rv-hero-ring { width:min(58vw,620px); }
+@media (max-width:680px) {
+  .site-shell .site-header { gap:10px; }
+  .site-shell .site-header .header-cta { order:2; min-height:42px; padding:0 14px; font-size:11px; }
+  .site-shell .mobile-menu { order:3; }
+  .site-shell .rv-hero-bamboo { min-height:calc(100svh - 60px); padding:48px 22px; }
+  .site-shell .rv-hero-bamboo .rv-hero-copy h1 { max-width:12ch; font-size:clamp(48px,12.5vw,76px); line-height:1.02; }
+  .site-shell .rv-hero-bamboo .rv-hero-intro { max-width:34ch; font-size:14px; line-height:1.7; }
+  .site-shell .rv-hero-bamboo .hero-actions { margin-top:28px; }
+  .site-shell .rv-hero-bamboo .button-dark { min-height:54px; padding:0 25px; font-size:13px; }
+  .site-shell .rv-hero-bamboo .rv-hero-orb { width:min(68vw,300px); }
+  .site-shell .rv-hero-bamboo .rv-hero-ring { width:min(86vw,370px); }
+}
