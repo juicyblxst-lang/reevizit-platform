@@ -5647,3 +5647,10 @@ h6 {
   .site-shell .site-header .mobile-menu-bars,
   .site-shell .site-header .mobile-menu-bars i { width:30px; }
 }
+
+
+/* Final header simplification: no nav CTA; orange menu icon. */
+.site-shell .site-header .header-cta { display:none !important; }
+.site-shell .site-header .mobile-menu-bars i { background:#FF912A; }
+.site-shell .site-header .mobile-menu summary { color:#FF912A; }
+.site-shell .site-header .mobile-menu nav { border:1px solid rgba(255,145,42,.28); }
