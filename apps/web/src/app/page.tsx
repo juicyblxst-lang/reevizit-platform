@@ -94,27 +94,13 @@ export default function HomePage() {
         <section className="rv-story" id="story" aria-label="How we build trust, experience and momentum">
           {storySections.map((section, index) => (
             <article className={`rv-story-panel rv-story-panel-${index + 1}`} key={section.number}>
-              {index !== 0 && (
-                <div className="rv-story-meta">
-                  <span>{section.number} / 04</span>
-                  <span>{section.marker}</span>
-                </div>
-              )}
               <div className="rv-story-content">
                 <h2>{section.title}</h2>
                 <p>{section.copy}</p>
-                <Link className={index === 0 ? "rv-story-cta rv-story-cta-compact" : "rv-story-cta"} href={section.href}>
-                  {section.action}{index !== 0 && <span aria-hidden="true">↗</span>}
+                <Link className="rv-story-cta rv-story-cta-compact" href={section.href}>
+                  {section.action}
                 </Link>
               </div>
-              {index !== 0 && (
-                <div className="rv-story-visual" aria-hidden="true">
-                  <span className="rv-story-orbit rv-story-orbit-one" />
-                  <span className="rv-story-orbit rv-story-orbit-two" />
-                  <span className="rv-story-core">{section.number}</span>
-                  <span className="rv-story-visual-caption">{section.marker}</span>
-                </div>
-              )}
             </article>
           ))}
         </section>
