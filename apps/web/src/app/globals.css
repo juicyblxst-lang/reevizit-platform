@@ -5423,3 +5423,51 @@ h6 {
   .site-shell .header-cta span,
   .site-shell .button-dark span { transition:none; }
 }
+
+
+/* Bamboo-style CTAs, expressed in Reevizit's ember palette. */
+.site-shell .site-header .header-cta,
+.site-shell .rv-hero-bamboo .button-dark {
+  min-height:56px;
+  min-width:176px;
+  padding:0 30px;
+  gap:0;
+  border:0;
+  border-radius:999px;
+  background:#FF912A;
+  color:#171316;
+  font-size:14px;
+  font-weight:750;
+  letter-spacing:0;
+  line-height:1;
+  box-shadow:none;
+  text-decoration:none;
+  transition:background .2s ease,transform .2s ease;
+}
+.site-shell .site-header .header-cta { min-width:158px; min-height:48px; }
+.site-shell .site-header .header-cta span,
+.site-shell .rv-hero-bamboo .button-dark span { display:none; }
+.site-shell .site-header .header-cta:hover,
+.site-shell .rv-hero-bamboo .button-dark:hover {
+  background:#FFAA55;
+  box-shadow:none;
+  transform:translateY(-1px);
+}
+.site-shell .rv-discipline-message {
+  color:#D4CDD1;
+  font-weight:650;
+}
+@media (max-width:680px) {
+  .site-shell .site-header .header-cta {
+    min-width:136px;
+    min-height:43px;
+    padding:0 18px;
+    font-size:12px;
+  }
+  .site-shell .rv-hero-bamboo .button-dark {
+    min-width:190px;
+    min-height:54px;
+    padding:0 26px;
+    font-size:13px;
+  }
+}
