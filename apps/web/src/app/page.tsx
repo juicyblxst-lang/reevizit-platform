@@ -17,7 +17,20 @@ export default function HomePage() {
             <h1 id="rv-hero-title">The World,<br />Connected.</h1>
             <p className="rv-hero-intro">At Reevizit, we build the brands, products and technology shaping the future of global consumer finance.</p>
             <div className="hero-actions">
-              <Link className="button button-dark" href="/services">Start a Project</Link>
+              <Link
+                className="button button-dark"
+                href="/services"
+                style={{
+                  minWidth: "0",
+                  minHeight: "48px",
+                  padding: "0 24px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                Start a Project
+              </Link>
             </div>
           </div>
         </section>
