@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
 import { HomeMotion } from "../components/home-motion";
+import { BrandPackageSelector } from "../components/brand-package-selector";
 
 export const metadata = {
   title: "reevizit — The World, Connected.",
@@ -73,7 +74,28 @@ const steps = [
   { number: "4.", title: "It’s yours.", copy: "We hand over the finished files and code." },
 ];
 
-export default function HomePage() {
+type BrandPackage = { id: string; name: string; summary: string; outcome?: string | null; scope: string[]; indicativePrice?: { min: number; max: number; currency: "NGN" | "USD"; note?: string } };
+type BrandCatalogue = { packages: BrandPackage[]; exchangeRate: { rate: number } | null };
+const API_BASE_URL = process.env.REEVIZIT_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
+
+async function getBrandCatalogue(): Promise<BrandCatalogue> {
+  if (!API_BASE_URL) return { packages: [], exchangeRate: null };
+  try {
+    const response = await fetch(API_BASE_URL.replace(/\\/$/, "") + "/api/v1/catalogue", { cache: "no-store" });
+    if (!response.ok) return { packages: [], exchangeRate: null };
+    const payload = await response.json();
+    const service = (payload.services ?? []).find((item: { division?: string; slug?: string }) => item.division === "design" && item.slug === "branding");
+    return {
+      packages: Array.isArray(service?.packages) ? service.packages : [],
+      exchangeRate: payload.exchangeRate && Number.isFinite(payload.exchangeRate.rate) ? payload.exchangeRate : null,
+    };
+  } catch {
+    return { packages: [], exchangeRate: null };
+  }
+}
+
+export default async function HomePage() {
+  const brandCatalogue = await getBrandCatalogue();
   return (
     <div className="site-shell home-editorial home-continuous">
       <a className="skip-link" href="#main-content">Skip to content</a>
@@ -97,9 +119,13 @@ export default function HomePage() {
               <div className="rv-story-content">
                 <h2>{section.title}</h2>
                 <p>{section.copy}</p>
-                <Link className="rv-story-cta rv-story-cta-compact" href={section.href}>
-                  {section.action}
-                </Link>
+                {index === 0 ? (
+                  <BrandPackageSelector packages={brandCatalogue.packages} exchangeRate={brandCatalogue.exchangeRate} />
+                ) : (
+                  <Link className="rv-story-cta rv-story-cta-compact" href={section.href}>
+                    {section.action}
+                  </Link>
+                )}
               </div>
             </article>
           ))}
