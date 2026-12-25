@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
+import { HomeMotion } from "../components/home-motion";
 
 export const metadata = {
   title: "reevizit — The World, Connected.",
@@ -89,6 +90,7 @@ export default function HomePage() {
           </div>
         </section>
 
+        <HomeMotion>
         <section className="rv-story" id="story" aria-label="How we build trust, experience and momentum">
           {storySections.map((section, index) => (
             <article className={`rv-story-panel rv-story-panel-${index + 1}`} key={section.number}>
@@ -149,6 +151,7 @@ export default function HomePage() {
           <h2>Your customers are deciding. Give them a reason.</h2>
           <Link className="rv-closing-cta" href="/services">Choose where to start<span aria-hidden="true">↗</span></Link>
         </section>
+        </HomeMotion>
       </main>
       <SiteFooter />
     </div>
